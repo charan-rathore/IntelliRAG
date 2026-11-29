@@ -10,6 +10,7 @@ import {
   retrievalQuery,
   rrfFuse,
   selectContext,
+  selectContextAnchors,
   selectContextCoverage,
 } from "./ranking";
 import { absentSubject, coverageReportOf, coverageTerms, surfaceTerm, type CoverageReport } from "./coverage-pack";
@@ -160,7 +161,7 @@ export type RetrieveResult = {
  *   the distractor stress test (73.3% vs 83.3%). See eval/repo-support.
  * Either way the trace carries a coverage report of what was packed.
  */
-export type ContextPacking = "coverage" | "rank";
+export type ContextPacking = "coverage" | "anchor" | "rank";
 export const DEFAULT_CONTEXT_PACKING: ContextPacking = "rank";
 
 function firstSlugRanks(chunks: RetrievedChunk[]): StageRank[] {
@@ -389,8 +390,8 @@ export function retrieveFromRows(opts: {
     soloMargin: opts.packingPolicy?.soloMargin,
   });
   const coverageDecision =
-    packing === "coverage" && gateDecision.packed.length
-      ? selectContextCoverage(ranked, signals, {
+    (packing === "coverage" || packing === "anchor") && gateDecision.packed.length
+      ? (packing === "anchor" ? selectContextAnchors : selectContextCoverage)(ranked, signals, {
           query,
           idf,
           maxTokens: CONTEXT_TOKEN_BUDGET,

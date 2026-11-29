@@ -9,6 +9,7 @@ import {
 } from "./text";
 import type { RetrievedChunk } from "./types";
 import { coverageTerms, packByCoverage, type CoverageReport } from "./coverage-pack";
+import { packByAnchors } from "./anchor-pack";
 import { SEED_CORPUS_ID } from "./corpus-scope";
 import {
   CONTEXT_ABSOLUTE_FLOOR,
@@ -598,6 +599,68 @@ export function selectContextCoverage(
       dropReasons.set(
         c.chunkId,
         "Coverage packer: no paragraph added an uncovered question term or enough relevance per token within the context budget.",
+      );
+  }
+  return { packed, dropReasons, coverage: report };
+}
+
+
+/**
+ * Anchor-guided sentence packing (see anchor-pack.ts). Same gate contract as
+ * selectContextCoverage: refusal is unchanged, the top supported chunk stays
+ * whole, and only gate-accepted documents contribute. What changes is the
+ * granularity and the budget split: sentences carrying query or answer-type
+ * anchors, with the remaining budget divided across supported sources in
+ * proportion to calibrated score.
+ */
+export function selectContextAnchors(
+  ranked: RetrievedChunk[],
+  signals: Map<string, RerankSignals>,
+  opts: { query: string; idf: IdF; maxTokens?: number; anchor?: string | null; allowedSlugs?: Set<string> | null },
+): CoverageContextDecision {
+  if (distinctiveTerms(opts.query).length === 0) {
+    return { ...selectContext(ranked, signals, { ...opts, topK: 3 }), coverage: null };
+  }
+  const dropReasons = new Map<string, string>();
+  const primary = new Set<string>();
+  for (const c of ranked) {
+    const sig = signals.get(c.chunkId);
+    if (sig && isSupported(sig, c.score)) primary.add(c.chunkId);
+    else
+      dropReasons.set(
+        c.chunkId,
+        `Not supported on its own: calibrated ${c.score.toFixed(2)} failed the support gate (floor ${CONTEXT_ABSOLUTE_FLOOR}). Eligible only to cover a question term nothing else covers.`,
+      );
+  }
+  if (!primary.size) return { packed: [], dropReasons, coverage: null };
+
+  let candidates = ranked.slice(0, COVERAGE_POOL_SIZE).filter(
+    (c) => primary.has(c.chunkId) || c.score >= COVERAGE_SECONDARY_FLOOR,
+  );
+  for (const c of ranked) if (primary.has(c.chunkId) && !candidates.includes(c)) candidates.push(c);
+  if (opts.allowedSlugs) {
+    for (const c of candidates)
+      if (!opts.allowedSlugs.has(c.slug)) dropReasons.set(c.chunkId, `Document not accepted by the context gate (${c.slug}). Inspect only.`);
+    candidates = candidates.filter((c) => opts.allowedSlugs!.has(c.slug));
+  }
+
+  const { packed, report } = packByAnchors({
+    pool: candidates,
+    primary,
+    terms: coverageTerms(opts.query),
+    idf: opts.idf,
+    budget: opts.maxTokens ?? CONTEXT_TOKEN_BUDGET,
+    seed: opts.anchor ? [opts.anchor] : [],
+    query: opts.query,
+  });
+  if (!packed.some((c) => primary.has(c.chunkId))) return { packed: [], dropReasons, coverage: report };
+  const packedIds = new Set(packed.map((c) => c.chunkId));
+  for (const c of candidates) {
+    if (packedIds.has(c.chunkId)) dropReasons.delete(c.chunkId);
+    else if (!dropReasons.has(c.chunkId) || primary.has(c.chunkId))
+      dropReasons.set(
+        c.chunkId,
+        "Anchor packer: no sentence added an uncovered question term or enough relevance per token within the context budget.",
       );
   }
   return { packed, dropReasons, coverage: report };
