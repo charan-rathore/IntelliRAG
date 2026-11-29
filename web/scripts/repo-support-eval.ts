@@ -76,7 +76,7 @@ if (dense) {
   const embedStart = performance.now();
   const vectors = await localEmbed(rows.map(r => `${r.title}\n${r.chunk.text}`), 'document');
   if (!vectors.length) throw Error('Local embedding pipeline unavailable; install @huggingface/transformers or drop --dense');
-  rows.forEach((r, i) => { r.chunk.embedding = JSON.stringify(vectors[i]); r.chunk.embedding_model = LOCAL_EMBED_MODEL; });
+  rows.forEach((r, i) => { r.chunk.embedding = JSON.stringify(Array.from(vectors[i])); r.chunk.embedding_model = LOCAL_EMBED_MODEL; });
   report.dense = { model: LOCAL_EMBED_MODEL, status: localEmbedStatus(), dims: vectors[0].length, chunksEmbedded: rows.length,
     embedWallMs: Math.round(performance.now() - embedStart), peakRssMB: Math.round(process.memoryUsage().rss / 1048576) };
 }
@@ -159,11 +159,12 @@ for (const [index, item] of dataset.cases.entries()) {
     const d = retrieveFromRows({ query: item.question, queryVector: qv, mode: 'dense', topK: 8, embeddingModel: LOCAL_EMBED_MODEL, rows,
       corpusScope: { kind: 'corpus', corpusId: 'repo-support' }, storage: storageDense });
     const dIds = d.chunks.map(c => c.chunkId);
-    denseRow = { ids: dIds, metrics: metrics(dIds, item.evidence, new Map(d.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: d.evidence, tokens: d.contextTokens, denseMs: d.denseMs };
+    const stageTop = (r: typeof d) => ({ dense: r.stages.dense.slice(0, 5), keyword: r.stages.keyword.slice(0, 5), rerank: r.stages.rerank.slice(0, 5) });
+    denseRow = { ids: dIds, metrics: metrics(dIds, item.evidence, new Map(d.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: d.evidence, tokens: d.contextTokens, denseMs: d.denseMs, denseDiag: d.dense, stageTop: stageTop(d) };
     const h = retrieveFromRows({ query: item.question, queryVector: qv, mode: 'hybrid', topK: 8, embeddingModel: LOCAL_EMBED_MODEL, rows,
       corpusScope: { kind: 'corpus', corpusId: 'repo-support' }, storage: storageDense });
     const hIds = h.chunks.map(c => c.chunkId);
-    hybridRow = { ids: hIds, metrics: metrics(hIds, item.evidence, new Map(h.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: h.evidence, tokens: h.contextTokens, denseMs: h.denseMs, keywordMs: h.keywordMs, rerankMs: h.rerankMs };
+    hybridRow = { ids: hIds, metrics: metrics(hIds, item.evidence, new Map(h.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: h.evidence, tokens: h.contextTokens, denseMs: h.denseMs, keywordMs: h.keywordMs, rerankMs: h.rerankMs, denseDiag: h.dense, stageTop: stageTop(h) };
   }
   const ids = result.chunks.map(c => c.chunkId);
   const packedText = new Map(result.chunks.map(c => [c.chunkId, c.text] as [string, string]));

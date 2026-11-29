@@ -1,10 +1,10 @@
 {
   "protocol": "repo-support-v1",
-  "at": "2026-11-29T02:59:37.846Z",
-  "git": "62a3b042cb371d48996a6c1684d6e27a07eef519",
+  "at": "2026-11-29T03:02:51.914Z",
+  "git": "5214049ad7256fdf9a510a3af5d32783be4054c3",
   "dirty": true,
   "codeHashes": {
-    "scripts/repo-support-eval.ts": "0a07fbbafbc3187f9c46ec55d8ab4c12225da44d7c66973ea8d0d2bd6fb89512",
+    "scripts/repo-support-eval.ts": "edbd03fe9ac8a1e3de20f6ff858812e294d79bd1b75f50d7d6c1b737f126ba3f",
     "src/lib/rag/chunking.ts": "aecfa36838a96630f91c3b90c0ca6317bcd6980cd6f6cf159cbfd29d1e5cd83d",
     "src/lib/rag/retrieve-core.ts": "4370454fe0c76d1e41bac4d925e2d221f385b8d328ac9c5b3b764cfc8459a842",
     "src/lib/rag/ranking.ts": "9edb1581acf7043a024c33fe7b838264bbbedfa388aa149e345a13987fb137f0",
@@ -75,7 +75,7 @@
           "reciprocalRank": 0.3333333333333333,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.7795930000002045
+        "wallMs": 0.8482629999998608
       },
       "intellirag": {
         "ids": [
@@ -104,9 +104,9 @@
         },
         "tokens": 1157,
         "stages": {
-          "keywordMs": 3.122436000000107,
-          "rerankMs": 4.870715000000018,
-          "assembleMs": 1.1221350000000712
+          "keywordMs": 3.0794889999997395,
+          "rerankMs": 5.560222999999951,
+          "assembleMs": 1.1906229999999596
         },
         "candidates": [
           {
@@ -829,8 +829,8 @@
       "intelliragDense": {
         "ids": [
           "p-queue:14",
-          "p-queue:2",
-          "p-queue:11"
+          "p-queue:11",
+          "p-queue:2"
         ],
         "metrics": {
           "evidenceRecall": 0.5,
@@ -840,12 +840,41 @@
         },
         "gate": "positive",
         "tokens": 1157,
-        "denseMs": 0.7898979999999938
+        "denseMs": 1.5338059999999132,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.740515923036428,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3936954309012417,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:14",
-          "p-queue:2",
+          "p-queue:3",
           "p-queue:11"
         ],
         "metrics": {
@@ -855,10 +884,47 @@
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1157,
-        "denseMs": 0.7540140000000974,
-        "keywordMs": 0.21854500000017651,
-        "rerankMs": 3.1672550000002957
+        "tokens": 1201,
+        "denseMs": 1.1107269999997698,
+        "keywordMs": 0.23188200000004144,
+        "rerankMs": 3.151473000000351,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.740515923036428,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.10971370032955,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.530523113838703,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -927,7 +993,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.14726100000007136
+        "wallMs": 0.1067840000000615
       },
       "intellirag": {
         "ids": [
@@ -956,9 +1022,9 @@
         },
         "tokens": 1274,
         "stages": {
-          "keywordMs": 0.26105199999983597,
-          "rerankMs": 3.139466999999968,
-          "assembleMs": 0.3512940000000526
+          "keywordMs": 0.1977870000000621,
+          "rerankMs": 3.413029999999708,
+          "assembleMs": 0.3417180000001281
         },
         "candidates": [
           {
@@ -1649,7 +1715,7 @@
         "ids": [
           "p-queue:15",
           "p-queue:7",
-          "p-queue:5"
+          "p-queue:9"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -1658,8 +1724,37 @@
           "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 1274,
-        "denseMs": 0.7584170000000086
+        "tokens": 1296,
+        "denseMs": 0.7564160000001721,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7708642068488566,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.43011889330655567,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -1675,9 +1770,46 @@
         },
         "gate": "positive",
         "tokens": 1274,
-        "denseMs": 0.7763519999998607,
-        "keywordMs": 0.20118800000000192,
-        "rerankMs": 3.954979000000094
+        "denseMs": 0.7746210000000247,
+        "keywordMs": 0.22515500000008615,
+        "rerankMs": 3.0557699999999386,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7708642068488566,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 8.857289879375433,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6101188933065557,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -1738,7 +1870,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.09137699999973847
+        "wallMs": 0.11764700000003359
       },
       "intellirag": {
         "ids": [
@@ -1769,9 +1901,9 @@
         },
         "tokens": 1392,
         "stages": {
-          "keywordMs": 0.1586160000001655,
-          "rerankMs": 3.182100999999875,
-          "assembleMs": 0.8439629999998033
+          "keywordMs": 0.1918919999998252,
+          "rerankMs": 3.071201000000201,
+          "assembleMs": 0.9010779999998704
         },
         "candidates": [
           {
@@ -2510,7 +2642,36 @@
         },
         "gate": "positive",
         "tokens": 1392,
-        "denseMs": 0.7317089999996824
+        "denseMs": 0.7966700000001765,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7413065117119443,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3873360316769714,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -2526,9 +2687,46 @@
         },
         "gate": "positive",
         "tokens": 1392,
-        "denseMs": 0.7702970000000278,
-        "keywordMs": 0.1500740000001315,
-        "rerankMs": 2.8769529999999577
+        "denseMs": 0.8093690000000606,
+        "keywordMs": 0.1711019999997916,
+        "rerankMs": 2.8131180000000313,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7413065117119443,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 6.93013818480931,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5673360316769713,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -2591,7 +2789,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.11294700000007651
+        "wallMs": 0.10197299999981624
       },
       "intellirag": {
         "ids": [
@@ -2619,9 +2817,9 @@
         },
         "tokens": 885,
         "stages": {
-          "keywordMs": 0.14194700000007288,
-          "rerankMs": 2.832253999999921,
-          "assembleMs": 0.2828649999996742
+          "keywordMs": 0.14096299999982875,
+          "rerankMs": 3.366696999999931,
+          "assembleMs": 0.2848709999998391
         },
         "candidates": [
           {
@@ -3292,34 +3490,102 @@
       "intelliragDense": {
         "ids": [
           "p-queue:3",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:6"
         ],
         "metrics": {
           "evidenceRecall": 0.5,
           "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 885,
-        "denseMs": 0.7293239999999059
+        "tokens": 1383,
+        "denseMs": 0.7678619999996954,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7864195530085637,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5226012716141835,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:3",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:6"
         ],
         "metrics": {
           "evidenceRecall": 0.5,
           "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 885,
-        "denseMs": 0.7887260000002243,
-        "keywordMs": 0.14743100000032427,
-        "rerankMs": 2.8739129999999022
+        "tokens": 1383,
+        "denseMs": 0.7697509999998147,
+        "keywordMs": 0.13202000000001135,
+        "rerankMs": 3.23165599999993,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7864195530085637,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 17.287377721858988,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7026012716141835,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -3384,7 +3650,7 @@
           "reciprocalRank": 0.5,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.09510600000021441
+        "wallMs": 0.09580300000015995
       },
       "intellirag": {
         "ids": [
@@ -3413,9 +3679,9 @@
         },
         "tokens": 1373,
         "stages": {
-          "keywordMs": 0.15382799999997587,
-          "rerankMs": 2.8688810000003286,
-          "assembleMs": 0.3297119999997449
+          "keywordMs": 0.14983499999971173,
+          "rerankMs": 2.915545000000293,
+          "assembleMs": 0.3329439999997703
         },
         "candidates": [
           {
@@ -4078,19 +4344,48 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:4",
-          "p-queue:5",
-          "p-queue:7"
+          "p-queue:2",
+          "p-queue:14",
+          "p-queue:4"
         ],
         "metrics": {
-          "evidenceRecall": 1,
-          "completeEvidence": 1,
-          "reciprocalRank": 0.5,
-          "evidencePrecision": 0.3333333333333333
+          "evidenceRecall": 0,
+          "completeEvidence": 0,
+          "reciprocalRank": 0,
+          "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 1373,
-        "denseMs": 0.7592180000001463
+        "tokens": 1345,
+        "denseMs": 0.7995949999999539,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7181473201036241,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3708350936886103,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -4106,9 +4401,46 @@
         },
         "gate": "positive",
         "tokens": 1373,
-        "denseMs": 0.7415850000002138,
-        "keywordMs": 0.13114299999961077,
-        "rerankMs": 2.9688320000000203
+        "denseMs": 0.7965240000003178,
+        "keywordMs": 0.15052800000012212,
+        "rerankMs": 3.2105249999999614,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7181473201036241,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 6.882730409556798,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5444348975242902,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -4168,7 +4500,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.06372400000009293
+        "wallMs": 0.10212999999976091
       },
       "intellirag": {
         "ids": [
@@ -4199,9 +4531,9 @@
         },
         "tokens": 1386,
         "stages": {
-          "keywordMs": 0.12841400000024805,
-          "rerankMs": 2.7272780000002967,
-          "assembleMs": 0.5553460000000996
+          "keywordMs": 0.13213100000029954,
+          "rerankMs": 2.7285750000000917,
+          "assembleMs": 0.49479599999995116
         },
         "candidates": [
           {
@@ -4835,7 +5167,7 @@
         "ids": [
           "p-queue:2",
           "p-queue:4",
-          "p-queue:16"
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
@@ -4844,14 +5176,43 @@
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1386,
-        "denseMs": 0.7611609999999018
+        "tokens": 1382,
+        "denseMs": 0.803859999999986,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6171986160430876,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3541691523464139,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:2",
           "p-queue:4",
-          "p-queue:16"
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
@@ -4860,10 +5221,47 @@
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1386,
-        "denseMs": 0.7349939999999151,
-        "keywordMs": 0.11983999999984007,
-        "rerankMs": 2.7920179999996435
+        "tokens": 1382,
+        "denseMs": 0.8166269999996985,
+        "keywordMs": 0.10659299999997529,
+        "rerankMs": 2.7260879999998906,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6171986160430876,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 8.227753094719489,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5341691523464138,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -4918,7 +5316,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.06610700000010183
+        "wallMs": 0.05947299999979805
       },
       "intellirag": {
         "ids": [
@@ -4946,9 +5344,9 @@
         },
         "tokens": 832,
         "stages": {
-          "keywordMs": 0.12769699999989825,
-          "rerankMs": 2.7015400000000227,
-          "assembleMs": 0.22626500000023952
+          "keywordMs": 0.1181389999997009,
+          "rerankMs": 2.624630999999681,
+          "assembleMs": 0.21868700000004537
         },
         "candidates": [
           {
@@ -5590,7 +5988,8 @@
       "intelliragDense": {
         "ids": [
           "p-queue:15",
-          "p-queue:14"
+          "p-queue:14",
+          "p-queue:11"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -5599,13 +5998,43 @@
           "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 832,
-        "denseMs": 0.7661240000002181
+        "tokens": 1170,
+        "denseMs": 0.8058840000003329,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.8125401559246723,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.43204197569080316,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:15",
-          "p-queue:14"
+          "p-queue:14",
+          "p-queue:11"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -5614,10 +6043,47 @@
           "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 832,
-        "denseMs": 0.762377000000015,
-        "keywordMs": 0.11947299999974348,
-        "rerankMs": 3.04979400000002
+        "tokens": 1170,
+        "denseMs": 0.7549399999998059,
+        "keywordMs": 0.11458899999979621,
+        "rerankMs": 2.732339000000138,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.8125401559246723,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.318467200747543,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6120419756908031,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -5661,7 +6127,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.02519499999971231
+        "wallMs": 0.027106000000003405
       },
       "intellirag": {
         "ids": [],
@@ -5686,9 +6152,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.0911220000002686,
-          "rerankMs": 2.5469050000001516,
-          "assembleMs": 0.16345300000011775
+          "keywordMs": 0.09729800000013711,
+          "rerankMs": 2.560993000000053,
+          "assembleMs": 0.15653999999994994
         },
         "candidates": [
           {
@@ -6201,7 +6667,36 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7311700000000201
+        "denseMs": 0.7688310000003185,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5245558372074052,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.2899283256396996,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -6213,9 +6708,46 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7352500000001783,
-        "keywordMs": 0.09131200000001627,
-        "rerankMs": 2.5017549999997755
+        "denseMs": 0.7524739999998928,
+        "keywordMs": 0.08616500000016458,
+        "rerankMs": 2.5347719999999754,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5245558372074052,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 4.11544006905138,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4699283256396996,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -6248,7 +6780,7 @@
           "reciprocalRank": 0.3333333333333333,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.06745200000023033
+        "wallMs": 0.11231100000031802
       },
       "intellirag": {
         "ids": [
@@ -6279,9 +6811,9 @@
         },
         "tokens": 1374,
         "stages": {
-          "keywordMs": 0.11407599999984086,
-          "rerankMs": 2.7718089999998483,
-          "assembleMs": 0.4988329999996495
+          "keywordMs": 0.1129439999999704,
+          "rerankMs": 2.772834999999759,
+          "assembleMs": 0.49340099999972153
         },
         "candidates": [
           {
@@ -6919,7 +7451,36 @@
         },
         "gate": "positive",
         "tokens": 1374,
-        "denseMs": 0.7304279999998471
+        "denseMs": 0.7730609999998705,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7135131771494484,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3936032530934645,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -6935,9 +7496,46 @@
         },
         "gate": "positive",
         "tokens": 1374,
-        "denseMs": 0.721433000000161,
-        "keywordMs": 0.1099410000001626,
-        "rerankMs": 3.19012500000008
+        "denseMs": 0.7677499999999782,
+        "keywordMs": 0.11223199999994904,
+        "rerankMs": 2.82191899999998,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7135131771494484,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.121542058474544,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5736032530934644,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -6996,7 +7594,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.06498699999974633
+        "wallMs": 0.07326100000000224
       },
       "intellirag": {
         "ids": [
@@ -7024,9 +7622,9 @@
         },
         "tokens": 951,
         "stages": {
-          "keywordMs": 0.11836199999970631,
-          "rerankMs": 2.9316429999998945,
-          "assembleMs": 0.24551400000018475
+          "keywordMs": 0.1530760000000555,
+          "rerankMs": 2.8989159999996446,
+          "assembleMs": 0.24317399999972622
         },
         "candidates": [
           {
@@ -7704,34 +8302,102 @@
       "intelliragDense": {
         "ids": [
           "p-queue:6",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 951,
-        "denseMs": 0.7279960000000756
+        "tokens": 1393,
+        "denseMs": 0.7607309999998506,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7028337248223624,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4306305082780936,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:6",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:4"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 951,
-        "denseMs": 0.7326870000001691,
-        "keywordMs": 0.11695499999996173,
-        "rerankMs": 2.906977999999981
+        "tokens": 1386,
+        "denseMs": 0.7711620000000039,
+        "keywordMs": 0.11850600000025224,
+        "rerankMs": 2.9330979999999727,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7028337248223624,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 9.979948685178854,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6106305082780936,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -7801,7 +8467,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.058536999999887485
+        "wallMs": 0.0624960000000101
       },
       "intellirag": {
         "ids": [
@@ -7828,9 +8494,9 @@
         },
         "tokens": 442,
         "stages": {
-          "keywordMs": 0.12035599999990154,
-          "rerankMs": 2.78086200000007,
-          "assembleMs": 0.1452039999999215
+          "keywordMs": 0.1151769999996759,
+          "rerankMs": 2.73475899999994,
+          "assembleMs": 0.15210000000024593
         },
         "candidates": [
           {
@@ -8454,33 +9120,103 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:5"
+          "p-queue:5",
+          "p-queue:17",
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 442,
-        "denseMs": 0.7546849999998813
+        "tokens": 1384,
+        "denseMs": 0.7663779999998042,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7167530053485195,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.425648346328087,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "p-queue:5"
+          "p-queue:5",
+          "p-queue:17",
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 442,
-        "denseMs": 0.7695059999996374,
-        "keywordMs": 0.4298799999996845,
-        "rerankMs": 2.7900570000001608
+        "tokens": 1384,
+        "denseMs": 0.7766899999996895,
+        "keywordMs": 0.11412400000017442,
+        "rerankMs": 2.740277999999762,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7167530053485195,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.455587313742633,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.605648346328087,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -8535,7 +9271,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.056216000000404165
+        "wallMs": 0.049848000000110915
       },
       "intellirag": {
         "ids": [
@@ -8564,9 +9300,9 @@
         },
         "tokens": 1379,
         "stages": {
-          "keywordMs": 0.1226040000001376,
-          "rerankMs": 3.0745239999996556,
-          "assembleMs": 0.3253159999999298
+          "keywordMs": 0.11184899999989284,
+          "rerankMs": 2.622237000000041,
+          "assembleMs": 0.3081019999999626
         },
         "candidates": [
           {
@@ -9179,7 +9915,36 @@
         },
         "gate": "positive",
         "tokens": 1379,
-        "denseMs": 0.7830619999999726
+        "denseMs": 0.7615829999999733,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7139301955494084,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.44156050035181094,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -9195,9 +9960,46 @@
         },
         "gate": "positive",
         "tokens": 1379,
-        "denseMs": 0.7578260000000228,
-        "keywordMs": 0.1126710000003186,
-        "rerankMs": 2.5889619999998104
+        "denseMs": 0.7543780000000879,
+        "keywordMs": 0.10080800000014278,
+        "rerankMs": 2.6015050000000883,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7139301955494084,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 12.408394558746881,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6215605003518109,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -9249,7 +10051,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.5
         },
-        "wallMs": 0.05395599999974365
+        "wallMs": 0.04677099999980783
       },
       "intellirag": {
         "ids": [
@@ -9277,9 +10079,9 @@
         },
         "tokens": 1023,
         "stages": {
-          "keywordMs": 0.11696400000028007,
-          "rerankMs": 2.618015000000014,
-          "assembleMs": 0.24716399999988425
+          "keywordMs": 0.11247800000001007,
+          "rerankMs": 3.025699000000259,
+          "assembleMs": 0.23370599999998376
         },
         "candidates": [
           {
@@ -9873,34 +10675,102 @@
       "intelliragDense": {
         "ids": [
           "p-queue:4",
-          "p-queue:10"
+          "p-queue:10",
+          "p-queue:9"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1023,
-        "denseMs": 0.8068349999998645
+        "tokens": 1371,
+        "denseMs": 0.7697650000000067,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6322616484273363,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.38935602758161253,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:4",
-          "p-queue:10"
+          "p-queue:10",
+          "p-queue:9"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1023,
-        "denseMs": 0.7887170000003607,
-        "keywordMs": 0.11546900000030291,
-        "rerankMs": 3.1352339999994
+        "tokens": 1371,
+        "denseMs": 0.7618580000003021,
+        "keywordMs": 0.10540499999979147,
+        "rerankMs": 2.711859000000004,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6322616484273363,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 11.514513264044638,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5693560275816125,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -9957,7 +10827,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.6666666666666666
         },
-        "wallMs": 0.09223300000030576
+        "wallMs": 0.05275599999959013
       },
       "intellirag": {
         "ids": [
@@ -9988,9 +10858,9 @@
         },
         "tokens": 1374,
         "stages": {
-          "keywordMs": 0.11901599999964674,
-          "rerankMs": 2.62653599999976,
-          "assembleMs": 0.5216440000003786
+          "keywordMs": 0.11230199999999968,
+          "rerankMs": 2.616617000000133,
+          "assembleMs": 0.48825299999998606
         },
         "candidates": [
           {
@@ -10624,37 +11494,103 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:3",
-          "p-queue:5",
-          "p-queue:1"
+          "p-queue:17",
+          "p-queue:1",
+          "p-queue:3"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 1,
+          "reciprocalRank": 0.5,
           "evidencePrecision": 0.6666666666666666
         },
         "gate": "positive",
-        "tokens": 1374,
-        "denseMs": 0.7427869999992254
+        "tokens": 1341,
+        "denseMs": 0.7631400000000212,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7279133294708202,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4012165886397481,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:3",
           "p-queue:5",
-          "p-queue:1"
+          "p-queue:17"
         ],
         "metrics": {
-          "evidenceRecall": 1,
-          "completeEvidence": 1,
+          "evidenceRecall": 0.5,
+          "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.6666666666666666
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1374,
-        "denseMs": 0.7335409999996045,
-        "keywordMs": 0.11748099999931583,
-        "rerankMs": 2.628096999999798
+        "tokens": 1381,
+        "denseMs": 0.7677770000000237,
+        "keywordMs": 0.10300899999992907,
+        "rerankMs": 2.622128999999859,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7279133294708202,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.326734334396406,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5711340383362853,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -10706,7 +11642,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.06439399999999296
+        "wallMs": 0.05271099999981743
       },
       "intellirag": {
         "ids": [
@@ -10733,9 +11669,9 @@
         },
         "tokens": 458,
         "stages": {
-          "keywordMs": 0.11781599999994796,
-          "rerankMs": 2.635932000000139,
-          "assembleMs": 0.15388200000052166
+          "keywordMs": 0.11451199999964956,
+          "rerankMs": 2.6702479999999014,
+          "assembleMs": 0.14139399999976376
         },
         "candidates": [
           {
@@ -11345,33 +12281,103 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:3"
+          "p-queue:3",
+          "p-queue:11",
+          "p-queue:6"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 458,
-        "denseMs": 0.749721000000136
+        "tokens": 1320,
+        "denseMs": 0.7715529999995852,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.664162210938231,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.38219126148295113,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "p-queue:3"
+          "p-queue:3",
+          "p-queue:6",
+          "p-queue:11"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 458,
-        "denseMs": 0.7780400000001464,
-        "keywordMs": 0.11911400000008143,
-        "rerankMs": 2.6634290000001783
+        "tokens": 1320,
+        "denseMs": 0.7624559999999292,
+        "keywordMs": 0.11157200000025114,
+        "rerankMs": 2.6807730000000447,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.664162210938231,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.829393407886993,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5621912614829512,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -11424,7 +12430,7 @@
           "reciprocalRank": 0.5,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.05981400000018766
+        "wallMs": 0.055808000000070024
       },
       "intellirag": {
         "ids": [
@@ -11452,9 +12458,9 @@
         },
         "tokens": 958,
         "stages": {
-          "keywordMs": 0.12294999999994616,
-          "rerankMs": 2.707691999999952,
-          "assembleMs": 0.23722799999995914
+          "keywordMs": 0.11006499999984953,
+          "rerankMs": 2.6690919999996368,
+          "assembleMs": 0.23671899999999368
         },
         "candidates": [
           {
@@ -12087,35 +13093,103 @@
       },
       "intelliragDense": {
         "ids": [
+          "p-queue:1",
           "p-queue:13",
-          "p-queue:1"
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 0.5,
-          "evidencePrecision": 0.5
+          "reciprocalRank": 1,
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 958,
-        "denseMs": 0.7482480000007854
+        "tokens": 1363,
+        "denseMs": 0.7968120000000454,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6989338973151283,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.37183519661898057,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:13",
-          "p-queue:1"
+          "p-queue:1",
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 0.5,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 958,
-        "denseMs": 0.7400399999996807,
-        "keywordMs": 0.11819999999988795,
-        "rerankMs": 3.1424699999997756
+        "tokens": 1363,
+        "denseMs": 0.7678000000000793,
+        "keywordMs": 0.1037600000004204,
+        "rerankMs": 2.7216060000000653,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6989338973151283,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 8.282233936888538,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.547266047458677,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -12158,7 +13232,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.04860199999984616
+        "wallMs": 0.043184000000110245
       },
       "intellirag": {
         "ids": [],
@@ -12183,9 +13257,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.11723500000061904,
-          "rerankMs": 2.6117179999992004,
-          "assembleMs": 0.28617300000041723
+          "keywordMs": 0.10842200000024604,
+          "rerankMs": 2.9979130000001533,
+          "assembleMs": 0.2774430000004031
         },
         "candidates": [
           {
@@ -12730,7 +13804,36 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7820830000000569
+        "denseMs": 0.8061069999998836,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6555150525633685,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.324327825461141,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -12742,9 +13845,46 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.73428100000001,
-        "keywordMs": 0.11331400000017311,
-        "rerankMs": 2.549164999999448
+        "denseMs": 0.7691640000002735,
+        "keywordMs": 0.10182700000041223,
+        "rerankMs": 2.5340830000000096,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6555150525633685,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 3.761782607343288,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5036018794745097,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -12768,7 +13908,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.043425000000752334
+        "wallMs": 0.04697299999997995
       },
       "intellirag": {
         "ids": [],
@@ -12793,9 +13933,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.10891300000002957,
-          "rerankMs": 2.5801799999999275,
-          "assembleMs": 0.23970199999985198
+          "keywordMs": 0.10443500000019412,
+          "rerankMs": 3.0543910000001233,
+          "assembleMs": 0.2358950000002551
         },
         "candidates": [
           {
@@ -13330,7 +14470,36 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7771349999993618
+        "denseMs": 0.7708400000001348,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5648556930260181,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.28446564391563467,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -13342,9 +14511,46 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7392810000001191,
-        "keywordMs": 0.1241070000005493,
-        "rerankMs": 2.626539999999295
+        "denseMs": 0.757759999999962,
+        "keywordMs": 0.09825699999964854,
+        "rerankMs": 2.619905999999901,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5648556930260181,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 2.7749850864128263,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4565671445338126,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -13367,7 +14573,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.06669400000009773
+        "wallMs": 0.08040899999969042
       },
       "intellirag": {
         "ids": [],
@@ -13392,9 +14598,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.12029199999960838,
-          "rerankMs": 2.9352689999996073,
-          "assembleMs": 0.2140399999998408
+          "keywordMs": 0.13107099999979255,
+          "rerankMs": 3.5118490000004385,
+          "assembleMs": 0.17439899999953923
         },
         "candidates": [
           {
@@ -13933,30 +15139,104 @@
         "tokens": 1327
       },
       "intelliragDense": {
-        "ids": [],
+        "ids": [
+          "p-queue:4",
+          "p-queue:0",
+          "p-queue:16"
+        ],
         "metrics": {
           "evidenceRecall": null,
           "completeEvidence": null,
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "gate": "insufficient",
-        "tokens": 0,
-        "denseMs": 0.7348369999999704
+        "gate": "positive",
+        "tokens": 1373,
+        "denseMs": 0.7521480000004885,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7120241379284453,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4163022963620782,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
-        "ids": [],
+        "ids": [
+          "p-queue:4",
+          "p-queue:16",
+          "p-queue:10"
+        ],
         "metrics": {
           "evidenceRecall": null,
           "completeEvidence": null,
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "gate": "insufficient",
-        "tokens": 0,
-        "denseMs": 0.7310699999998178,
-        "keywordMs": 0.1567510000004404,
-        "rerankMs": 2.9574689999999464
+        "gate": "positive",
+        "tokens": 1386,
+        "denseMs": 0.795444000000316,
+        "keywordMs": 0.1243640000002415,
+        "rerankMs": 3.292663999999604,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7120241379284453,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 13.286835276706071,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5963022963620782,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -13980,7 +15260,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.05236300000069605
+        "wallMs": 0.03783299999940937
       },
       "intellirag": {
         "ids": [],
@@ -14005,9 +15285,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.11095500000010361,
-          "rerankMs": 3.2333940000007715,
-          "assembleMs": 0.3599150000000009
+          "keywordMs": 0.10442599999987578,
+          "rerankMs": 2.5900229999997464,
+          "assembleMs": 0.2937289999999848
         },
         "candidates": [
           {
@@ -14542,7 +15822,36 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7447349999993094
+        "denseMs": 0.7638489999999365,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6315892891325278,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.330415076941338,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -14554,15 +15863,52 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 0.7824549999995725,
-        "keywordMs": 0.11135300000023562,
-        "rerankMs": 2.627917000000707
+        "denseMs": 0.7760559999996985,
+        "keywordMs": 0.1091999999998734,
+        "rerankMs": 2.6508429999994405,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 19,
+          "denseCandidatesProduced": 19,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6315892891325278,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 5.31264094462605,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4932150303762519,
+              "rank": 1,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     }
   ],
   "chunking": {
-    "wallMs": 3.2729699999999866,
+    "wallMs": 3.403622999999982,
     "chunks": 19,
     "targetChunks": 19,
     "distractorDocuments": 0
@@ -14578,8 +15924,8 @@
     },
     "dims": 384,
     "chunksEmbedded": 19,
-    "embedWallMs": 3176,
-    "peakRssMB": 780
+    "embedWallMs": 2901,
+    "peakRssMB": 777
   },
   "complete": true
 }

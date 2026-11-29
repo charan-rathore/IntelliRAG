@@ -1,10 +1,10 @@
 {
   "protocol": "repo-support-v1",
-  "at": "2026-11-29T02:59:45.311Z",
-  "git": "62a3b042cb371d48996a6c1684d6e27a07eef519",
+  "at": "2026-11-29T03:02:56.375Z",
+  "git": "5214049ad7256fdf9a510a3af5d32783be4054c3",
   "dirty": true,
   "codeHashes": {
-    "scripts/repo-support-eval.ts": "0a07fbbafbc3187f9c46ec55d8ab4c12225da44d7c66973ea8d0d2bd6fb89512",
+    "scripts/repo-support-eval.ts": "edbd03fe9ac8a1e3de20f6ff858812e294d79bd1b75f50d7d6c1b737f126ba3f",
     "src/lib/rag/chunking.ts": "aecfa36838a96630f91c3b90c0ca6317bcd6980cd6f6cf159cbfd29d1e5cd83d",
     "src/lib/rag/retrieve-core.ts": "4370454fe0c76d1e41bac4d925e2d221f385b8d328ac9c5b3b764cfc8459a842",
     "src/lib/rag/ranking.ts": "9edb1581acf7043a024c33fe7b838264bbbedfa388aa149e345a13987fb137f0",
@@ -75,7 +75,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.534139000000323
+        "wallMs": 0.4835949999996956
       },
       "intellirag": {
         "ids": [
@@ -104,9 +104,9 @@
         },
         "tokens": 1303,
         "stages": {
-          "keywordMs": 4.410514999999577,
-          "rerankMs": 7.702903999999762,
-          "assembleMs": 1.083397000000332
+          "keywordMs": 4.085113000000092,
+          "rerankMs": 7.605301000000509,
+          "assembleMs": 1.1307430000006207
         },
         "candidates": [
           {
@@ -794,36 +794,242 @@
       "intelliragDense": {
         "ids": [
           "p-queue:14",
-          "p-queue:1",
-          "p-queue:11"
+          "p-queue:11",
+          "p-queue:2"
         ],
         "metrics": {
-          "evidenceRecall": 1,
-          "completeEvidence": 1,
+          "evidenceRecall": 0.5,
+          "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.6666666666666666
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1303,
-        "denseMs": 1.86177299999963
+        "tokens": 1157,
+        "denseMs": 3.122421000000031,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7438301978051165,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.614163952784066,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6113749407106938,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.6002582589851668,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.5944007359267767,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.40055979474048453,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.3043549237487553,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.2956092115756733,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.28544297749006625,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.28181579523661243,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:14",
-          "p-queue:1",
-          "p-queue:11"
+          "p-queue:11",
+          "p-queue:2"
         ],
         "metrics": {
-          "evidenceRecall": 1,
-          "completeEvidence": 1,
+          "evidenceRecall": 0.5,
+          "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.6666666666666666
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1303,
-        "denseMs": 1.4542459999993298,
-        "keywordMs": 0.2689040000004752,
-        "rerankMs": 4.38527299999987
+        "tokens": 1157,
+        "denseMs": 1.4740619999993214,
+        "keywordMs": 0.40483099999983096,
+        "rerankMs": 4.317847999999685,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7438301978051165,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.614163952784066,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6113749407106938,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.6002582589851668,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.5944007359267767,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 8.100100077812254,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 6.4489186106400975,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 4.9549740832389615,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 4.282834434239039,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 4.220995560852643,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5805597947404847,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.41559324904309836,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.38061590014008384,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.3756145376786544,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.36902425823278867,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -892,7 +1098,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.25923800000055053
+        "wallMs": 0.1938159999999698
       },
       "intellirag": {
         "ids": [
@@ -921,9 +1127,9 @@
         },
         "tokens": 1358,
         "stages": {
-          "keywordMs": 0.20307000000047992,
-          "rerankMs": 6.046564000000217,
-          "assembleMs": 0.38024700000005396
+          "keywordMs": 1.760864999999285,
+          "rerankMs": 5.48864599999979,
+          "assembleMs": 0.3580840000004173
         },
         "candidates": [
           {
@@ -1621,19 +1827,104 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:7",
           "p-queue:15",
-          "p-queue:4"
+          "p-queue:7",
+          "p-queue:9"
         ],
         "metrics": {
-          "evidenceRecall": 1,
-          "completeEvidence": 1,
-          "reciprocalRank": 0.3333333333333333,
-          "evidencePrecision": 0.3333333333333333
+          "evidenceRecall": 0,
+          "completeEvidence": 0,
+          "reciprocalRank": 0,
+          "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 1358,
-        "denseMs": 1.49821300000076
+        "tokens": 1296,
+        "denseMs": 1.4553769999993165,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.762546269500811,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.644734894724896,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6302489204333181,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6253216492305459,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6135862218391558,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.44220776234928,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.335763763223684,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.3193160651103276,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3050307677280036,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.30227796334807744,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -1649,9 +1940,130 @@
         },
         "gate": "positive",
         "tokens": 1358,
-        "denseMs": 1.5230900000005931,
-        "keywordMs": 0.305554999999913,
-        "rerankMs": 4.462250000000495
+        "denseMs": 1.4131189999998242,
+        "keywordMs": 0.29933100000016566,
+        "rerankMs": 4.029168000000027,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.762546269500811,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.644734894724896,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6302489204333181,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6253216492305459,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6135862218391558,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 13.973795598368914,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 7.087812987380927,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 3.6996399068117074,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 3.519433901450256,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 3.294100309302281,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6139471336794493,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.42706367731985734,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.3646507845000252,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.34746290805096786,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.3351340591000165,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -1714,7 +2126,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.23617599999943195
+        "wallMs": 0.13795800000025338
       },
       "intellirag": {
         "ids": [
@@ -1743,9 +2155,9 @@
         },
         "tokens": 1128,
         "stages": {
-          "keywordMs": 0.27074499999980617,
-          "rerankMs": 4.3353479999996125,
-          "assembleMs": 0.34295399999973597
+          "keywordMs": 0.3791030000002138,
+          "rerankMs": 4.403564000000188,
+          "assembleMs": 0.3023080000002665
         },
         "candidates": [
           {
@@ -2476,9 +2888,9 @@
       },
       "intelliragDense": {
         "ids": [
-          "node-event-loop:0",
           "p-queue:0",
-          "p-queue:10"
+          "p-queue:1",
+          "p-queue:4"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -2486,15 +2898,100 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "gate": "ambiguous",
-        "tokens": 1128,
-        "denseMs": 1.3862319999998363
+        "gate": "positive",
+        "tokens": 1379,
+        "denseMs": 1.7704190000004019,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7420687701664561,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6722270679472014,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6516117304627389,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.6474375240881369,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6249634378476598,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4043452258892249,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3653748554702328,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.34063249470048923,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.33289434754938774,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.32695038515836605,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "node-event-loop:0",
           "p-queue:0",
-          "p-queue:10"
+          "node-event-loop:0",
+          "p-queue:16"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -2503,10 +3000,131 @@
           "evidencePrecision": 0
         },
         "gate": "ambiguous",
-        "tokens": 1128,
-        "denseMs": 1.403599000000213,
-        "keywordMs": 0.318344999999681,
-        "rerankMs": 4.0584829999997964
+        "tokens": 1102,
+        "denseMs": 1.4073520000001736,
+        "keywordMs": 0.23500999999941996,
+        "rerankMs": 4.328308000000106,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7420687701664561,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6722270679472014,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6516117304627389,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.6474375240881369,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6249634378476598,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 12.074810661726652,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.268492056451493,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 9.515243156458679,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 7.174828979908321,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 4.763365219362273,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5574183151443541,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.5453748554702328,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.4555582686762416,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.43984999700541183,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.41164029461597074,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -2569,7 +3187,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.4686939999992319
+        "wallMs": 0.1796619999995528
       },
       "intellirag": {
         "ids": [
@@ -2597,9 +3215,9 @@
         },
         "tokens": 885,
         "stages": {
-          "keywordMs": 0.22415599999931146,
-          "rerankMs": 4.063403999999537,
-          "assembleMs": 0.29759399999966263
+          "keywordMs": 0.2395939999996699,
+          "rerankMs": 4.028059000000212,
+          "assembleMs": 0.24887299999954848
         },
         "candidates": [
           {
@@ -3258,34 +3876,242 @@
       "intelliragDense": {
         "ids": [
           "p-queue:3",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:6"
         ],
         "metrics": {
           "evidenceRecall": 0.5,
           "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 885,
-        "denseMs": 1.407589000000371
+        "tokens": 1383,
+        "denseMs": 1.4189429999996719,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7893925011084524,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6865289461858387,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.6286934813620859,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6188289097353278,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6152063924237707,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5170616030297989,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.3533003625035421,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.31557683019679705,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.3037122006528423,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.29342829325670444,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:3",
-          "p-queue:15"
+          "p-queue:15",
+          "p-queue:6"
         ],
         "metrics": {
           "evidenceRecall": 0.5,
           "completeEvidence": 0,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 885,
-        "denseMs": 1.4094569999997475,
-        "keywordMs": 0.18594899999970949,
-        "rerankMs": 4.084052000000156
+        "tokens": 1383,
+        "denseMs": 1.4471139999996012,
+        "keywordMs": 0.18967700000030163,
+        "rerankMs": 3.9991970000000947,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7893925011084524,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6865289461858387,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.6286934813620859,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6188289097353278,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6152063924237707,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 19.86946077474695,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 9.940875738481157,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 6.085025546333108,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 5.179028704737275,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 4.723456956432831,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6970616030297989,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.4056325017226589,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.4002178494661233,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3463964097843812,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.32750656925375154,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -3350,7 +4176,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.1344779999999446
+        "wallMs": 0.12390400000003865
       },
       "intellirag": {
         "ids": [
@@ -3379,9 +4205,9 @@
         },
         "tokens": 1373,
         "stages": {
-          "keywordMs": 0.18956400000024587,
-          "rerankMs": 4.071469999999863,
-          "assembleMs": 0.3566000000000713
+          "keywordMs": 0.21959100000003673,
+          "rerankMs": 4.0167389999996885,
+          "assembleMs": 0.33872299999984534
         },
         "candidates": [
           {
@@ -4040,19 +4866,104 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:5",
-          "p-queue:4",
-          "p-queue:7"
+          "p-queue:14",
+          "p-queue:2",
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 1,
+          "reciprocalRank": 0.3333333333333333,
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1373,
-        "denseMs": 1.3911109999999098
+        "tokens": 1261,
+        "denseMs": 1.4456280000003972,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7211274383616654,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6462469702319568,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6084855795071469,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6012754998194192,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.5948779221459711,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.38478192357253577,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.32881127662005816,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.29800639550369645,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.2932170579496848,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.29296126427134356,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -4068,9 +4979,130 @@
         },
         "gate": "positive",
         "tokens": 1373,
-        "denseMs": 1.4319449999993594,
-        "keywordMs": 0.21608000000014727,
-        "rerankMs": 4.041678999999931
+        "denseMs": 1.4352790000002642,
+        "keywordMs": 0.5438609999991968,
+        "rerankMs": 4.011975999999777,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7211274383616654,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6462469702319568,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6084855795071469,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6012754998194192,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.5948779221459711,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.961995949294321,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 5.358878698099277,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 5.1933239605843795,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 3.765685197584115,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 3.2354615587227276,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5612507235178746,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.41680603324282134,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.3832826825256202,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.35479519841075324,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.3271642495809408,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -4130,7 +5162,7 @@
           "reciprocalRank": 0.5,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.08383500000036292
+        "wallMs": 0.05708200000026409
       },
       "intellirag": {
         "ids": [
@@ -4159,9 +5191,9 @@
         },
         "tokens": 1185,
         "stages": {
-          "keywordMs": 0.22163000000000466,
-          "rerankMs": 4.002274999999827,
-          "assembleMs": 0.33252600000014354
+          "keywordMs": 0.20072200000049634,
+          "rerankMs": 3.983257999999296,
+          "assembleMs": 0.31054800000038085
         },
         "candidates": [
           {
@@ -4817,19 +5849,104 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:2",
           "p-queue:4",
-          "rag-lab-guide:0"
+          "p-queue:2",
+          "sre-error-budget:0"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 0.5,
+          "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1185,
-        "denseMs": 1.4004279999999198
+        "tokens": 1084,
+        "denseMs": 1.8332949999994526,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6252318583914526,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6123987912449395,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5914819634801249,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.587191297087854,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.5611071333831814,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.350367264732436,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.3098120893890705,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.30302041415895187,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.28995284124596477,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.2738841078758066,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -4845,9 +5962,130 @@
         },
         "gate": "positive",
         "tokens": 1185,
-        "denseMs": 1.4296659999999974,
-        "keywordMs": 0.18027399999937188,
-        "rerankMs": 4.490347999999358
+        "denseMs": 1.4335039999996297,
+        "keywordMs": 0.18416900000011083,
+        "rerankMs": 4.34947000000011,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6252318583914526,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6123987912449395,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5914819634801249,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.587191297087854,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.5611071333831814,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 9.609503403494458,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 8.184212711387044,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 4.867976088969352,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 3.746442745899022,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 3.408426872222583,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5269404753369623,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.443255069903687,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.3731967454370693,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.36443080610486717,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.35973024334364656,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -4902,7 +6140,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.12149199999930715
+        "wallMs": 0.07821400000011636
       },
       "intellirag": {
         "ids": [
@@ -4931,9 +6169,9 @@
         },
         "tokens": 1001,
         "stages": {
-          "keywordMs": 0.20410699999956705,
-          "rerankMs": 4.279788000000735,
-          "assembleMs": 0.27970400000049267
+          "keywordMs": 0.2096000000001368,
+          "rerankMs": 4.24240699999973,
+          "assembleMs": 0.31253599999945436
         },
         "candidates": [
           {
@@ -5631,7 +6869,7 @@
         "ids": [
           "p-queue:15",
           "p-queue:14",
-          "observability:0"
+          "p-queue:11"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -5640,14 +6878,99 @@
           "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 1001,
-        "denseMs": 1.3665530000007493
+        "tokens": 1170,
+        "denseMs": 1.4832190000006449,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.8099577707268042,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.6517170042311513,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.643084842582621,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.629406689239574,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6259278414331692,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.44242707180755475,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3226075906377104,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.31229002774336245,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.3073408740209489,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.3071851034146203,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "p-queue:15",
           "p-queue:14",
-          "observability:0"
+          "p-queue:15",
+          "p-queue:11"
         ],
         "metrics": {
           "evidenceRecall": 0,
@@ -5656,10 +6979,131 @@
           "evidencePrecision": 0
         },
         "gate": "positive",
-        "tokens": 1001,
-        "denseMs": 1.3876289999998335,
-        "keywordMs": 0.17928399999982503,
-        "rerankMs": 3.7808100000002014
+        "tokens": 1170,
+        "denseMs": 1.5172720000000481,
+        "keywordMs": 0.18271400000048743,
+        "rerankMs": 3.743945999999596,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.8099577707268042,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.6517170042311513,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.643084842582621,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.629406689239574,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6259278414331692,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.125272844357735,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 7.366428383544554,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 5.284688592589634,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 4.86305153786814,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 3.913884198578343,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6149268882094432,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.4535627885291829,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.4012883617862994,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.39874194763449405,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3645522580305375,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -5704,7 +7148,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.042854000000261294
+        "wallMs": 0.03603300000031595
       },
       "intellirag": {
         "ids": [],
@@ -5729,9 +7173,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.1436760000005961,
-          "rerankMs": 3.4332729999996445,
-          "assembleMs": 0.3316389999999956
+          "keywordMs": 0.1710160000002361,
+          "rerankMs": 3.4318030000004,
+          "assembleMs": 0.2734599999994316
         },
         "candidates": [
           {
@@ -6263,7 +7707,92 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.4256040000000212
+        "denseMs": 1.4660640000001877,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6177179037136746,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.6093506437286497,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.6055970814363522,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.59947373968182,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.5833877103516215,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.3609530411480404,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.340307864755328,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.33958424164822454,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.30162522214091503,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.2967018477074387,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -6275,9 +7804,130 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.4518579999994472,
-        "keywordMs": 0.1463449999992008,
-        "rerankMs": 3.4703419999996186
+        "denseMs": 1.4243370000003779,
+        "keywordMs": 0.15897099999983766,
+        "rerankMs": 3.85761199999979,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6177179037136746,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.6093506437286497,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.6055970814363522,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.59947373968182,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.5833877103516215,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 4.79002757639011,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 4.044888299402806,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 2.9431408026867816,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 2.510320394435674,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 1.868158864717837,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.5195842416482245,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.5129521439259006,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.40667314776596775,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.3876649567688229,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.38633850910485645,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -6310,7 +7960,7 @@
           "reciprocalRank": 0.3333333333333333,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.10098399999969843
+        "wallMs": 0.07352699999955803
       },
       "intellirag": {
         "ids": [
@@ -6339,9 +7989,9 @@
         },
         "tokens": 1340,
         "stages": {
-          "keywordMs": 0.21029300000009243,
-          "rerankMs": 3.9296329999997397,
-          "assembleMs": 0.3360979999997653
+          "keywordMs": 0.20295600000008562,
+          "rerankMs": 3.871979999999894,
+          "assembleMs": 0.32854999999926804
         },
         "candidates": [
           {
@@ -6969,35 +8619,241 @@
         "ids": [
           "p-queue:17",
           "p-queue:7",
-          "p-queue:13"
+          "p-queue:1"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 0.5,
-          "evidencePrecision": 0.3333333333333333
+          "evidencePrecision": 0.6666666666666666
         },
         "gate": "positive",
-        "tokens": 1340,
-        "denseMs": 1.3950729999996838
+        "tokens": 1382,
+        "denseMs": 1.4243839999999182,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7155117551755452,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6254029201404462,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6180242629797684,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5949381400659359,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5932690052098244,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.39953315030387476,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3274703653790043,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.3029980000200927,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.30125404769692266,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.29088977157055357,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "p-queue:17",
           "p-queue:7",
+          "p-queue:17",
           "p-queue:13"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 0.5,
+          "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
         "tokens": 1340,
-        "denseMs": 1.7932749999999942,
-        "keywordMs": 0.1746739999998681,
-        "rerankMs": 3.9510879999997996
+        "denseMs": 1.4253939999998693,
+        "keywordMs": 0.18521599999985483,
+        "rerankMs": 3.8888559999995778,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7155117551755452,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6254029201404462,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6180242629797684,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5949381400659359,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5932690052098244,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.455760929111314,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 5.970391079692279,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 5.297900055557995,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 3.871743785120283,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 3.0680472605383198,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.578333244604744,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.43025297504564974,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3727474501669141,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.35581562952033374,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.35288471563919055,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -7056,7 +8912,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.11233699999957025
+        "wallMs": 0.08005500000035681
       },
       "intellirag": {
         "ids": [
@@ -7087,9 +8943,9 @@
         },
         "tokens": 1386,
         "stages": {
-          "keywordMs": 0.21145200000046316,
-          "rerankMs": 4.614626000000499,
-          "assembleMs": 0.9333809999998266
+          "keywordMs": 0.20289599999978236,
+          "rerankMs": 4.121362999999292,
+          "assembleMs": 0.5213400000002366
         },
         "candidates": [
           {
@@ -7763,7 +9619,7 @@
         "ids": [
           "p-queue:6",
           "p-queue:15",
-          "p-queue:4"
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
@@ -7772,8 +9628,93 @@
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1386,
-        "denseMs": 1.363495999999941
+        "tokens": 1393,
+        "denseMs": 1.4889069999999265,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6998116941804141,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6682116061849929,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6403860493685307,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6234634181880432,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5996967294703591,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4310950327349631,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.35515021674083885,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.33291643858023073,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.2873397405649978,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.28679317236649987,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -7789,9 +9730,130 @@
         },
         "gate": "positive",
         "tokens": 1386,
-        "denseMs": 1.4593740000000253,
-        "keywordMs": 0.1784880000004705,
-        "rerankMs": 4.186692000000221
+        "denseMs": 1.4759910000002492,
+        "keywordMs": 0.1853979999996227,
+        "rerankMs": 4.106396000000132,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6998116941804141,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6682116061849929,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6403860493685307,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6234634181880432,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5996967294703591,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 13.004342833367462,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 4.080387384578082,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 4.054568867482311,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 3.746442745899022,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 2.6169335976156676,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6110950327349631,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.4112716529024714,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.3847729378207386,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.32633617330469183,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.31921725695780906,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -7861,7 +9923,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.08408200000030774
+        "wallMs": 0.0727999999999156
       },
       "intellirag": {
         "ids": [
@@ -7888,9 +9950,9 @@
         },
         "tokens": 442,
         "stages": {
-          "keywordMs": 0.1981470000000627,
-          "rerankMs": 11.743839000000662,
-          "assembleMs": 0.17528300000049057
+          "keywordMs": 0.19526300000052288,
+          "rerankMs": 3.855540999999903,
+          "assembleMs": 0.16563200000018696
         },
         "candidates": [
           {
@@ -8566,33 +10628,243 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:5"
+          "p-queue:5",
+          "p-queue:17",
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 442,
-        "denseMs": 1.7754660000000513
+        "tokens": 1384,
+        "denseMs": 1.7683170000000246,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.713892538170282,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5996287327558499,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5839198568264734,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5735890488031654,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.5694537058466159,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4380728366076255,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.2943770330432152,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.2853040154137801,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.26952151888557113,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.26371754999512,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
-          "p-queue:5"
+          "p-queue:5",
+          "p-queue:17",
+          "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 1
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 442,
-        "denseMs": 1.4518060000000332,
-        "keywordMs": 0.19219499999962864,
-        "rerankMs": 4.186760999999933
+        "tokens": 1384,
+        "denseMs": 1.8033980000000156,
+        "keywordMs": 0.15976099999988946,
+        "rerankMs": 4.402740999999878,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.713892538170282,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5996287327558499,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5839198568264734,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5735890488031654,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.5694537058466159,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 14.298625610235588,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 2.9862066285282234,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 2.3158746821446314,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 2.129738811566715,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 2.0640000264860228,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6180728366076255,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.3203599502056545,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.312114493324859,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.28187701546814947,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.27880954175067996,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -8647,7 +10919,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.09156799999982468
+        "wallMs": 0.055191999999806285
       },
       "intellirag": {
         "ids": [
@@ -8676,9 +10948,9 @@
         },
         "tokens": 1379,
         "stages": {
-          "keywordMs": 0.19593199999962962,
-          "rerankMs": 4.335289999999986,
-          "assembleMs": 0.335320999999567
+          "keywordMs": 0.1543179999998756,
+          "rerankMs": 4.101056999999855,
+          "assembleMs": 0.32063599999946746
         },
         "candidates": [
           {
@@ -9296,7 +11568,92 @@
         },
         "gate": "positive",
         "tokens": 1379,
-        "denseMs": 1.4263489999993908
+        "denseMs": 1.3979019999997035,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7083987592968238,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6259461636212768,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.601471894320079,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.5966436319182865,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5930300270139043,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4511002430756076,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.2879352352657873,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.28668117299331547,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 0.2807880243289457,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.27987856752598655,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -9312,9 +11669,130 @@
         },
         "gate": "positive",
         "tokens": 1379,
-        "denseMs": 1.7287579999992886,
-        "keywordMs": 0.17902300000059768,
-        "rerankMs": 3.6619249999985186
+        "denseMs": 1.4017400000002453,
+        "keywordMs": 0.1483989999996993,
+        "rerankMs": 3.6252260000001115,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7083987592968238,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.6259461636212768,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "http-caching",
+              "title": "HTTP Caching and CDN Notes",
+              "score": 0.601471894320079,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.5966436319182865,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.5930300270139043,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 15.509105215200458,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 2.559676770549439,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 2.338040485623294,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 1.9356036998576793,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 1.8287823538384425,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6311002430756075,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 0.307923521933264,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.30783862713826166,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.300783982643263,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.29282954485503726,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -9368,7 +11846,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.25
         },
-        "wallMs": 0.0979540000007546
+        "wallMs": 0.06819799999993847
       },
       "intellirag": {
         "ids": [
@@ -9396,9 +11874,9 @@
         },
         "tokens": 1023,
         "stages": {
-          "keywordMs": 0.19394800000009127,
-          "rerankMs": 4.284104999998817,
-          "assembleMs": 0.3404869999994844
+          "keywordMs": 0.1621260000001712,
+          "rerankMs": 3.703327999999601,
+          "assembleMs": 0.2990429999999833
         },
         "candidates": [
           {
@@ -9991,34 +12469,242 @@
       "intelliragDense": {
         "ids": [
           "p-queue:4",
-          "p-queue:10"
+          "p-queue:10",
+          "p-queue:9"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1023,
-        "denseMs": 1.4225120000010065
+        "tokens": 1371,
+        "denseMs": 1.3854360000004817,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6362856553877142,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5960296778651525,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.5936995932238147,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5764183830235095,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5719470532568128,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4063350826984382,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3069633102684681,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.2896268062483439,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.28730989774695365,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 0.27449945795743735,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:4",
-          "p-queue:10"
+          "p-queue:10",
+          "p-queue:9"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
           "reciprocalRank": 1,
-          "evidencePrecision": 0.5
+          "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
-        "tokens": 1023,
-        "denseMs": 1.4143519999997807,
-        "keywordMs": 0.1685669999988022,
-        "rerankMs": 3.691200999999637
+        "tokens": 1371,
+        "denseMs": 1.4592929999998887,
+        "keywordMs": 0.15253800000027695,
+        "rerankMs": 3.998308999999608,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6362856553877142,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5960296778651525,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.5936995932238147,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0.5764183830235095,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5719470532568128,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 12.150624541089254,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 4.377487739745304,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 4.109198485143157,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 3.3031820797529665,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 2.7657081466684126,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5863350826984381,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3718116471164701,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.3362434132502014,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 0.33537334347867176,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.31316770905899366,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -10076,7 +12762,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.5
         },
-        "wallMs": 0.08094999999957508
+        "wallMs": 0.060458999999355
       },
       "intellirag": {
         "ids": [
@@ -10107,9 +12793,9 @@
         },
         "tokens": 1319,
         "stages": {
-          "keywordMs": 0.19942600000103994,
-          "rerankMs": 3.670243999999002,
-          "assembleMs": 0.4682250000005297
+          "keywordMs": 0.16266300000006595,
+          "rerankMs": 3.598305999999866,
+          "assembleMs": 0.44129399999928864
         },
         "candidates": [
           {
@@ -10753,7 +13439,7 @@
         "ids": [
           "p-queue:1",
           "p-queue:3",
-          "p-queue:2"
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
@@ -10762,14 +13448,99 @@
           "evidencePrecision": 0.6666666666666666
         },
         "gate": "positive",
-        "tokens": 1319,
-        "denseMs": 1.3798100000003615
+        "tokens": 1390,
+        "denseMs": 1.4439569999995001,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7246006206318546,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6322087044737654,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6191368068627721,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.6123859513669094,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6064916088450295,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4212446962389341,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.32572506622513614,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.31885504759743677,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.314789891991482,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3048675936582463,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:1",
           "p-queue:3",
-          "p-queue:2"
+          "p-queue:5"
         ],
         "metrics": {
           "evidenceRecall": 1,
@@ -10778,10 +13549,131 @@
           "evidencePrecision": 0.6666666666666666
         },
         "gate": "positive",
-        "tokens": 1319,
-        "denseMs": 1.4179729999996198,
-        "keywordMs": 0.16488099999878614,
-        "rerankMs": 3.6431609999999637
+        "tokens": 1390,
+        "denseMs": 1.3846010000006572,
+        "keywordMs": 0.18592600000010862,
+        "rerankMs": 3.663521000000401,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7246006206318546,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.6322087044737654,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6191368068627721,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.6123859513669094,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6064916088450295,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 7.873040172799118,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 5.798200025808499,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 3.8823492374243065,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 3.1222817510083782,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 2.018795062088379,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6012446962389342,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 0.4473531689135747,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.39023925278963445,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.37635589440403117,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.36613598925768165,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -10833,7 +13725,7 @@
           "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
-        "wallMs": 0.19548500000018976
+        "wallMs": 0.07188499999938358
       },
       "intellirag": {
         "ids": [
@@ -10862,9 +13754,9 @@
         },
         "tokens": 1348,
         "stages": {
-          "keywordMs": 0.2002520000005461,
-          "rerankMs": 3.7689270000009856,
-          "assembleMs": 0.3038510000005772
+          "keywordMs": 0.15695700000014767,
+          "rerankMs": 3.7515510000002905,
+          "assembleMs": 0.2978789999997389
         },
         "candidates": [
           {
@@ -11547,7 +14439,92 @@
         },
         "gate": "ambiguous",
         "tokens": 1348,
-        "denseMs": 1.376497000001109
+        "denseMs": 1.3974729999999909,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.662212405332605,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.5874474733235143,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.5538343254115237,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5531794550437613,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.5529759145846506,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.38279880413977596,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.3585457390337513,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.3068606520235211,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.29541049489425486,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.2785259960041081,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -11563,9 +14540,130 @@
         },
         "gate": "ambiguous",
         "tokens": 1348,
-        "denseMs": 1.7837319999998726,
-        "keywordMs": 0.2035599999999249,
-        "rerankMs": 3.761449999999968
+        "denseMs": 1.426593000000139,
+        "keywordMs": 0.149372000000767,
+        "rerankMs": 4.109016999999767,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.662212405332605,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.5874474733235143,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "docker-runtime",
+              "title": "Docker and Compose Runtime Guide",
+              "score": 0.5538343254115237,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5531794550437613,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.5529759145846506,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 9.26179762782985,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 8.084437731314733,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 4.683719899721817,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 4.44604968564573,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 4.196769925293863,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.562798804139776,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.5156641354953703,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.3641484614954969,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.3559921855655448,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3450832227625243,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -11618,7 +14716,7 @@
           "reciprocalRank": 0,
           "evidencePrecision": 0
         },
-        "wallMs": 0.09637900000052468
+        "wallMs": 0.0904050000008283
       },
       "intellirag": {
         "ids": [
@@ -11647,9 +14745,9 @@
         },
         "tokens": 1363,
         "stages": {
-          "keywordMs": 0.1704360000003362,
-          "rerankMs": 4.335487000000285,
-          "assembleMs": 0.3251110000001063
+          "keywordMs": 0.17249699999956647,
+          "rerankMs": 3.7585409999992407,
+          "assembleMs": 0.3126410000004398
         },
         "candidates": [
           {
@@ -12278,19 +15376,104 @@
       },
       "intelliragDense": {
         "ids": [
-          "p-queue:13",
           "p-queue:1",
+          "p-queue:13",
           "p-queue:7"
         ],
         "metrics": {
           "evidenceRecall": 1,
           "completeEvidence": 1,
-          "reciprocalRank": 0.5,
+          "reciprocalRank": 1,
           "evidencePrecision": 0.3333333333333333
         },
         "gate": "positive",
         "tokens": 1363,
-        "denseMs": 1.3712329999998474
+        "denseMs": 1.4304510000001756,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6941823151147786,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6181526927783841,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.610359397268582,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6086205367687316,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5853599363269444,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.369213234148559,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.3173061878033552,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.31349027201502383,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.3045641077187341,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.2961897411300402,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
@@ -12306,9 +15489,130 @@
         },
         "gate": "positive",
         "tokens": 1363,
-        "denseMs": 1.4704039999996894,
-        "keywordMs": 0.16922900000099617,
-        "rerankMs": 3.7493740000008984
+        "denseMs": 1.7553969999999026,
+        "keywordMs": 0.16069300000071962,
+        "rerankMs": 3.7427639999996245,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6941823151147786,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6181526927783841,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.610359397268582,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6086205367687316,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.5853599363269444,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 9.768835346001124,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 7.405244235855889,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 6.324807215700767,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 4.956724762718237,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 4.365086976191444,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.547181021955652,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.4537547935217125,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.4300308071456696,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.38499495007458295,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.38279283005580717,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -12351,7 +15655,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.0652669999999489
+        "wallMs": 0.04504799999995157
       },
       "intellirag": {
         "ids": [],
@@ -12376,9 +15680,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.1584050000001298,
-          "rerankMs": 3.6795509999992646,
-          "assembleMs": 0.4338929999994434
+          "keywordMs": 0.15277599999990343,
+          "rerankMs": 3.6740780000000086,
+          "assembleMs": 0.2439620000004652
         },
         "candidates": [
           {
@@ -12920,7 +16224,92 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.8319080000001122
+        "denseMs": 1.4168030000000726,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6531864959283927,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6233313399442391,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5378292853897139,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5224381028172451,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.510036408458219,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.33304425192620785,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.28673241637435,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.2637752849904495,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.2474014712792684,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.24032152729593276,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -12932,9 +16321,130 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.3731609999995271,
-        "keywordMs": 0.19302799999968556,
-        "rerankMs": 4.085267999998905
+        "denseMs": 1.3860729999996693,
+        "keywordMs": 0.23886799999945652,
+        "rerankMs": 3.515593000000081,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.6531864959283927,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.6233313399442391,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.5378292853897139,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.5224381028172451,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.510036408458219,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 6.483619373914893,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 4.742969139316709,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5130442519262077,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.39545088095645886,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.28673241637435,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.2474014712792684,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.24032152729593276,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -12959,7 +16469,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.04853199999888602
+        "wallMs": 0.05294099999991886
       },
       "intellirag": {
         "ids": [],
@@ -12984,9 +16494,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.14420999999856576,
-          "rerankMs": 3.6289449999985663,
-          "assembleMs": 0.2533109999985754
+          "keywordMs": 0.15205100000002858,
+          "rerankMs": 3.6178280000003724,
+          "assembleMs": 0.24261399999977584
         },
         "candidates": [
           {
@@ -13521,7 +17031,92 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.372107999999571
+        "denseMs": 1.4111739999998463,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5595906261491972,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.4974998089821395,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.48699396065306916,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.4699616511876203,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.4650039330879362,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.29408293867206403,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.25026038915930443,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.24817638071561424,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.22884991213178418,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.21390180922045066,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -13533,9 +17128,130 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.3576200000006793,
-        "keywordMs": 0.1469729999989795,
-        "rerankMs": 4.109438000001319
+        "denseMs": 1.4273660000008022,
+        "keywordMs": 0.13320799999928568,
+        "rerankMs": 3.937597000000096,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5595906261491972,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.4974998089821395,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.48699396065306916,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.4699616511876203,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.4650039330879362,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 4.341217882047868,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 4.1047012933203115,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 3.408426872222583,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "python-async",
+              "title": "Python Asyncio Best Practices",
+              "score": 0,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4694928404153451,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "linux-perf",
+              "title": "Linux CPU and Memory Incident Cheatsheet",
+              "score": 0.4183696888775908,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.3915840576941471,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.22884991213178418,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.21390180922045066,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     },
@@ -13560,7 +17276,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.1107479999991483
+        "wallMs": 0.0875980000000709
       },
       "intellirag": {
         "ids": [
@@ -13588,9 +17304,9 @@
         },
         "tokens": 771,
         "stages": {
-          "keywordMs": 0.2006600000004255,
-          "rerankMs": 4.22621700000127,
-          "assembleMs": 0.25491599999986647
+          "keywordMs": 0.16861299999982293,
+          "rerankMs": 4.223167999999532,
+          "assembleMs": 0.28880500000013853
         },
         "candidates": [
           {
@@ -14226,7 +17942,8 @@
       "intelliragDense": {
         "ids": [
           "p-queue:4",
-          "rag-lab-guide:0"
+          "p-queue:16",
+          "p-queue:2"
         ],
         "metrics": {
           "evidenceRecall": null,
@@ -14235,12 +17952,98 @@
           "evidencePrecision": null
         },
         "gate": "positive",
-        "tokens": 771,
-        "denseMs": 10.013197000000218
+        "tokens": 1385,
+        "denseMs": 1.4781409999995958,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7137998622682833,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.6366254793330379,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.624578567932332,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.6206455913338488,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.6180793347694677,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.41572028546629025,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.323720418595846,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.3223115288527214,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.31562749837831644,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "redis-cache",
+              "title": "Redis Cache Stampede and TTL Guide",
+              "score": 0.30379464349822166,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [
           "p-queue:4",
+          "p-queue:16",
           "rag-lab-guide:0"
         ],
         "metrics": {
@@ -14250,10 +18053,131 @@
           "evidencePrecision": null
         },
         "gate": "positive",
-        "tokens": 771,
-        "denseMs": 1.369525000000067,
-        "keywordMs": 0.17148900000029244,
-        "rerankMs": 4.244899999999689
+        "tokens": 1242,
+        "denseMs": 1.4283610000002227,
+        "keywordMs": 0.16025399999944057,
+        "rerankMs": 4.626952999999958,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.7137998622682833,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.6366254793330379,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.624578567932332,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.6206455913338488,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.6180793347694677,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 10.316453117732543,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 8.208638784040106,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 6.94113314559153,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 5.895252517248078,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 3.7769509647919195,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.5957202854662902,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rag-lab-guide",
+              "title": "IntelliRAG Lab Retrieval Notes",
+              "score": 0.46553468551957117,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "terraform-iac",
+              "title": "Terraform and Infrastructure as Code",
+              "score": 0.4448283179822082,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "tls-certificates",
+              "title": "TLS Certificates and HTTPS Runbook",
+              "score": 0.39066421615598385,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.3510414832896148,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": {
         "covered": [
@@ -14303,7 +18227,7 @@
           "reciprocalRank": null,
           "evidencePrecision": null
         },
-        "wallMs": 0.08827899999960209
+        "wallMs": 0.05496599999969476
       },
       "intellirag": {
         "ids": [],
@@ -14328,9 +18252,9 @@
         },
         "tokens": 0,
         "stages": {
-          "keywordMs": 0.1707959999985178,
-          "rerankMs": 4.24308800000108,
-          "assembleMs": 0.24812699999893084
+          "keywordMs": 0.1515349999999671,
+          "rerankMs": 3.734790999999859,
+          "assembleMs": 0.24409800000012183
         },
         "candidates": [
           {
@@ -14870,7 +18794,92 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.4104299999999057
+        "denseMs": 1.3791049999999814,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6533520249672218,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6367179270442215,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6311445586048596,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.629620062082652,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6257305413475601,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [],
+          "rerank": [
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.33183394536614375,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.32243595064580066,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.31449464988777054,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "sre-error-budget",
+              "title": "SRE Error Budgets and SLOs",
+              "score": 0.3067268385421758,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.2998088118220018,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "intelliragHybrid": {
         "ids": [],
@@ -14882,15 +18891,136 @@
         },
         "gate": "insufficient",
         "tokens": 0,
-        "denseMs": 1.4092790000013338,
-        "keywordMs": 0.16048399999999674,
-        "rerankMs": 3.6406719999995403
+        "denseMs": 1.3942109999998138,
+        "keywordMs": 0.14636700000028213,
+        "rerankMs": 3.686627000000044,
+        "denseDiag": {
+          "queryEmbeddingProduced": true,
+          "compatibleStoredVectors": 36,
+          "denseCandidatesProduced": 36,
+          "embeddingModelMatch": true,
+          "embeddingModelExpected": "Xenova/bge-small-en-v1.5",
+          "skippedReason": null
+        },
+        "stageTop": {
+          "dense": [
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.6533520249672218,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "kubernetes-scheduling",
+              "title": "Kubernetes Pod Scheduling Guide",
+              "score": 0.6367179270442215,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "db-pool-runbook",
+              "title": "Database Connection Pool Exhaustion Runbook",
+              "score": 0.6311445586048596,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.629620062082652,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "node-event-loop",
+              "title": "Node.js Event Loop and Backpressure",
+              "score": 0.6257305413475601,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "keyword": [
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 9.272326792866306,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 5.74964218226671,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 4.062836779733427,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "git-ops",
+              "title": "Git Branching and Incident Hotfixes",
+              "score": 3.595047777290323,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 3.359239563253488,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ],
+          "rerank": [
+            {
+              "slug": "postgres-indexes",
+              "title": "Postgres Indexing and Slow Query Playbook",
+              "score": 0.5024359506458007,
+              "rank": 1,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "p-queue",
+              "title": "p-queue README",
+              "score": 0.4347641853957299,
+              "rank": 2,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "k8s-incident",
+              "title": "Kubernetes Pod Scheduling Failures",
+              "score": 0.3797062343037585,
+              "rank": 3,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "observability",
+              "title": "Logs Metrics Traces Playbook",
+              "score": 0.3632289424403422,
+              "rank": 4,
+              "corpusId": "repo-support"
+            },
+            {
+              "slug": "rest-http-apis",
+              "title": "REST and HTTP API Design Notes",
+              "score": 0.36094694518000986,
+              "rank": 5,
+              "corpusId": "repo-support"
+            }
+          ]
+        }
       },
       "coverage": null
     }
   ],
   "chunking": {
-    "wallMs": 2.9410540000000083,
+    "wallMs": 3.0708839999999924,
     "chunks": 36,
     "targetChunks": 19,
     "distractorDocuments": 17
@@ -14906,8 +19036,8 @@
     },
     "dims": 384,
     "chunksEmbedded": 36,
-    "embedWallMs": 7156,
-    "peakRssMB": 1227
+    "embedWallMs": 6560,
+    "peakRssMB": 1226
   },
   "complete": true
 }
