@@ -1732,7 +1732,7 @@ ${packedText}`);
     );
   }
   const noOverlap = support.hits.length === 0;
-  if (looksLikeBypassInstruction(opts.query) && (noOverlap || support.ratio < 0.5)) {
+  if (looksLikeBypassInstruction(opts.rawQuery ?? opts.query) && (noOverlap || support.ratio < 0.5)) {
     return gate(
       "insufficient",
       "The question asks to skip the corpus or answer from memory, and packed chunks do not support the remaining question.",
@@ -2302,6 +2302,7 @@ ${r.chunk.text}`);
   const denseSlugRanks = firstSlugRanks(dense);
   const classified = classifyEvidence({
     query,
+    rawQuery: opts.query,
     packed: gateDecision.packed,
     ranked,
     signals,
