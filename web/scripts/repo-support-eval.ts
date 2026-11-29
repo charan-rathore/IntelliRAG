@@ -13,6 +13,7 @@ import { packByAnchors } from '../src/lib/rag/anchor-pack';
 import { buildIdf } from '../src/lib/rag/ranking';
 import { BM25Index } from '../src/lib/rag/bm25';
 import { GROUNDED_SYSTEM } from '../src/lib/rag/evidence';
+import { localEmbed, localEmbedStatus, LOCAL_EMBED_MODEL } from '../src/lib/rag/local-embed.server';
 import { SEED_DOCUMENTS } from '../src/lib/rag/corpus';
 import { buildGeneratorContext } from './repo-support-eval-context.mjs';
 
@@ -25,6 +26,7 @@ if (hash(source) !== dataset.source.sha256) throw Error('Frozen source hash mism
 const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
 const generate = process.argv.includes('--generate');
 const distractors = process.argv.includes('--distractors');
+const dense = process.argv.includes('--dense');
 const model = process.env.EVAL_MODEL || 'google/gemini-3.7-flash';
 const cap = Number(process.env.EVAL_MAX_USD);
 if (generate && (!process.env.OPENROUTER_API_KEY || !Number.isFinite(cap) || cap <= 0)) {
@@ -39,7 +41,7 @@ const codeHashes = Object.fromEntries(['scripts/repo-support-eval.ts', 'src/lib/
 const report: any = { protocol: dataset.version, at: new Date().toISOString(), git, dirty, codeHashes, datasetHash: hash(datasetText), distractors,
   source: dataset.source, runtime: { node: process.version, platform: process.platform, arch: process.arch },
   generation: generate ? { requestedModel: model, capUSD: cap, spentUSD: 0 } : null,
-  limits: 'Single README; first-party annotations; evidence-anchor coverage is not answer correctness or Ragas faithfulness. Local CPU stage timings exclude network/storage. No dense embeddings in this run.', results: [] };
+  limits: 'Single README; first-party annotations; evidence-anchor coverage is not answer correctness or Ragas faithfulness. Local CPU stage timings exclude network/storage.' + (dense ? ' Dense embeddings are local bge-small-en-v1.5 (q8, CPU); no API cost.' : ' No dense embeddings in this run.'), results: [] };
 if (existsSync(out + '/results.json')) {
   if (!process.argv.includes('--resume')) throw Error('Output already contains a run; use --resume or a new EVAL_OUTPUT');
   const previous = JSON.parse(readFileSync(out + '/results.json', 'utf8'));
@@ -70,6 +72,14 @@ writeFileSync(out + '/chunks.json', JSON.stringify(rows, null, 2));
 const byId = new Map(rows.map(r => [r.chunk.id, r]));
 const corpusIdf = buildIdf(rows.map(r => `${r.title}\n${r.chunk.text}`));
 const bm25 = new BM25Index(rows.map(r => ({ id: r.chunk.id, text: `${r.title}\n${r.chunk.text}` })));
+if (dense) {
+  const embedStart = performance.now();
+  const vectors = await localEmbed(rows.map(r => `${r.title}\n${r.chunk.text}`), 'document');
+  if (!vectors.length) throw Error('Local embedding pipeline unavailable; install @huggingface/transformers or drop --dense');
+  rows.forEach((r, i) => { r.chunk.embedding = JSON.stringify(vectors[i]); r.chunk.embedding_model = LOCAL_EMBED_MODEL; });
+  report.dense = { model: LOCAL_EMBED_MODEL, status: localEmbedStatus(), dims: vectors[0].length, chunksEmbedded: rows.length,
+    embedWallMs: Math.round(performance.now() - embedStart), peakRssMB: Math.round(process.memoryUsage().rss / 1048576) };
+}
 const pack = (ids: string[]) => {
   let tokens = 0;
   return ids.filter(id => { const n = byId.get(id)!.chunk.token_count; if (tokens + n > 1400) return false; tokens += n; return true; });
@@ -142,6 +152,19 @@ for (const [index, item] of dataset.cases.entries()) {
   const bm25Anch = packByAnchors({ pool: bm25Pool, primary: new Set(bm25Pool.map((c: any) => c.chunkId)), terms: coverageTerms(item.question), idf: corpusIdf, budget: 1400, query: item.question });
   const bm25AnchIds = bm25Anch.packed.map(c => c.chunkId);
   const bm25AnchText = new Map(bm25Anch.packed.map(c => [c.chunkId, c.text] as [string, string]));
+  let denseRow: any = null, hybridRow: any = null;
+  if (dense) {
+    const [qv] = await localEmbed([item.question], 'query');
+    const storageDense = { backend: 'ephemeral' as const, durable: false, denseAvailable: true, warning: null };
+    const d = retrieveFromRows({ query: item.question, queryVector: qv, mode: 'dense', topK: 8, embeddingModel: LOCAL_EMBED_MODEL, rows,
+      corpusScope: { kind: 'corpus', corpusId: 'repo-support' }, storage: storageDense });
+    const dIds = d.chunks.map(c => c.chunkId);
+    denseRow = { ids: dIds, metrics: metrics(dIds, item.evidence, new Map(d.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: d.evidence, tokens: d.contextTokens, denseMs: d.denseMs };
+    const h = retrieveFromRows({ query: item.question, queryVector: qv, mode: 'hybrid', topK: 8, embeddingModel: LOCAL_EMBED_MODEL, rows,
+      corpusScope: { kind: 'corpus', corpusId: 'repo-support' }, storage: storageDense });
+    const hIds = h.chunks.map(c => c.chunkId);
+    hybridRow = { ids: hIds, metrics: metrics(hIds, item.evidence, new Map(h.chunks.map(c => [c.chunkId, c.text] as [string, string]))), gate: h.evidence, tokens: h.contextTokens, denseMs: h.denseMs, keywordMs: h.keywordMs, rerankMs: h.rerankMs };
+  }
   const ids = result.chunks.map(c => c.chunkId);
   const packedText = new Map(result.chunks.map(c => [c.chunkId, c.text] as [string, string]));
   const oracle = rows.filter(r => r.slug === 'p-queue' && item.evidence.some((e: Evidence) => normalize(r.chunk.text).includes(normalize(e.quote)))).map(r => r.chunk.id);
@@ -156,6 +179,7 @@ for (const [index, item] of dataset.cases.entries()) {
     bm25CoveragePacking: { ids: bm25CovIds, metrics: metrics(bm25CovIds, item.evidence, bm25CovText), tokens: bm25Cov.report.usedTokens, coverage: bm25Cov.report.ratio },
     intelliragAnchorPacking: { ids: anchIds, metrics: metrics(anchIds, item.evidence, anchText), gate: anchResult.evidence, tokens: anchResult.contextTokens },
     bm25AnchorPacking: { ids: bm25AnchIds, metrics: metrics(bm25AnchIds, item.evidence, bm25AnchText), tokens: bm25Anch.report.usedTokens },
+    ...(denseRow ? { intelliragDense: denseRow, intelliragHybrid: hybridRow } : {}),
     coverage: result.coverage };
   if (!existing) report.results.push(row); save();
   if (generate) {
@@ -186,7 +210,7 @@ for (const [index, item] of dataset.cases.entries()) {
       save();
     }
   }
-  console.log(`${item.id}: bm25 ${row.bm25.metrics.evidenceRecall ?? 'n/a'} | bm25+coverage ${row.bm25CoveragePacking?.metrics.evidenceRecall ?? 'n/a'} | intellirag ${row.intellirag.metrics.evidenceRecall ?? 'n/a'} | intellirag+coverage ${row.intelliragCoveragePacking?.metrics.evidenceRecall ?? 'n/a'} | bm25+anch ${row.bm25AnchorPacking?.metrics.evidenceRecall ?? 'n/a'} | ir+anch ${row.intelliragAnchorPacking?.metrics.evidenceRecall ?? 'n/a'}; gate ${result.evidence}; missing terms: ${result.coverage?.missing.join(', ') || '-'}`);
+  console.log(`${item.id}: bm25 ${row.bm25.metrics.evidenceRecall ?? 'n/a'} | bm25+coverage ${row.bm25CoveragePacking?.metrics.evidenceRecall ?? 'n/a'} | intellirag ${row.intellirag.metrics.evidenceRecall ?? 'n/a'} | intellirag+coverage ${row.intelliragCoveragePacking?.metrics.evidenceRecall ?? 'n/a'} | bm25+anch ${row.bm25AnchorPacking?.metrics.evidenceRecall ?? 'n/a'} | ir+anch ${row.intelliragAnchorPacking?.metrics.evidenceRecall ?? 'n/a'}${denseRow ? ` | dense ${denseRow.metrics.evidenceRecall ?? 'n/a'} | hybrid ${hybridRow.metrics.evidenceRecall ?? 'n/a'}` : ''}; gate ${result.evidence}; missing terms: ${result.coverage?.missing.join(', ') || '-'}`);
 }
 report.complete = true; save();
 if (generate) {
