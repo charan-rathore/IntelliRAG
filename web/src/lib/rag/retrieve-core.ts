@@ -418,6 +418,7 @@ export function retrieveFromRows(opts: {
   const denseSlugRanks = firstSlugRanks(dense);
   const classified = classifyEvidence({
     query,
+    rawQuery: opts.query,
     packed: gateDecision.packed,
     ranked,
     signals,

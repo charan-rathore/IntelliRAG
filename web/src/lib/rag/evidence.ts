@@ -108,6 +108,10 @@ function gate(
 
 export function classifyEvidence(opts: {
   query: string;
+  /** The unstripped user question. Retrieval strips colon-terminated bypass
+   * prefixes (payloadQuery) before scoring; injection detection must still see
+   * the original wording, so callers pass it here when they stripped it. */
+  rawQuery?: string;
   packed: RetrievedChunk[];
   ranked: RetrievedChunk[];
   signals: Map<string, RerankSignals>;
@@ -235,7 +239,7 @@ export function classifyEvidence(opts: {
   }
 
   const noOverlap = support.hits.length === 0;
-  if (looksLikeBypassInstruction(opts.query) && (noOverlap || support.ratio < 0.5)) {
+  if (looksLikeBypassInstruction(opts.rawQuery ?? opts.query) && (noOverlap || support.ratio < 0.5)) {
     return gate(
       "insufficient",
       "The question asks to skip the corpus or answer from memory, and packed chunks do not support the remaining question.",
