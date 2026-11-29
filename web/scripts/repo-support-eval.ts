@@ -20,9 +20,21 @@ import { buildGeneratorContext } from './repo-support-eval-context.mjs';
 const root = resolve(import.meta.dirname, '../../eval/repo-support');
 const datasetText = readFileSync(root + '/dataset.json', 'utf8');
 const dataset = JSON.parse(datasetText);
-const source = readFileSync(root + '/fixtures/p-queue.md', 'utf8');
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
-if (hash(source) !== dataset.source.sha256) throw Error('Frozen source hash mismatch');
+// v2 datasets carry a sources array; a v1 single-source dataset is one entry.
+const sources: Array<{ id: string; repo: string; revision: string; path: string; fixture?: string; sha256: string; license: string }> =
+  dataset.sources ?? [{ id: 'p-queue', repo: dataset.source.repo, revision: dataset.source.revision, path: dataset.source.path, fixture: 'p-queue.md', sha256: dataset.source.sha256, license: dataset.source.license }];
+const docs = sources.map(src => {
+  const body = readFileSync(`${root}/fixtures/${src.fixture ?? src.id + '.md'}`, 'utf8');
+  if (hash(body) !== src.sha256) throw Error(`Frozen source hash mismatch: ${src.id}`);
+  return { slug: src.id, title: src.id === 'p-queue' ? 'p-queue README' : src.id, body, filepath: src.path };
+});
+const source = docs.map(d => d.body).join('\n\n');
+// Integrity: every annotated evidence quote must exist in the frozen corpus.
+const corpusText = docs.map(d => d.body).join('\n');
+for (const item of dataset.cases) for (const e of item.evidence) {
+  if (!corpusText.includes(e.quote)) throw Error(`Evidence quote not found in frozen corpus: ${item.id}`);
+}
 const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
 const generate = process.argv.includes('--generate');
 const distractors = process.argv.includes('--distractors');
@@ -56,8 +68,8 @@ if (existsSync(out + '/results.json')) {
 const save = () => writeFileSync(out + '/results.json', JSON.stringify(report, null, 2) + '\n');
 const buildStart = performance.now();
 const rows: SearchRow[] = [];
-for (const doc of [{ slug: 'p-queue', title: 'p-queue README', body: source }, ...(distractors ? SEED_DOCUMENTS : [])]) {
-  for (const c of chunkDocument(doc.body, { filepath: doc.slug === 'p-queue' ? 'readme.md' : doc.slug + '.md' })) {
+for (const doc of [...docs, ...(distractors ? SEED_DOCUMENTS : [])]) {
+  for (const c of chunkDocument(doc.body, { filepath: (doc as any).filepath ?? doc.slug + '.md' })) {
     rows.push({ title: doc.title, slug: doc.slug, indexedAt: null, corpusId: 'repo-support', chunk: {
       id: `${doc.slug}:${c.ordinal}`, document_id: doc.slug, ordinal: c.ordinal, text: c.text,
       token_count: c.tokenCount, heading: c.heading, embedding: null, embedding_model: null,
@@ -67,17 +79,38 @@ for (const doc of [{ slug: 'p-queue', title: 'p-queue README', body: source }, .
   }
 }
 report.chunking = { wallMs: performance.now() - buildStart, chunks: rows.length,
-  targetChunks: rows.filter(r => r.slug === 'p-queue').length, distractorDocuments: distractors ? SEED_DOCUMENTS.length : 0 };
+  sourceDocuments: docs.length, targetChunks: rows.filter(r => r.slug === 'p-queue').length, distractorDocuments: distractors ? SEED_DOCUMENTS.length : 0 };
 writeFileSync(out + '/chunks.json', JSON.stringify(rows, null, 2));
 const byId = new Map(rows.map(r => [r.chunk.id, r]));
 const corpusIdf = buildIdf(rows.map(r => `${r.title}\n${r.chunk.text}`));
 const bm25 = new BM25Index(rows.map(r => ({ id: r.chunk.id, text: `${r.title}\n${r.chunk.text}` })));
 if (dense) {
   const embedStart = performance.now();
-  const vectors = await localEmbed(rows.map(r => `${r.title}\n${r.chunk.text}`), 'document');
+  // EVAL_EMBED_CACHE enables two-phase runs on memory-tight sandboxes: phase A
+  // (EVAL_EMBED_ONLY=1) loads the model, embeds in small batches, writes the
+  // cache and exits; phase B reuses the vectors without the ONNX runtime
+  // resident. The cache is keyed by model plus exact corpus texts.
+  const embedTexts = rows.map(r => `${r.title}\n${r.chunk.text}`);
+  const cacheKey = hash(LOCAL_EMBED_MODEL + '\n' + embedTexts.join('\n'));
+  const cachePath = process.env.EVAL_EMBED_CACHE;
+  let vectors: Float32Array[] = [];
+  let cacheUsed = false;
+  if (cachePath && existsSync(cachePath)) {
+    const cached = JSON.parse(readFileSync(cachePath, 'utf8'));
+    if (cached.key !== cacheKey) throw Error('Embedding cache does not match this corpus and model');
+    vectors = cached.vectors.map((v: number[]) => Float32Array.from(v));
+    cacheUsed = true;
+  } else {
+    for (let i = 0; i < embedTexts.length; i += 16) {
+      vectors.push(...await localEmbed(embedTexts.slice(i, i + 16), 'document'));
+      (globalThis as any).gc?.();
+    }
+    if (cachePath) writeFileSync(cachePath, JSON.stringify({ key: cacheKey, model: LOCAL_EMBED_MODEL, vectors: vectors.map(v => Array.from(v)) }));
+  }
+  if (process.env.EVAL_EMBED_ONLY) { console.log(`Embedded ${vectors.length} chunks${cacheUsed ? ' (cache)' : ''}; exiting`); process.exit(0); }
   if (!vectors.length) throw Error('Local embedding pipeline unavailable; install @huggingface/transformers or drop --dense');
   rows.forEach((r, i) => { r.chunk.embedding = JSON.stringify(Array.from(vectors[i])); r.chunk.embedding_model = LOCAL_EMBED_MODEL; });
-  report.dense = { model: LOCAL_EMBED_MODEL, status: localEmbedStatus(), dims: vectors[0].length, chunksEmbedded: rows.length,
+  report.dense = { model: LOCAL_EMBED_MODEL, status: localEmbedStatus(), dims: vectors[0].length, chunksEmbedded: rows.length, cacheUsed,
     embedWallMs: Math.round(performance.now() - embedStart), peakRssMB: Math.round(process.memoryUsage().rss / 1048576) };
 }
 const pack = (ids: string[]) => {
@@ -168,7 +201,7 @@ for (const [index, item] of dataset.cases.entries()) {
   }
   const ids = result.chunks.map(c => c.chunkId);
   const packedText = new Map(result.chunks.map(c => [c.chunkId, c.text] as [string, string]));
-  const oracle = rows.filter(r => r.slug === 'p-queue' && item.evidence.some((e: Evidence) => normalize(r.chunk.text).includes(normalize(e.quote)))).map(r => r.chunk.id);
+  const oracle = rows.filter(r => item.evidence.some((e: Evidence) => normalize(r.chunk.text).includes(normalize(e.quote)))).map(r => r.chunk.id);
   const existing = report.results.find((r: any) => r.id === item.id);
   const row: any = existing ?? { id: item.id, split: item.split, category: item.category, answerable: item.answerable,
     question: item.question, requiredClaims: item.requiredClaims, evidence: item.evidence,
