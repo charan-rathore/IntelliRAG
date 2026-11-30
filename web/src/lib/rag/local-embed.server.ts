@@ -9,16 +9,17 @@
  * false and callers keep BM25.
  *
  * Supply chain: the default model is pinned to an exact Hugging Face
- * revision, and after download the cached files' sha256 hashes are checked
- * against values recorded in this file (HF LFS oids and raw-file hashes at
- * that revision). A mismatch or a missing expected file fails the load and
+ * revision. Before the runtime parses anything, the config, tokenizer and
+ * active-dtype weight are fetched/verified against sha256 values recorded in
+ * this file (HF LFS oids and raw-file hashes at that revision); remote fetch
+ * is then disabled for the pipeline. A mismatch or fetch failure fails the load and
  * callers keep BM25 - a poisoned or corrupted model artifact never answers a
  * query. Overriding the model or revision via env skips verification (an
  * operator choice, surfaced in `localEmbedStatus().integrity`).
  */
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { isServerlessRuntime } from "./storage";
 import { EMBEDDING_MODEL } from "./types";
 
@@ -89,28 +90,53 @@ export function localEmbedIntegrityPlan(env: {
   };
 }
 
+export type FetchBytes = (url: string) => Promise<Uint8Array>;
+
+const defaultFetchBytes: FetchBytes = async (url) => {
+  const res = await fetch(url, { redirect: "follow" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return new Uint8Array(await res.arrayBuffer());
+};
+
+const sha256Hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
 /**
- * Hash the cached files of the pinned model and compare with the recorded
- * values. Throws on any mismatch or missing file; the caller treats that as
- * a load failure, so retrieval keeps BM25 rather than trusting the artifact.
+ * Make the cache hold exactly the recorded bytes BEFORE the ONNX runtime or
+ * tokenizer parser sees any of them. A cached file that matches is kept; one
+ * that does not is deleted and re-fetched; a missing one is fetched. Every
+ * fetched body is hashed in memory and written (temp file + rename) only if it
+ * matches, so an unverified byte never reaches the cache path. Throws on any
+ * mismatch or fetch failure; the caller then never constructs the pipeline.
  */
-async function verifyLocalModelFiles(cacheDir: string): Promise<void> {
-  const plan = localEmbedIntegrityPlan({ model: LOCAL_EMBED_MODEL, revision: LOCAL_EMBED_REVISION, dtype: DTYPE });
-  if (plan.kind === "skip") {
-    state.integrity = `skipped: ${plan.reason}`;
-    return;
-  }
+export async function ensureVerifiedModelFiles(
+  cacheDir: string,
+  plan: Extract<LocalEmbedIntegrityPlan, { kind: "verify" }>,
+  model: string,
+  revision: string,
+  fetchBytes: FetchBytes = defaultFetchBytes,
+): Promise<void> {
   for (const file of plan.files) {
-    const full = join(cacheDir, LOCAL_EMBED_MODEL, LOCAL_EMBED_REVISION, file.path);
-    const actual = createHash("sha256").update(await readFile(full)).digest("hex");
+    const full = join(cacheDir, model, revision, file.path);
+    try {
+      if (sha256Hex(await readFile(full)) === file.sha256) continue;
+      await rm(full, { force: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const url = `https://huggingface.co/${model}/resolve/${revision}/${file.path}`;
+    const bytes = await fetchBytes(url);
+    const actual = sha256Hex(bytes);
     if (actual !== file.sha256) {
       throw new Error(
         `Local embedding model failed its integrity check: ${file.path} sha256 ${actual} != recorded ${file.sha256} ` +
-          `(${LOCAL_EMBED_MODEL}@${LOCAL_EMBED_REVISION}). Refusing to load the artifact; re-download from the pinned revision.`,
+          `(${model}@${revision}). Refusing to load the artifact.`,
       );
     }
+    await mkdir(dirname(full), { recursive: true });
+    const tmp = `${full}.${process.pid}.tmp`;
+    await writeFile(tmp, bytes);
+    await rename(tmp, full);
   }
-  state.integrity = "verified";
 }
 
 type Extractor = (
@@ -174,16 +200,28 @@ function load(): Promise<Extractor | null> {
           model: string,
           opts: Record<string, unknown>,
         ) => Promise<Extractor>;
-        env: { cacheDir: string };
+        env: { cacheDir: string; allowRemoteModels: boolean };
       };
       if (process.env.RAG_MODEL_CACHE) mod.env.cacheDir = process.env.RAG_MODEL_CACHE;
-      state.pipe = await mod.pipeline("feature-extraction", LOCAL_EMBED_MODEL, {
+      const plan = localEmbedIntegrityPlan({ model: LOCAL_EMBED_MODEL, revision: LOCAL_EMBED_REVISION, dtype: DTYPE });
+      if (plan.kind === "verify") {
+        // Verify (and if needed fetch) first, then forbid any further remote
+        // fetch so the pipeline can only read the files that were just hashed.
+        await ensureVerifiedModelFiles(mod.env.cacheDir, plan, LOCAL_EMBED_MODEL, LOCAL_EMBED_REVISION);
+        mod.env.allowRemoteModels = false;
+        state.integrity = "verified";
+      } else {
+        state.integrity = `skipped: ${plan.reason}`;
+      }
+      const pipe = await mod.pipeline("feature-extraction", LOCAL_EMBED_MODEL, {
         dtype: DTYPE,
         revision: LOCAL_EMBED_REVISION,
       });
-      await verifyLocalModelFiles(mod.env.cacheDir);
-      return state.pipe;
+      state.pipe = pipe;
+      return pipe;
     } catch (error) {
+      state.pipe = null;
+      state.integrity = null;
       state.failed = error instanceof Error ? error.message : String(error);
       return null;
     }

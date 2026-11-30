@@ -50,3 +50,73 @@ describe("local embedding supply-chain pin", () => {
     if (plan.kind === "skip") assert.match(plan.reason, /no recorded hash/);
   });
 });
+
+import { mkdtemp, readFile, writeFile, mkdir, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { ensureVerifiedModelFiles } from "./local-embed.server.ts";
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const planFor = (content: Record<string, string>) => ({
+  kind: "verify" as const,
+  files: Object.entries(content).map(([path, c]) => ({ path, sha256: sha(c) })),
+});
+
+describe("verify-before-load cache (no runtime parse of unverified bytes)", () => {
+  it("fetches a missing file, hashes it, and writes it only on a match", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emb-"));
+    const calls: string[] = [];
+    await ensureVerifiedModelFiles(dir, planFor({ "a.json": "good" }), "m/x", "rev1", async (u) => {
+      calls.push(u);
+      return new TextEncoder().encode("good");
+    });
+    assert.deepEqual(calls, ["https://huggingface.co/m/x/resolve/rev1/a.json"]);
+    assert.equal(await readFile(join(dir, "m/x/rev1/a.json"), "utf8"), "good");
+  });
+
+  it("rejects a mismatching download and leaves nothing at the cache path", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emb-"));
+    await assert.rejects(
+      ensureVerifiedModelFiles(dir, planFor({ "w.onnx": "good" }), "m/x", "rev1", async () =>
+        new TextEncoder().encode("evil"),
+      ),
+      /integrity check/,
+    );
+    await assert.rejects(readFile(join(dir, "m/x/rev1/w.onnx")), /ENOENT/);
+    const left = await readdir(join(dir)).catch(() => []);
+    assert.ok(!left.some((n) => n.endsWith(".tmp")));
+  });
+
+  it("replaces a tampered cached file by re-fetching verified bytes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emb-"));
+    await mkdir(join(dir, "m/x/rev1"), { recursive: true });
+    await writeFile(join(dir, "m/x/rev1/c.json"), "tampered");
+    await ensureVerifiedModelFiles(dir, planFor({ "c.json": "good" }), "m/x", "rev1", async () =>
+      new TextEncoder().encode("good"),
+    );
+    assert.equal(await readFile(join(dir, "m/x/rev1/c.json"), "utf8"), "good");
+  });
+
+  it("deletes a tampered cached file even when the re-fetch fails or mismatches", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emb-"));
+    await mkdir(join(dir, "m/x/rev1"), { recursive: true });
+    await writeFile(join(dir, "m/x/rev1/c.json"), "tampered");
+    await assert.rejects(
+      ensureVerifiedModelFiles(dir, planFor({ "c.json": "good" }), "m/x", "rev1", async () => {
+        throw new Error("offline");
+      }),
+      /offline/,
+    );
+    await assert.rejects(readFile(join(dir, "m/x/rev1/c.json")), /ENOENT/);
+  });
+
+  it("makes no network call when every cached file already matches", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "emb-"));
+    await mkdir(join(dir, "m/x/rev1"), { recursive: true });
+    await writeFile(join(dir, "m/x/rev1/c.json"), "good");
+    await ensureVerifiedModelFiles(dir, planFor({ "c.json": "good" }), "m/x", "rev1", async () => {
+      throw new Error("must not fetch");
+    });
+  });
+});
