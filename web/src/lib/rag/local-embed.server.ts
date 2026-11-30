@@ -7,16 +7,111 @@
  * instruction follow the model card. The package is loaded lazily and is
  * optional: when it is not installed, `localEmbeddingsAvailable()` resolves
  * false and callers keep BM25.
+ *
+ * Supply chain: the default model is pinned to an exact Hugging Face
+ * revision, and after download the cached files' sha256 hashes are checked
+ * against values recorded in this file (HF LFS oids and raw-file hashes at
+ * that revision). A mismatch or a missing expected file fails the load and
+ * callers keep BM25 - a poisoned or corrupted model artifact never answers a
+ * query. Overriding the model or revision via env skips verification (an
+ * operator choice, surfaced in `localEmbedStatus().integrity`).
  */
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { isServerlessRuntime } from "./storage";
 import { EMBEDDING_MODEL } from "./types";
 
-export const LOCAL_EMBED_MODEL = process.env.RAG_LOCAL_EMBED_MODEL || "Xenova/bge-small-en-v1.5";
+const DEFAULT_LOCAL_EMBED_MODEL = "Xenova/bge-small-en-v1.5";
+export const LOCAL_EMBED_MODEL = process.env.RAG_LOCAL_EMBED_MODEL || DEFAULT_LOCAL_EMBED_MODEL;
 export const LOCAL_EMBED_QUERY_PREFIX =
   process.env.RAG_LOCAL_EMBED_QUERY_PREFIX ??
   "Represent this sentence for searching relevant passages: ";
 const POOLING = (process.env.RAG_LOCAL_EMBED_POOLING || "cls") as "cls" | "mean";
 const DTYPE = process.env.RAG_LOCAL_EMBED_DTYPE || "q8";
+
+/** Exact upstream revision the default model is pinned to (HF commit sha). */
+const DEFAULT_LOCAL_EMBED_REVISION = "ea104dacec62c0de699686887e3f920caeb4f3e3";
+export const LOCAL_EMBED_REVISION =
+  process.env.RAG_LOCAL_EMBED_REVISION || DEFAULT_LOCAL_EMBED_REVISION;
+
+/** transformers.js v3 dtype option -> ONNX weight file inside the model repo. */
+const DTYPE_FILE: Record<string, string> = {
+  fp32: "onnx/model.onnx",
+  fp16: "onnx/model_fp16.onnx",
+  int8: "onnx/model_int8.onnx",
+  q8: "onnx/model_quantized.onnx",
+  q4: "onnx/model_q4.onnx",
+  q4f16: "onnx/model_q4f16.onnx",
+  bnb4: "onnx/model_bnb4.onnx",
+};
+
+/**
+ * Recorded sha256 of each default-model file at the pinned revision: LFS
+ * oids from the HF API for the weights, raw-content hashes for the rest.
+ * Re-record deliberately when the pin moves; never copy from a live cache.
+ */
+const PINNED_FILE_SHA256: Record<string, string> = {
+  "config.json": "fa73f90bf92c8cace1fbcb709626306f2bdbc9ea3e5b5f94b440df9b6aa56350",
+  "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+  "tokenizer_config.json": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3",
+  "onnx/model_quantized.onnx": "6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4",
+  "onnx/model_int8.onnx": "bf64d05457cb391fa88d045faf5927a15ea36d96228ddf23ea970087afdc1197",
+  "onnx/model.onnx": "828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35",
+};
+
+export type LocalEmbedIntegrityPlan =
+  | { kind: "verify"; files: { path: string; sha256: string }[] }
+  | { kind: "skip"; reason: string };
+
+/** Pure: which cached files must hash to recorded values, or why we skip. */
+export function localEmbedIntegrityPlan(env: {
+  model: string;
+  revision: string;
+  dtype: string;
+}): LocalEmbedIntegrityPlan {
+  if (env.model !== DEFAULT_LOCAL_EMBED_MODEL) {
+    return { kind: "skip", reason: `custom model ${env.model} has no recorded hashes` };
+  }
+  if (env.revision !== DEFAULT_LOCAL_EMBED_REVISION) {
+    return { kind: "skip", reason: `custom revision ${env.revision} has no recorded hashes` };
+  }
+  const weight = DTYPE_FILE[env.dtype];
+  if (!weight || !PINNED_FILE_SHA256[weight]) {
+    return { kind: "skip", reason: `dtype ${env.dtype} has no recorded hash at the pinned revision` };
+  }
+  return {
+    kind: "verify",
+    files: ["config.json", "tokenizer.json", "tokenizer_config.json", weight].map((path) => ({
+      path,
+      sha256: PINNED_FILE_SHA256[path]!,
+    })),
+  };
+}
+
+/**
+ * Hash the cached files of the pinned model and compare with the recorded
+ * values. Throws on any mismatch or missing file; the caller treats that as
+ * a load failure, so retrieval keeps BM25 rather than trusting the artifact.
+ */
+async function verifyLocalModelFiles(cacheDir: string): Promise<void> {
+  const plan = localEmbedIntegrityPlan({ model: LOCAL_EMBED_MODEL, revision: LOCAL_EMBED_REVISION, dtype: DTYPE });
+  if (plan.kind === "skip") {
+    state.integrity = `skipped: ${plan.reason}`;
+    return;
+  }
+  for (const file of plan.files) {
+    const full = join(cacheDir, LOCAL_EMBED_MODEL, LOCAL_EMBED_REVISION, file.path);
+    const actual = createHash("sha256").update(await readFile(full)).digest("hex");
+    if (actual !== file.sha256) {
+      throw new Error(
+        `Local embedding model failed its integrity check: ${file.path} sha256 ${actual} != recorded ${file.sha256} ` +
+          `(${LOCAL_EMBED_MODEL}@${LOCAL_EMBED_REVISION}). Refusing to load the artifact; re-download from the pinned revision.`,
+      );
+    }
+  }
+  state.integrity = "verified";
+}
 
 type Extractor = (
   texts: string[],
@@ -27,10 +122,12 @@ const state: {
   pipe: Extractor | null;
   loading: Promise<Extractor | null> | null;
   failed: string | null;
+  integrity: string | null;
 } = {
   pipe: null,
   loading: null,
   failed: null,
+  integrity: null,
 };
 
 /**
@@ -80,7 +177,11 @@ function load(): Promise<Extractor | null> {
         env: { cacheDir: string };
       };
       if (process.env.RAG_MODEL_CACHE) mod.env.cacheDir = process.env.RAG_MODEL_CACHE;
-      state.pipe = await mod.pipeline("feature-extraction", LOCAL_EMBED_MODEL, { dtype: DTYPE });
+      state.pipe = await mod.pipeline("feature-extraction", LOCAL_EMBED_MODEL, {
+        dtype: DTYPE,
+        revision: LOCAL_EMBED_REVISION,
+      });
+      await verifyLocalModelFiles(mod.env.cacheDir);
       return state.pipe;
     } catch (error) {
       state.failed = error instanceof Error ? error.message : String(error);
@@ -97,10 +198,12 @@ export async function localEmbeddingsAvailable(): Promise<boolean> {
 export function localEmbedStatus() {
   return {
     model: LOCAL_EMBED_MODEL,
+    revision: LOCAL_EMBED_REVISION,
     pooling: POOLING,
     dtype: DTYPE,
     resident: Boolean(state.pipe),
     failed: state.failed,
+    integrity: state.integrity,
   };
 }
 
