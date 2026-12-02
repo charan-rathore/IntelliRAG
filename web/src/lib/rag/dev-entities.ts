@@ -10,7 +10,6 @@
  * (LocAgent, Chen et al., ACL 2025; Agentless, Xia et al., 2024), done without
  * a model: a definitions index built once per corpus.
  */
-import { identifierWords } from "./sleep";
 
 export interface DevEntities {
   paths: string[];
@@ -101,6 +100,3 @@ export class DefinitionIndex {
     return score;
   }
 }
-
-/** Words inside identifiers, for matching prose against code ("RidgeClassifierCV" → ridge classifier cv). */
-export const symbolWords = (s: string) => identifierWords(s);
