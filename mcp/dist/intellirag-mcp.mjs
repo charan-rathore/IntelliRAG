@@ -1864,6 +1864,91 @@ function overlapTerms(query, text, limit = 5) {
   return hits;
 }
 
+// web/src/lib/rag/dev-entities.ts
+var EXT = "(?:py|pyi|ts|tsx|js|jsx|mjs|go|rs|java|kt|rb|php|c|h|cc|cpp|hpp|cs|swift|scala|md|rst|toml|ya?ml|json)";
+var PATH_RE = new RegExp(`[\\w.\\-/\\\\]*[\\w\\-]+\\.${EXT}\\b`, "g");
+var DOTTED_RE = /\b[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*){1,6}\b/g;
+var CAMEL_RE = /\b[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+\b|\b[A-Z]{2,}[a-z]\w*\b/g;
+var SNAKE_RE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
+var CALL_RE = /\b([A-Za-z_]\w{2,})\s*\(/g;
+var TICK_RE = /`([^`\n]{2,80})`/g;
+var NOISE = /* @__PURE__ */ new Set(["self", "print", "len", "str", "int", "list", "dict", "set", "tuple", "type", "range", "isinstance", "super", "return", "import", "from", "assert", "lambda", "true", "false", "none", "null"]);
+function devEntities(text) {
+  const paths = /* @__PURE__ */ new Set(), modules = /* @__PURE__ */ new Set(), symbols = /* @__PURE__ */ new Set();
+  for (const m of text.match(PATH_RE) ?? []) {
+    const p = m.replace(/\\/g, "/").replace(/^.*?(?:site-packages|dist-packages|node_modules)\//, "").replace(/^\.?\//, "");
+    if (p.split("/").pop().length > 3) paths.add(p);
+  }
+  const scrubbed = text.replace(PATH_RE, " ");
+  for (const m of scrubbed.match(DOTTED_RE) ?? []) {
+    const parts = m.split(".");
+    if (parts.some((x) => x.length < 2) || /^\d/.test(parts[1])) continue;
+    modules.add(m);
+    symbols.add(parts.at(-1));
+  }
+  for (const re of [CAMEL_RE, SNAKE_RE]) for (const m of scrubbed.match(re) ?? []) symbols.add(m);
+  for (const m of scrubbed.matchAll(CALL_RE)) symbols.add(m[1]);
+  for (const m of text.matchAll(TICK_RE)) for (const w of m[1].match(/[A-Za-z_]\w{2,}/g) ?? []) if (/[A-Z_]/.test(w.slice(1)) || w.length > 5) symbols.add(w);
+  return {
+    paths: [...paths],
+    modules: [...modules],
+    symbols: [...symbols].filter((s) => s.length > 2 && !NOISE.has(s.toLowerCase()))
+  };
+}
+var DEF_RE = /^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|class|function|interface|type|struct|enum|trait|fn|func|const|let|var)\s+([A-Za-z_$][\w$]*)/gm;
+var DefinitionIndex = class {
+  defs = /* @__PURE__ */ new Map();
+  files = [];
+  constructor(docs) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const d of docs) {
+      if (!seen.has(d.path)) {
+        seen.add(d.path);
+        this.files.push(d.path);
+      }
+      for (const m of d.text.matchAll(DEF_RE)) {
+        const name = m[1];
+        let s = this.defs.get(name);
+        if (!s) this.defs.set(name, s = /* @__PURE__ */ new Set());
+        s.add(d.path);
+      }
+    }
+  }
+  definedIn(name) {
+    return [...this.defs.get(name) ?? []];
+  }
+  /**
+   * Files the question's code points at, with a strength: a path it quotes
+   * (3), a module path it names (2), a rarely defined name it uses (1, less
+   * the more files define it). Names defined in many files say little.
+   */
+  link(e) {
+    const score = /* @__PURE__ */ new Map();
+    const add = (f, w) => score.set(f, (score.get(f) ?? 0) + w);
+    for (const p of e.paths) {
+      const tail = p.split("/").slice(-3).join("/");
+      for (const f of this.files) if (f.endsWith(tail) || tail.split("/").length < 2 && f.endsWith("/" + tail)) add(f, 3);
+    }
+    for (const m of e.modules) {
+      const parts = m.split(".");
+      for (let cut = parts.length; cut >= 2; cut--) {
+        const stem = parts.slice(0, cut).join("/");
+        const hits = this.files.filter((f) => f.endsWith(`${stem}.py`) || f.endsWith(`${stem}/__init__.py`) || f.endsWith(`${stem}.ts`) || f.endsWith(`${stem}/index.ts`));
+        if (hits.length) {
+          for (const f of hits) add(f, cut === parts.length ? 2 : 1.5);
+          break;
+        }
+      }
+    }
+    for (const s of e.symbols) {
+      const where = this.definedIn(s);
+      if (!where.length || where.length > 6) continue;
+      for (const f of where) add(f, 1 / where.length);
+    }
+    return score;
+  }
+};
+
 // web/src/lib/rag/experience.ts
 var MAX_ASKED_PER_PASSAGE = 16;
 var MAX_DREAMS_PER_PASSAGE = 3;
@@ -1960,91 +2045,6 @@ function recallExperience(log, corpusId, passages, question, policy = {}) {
   }
   return { expansions, boost, learned, demote, used };
 }
-
-// web/src/lib/rag/dev-entities.ts
-var EXT = "(?:py|pyi|ts|tsx|js|jsx|mjs|go|rs|java|kt|rb|php|c|h|cc|cpp|hpp|cs|swift|scala|md|rst|toml|ya?ml|json)";
-var PATH_RE = new RegExp(`[\\w.\\-/\\\\]*[\\w\\-]+\\.${EXT}\\b`, "g");
-var DOTTED_RE = /\b[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*){1,6}\b/g;
-var CAMEL_RE = /\b[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+\b|\b[A-Z]{2,}[a-z]\w*\b/g;
-var SNAKE_RE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
-var CALL_RE = /\b([A-Za-z_]\w{2,})\s*\(/g;
-var TICK_RE = /`([^`\n]{2,80})`/g;
-var NOISE = /* @__PURE__ */ new Set(["self", "print", "len", "str", "int", "list", "dict", "set", "tuple", "type", "range", "isinstance", "super", "return", "import", "from", "assert", "lambda", "true", "false", "none", "null"]);
-function devEntities(text) {
-  const paths = /* @__PURE__ */ new Set(), modules = /* @__PURE__ */ new Set(), symbols = /* @__PURE__ */ new Set();
-  for (const m of text.match(PATH_RE) ?? []) {
-    const p = m.replace(/\\/g, "/").replace(/^.*?(?:site-packages|dist-packages|node_modules)\//, "").replace(/^\.?\//, "");
-    if (p.split("/").pop().length > 3) paths.add(p);
-  }
-  const scrubbed = text.replace(PATH_RE, " ");
-  for (const m of scrubbed.match(DOTTED_RE) ?? []) {
-    const parts = m.split(".");
-    if (parts.some((x) => x.length < 2) || /^\d/.test(parts[1])) continue;
-    modules.add(m);
-    symbols.add(parts.at(-1));
-  }
-  for (const re of [CAMEL_RE, SNAKE_RE]) for (const m of scrubbed.match(re) ?? []) symbols.add(m);
-  for (const m of scrubbed.matchAll(CALL_RE)) symbols.add(m[1]);
-  for (const m of text.matchAll(TICK_RE)) for (const w of m[1].match(/[A-Za-z_]\w{2,}/g) ?? []) if (/[A-Z_]/.test(w.slice(1)) || w.length > 5) symbols.add(w);
-  return {
-    paths: [...paths],
-    modules: [...modules],
-    symbols: [...symbols].filter((s) => s.length > 2 && !NOISE.has(s.toLowerCase()))
-  };
-}
-var DEF_RE = /^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|class|function|interface|type|struct|enum|trait|fn|func|const|let|var)\s+([A-Za-z_$][\w$]*)/gm;
-var DefinitionIndex = class {
-  defs = /* @__PURE__ */ new Map();
-  files = [];
-  constructor(docs) {
-    const seen = /* @__PURE__ */ new Set();
-    for (const d of docs) {
-      if (!seen.has(d.path)) {
-        seen.add(d.path);
-        this.files.push(d.path);
-      }
-      for (const m of d.text.matchAll(DEF_RE)) {
-        const name = m[1];
-        let s = this.defs.get(name);
-        if (!s) this.defs.set(name, s = /* @__PURE__ */ new Set());
-        s.add(d.path);
-      }
-    }
-  }
-  definedIn(name) {
-    return [...this.defs.get(name) ?? []];
-  }
-  /**
-   * Files the question's code points at, with a strength: a path it quotes
-   * (3), a module path it names (2), a rarely defined name it uses (1, less
-   * the more files define it). Names defined in many files say little.
-   */
-  link(e) {
-    const score = /* @__PURE__ */ new Map();
-    const add = (f, w) => score.set(f, (score.get(f) ?? 0) + w);
-    for (const p of e.paths) {
-      const tail = p.split("/").slice(-3).join("/");
-      for (const f of this.files) if (f.endsWith(tail) || tail.split("/").length < 2 && f.endsWith("/" + tail)) add(f, 3);
-    }
-    for (const m of e.modules) {
-      const parts = m.split(".");
-      for (let cut = parts.length; cut >= 2; cut--) {
-        const stem = parts.slice(0, cut).join("/");
-        const hits = this.files.filter((f) => f.endsWith(`${stem}.py`) || f.endsWith(`${stem}/__init__.py`) || f.endsWith(`${stem}.ts`) || f.endsWith(`${stem}/index.ts`));
-        if (hits.length) {
-          for (const f of hits) add(f, cut === parts.length ? 2 : 1.5);
-          break;
-        }
-      }
-    }
-    for (const s of e.symbols) {
-      const where = this.definedIn(s);
-      if (!where.length || where.length > 6) continue;
-      for (const f of where) add(f, 1 / where.length);
-    }
-    return score;
-  }
-};
 
 // web/src/lib/rag/retrieve-core.ts
 var INDEX_CACHE = /* @__PURE__ */ new WeakMap();
