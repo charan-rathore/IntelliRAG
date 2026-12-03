@@ -22,7 +22,7 @@ eval = [
 	"sentence-transformers>=3.0.0",
 ]
 test = [
-	"pytest>=8.0.0",
+	"pytest>=9.2.0",
 	"pgserver>=0.1.4",
 ]
 eval-openai = [
