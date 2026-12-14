@@ -128,6 +128,7 @@ export const getSourceDocument = createServerFn({ method: "GET" })
     const doc = await getDocumentBySlug(data.slug);
     if (!doc) return null;
     return {
+      id: doc.id,
       slug: doc.slug,
       title: doc.title,
       body: doc.body,
