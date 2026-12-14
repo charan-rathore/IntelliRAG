@@ -15,6 +15,8 @@ try {
   for (const [name, options] of [["desktop", {}], ["touch", devices["Pixel 7"]]]) {
     const page = await browser.newPage(options);
     await page.goto(new URL("/sources/k8s-incident", base).href);
+    page.on("pageerror", (error) => console.error(`Browser ${name}: ${error.message}`));
+    await page.waitForLoadState("networkidle");
     const article = page.locator("article");
     await article.waitFor();
     const selected = await article.evaluate((node) => {

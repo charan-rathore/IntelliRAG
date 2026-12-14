@@ -47,6 +47,7 @@ export function SourceExcerptReader({ doc }: { doc: Doc }) {
       setNotice("");
       setSelection({ slug: doc.slug, documentId: doc.id, version: doc.version, start, end: start + text.length, text });
     };
+    update();
     document.addEventListener("selectionchange", update);
     return () => {
       document.removeEventListener("selectionchange", update);
