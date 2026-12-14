@@ -1,14 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="IntelliRAG">
   <style>
-    /* One 4.8 s loop: the citation opens, the passage is read, one line is
+    /* Starts mid-loop (-2.4 s) so the first frame, and any renderer that
+       shows only one frame, is the whole mark. One 4.8 s loop: the citation opens, the passage is read, one line is
        highlighted, it holds, then everything lets go. Decelerating in,
        accelerating out, the same curves the app uses. */
-    .l { animation: open 4.8s cubic-bezier(.23,1,.32,1) infinite; transform-box: fill-box; }
+    .l { animation: open 4.8s cubic-bezier(.23,1,.32,1) -2.4s infinite; transform-box: fill-box; }
     .bl { transform-origin: right center; --dx: 9px; }
     .br { transform-origin: left center; --dx: -9px; }
-    .ln { stroke-dasharray: 20; animation: read 4.8s cubic-bezier(.23,1,.32,1) infinite both; }
-    .ln2 { animation-delay: .12s; }
-    .hl { transform-box: fill-box; transform-origin: left center; animation: mark 4.8s cubic-bezier(.23,1,.32,1) infinite; }
+    .ln { stroke-dasharray: 20; animation: read 4.8s cubic-bezier(.23,1,.32,1) -2.4s infinite both; }
+    .ln2 { animation-delay: -2.28s; }
+    .hl { transform-box: fill-box; transform-origin: left center; animation: mark 4.8s cubic-bezier(.23,1,.32,1) -2.4s infinite; }
     @keyframes open {
       0% { transform: translateX(var(--dx)); opacity: 0; }
       12% { transform: none; opacity: 1; }
