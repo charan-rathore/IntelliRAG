@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 type Props = { nodes: GraphNode[]; links: GraphLink[]; learning?: LearningSidecar | null; nodeCount?: number; edgeCount?: number; cacheCount?: number; preferred?: number; durable?: boolean };
 const control = "min-h-11 rounded border border-border bg-bg px-3 text-xs text-fg";
-const colors: Record<GraphNode["kind"], string> = { document: "#e2c93c", heading: "#2f6f45", term: "#5b4ccc", query: "#1c1c19", symbol: "#b42318", chunk: "#3a5bd9" };
+const colors: Record<GraphNode["kind"], string> = { document: "#f3e15a", heading: "#6fdc9c", term: "#a78bfa", query: "#ededf0", symbol: "#ff7a6b", chunk: "#7aa2ff" };
 
 export function KnowledgeGraph(props: Props) {
   const [trail, setTrail] = useState<string[]>([]);
@@ -97,17 +97,17 @@ export function KnowledgeGraph(props: Props) {
     <nav aria-label="Evidence trail" className="mt-3 flex flex-wrap items-center gap-1 text-xs"><button className={control} onClick={clear}>All sources</button>{trail.map(id => { const n = byId.get(id); return n && <span key={id} className="inline-flex max-w-full items-center gap-1"><span aria-hidden="true">→</span><button className={cn(control, "max-w-56 truncate", id === selected && "border-primary text-primary")} aria-current={id === selected ? "step" : undefined} onClick={() => choose(n)}>{n.label}</button></span>; })}</nav>
     <div className={cn("mt-3 grid gap-4", expanded && "lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]")}>
       <div className={cn("min-w-0", expanded && "lg:sticky lg:top-0 lg:self-start")}>
-        <div className="relative overflow-hidden rounded-xl border border-border bg-bg" style={{ backgroundImage: "radial-gradient(#1c1c1914 1px,transparent 1px)", backgroundSize: "20px 20px" }}>
+        <div className="relative overflow-hidden rounded-xl border border-border bg-bg" style={{ backgroundImage: "radial-gradient(#ffffff14 1px,transparent 1px)", backgroundSize: "20px 20px" }}>
           <svg viewBox="0 0 800 490" className="w-full" role="group" aria-label="Corpus knowledge graph">
-            <circle cx="400" cy="245" r="160" fill="none" stroke="#1c1c1914" strokeDasharray="4 8" />
-            {(active ? connections : graph.links).map((e, i) => { const a = positions.get(e.source), b = positions.get(e.target); if (!a || !b) return null; return <g key={i}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e.confidence === "USER_EDITED" ? "#5b4ccc" : "#a9a89d"} strokeWidth={e.confidence === "EXTRACTED" ? 3 : e.confidence === "USER_EDITED" ? 2 : 1} opacity={active ? .65 : .25} strokeDasharray={e.confidence === "EXTRACTED" ? undefined : "5 5"} /><title>{`${e.relation}, ${e.confidence.toLowerCase()}`}</title>{active && visible.length < 10 && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} fill="#55554e" fontSize="11" textAnchor="middle">{e.relation}</text>}</g>; })}
+            <circle cx="400" cy="245" r="160" fill="none" stroke="#ffffff14" strokeDasharray="4 8" />
+            {(active ? connections : graph.links).map((e, i) => { const a = positions.get(e.source), b = positions.get(e.target); if (!a || !b) return null; return <g key={i}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e.confidence === "USER_EDITED" ? "#a78bfa" : "#4a4a52"} strokeWidth={e.confidence === "EXTRACTED" ? 3 : e.confidence === "USER_EDITED" ? 2 : 1} opacity={active ? .65 : .25} strokeDasharray={e.confidence === "EXTRACTED" ? undefined : "5 5"} /><title>{`${e.relation}, ${e.confidence.toLowerCase()}`}</title>{active && visible.length < 10 && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} fill="#a8a8b0" fontSize="11" textAnchor="middle">{e.relation}</text>}</g>; })}
             {visible.map(n => { const p = positions.get(n.id)!; return <g key={n.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-label={`${n.label}, ${n.kind}`} aria-pressed={selected === n.id} onClick={() => choose(n)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(n); } }} className="cursor-pointer outline-none focus:stroke-fg">
-              <title>{`${n.label}, ${n.source_file} ${n.source_location}`}</title><circle r="24" fill={colors[n.kind]} opacity=".1" /><circle r={n.kind === "document" ? 10 : 6} fill={colors[n.kind]} stroke={selected === n.id ? "#1c1c19" : colors[n.kind]} strokeWidth="2" /><text y="35" textAnchor="middle" fill={colors[n.kind]} fontSize="12">{n.label.length > 25 ? n.label.slice(0, 23) + "…" : n.label}</text>
+              <title>{`${n.label}, ${n.source_file} ${n.source_location}`}</title><circle r="24" fill={colors[n.kind]} opacity=".1" /><circle r={n.kind === "document" ? 10 : 6} fill={colors[n.kind]} stroke={selected === n.id ? "#ededf0" : colors[n.kind]} strokeWidth="2" /><text y="35" textAnchor="middle" fill={colors[n.kind]} fontSize="12">{n.label.length > 25 ? n.label.slice(0, 23) + "…" : n.label}</text>
             </g>; })}
           </svg>
         </div>
         <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">{Object.entries(colors).map(([kind, color]) => <span key={kind}><span style={{ color }}>●</span> {kind}</span>)}</div>
-        <p className="mt-2 text-xs text-subtle">Showing {visible.length} of {graph.nodes.length} nodes. {active ? "Selected node and its neighborhood." : "Choose a source to focus its neighborhood."} Thick solid: observed in the source or answer trace. Thin dashed: inferred. Gold dashed: your edit.</p>
+        <p className="mt-2 text-xs text-subtle">Showing {visible.length} of {graph.nodes.length} nodes. {active ? "Selected node and its neighborhood." : "Choose a source to focus its neighborhood."} Thick solid: observed in the source or answer trace. Thin dashed: inferred. Violet: your edit.</p>
         {active && connections.length > 6 && <button className={cn(control, "mt-2")} onClick={() => setNeighborPage((neighborPage + 1) % Math.ceil(connections.length / 6))}>Next clues, {neighborPage + 1}/{Math.ceil(connections.length / 6)}</button>}
         <div className="mt-3 flex max-h-48 flex-wrap gap-2 overflow-auto" aria-label="Matching graph nodes">
           {matches.slice(0, limit).map(n => <button key={n.id} className={cn(control, "max-w-full break-words py-2 text-left", selected === n.id && "border-primary text-primary")} onClick={() => choose(n)}>{n.label}</button>)}

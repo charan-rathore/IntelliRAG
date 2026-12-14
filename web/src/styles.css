@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Pitch-dark theme. Remove this line to return to the paper theme. */
+@import "./theme-dark.css";
 
 /* Paper. White pages, ink text, one green for links and progress, and a
  * highlighter yellow that is only ever painted on evidence: the passages an

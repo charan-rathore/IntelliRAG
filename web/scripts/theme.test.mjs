@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-const tokens = Object.fromEntries([...css.matchAll(/--color-([\w-]+):\s*(#[\da-f]{6});/gi)].map((m) => [m[1], m[2]]));
+const read = (text) => Object.fromEntries([...text.matchAll(/--color-([\w-]+):\s*(#[\da-f]{6});/gi)].map((m) => [m[1], m[2]]));
+// A theme file imported by styles.css overrides the paper tokens at :root.
+// Its first :root block is the shipped palette; scoped blocks (the chapter
+// stage's paper sheet) come later and are not page tokens.
+const themeImport = css.match(/@import\s+"\.\/(theme-[\w-]+\.css)";/);
+const themeRoot = themeImport
+  ? (readFileSync(new URL(`../src/${themeImport[1]}`, import.meta.url), 'utf8').match(/:root\s*\{[^}]*\}/) ?? [''])[0]
+  : '';
+const tokens = { ...read(css), ...read(themeRoot) };
 function luminance(hex) {
   const rgb = hex.slice(1).match(/../g).map((v) => parseInt(v, 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;

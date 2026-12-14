@@ -11,10 +11,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-action text-primary-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(28_28_25/0.2),0_6px_16px_-6px_rgb(28_28_25/0.45)] hover:bg-action-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(28_28_25/0.2),0_10px_22px_-6px_rgb(28_28_25/0.5)]",
+          "bg-action text-primary-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_1px_2px_rgb(0_0_0/0.5),0_8px_24px_-8px_rgb(111_220_156/0.25)] hover:bg-action-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_1px_2px_rgb(0_0_0/0.5),0_10px_28px_-8px_rgb(111_220_156/0.35)]",
         ghost:
-          "bg-bg text-fg shadow-[inset_0_0_0_1px_var(--color-border),0_1px_2px_rgb(28_28_25/0.06)] hover:bg-surface hover:shadow-[inset_0_0_0_1px_#d3d2c8,0_1px_2px_rgb(28_28_25/0.08)]",
-        subtle: "bg-raised text-fg hover:bg-[#e6e5dc]",
+          "bg-surface text-fg shadow-[inset_0_0_0_1px_var(--color-border),inset_0_1px_0_rgb(255_255_255/0.04)] hover:bg-raised hover:shadow-[inset_0_0_0_1px_var(--color-ink-line),inset_0_1px_0_rgb(255_255_255/0.06)]",
+        subtle: "bg-raised text-fg hover:bg-border",
       },
       size: {
         sm: "h-9 px-3.5 text-sm",
