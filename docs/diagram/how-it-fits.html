@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  Source for docs/diagram/how-it-fits.png: how IntelliRAG's parts fit together.
+  Re-render with: python3 docs/diagram/render.py   (needs Playwright + Chrome)
+  Hand-drawn look, matching memoRABLE and Scout: rough.js (MIT, vendor/rough.js), the Virgil font
+  (OFL, from Excalidraw) for headings, Nunito (OFL) for box text.
+  Brand logos: Simple Icons (CC0, logos/LICENSE-simple-icons.md); Gemini from Scout's diagram.
+  Step icons: Lucide (ISC, icons/LICENSE-lucide.txt).
+  Canvas 2620 x 1660. Columns: people 30-330 · surfaces 420-790 · runtime 880-1660 · outside 1900-2590.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>IntelliRAG: how it fits together</title>
+<style>
+@font-face{font-family:Virgil;src:url("fonts/Virgil.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:600;src:url("fonts/Nunito-600.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;src:url("fonts/Nunito-800.woff2") format("woff2")}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff}
+#diagram{position:relative;width:2620px;height:1660px;background:#fff;font-family:Virgil,cursive;color:#1e1e1e;overflow:hidden}
+svg{position:absolute;left:0;top:0}
+.t{position:absolute;text-align:center;line-height:1.25;white-space:nowrap}
+.t.body{font-family:Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+.t b{font-weight:800}
+.t img{vertical-align:middle}
+.badge{position:absolute;border-radius:50%;display:grid;place-items:center;border:2.5px solid #1e1e1e}
+.badge img{width:56%;height:56%}
+.num{position:absolute;width:44px;height:44px;border-radius:50%;background:#1e1e1e;color:#fff;font:800 24px/44px Nunito,sans-serif;text-align:center}
+.let{position:absolute;width:44px;height:44px;border-radius:50%;background:#fff;color:#1e1e1e;border:2.5px solid #1e1e1e;font:800 22px/39px Nunito,sans-serif;text-align:center}
+</style></head><body><div id="diagram">
+<svg id="s" width="2620" height="1660"></svg>
+<div id="labels"></div>
+</div>
+<script src="vendor/rough.js"></script>
+<script>
+const rc=rough.svg(document.getElementById('s')), svg=document.getElementById('s'), L=document.getElementById('labels'), DG=document.getElementById('diagram');
+const ink='#1e1e1e';
+function box(x,y,w,h,fill,o={}){svg.appendChild(rc.rectangle(x,y,w,h,{roughness:1.1,bowing:1.2,stroke:o.stroke||ink,strokeWidth:o.sw||3,fill:fill||undefined,fillStyle:'solid',strokeLineDash:o.dash,seed:o.seed||Math.round(x+y)}));}
+function text(x,y,html,size=30,w=null,align='center',color=ink){const d=document.createElement('div');d.className='t';d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=size+'px';d.style.color=color;if(w){d.style.width=w+'px';d.style.whiteSpace='normal'}d.style.textAlign=align;if(size<=30){d.classList.add('body');d.style.fontSize=(size*0.86)+'px';d.style.lineHeight='1.35';}d.innerHTML=html;L.appendChild(d);return d;}
+function arrow(pts,label,lx,ly,o={}){
+  const col=o.color||ink;
+  svg.appendChild(rc.linearPath(pts,{roughness:.8,stroke:col,strokeWidth:o.sw||2.6,strokeLineDash:o.dash,seed:pts[0][0]+pts[0][1]}));
+  const head=(a,b)=>{const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),l=20;
+    svg.appendChild(rc.linearPath([[b[0]-l*Math.cos(ang-.45),b[1]-l*Math.sin(ang-.45)],b,[b[0]-l*Math.cos(ang+.45),b[1]-l*Math.sin(ang+.45)]],{roughness:.6,stroke:col,strokeWidth:o.sw||2.6}));};
+  head(pts[pts.length-2],pts[pts.length-1]); if(o.both) head(pts[1],pts[0]);
+  if(label){const e=text(lx,ly,label,27,null,'left',col);e.style.background='#fff';e.style.padding='0 6px';}}
+function marker(cls,x,y,s){const d=document.createElement('div');d.className=cls;d.style.left=x+'px';d.style.top=y+'px';d.textContent=s;DG.appendChild(d);}
+function badge(x,y,icon,fill,size=64){const d=document.createElement('div');d.className='badge';Object.assign(d.style,{left:x+'px',top:y+'px',width:size+'px',height:size+'px',background:fill});d.innerHTML=`<img src="icons/${icon}.svg">`;DG.appendChild(d);}
+const logo=(f,h=36)=>`<img src="logos/${f}.svg" style="height:${h}px;width:${h}px;object-fit:contain;margin:0 6px">`;
+
+// ---------- title
+const tile=document.createElement('img');tile.src='mark.svg';tile.style.cssText='position:absolute;left:28px;top:26px;width:112px;height:112px';DG.appendChild(tile);
+text(168,22,'IntelliRAG',66,null,'left');
+text(170,104,'How a question becomes a cited answer, or an honest refusal',32,null,'left');
+
+// ---------- column A: who asks
+box(30,200,300,330,'#ffc9de',{seed:3});
+badge(148,222,'user-round','#fff',64);
+text(30,296,'You',42,300);
+text(48,356,'a developer with a repo or<br>a doc open. Ask in plain<br>words, click <b>[1]</b> to see<br>the exact lines',25,264);
+
+box(30,590,300,330,'#e9e3ff',{seed:5});
+text(30,612,`${logo('claude',40)}${logo('modelcontextprotocol',40)}`,30,300);
+text(30,670,'Your agent',40,300);
+text(48,730,'Claude Code, Codex or<br>Hermes calls IntelliRAG<br>before it cites docs in a<br>PR or an answer',25,264);
+
+// ---------- column B: surfaces
+box(420,200,370,430,'#bfe0ff',{seed:7});
+text(420,218,'Console',44,370);
+text(420,276,`${logo('react',30)}${logo('tanstack',30)}${logo('vite',30)}${logo('vercel',26)}`,30,370);
+text(440,326,'<b>Reading</b>: the answer, its <b>[1]</b><br>chips, and the coverage line',25,330);
+text(440,418,'<b>Lab</b>: every passage, its<br>score, the gate, timings',25,330);
+text(440,510,'<b>⌘K</b> code search across<br>every indexed source',25,330);
+
+box(420,690,370,230,'#dbeeff',{seed:9});
+text(420,708,`${logo('modelcontextprotocol',34)} MCP server`,38,370);
+text(436,768,'<code style="font-size:21px">npx github:charan-rathore/IntelliRAG</code><br>7 tools: index_folder · index_github<br>ask · search · feedback · new_topic · sources',23,338);
+
+// ---------- column C: runtime
+box(880,170,780,1150,'#c3f0c8',{seed:11,sw:3.4});
+text(880,184,'IntelliRAG runtime · web/src/lib/rag',38,780);
+const steps=[
+ ['retrieve','file-search','#ffffff','BM25 keyword index + optional dense vectors,<br>fused by rank (RRF)'],
+ ['rerank','chart-bar-decreasing','#ffffff','calibrated mix: rare-word recall · phrase ·<br>title · links to code the question names'],
+ ['evidence gate','shield-check','#fff3b0','score ≥ 0.24, distinctive overlap, within 62%<br>of the best passage. None pass → <b>refuse</b>'],
+ ['pack','package','#ffffff','1,400 tokens of verbatim slices;<br>a code fence is never split'],
+ ['coverage check','list-checks','#ffffff','question words that no packed passage<br>contains, shown under every answer'],
+ ['answer','message-square-quote','#ffffff','cited extracts, or a model with a<br>cite-or-refuse prompt at temperature 0'],
+];
+const sx=920, sw=700, sh=118, gap=40; let sy=250;
+const between=['rank','check support','pack','measure','answer'];
+steps.forEach(([name,icon,fill,desc],i)=>{
+  box(sx,sy,sw,sh,fill,{seed:20+i});
+  badge(sx+22,sy+(sh-70)/2,icon,i===2?'#ffe066':'#e8f7ea',70);
+  text(sx+112,sy+14,name,36,null,'left');
+  text(sx+112,sy+60,desc,24,560,'left');
+  if(i<steps.length-1){
+    arrow([[sx+280,sy+sh+2],[sx+280,sy+sh+gap-2]],null);
+    if(i<4){marker('num',sx+302,sy+sh+gap/2-22,String(i+3));
+    text(sx+354,sy+sh+gap/2-19,between[i],27,null,'left');}
+  }
+  sy+=sh+gap;
+});
+// offline strip
+box(904,1180,732,118,null,{dash:[14,10],seed:40,sw:2.4});
+badge(926,1205,'database-zap','#e8f7ea',62);
+text(1000,1194,'index + cache',32,null,'left');
+text(1000,1240,'chunks pinned to a commit;<br>answer cache keyed by policy',22,300,'left');
+badge(1290,1205,'moon-star','#e8f7ea',62);
+text(1364,1194,'memory + sleep',32,null,'left');
+text(1364,1240,'ratings filed per passage;<br>sleep keeps only what replays',22,270,'left');
+
+// ---------- column D: outside world
+box(1900,170,690,300,'#fbd9b0',{seed:50});
+text(1900,190,`${logo('github',54)}`,30,690);
+text(1900,256,'GitHub source',42,690);
+text(1930,318,'a README, docs or a whole repo,<br>pinned to a commit SHA, split on headings,<br>never inside a code fence',25,630);
+
+box(1900,530,690,300,'#dccbff',{seed:52});
+text(1900,550,`${logo('openrouter',46)}${logo('gemini',46)}${logo('ollama',46)}`,30,690);
+text(1900,612,'Model (optional)',42,690);
+text(1930,674,'OpenRouter, Gemini or a local Ollama.<br>No key → the passages themselves,<br>labelled as extracts',25,630);
+
+box(1900,890,690,250,'#c9f2ec',{seed:54});
+text(1900,908,`${logo('postgresql',44)}${logo('neon',40)}`,30,690);
+text(1900,962,'Storage',42,690);
+text(1930,1020,'Postgres (Neon) in production · a PGlite<br>file locally · memory only on the public demo',25,630);
+
+// legend
+box(1900,1190,690,440,'#f5f5ef',{seed:56});
+text(1936,1214,'How to read it',36,null,'left');
+const leg=[['1-2','you (or your agent) ask'],['3-6','evidence is decided before any model runs'],['7','answer, citations, and the words nothing covers'],['A-D','ingest, a model, storage, the frozen eval']];
+leg.forEach(([k,v],i)=>{const y=1276+i*66; const pill=document.createElement('div');pill.style.cssText=`position:absolute;left:1936px;top:${y}px;width:86px;height:40px;border-radius:20px;background:${k[0]==='A'?'#fff':'#1e1e1e'};color:${k[0]==='A'?'#1e1e1e':'#fff'};border:2.5px solid #1e1e1e;font:800 21px/35px Nunito,sans-serif;text-align:center`;pill.textContent=k;DG.appendChild(pill);text(2046,y+3,v,27,null,'left');});
+text(1936,1276+4*66+4,'<span style="color:#c0392b">red dashed</span>: the refusal path, nothing cited',27,null,'left');
+
+// eval, bottom left
+box(30,1000,760,290,'#fbeaa0',{seed:60});
+badge(60,1024,'flask-conical','#fff',64);
+text(140,1030,'Frozen eval',40,null,'left');
+text(60,1110,'20 questions on one pinned README (15 answerable, 5 must refuse) ·<br>170 real GitHub issues from SWE-bench Lite · CoSQA code search.<br>Runs the same functions as the server, with no network.<br><b>eval/repo-support · eval/github-issues · eval/code-search</b>',24,700,'left');
+
+// ---------- arrows
+arrow([[330,330],[420,330]]); marker('num',353,272,'1');
+arrow([[330,760],[420,780]]); marker('num',353,700,'1');
+arrow([[790,300],[920,300]]); marker('num',800,240,'2'); text(850,248,'query',27,null,'left');
+arrow([[790,800],[850,800],[850,330],[920,330]]);
+// answer back
+arrow([[920,1048],[820,1048],[820,560],[790,560]]); marker('num',560,948,'7'); {const e=text(612,954,'answer + trace',27,null,'left');}
+// refusal
+arrow([[920,600],[860,600],[860,610],[790,610]],null,0,0,{color:'#c0392b',dash:[12,9]});
+text(560,640,'refused: nothing cited',27,null,'left','#c0392b').style.background='#bfe0ff';
+// A ingest
+arrow([[1900,320],[1760,320],[1760,1210],[1636,1210]]); marker('let',1772,256,'A'); text(1818,262,'ingest',27,null,'left');
+// B generate
+arrow([[1900,700],[1700,700],[1700,1028],[1620,1028]]); marker('let',1708,640,'B'); text(1756,646,'write',27,null,'left');
+// C storage
+arrow([[1900,1015],[1800,1015],[1800,1270],[1636,1270]],null,0,0,{both:true}); marker('let',1660,1286,'C'); text(1708,1292,'store',27,null,'left');
+// D eval replays
+arrow([[790,1240],[904,1240]]); marker('let',806,1316,'D'); text(856,1322,'replays the same functions',27,null,'left');
+</script></body></html>
