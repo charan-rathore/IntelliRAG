@@ -31,9 +31,10 @@ test('theme-color matches the app background token', () => {
   assert.ok(readFileSync(new URL('../src/routes/__root.tsx', import.meta.url), 'utf8').includes(tokens.bg));
 });
 test('favicon keeps its dark brand tile', () => {
-  // The paper redesign (#111) deliberately kept a dark tile with yellow
-  // strokes for the favicon - it is a standalone brand mark and must NOT
-  // track the light app background. Pin the shipped tile color.
+  // The favicon is the bracket mark on a dark tile with a highlighter bar -
+  // a standalone brand mark that must NOT track the app background, light or
+  // dark. Pin the shipped tile and highlighter colours.
   const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
-  assert.ok(svg.includes('#1c1c19'), 'favicon lost its dark brand tile');
+  assert.ok(svg.includes('#0a0a0b'), 'favicon lost its dark brand tile');
+  assert.ok(svg.includes('#f3e15a'), 'favicon lost its highlighter');
 });
