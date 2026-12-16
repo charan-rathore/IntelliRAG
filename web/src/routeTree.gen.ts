@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
 import { Route as ApiEvalRouteImport } from './routes/api/eval'
 import { Route as ApiGraphRouteImport } from './routes/api/graph'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiIssuesRouteImport } from './routes/api/issues'
 import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiLabRouteImport } from './routes/api/lab'
 import { Route as ApiQueryRouteImport } from './routes/api/query'
@@ -23,6 +25,11 @@ import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IssuesRoute = IssuesRouteImport.update({
+  id: '/issues',
+  path: '/issues',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WalkthroughRoute = WalkthroughRouteImport.update({
@@ -43,6 +50,11 @@ const ApiGraphRoute = ApiGraphRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIssuesRoute = ApiIssuesRouteImport.update({
+  id: '/api/issues',
+  path: '/api/issues',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiKeysRoute = ApiKeysRouteImport.update({
@@ -73,10 +85,12 @@ const SourcesSlugRoute = SourcesSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/issues': typeof IssuesRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/issues': typeof ApiIssuesRoute
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
@@ -85,10 +99,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/issues': typeof IssuesRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/issues': typeof ApiIssuesRoute
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
@@ -98,10 +114,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/issues': typeof IssuesRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/issues': typeof ApiIssuesRoute
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
@@ -112,10 +130,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/issues'
     | '/walkthrough'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
+    | '/api/issues'
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
@@ -124,10 +144,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/issues'
     | '/walkthrough'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
+    | '/api/issues'
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
@@ -136,10 +158,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/issues'
     | '/walkthrough'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
+    | '/api/issues'
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
@@ -149,10 +173,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  IssuesRoute: typeof IssuesRoute
   WalkthroughRoute: typeof WalkthroughRoute
   ApiEvalRoute: typeof ApiEvalRoute
   ApiGraphRoute: typeof ApiGraphRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiIssuesRoute: typeof ApiIssuesRoute
   ApiKeysRoute: typeof ApiKeysRoute
   ApiLabRoute: typeof ApiLabRoute
   ApiQueryRoute: typeof ApiQueryRoute
@@ -167,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/issues': {
+      id: '/issues'
+      path: '/issues'
+      fullPath: '/issues'
+      preLoaderRoute: typeof IssuesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/walkthrough': {
@@ -195,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/issues': {
+      id: '/api/issues'
+      path: '/api/issues'
+      fullPath: '/api/issues'
+      preLoaderRoute: typeof ApiIssuesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/keys': {
@@ -237,10 +277,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  IssuesRoute: IssuesRoute,
   WalkthroughRoute: WalkthroughRoute,
   ApiEvalRoute: ApiEvalRoute,
   ApiGraphRoute: ApiGraphRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiIssuesRoute: ApiIssuesRoute,
   ApiKeysRoute: ApiKeysRoute,
   ApiLabRoute: ApiLabRoute,
   ApiQueryRoute: ApiQueryRoute,

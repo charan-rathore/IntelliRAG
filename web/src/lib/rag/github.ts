@@ -181,7 +181,7 @@ export function filterGithubTree(entries: GithubTreeEntry[], prefix = ""): Githu
     .map(({ entry }) => entry);
 }
 
-class GithubApiError extends Error {
+export class GithubApiError extends Error {
   constructor(readonly status: number, path: string) {
     super(`GitHub API ${status} for ${path}`);
   }
