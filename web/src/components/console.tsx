@@ -1006,9 +1006,7 @@ export function Turn({
   const [copied, setCopied] = useState(false);
   if (message.role === "user") {
     return (
-      <div className="ir-rise ml-8 rounded-lg bg-raised px-4 py-3 text-base leading-relaxed text-fg">
-        {message.text}
-      </div>
+      <h2 className="ir-question ir-rise">{message.text}</h2>
     );
   }
   const copy = async () => {
@@ -1021,26 +1019,14 @@ export function Turn({
     }
   };
   return (
-    <article className="ir-rise rounded-lg border border-border bg-surface px-4 py-4 [animation-delay:60ms]">
-      {message.intent && <IntentLine plan={message.intent} />}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        {message.coverage ? <CoverageChip kind={message.answerKind === "source_excerpts" ? "excerpts" : message.coverage} /> : <span />}
-        <span className="flex items-center gap-2">
-          {message.cacheHit && (
-            <span className="rounded-full border border-good/30 px-2 py-0.5 text-xs text-good">Graph cache</span>
-          )}
-          {message.text && (
-            <button
-              type="button"
-              onClick={() => void copy()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-xs text-muted hover:text-fg"
-            >
-              <Copy className="size-3.5" />
-              {copied ? "Copied" : "Copy"}
-            </button>
-          )}
-        </span>
-      </div>
+    <article className="ir-answer-block ir-rise [animation-delay:60ms]">
+      {view === "lab" && message.intent && <IntentLine plan={message.intent} />}
+      {(message.coverage || message.cacheHit) && !message.stage && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {message.coverage ? <CoverageChip kind={message.answerKind === "source_excerpts" ? "excerpts" : message.coverage} /> : null}
+          {message.cacheHit && <span className="ir-chip text-good">Reused a reviewed answer</span>}
+        </div>
+      )}
       {message.stage && (
         <StageStepper
           stage={message.stage}
@@ -1056,7 +1042,7 @@ export function Turn({
         return (
           <div>
             <div
-              className="ir-answer text-[15px] leading-[1.7] text-fg [&_a.cite-chip]:mx-0.5 [&_a.cite-chip]:rounded-sm [&_a.cite-chip]:bg-raised [&_a.cite-chip]:px-1.5 [&_a.cite-chip]:py-0.5 [&_a.cite-chip]:text-xs [&_a.cite-chip]:text-primary [&_code]:rounded-xs [&_code]:bg-raised [&_code]:px-1"
+              className="ir-answer text-[16px] leading-[1.7] text-fg [&_a.cite-chip]:mx-0.5 [&_a.cite-chip]:rounded-sm [&_a.cite-chip]:bg-raised [&_a.cite-chip]:px-1.5 [&_a.cite-chip]:py-0.5 [&_a.cite-chip]:text-xs [&_a.cite-chip]:text-primary [&_code]:rounded-xs [&_code]:bg-raised [&_code]:px-1"
               dangerouslySetInnerHTML={{ __html: formatAnswerHtml(quoted ?? "", message.citations ?? [], message.id) }}
             />
             <details className="group mt-4 rounded-md border border-border bg-surface">
@@ -1070,7 +1056,7 @@ export function Turn({
       })()}
       {message.text && !message.text.includes(PASSAGES_DIVIDER) && (
         <div
-          className="ir-answer text-[15px] leading-[1.7] text-fg [&_a.cite-chip]:mx-0.5 [&_a.cite-chip]:rounded-sm [&_a.cite-chip]:bg-raised [&_a.cite-chip]:px-1.5 [&_a.cite-chip]:py-0.5 [&_a.cite-chip]:text-xs [&_a.cite-chip]:text-primary [&_code]:rounded-xs [&_code]:bg-raised [&_code]:px-1"
+          className="ir-answer text-[16px] leading-[1.7] text-fg [&_a.cite-chip]:mx-0.5 [&_a.cite-chip]:rounded-sm [&_a.cite-chip]:bg-raised [&_a.cite-chip]:px-1.5 [&_a.cite-chip]:py-0.5 [&_a.cite-chip]:text-xs [&_a.cite-chip]:text-primary [&_code]:rounded-xs [&_code]:bg-raised [&_code]:px-1"
           dangerouslySetInnerHTML={{ __html: message.answerKind === "source_excerpts" && message.chunks && /^Relevant source excerpts/.test(message.text) ? formatSourceExcerptsHtml(message.chunks, message.id) : formatAnswerHtml(message.text, message.citations ?? [], message.id) }}
         />
       )}
@@ -1080,7 +1066,7 @@ export function Turn({
           <LatencyWaterfall latencies={message.latencies} />
         </div>
       )}
-      {!message.stage && !message.error && message.chunks && message.chunks.length > 0 && (
+      {view === "lab" && !message.stage && !message.error && message.chunks && message.chunks.length > 0 && (
         <ContextCoverageLine coverage={message.contextCoverage} />
       )}
       {view === "lab" && message.candidates && message.candidates.length > 0 ? (
@@ -1104,12 +1090,16 @@ export function Turn({
       ) : (
         message.chunks && message.chunks.length > 0 && <PackedSources chunks={message.chunks} citationScope={message.id} />
       )}
-      {message.text && onFeedback && !message.stage && !message.error && (
-        <AnswerFeedback
-          question={message.asked ?? ""}
-          selected={message.feedback}
-          onSubmit={onFeedback}
-        />
+      {message.text && !message.stage && !message.error && (
+        <div className="ir-actions">
+          <button type="button" onClick={() => void copy()} className="ir-action">
+            <Copy className="size-3.5" aria-hidden />
+            {copied ? "Copied" : "Copy"}
+          </button>
+          {onFeedback && (
+            <AnswerFeedback question={message.asked ?? ""} selected={message.feedback} onSubmit={onFeedback} />
+          )}
+        </div>
       )}
     </article>
   );
@@ -1353,7 +1343,7 @@ function AuditPanel({
       {view === "lab" && <div data-tour="tour-feedback" className="rounded-md border border-border bg-raised p-3">
         <p className="text-sm font-medium text-muted">Rating answers</p>
         <p className="mt-1 text-xs leading-relaxed text-subtle">
-          Mark an answer Useful, Dead end or Correct. Useful answers rank their source higher next time; a correction removes that boost.
+          Mark an answer Useful, Not helpful or Suggest a fix. Useful answers rank their source higher next time; a fix removes that boost.
         </p>
       </div>}
       {view === "lab" && last?.latencies && <LatencyWaterfall latencies={last.latencies} />}

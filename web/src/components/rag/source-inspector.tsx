@@ -185,28 +185,27 @@ function readablePreview(text: string): string {
 export function PackedSources({ chunks, citationScope }: { chunks: RetrievedChunk[]; citationScope?: string }) {
   if (!chunks.length) return null;
   return (
-    <div className="mt-4">
-      <p className="mb-2 text-sm font-medium text-muted">Sources</p>
-      <ul className="space-y-2">
+    <section className="mt-6" aria-label="Sources used">
+      <p className="ir-eyebrow mb-2">Sources · {chunks.length}</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
         {chunks.map((c, i) => (
-          <li key={c.chunkId}>
+          <li key={c.chunkId} className="min-w-0">
             <Link
               id={citationAnchorId(i + 1, citationScope)}
               to="/sources/$slug"
               params={{ slug: c.slug }}
-              className="block rounded-md border border-border bg-raised px-3 py-2"
+              className="ir-source-card"
             >
-              <p className="text-sm font-medium text-fg">
-                <span className="mr-1.5 inline-flex size-5 items-center justify-center rounded-sm bg-primary/10 text-[11px] text-primary">{i + 1}</span>
-                {c.heading ? <span className="font-mono text-[13px]">{c.heading}</span> : c.title}
-                {c.heading && <span className="ml-2 text-xs font-normal text-subtle">{c.title}</span>}
-              </p>
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{c.chunkKind === "code" ? chunkPreview(c.text, c.chunkKind) : readablePreview(c.text)}</p>
+              <span className="ir-source-num">{i + 1}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-fg">{c.heading || c.title}</span>
+                <span className="block truncate text-xs text-subtle">{c.heading ? c.title : ""}{c.heading ? " · " : ""}{c.chunkKind === "code" ? chunkPreview(c.text, c.chunkKind) : readablePreview(c.text)}</span>
+              </span>
             </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
