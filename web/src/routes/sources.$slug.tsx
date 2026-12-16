@@ -13,7 +13,7 @@ function SourcePage() {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16">
         <p className="text-muted">Document not found.</p>
-        <Link to="/" className="mt-4 inline-block text-sm text-primary underline">
+        <Link to="/lab" className="mt-4 inline-block text-sm text-primary underline">
           Back to console
         </Link>
       </main>
@@ -21,7 +21,7 @@ function SourcePage() {
   }
   return (
     <main className="mx-auto max-w-2xl px-6 py-10">
-      <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
+      <Link to="/lab" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
         <ArrowLeft className="size-4" />
         Console
       </Link>

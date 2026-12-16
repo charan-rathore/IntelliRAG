@@ -501,6 +501,22 @@ export function Console({ initial }: { initial: Snapshot }) {
     }
   };
 
+  // /lab?q=… (the landing page's console and use-case links) asks that
+  // question once on arrival, then drops it from the address so a reload
+  // doesn't ask it again.
+  const askedFromUrl = useRef(false);
+  useEffect(() => {
+    if (askedFromUrl.current) return;
+    askedFromUrl.current = true;
+    const url = new URL(window.location.href);
+    const q = url.searchParams.get("q")?.trim().slice(0, 500);
+    if (!q) return;
+    url.searchParams.delete("q");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    void ask(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const runDemo = (q: string) => {
     setView("lab");
     setCorpus(SEED_CORPUS_ID);

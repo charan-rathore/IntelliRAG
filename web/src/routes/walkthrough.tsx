@@ -23,7 +23,7 @@ function Walkthrough() {
   return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
     <div className="mx-auto max-w-6xl">
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Walkthrough navigation">
-        <Link to="/" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
+        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
         <span className="font-mono text-xs text-muted">INTELLIRAG / FIELD NOTES 001</span>
       </nav>
       <header className="mb-7 mt-10 grid gap-6 sm:mt-14 lg:grid-cols-[1.1fr_1fr] lg:items-end">
@@ -60,7 +60,7 @@ function Walkthrough() {
         </ol>
         <a className="mt-5 inline-flex min-h-11 items-center text-sm text-primary underline" href="https://github.com/brianc/node-postgres/issues/3745" target="_blank" rel="noreferrer">Read the original GitHub issue ↗</a>
       </details>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"><p className="text-sm text-muted">Try the same check on a source you know.</p><Link to="/" className="inline-flex min-h-12 items-center rounded-md bg-action px-5 text-sm font-medium text-primary-fg hover:bg-action-hover">Bring your own issue →</Link></div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"><p className="text-sm text-muted">Try the same check on a source you know.</p><Link to="/lab" className="inline-flex min-h-12 items-center rounded-md bg-action px-5 text-sm font-medium text-primary-fg hover:bg-action-hover">Bring your own issue →</Link></div>
     </div>
   </main>;
 }
