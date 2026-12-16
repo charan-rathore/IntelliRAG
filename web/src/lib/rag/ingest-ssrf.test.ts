@@ -2,7 +2,7 @@ import "./testing/isolated-pglite-dir.mjs";
 import "./testing/close-database.mjs";
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { fetchRemoteDocument, ingestFromUrl, isPrivateIp, assertPublicUrl, safeUrlBasename } from "./ingest.server.ts";
+import { fetchRemoteDocument, fetchWebPage, ingestFromUrl, isPrivateIp, assertPublicUrl, safeUrlBasename } from "./ingest.server.ts";
 
 type FetchCall = string;
 let calls: FetchCall[] = [];
@@ -129,5 +129,47 @@ describe("remote URL fetching (SSRF guard)", () => {
     handler = () => new Response(null, { status: 302, headers: { location: "http://93.184.216.34/next" } });
     await assert.rejects(fetchRemoteDocument("http://93.184.216.34/start"), /Too many redirects/);
     assert.ok(calls.length <= 5);
+  });
+});
+
+describe("fetchWebPage with Firecrawl", () => {
+  const env = { FIRECRAWL_API_KEY: "fc-test" };
+  const PAGE = "https://93.184.216.34/docs/guide";
+
+  it("uses the plain fetcher when Firecrawl is not configured", async () => {
+    const page = await fetchWebPage(PAGE, {});
+    assert.equal(page.via, "fetch");
+    assert.deepEqual(calls, [PAGE]);
+  });
+
+  it("returns Firecrawl markdown and title when configured", async () => {
+    handler = (url) =>
+      url.endsWith("/v2/scrape")
+        ? new Response(JSON.stringify({ success: true, data: { markdown: "# Guide\n\nRendered body.", metadata: { title: "Guide", statusCode: 200 } } }), { status: 200 })
+        : new Response("raw", { status: 200 });
+    const page = await fetchWebPage(PAGE, env);
+    assert.equal(page.via, "firecrawl");
+    assert.equal(page.title, "Guide");
+    assert.match(page.body, /Rendered body/);
+    assert.deepEqual(calls, ["https://api.firecrawl.dev/v2/scrape"]);
+  });
+
+  it("falls back to a plain fetch when Firecrawl is unavailable", async () => {
+    handler = (url) =>
+      url.endsWith("/v2/scrape") ? new Response("busy", { status: 429 }) : new Response("plain body content long enough to matter", { status: 200, headers: { "content-type": "text/plain" } });
+    const page = await fetchWebPage(PAGE, env);
+    assert.equal(page.via, "fetch");
+    assert.deepEqual(calls, ["https://api.firecrawl.dev/v2/scrape", PAGE]);
+  });
+
+  it("surfaces a page error instead of retrying it", async () => {
+    handler = () => new Response(JSON.stringify({ success: true, data: { markdown: "x", metadata: { statusCode: 404 } } }), { status: 200 });
+    await assert.rejects(fetchWebPage(PAGE, env), /HTTP 404/);
+    assert.equal(calls.length, 1);
+  });
+
+  it("still refuses private addresses before asking Firecrawl", async () => {
+    await assert.rejects(fetchWebPage("http://169.254.169.254/latest/meta-data", env), /private or local/);
+    assert.equal(calls.length, 0);
   });
 });
