@@ -55,10 +55,10 @@ function Nav() {
           <a href="#faq">FAQ</a>
         </div>
         <div className="lp-nav-cta">
-          <a className="lp-btn lp-btn-ghost" href={LINKS.repo}>
+          <a className="lp-btn lp-btn-quiet" href={LINKS.repo}>
             GitHub
           </a>
-          <a className="lp-btn lp-btn-solid" href="/lab">
+          <a className="lp-btn lp-btn-ghost" href="/lab">
             Open the lab
           </a>
         </div>
@@ -68,10 +68,17 @@ function Nav() {
 }
 
 const MODES = [
-  { id: "ask", label: "Ask", hint: "Answer from the source, or refuse" },
-  { id: "search", label: "Search code", hint: "Rank passages and functions" },
-  { id: "issue", label: "Bug → file", hint: "Paste an issue, get the files" },
+  { id: "ask", label: "Ask", hint: "Answers from the source, or a plain refusal" },
+  { id: "search", label: "Search code", hint: "Ranks passages and functions" },
+  { id: "issue", label: "Bug → file", hint: "Paste an issue, get the files that define it" },
 ] as const;
+
+/** The console's visible label: the one thing a first visit should do. */
+const LABELS: Record<(typeof MODES)[number]["id"], string> = {
+  ask: "Ask about your documents",
+  search: "Search the code",
+  issue: "Paste a bug report",
+};
 
 function useTypewriter(lines: readonly string[], paused: boolean) {
   const [text, setText] = useState(lines[0]);
@@ -131,22 +138,11 @@ function Hero() {
         Point IntelliRAG at a repo or a document. Every sentence links to the passage that proves it,
         and when the source doesn't say, it tells you instead of guessing.
       </p>
-      <div className="lp-hero-cta lp-rise" style={{ animationDelay: "160ms" }}>
-        <a className="lp-btn lp-btn-solid lp-btn-lg" href="/lab">
-          Open the lab
-        </a>
-        <a className="lp-btn lp-btn-agent lp-btn-lg" href="#agents">
-          <span className="lp-agent-dots" aria-hidden="true">
-            <i>C</i>
-            <i>X</i>
-            <i>H</i>
-          </span>
-          Connect your coding agent
-        </a>
-      </div>
-
-      <form className="lp-console lp-rise" style={{ animationDelay: "220ms" }} action="/lab" method="get" role="search">
-        <div className="lp-console-inner">
+      <form className="lp-console lp-rise" style={{ animationDelay: "160ms" }} action="/lab" method="get" role="search">
+        <div className="lp-console-head">
+          <label htmlFor="lp-q" className="lp-console-label">
+            {LABELS[mode]}
+          </label>
           <div className="lp-tabs" role="tablist" aria-label="What to do">
             {MODES.map((m) => (
               <button
@@ -160,37 +156,39 @@ function Hero() {
                 {m.label}
               </button>
             ))}
-            <span className="lp-console-hint">{hint}</span>
-          </div>
-          <div className="lp-console-row">
-            <label htmlFor="lp-q" className="lp-sr">
-              Question
-            </label>
-            <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
-            </svg>
-            <input
-              id="lp-q"
-              name="q"
-              autoComplete="off"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              placeholder={typed}
-              className="lp-console-input"
-            />
-            <button type="submit" className="lp-console-go" aria-label="Ask in the lab">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </button>
           </div>
         </div>
+        <div className="lp-console-row">
+          <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
+          </svg>
+          <input
+            id="lp-q"
+            name="q"
+            autoComplete="off"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder={typed}
+            aria-describedby="lp-q-hint"
+            className="lp-console-input"
+          />
+          <button type="submit" className="lp-console-go">
+            <span>Ask</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+        </div>
+        <p id="lp-q-hint" className="lp-console-hint">
+          {hint}. Runs on the pinned p-queue README in the public demo: no sign-up, no key.
+        </p>
       </form>
-      <p className="lp-console-foot lp-rise" style={{ animationDelay: "280ms" }}>
-        Runs on the pinned p-queue README in the public demo. No sign-up, no key.
+      <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
+        <a href="/lab">Open the full lab →</a>
+        <a href="#agents">Connect Claude Code, Codex or Hermes →</a>
       </p>
     </section>
   );
