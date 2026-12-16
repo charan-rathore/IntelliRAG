@@ -75,6 +75,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { SearchPalette } from "@/components/rag/search-palette";
 import { MemoryPanel } from "@/components/rag/memory-panel";
+import { LogoMark } from "@/components/brand/logo-mark";
 
 type Snapshot = Awaited<ReturnType<typeof getLabSnapshot>>;
 
@@ -610,9 +611,7 @@ export function Console({ initial }: { initial: Snapshot }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-bg text-fg">
       <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-3 py-3 sm:gap-3 md:px-6">
         <div className="flex min-w-0 items-center gap-3" data-tour="tour-brand">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-fg text-bg" aria-hidden>
-            <svg viewBox="0 0 24 24" className="size-[18px]"><path d="M6 5h5a4 4 0 0 1 0 8H6z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M6 13v6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><circle cx="17.5" cy="17.5" r="2.5" fill="#f4e36b"/></svg>
-          </span>
+          <LogoMark className="size-8 shrink-0" />
           <div className="min-w-0">
             <p className="hidden font-display text-lg leading-tight tracking-[-0.03em] xl:block">IntelliRAG</p>
             <p className="hidden whitespace-nowrap text-xs text-muted xl:block">
