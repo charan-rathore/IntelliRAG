@@ -392,9 +392,8 @@ class SemanticChunker(BaseChunker):
             return []
         
         if not breakpoints:
-            text = ' '.join(s[0] for s in sentences)
             return [TextSpan(
-                text=text,
+                text=original_text[sentences[0][1] : sentences[-1][2]],
                 start=sentences[0][1],
                 end=sentences[-1][2],
             )]
@@ -408,9 +407,12 @@ class SemanticChunker(BaseChunker):
             
             if i in break_set or i == len(sentences) - 1:
                 if current_sentences:
-                    span_text = ' '.join(s[0] for s in current_sentences)
                     span_start = current_sentences[0][1]
                     span_end = current_sentences[-1][2]
+                    # The span's text is the source it points at, separators included: joining the
+                    # sentences with a space would make the text and its offsets disagree on a
+                    # document whose sentences are on separate lines.
+                    span_text = original_text[span_start:span_end]
                     
                     spans.append(TextSpan(
                         text=span_text,
@@ -539,9 +541,10 @@ class SemanticChunker(BaseChunker):
             sent_tokens = estimate_token_count(sent_text)
             
             if current_tokens + sent_tokens > self.config.chunk_size and current_sentences:
-                span_text = ' '.join(s[0] for s in current_sentences)
+                span_start = current_sentences[0][1]
+                span_end = current_sentences[-1][2]
                 spans.append(TextSpan(
-                    text=span_text,
+                    text=text[span_start:span_end],
                     start=current_sentences[0][1],
                     end=current_sentences[-1][2],
                 ))
@@ -552,9 +555,10 @@ class SemanticChunker(BaseChunker):
             current_tokens += sent_tokens
         
         if current_sentences:
-            span_text = ' '.join(s[0] for s in current_sentences)
+            span_start = current_sentences[0][1]
+            span_end = current_sentences[-1][2]
             spans.append(TextSpan(
-                text=span_text,
+                text=text[span_start:span_end],
                 start=current_sentences[0][1],
                 end=current_sentences[-1][2],
             ))
