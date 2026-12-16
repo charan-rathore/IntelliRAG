@@ -69,6 +69,32 @@ class TestQualityGate:
         )
         assert any("P10" in w for w in result.warnings)
 
+    def test_tail_failure_names_the_tail_not_the_mean(self):
+        # Regression: a P10-only failure was reported as "0.85 below critical
+        # threshold (0.x)", which contradicts itself and hides the real cause.
+        gate = QualityGate(QualityGateConfig())
+        from libs.rag.evaluation.metrics import DistributionStats
+
+        result = gate.evaluate(
+            {"faithfulness": 0.85},
+            distributions={
+                "faithfulness": DistributionStats(
+                    name="faithfulness", count=10, mean=0.85,
+                    min=0.0, max=0.95, p10=0.0, p50=0.88,
+                    p90=0.95, p95=0.95, std=0.2,
+                ),
+            },
+        )
+        assert result.verdict == GateVerdict.FAIL
+        failure = next(f for f in result.failures if f.startswith("faithfulness"))
+        assert "tail P10=0.0000" in failure
+        assert "mean 0.8500 is above it" in failure
+
+    def test_mean_failure_still_names_the_mean(self):
+        gate = QualityGate(QualityGateConfig())
+        result = gate.evaluate({"faithfulness": 0.05})
+        assert any(f.startswith("faithfulness=0.0500 below critical threshold") for f in result.failures)
+
 
 class TestBaseline:
     def test_save_and_load(self):
