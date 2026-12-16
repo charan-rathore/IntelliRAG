@@ -644,6 +644,7 @@ export function Console({ initial }: { initial: Snapshot }) {
             <button type="button" className="ir-htab hidden sm:inline-flex" data-tour="tour-evidence" aria-expanded={auditOpen} onClick={() => setAuditOpen(!auditOpen)}>Evidence</button>
           </nav>
           <span className="ir-hsep hidden lg:block" aria-hidden />
+          <a href="/issues" className="ir-hlink hidden md:inline-flex">Find an issue</a>
           <a href="/walkthrough" className="ir-hlink hidden lg:inline-flex">Watch demo</a>
           <a href="/architecture.html" className="ir-hlink hidden xl:inline-flex">Architecture</a>
           <button type="button" className="ir-hlink hidden lg:inline-flex" onClick={() => setTourOpen(true)}>Tour</button>
