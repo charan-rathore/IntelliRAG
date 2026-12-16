@@ -203,12 +203,19 @@ class SemanticChunker(BaseChunker):
             min_tokens=self.config.min_chunk_size,
             max_tokens=self.config.max_chunk_size,
         )
+        # Merging joins the pieces with a separator of its own; the span is the
+        # source between its offsets, so take the text from there.
+        merged_spans = [
+            TextSpan(text=normalized[s.start : s.end], start=s.start, end=s.end)
+            for s in merged_spans
+        ]
         
         chunks = self._create_chunks_with_overlap(
             spans=merged_spans,
             document_id=document_id,
             version_id=version_id,
             base_metadata=base_metadata,
+            text=normalized,
         )
         remap_offsets_to_source(chunks, norm_to_source, len(text))
         
@@ -429,6 +436,7 @@ class SemanticChunker(BaseChunker):
         document_id: UUID,
         version_id: UUID,
         base_metadata: ChunkMetadata,
+        text: str,
     ) -> List[Chunk]:
         """Create Chunk objects from spans, adding overlap between chunks.
         
@@ -455,10 +463,13 @@ class SemanticChunker(BaseChunker):
             if idx > 0 and self.config.chunk_overlap > 0 and previous_text:
                 overlap = create_overlap_text(previous_text, self.config.chunk_overlap)
                 if overlap:
-                    chunk_text = overlap + "\n\n" + chunk_text
                     # Overlap is a suffix of the previous span: include it in
                     # the offsets so citations cover the whole chunk text.
                     start = previous_end - len(overlap)
+                    # The chunk text is the source at those offsets, not a
+                    # reconstruction of it: joining the pieces with a separator
+                    # of our own made the text disagree with the span it named.
+                    chunk_text = text[start:span.end]
             
             chunk = Chunk.create(
                 document_id=document_id,
@@ -568,6 +579,7 @@ class SemanticChunker(BaseChunker):
             document_id=document_id,
             version_id=version_id,
             base_metadata=base_metadata,
+            text=text,
         )
         
         return self._create_result(document_id, version_id, chunks)
