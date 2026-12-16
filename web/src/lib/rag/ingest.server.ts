@@ -19,6 +19,7 @@ import {
   resolveGithubLocation,
 } from "./github";
 import { resolveRuntime } from "./keys.server";
+import { FirecrawlError, firecrawlConfig, scrapeWithFirecrawl } from "./firecrawl.server";
 import { getStorageStatus } from "./storage";
 import {
   listPendingChunks,
@@ -185,6 +186,34 @@ async function fetchText(url: string): Promise<string> {
       clearTimeout(timer);
     }
   }
+}
+
+/**
+ * A non-GitHub web page. With Firecrawl configured, the page is rendered (or
+ * the PDF parsed) into markdown; if Firecrawl itself is unavailable (key,
+ * credits, rate limit, outage) the plain fetcher still runs, so a Firecrawl
+ * problem never makes an import fail that would have worked before.
+ * The URL is checked against private addresses first either way: Firecrawl
+ * fetches from its own network, but IntelliRAG should not ask it to probe
+ * internal hosts on a visitor's behalf.
+ */
+export async function fetchWebPage(
+  url: string,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ body: string; title: string | null; via: "firecrawl" | "fetch" }> {
+  const config = firecrawlConfig(env);
+  if (config) {
+    await assertPublicUrl(url);
+    try {
+      const page = await scrapeWithFirecrawl(url, config);
+      if (page.markdown.length > MAX_BODY) throw new Error(TRUNCATION_ERROR);
+      return { body: page.markdown, title: page.title, via: "firecrawl" };
+    } catch (error) {
+      if (!(error instanceof FirecrawlError) || error.kind === "page") throw error;
+      console.warn(`[ingest] ${error.message} Falling back to a plain fetch.`);
+    }
+  }
+  return { body: await fetchText(url), title: null, via: "fetch" };
 }
 
 async function readResponseText(res: Response): Promise<string> {
@@ -416,10 +445,10 @@ export async function ingestFromUrl(url: string) {
   if (gh?.kind === "repo") {
     return ingestGithubRepo({ owner: gh.owner, repo: gh.repo, ref: gh.ref });
   }
-  const body = await fetchText(trimmed);
+  const { body, title: pageTitle } = await fetchWebPage(trimmed);
   const name = safeUrlBasename(trimmed);
   const result = await ingestText({
-    title: titleFromMarkdown(body, name.replace(/\.[a-z]+$/i, "")),
+    title: titleFromMarkdown(body, pageTitle || name.replace(/\.[a-z]+$/i, "")),
     body,
     sourceType: "url",
     sourceUri: trimmed,
