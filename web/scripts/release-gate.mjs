@@ -39,6 +39,15 @@ export function evaluateHealth(health, expect) {
   return failures;
 }
 
+/**
+ * A demo host must say so where visitors use it. Since the landing page took
+ * "/" and the console moved to "/lab", the demo banner lives on /lab.
+ */
+export async function demoDisclosureFailures(base, fetchText) {
+  const html = await fetchText(`${base}/lab`);
+  return html.includes("Interactive demo") ? [] : ["Demo host does not tell visitors it is a demo."];
+}
+
 /** Vercel previews sit behind Deployment Protection; a bypass secret lets CI read them. */
 function headers(extra = {}) {
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
@@ -66,10 +75,10 @@ async function main() {
   if (health?.deployment?.mode === "demo") {
     // Behavioural probes: the page and the API must agree with the health JSON.
     try {
-      const html = await (await fetch(base, { headers: headers(), signal: AbortSignal.timeout(15000) })).text();
-      if (!html.includes("Interactive demo")) report.failures.push("Demo host does not tell visitors it is a demo.");
+      const fetchText = async (url) => (await fetch(url, { headers: headers(), signal: AbortSignal.timeout(15000) })).text();
+      report.failures.push(...(await demoDisclosureFailures(base, fetchText)));
     } catch (err) {
-      report.failures.push(`Homepage unreachable: ${err instanceof Error ? err.message : err}`);
+      report.failures.push(`Lab page unreachable: ${err instanceof Error ? err.message : err}`);
     }
     try {
       const res = await fetch(`${base}/api/keys`, {
