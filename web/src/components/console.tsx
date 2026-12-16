@@ -74,6 +74,7 @@ import type {
 } from "@/lib/rag/types";
 import { cn } from "@/lib/utils";
 import { SearchPalette } from "@/components/rag/search-palette";
+import { readLabIntent } from "@/lib/landing-intent";
 import { MemoryPanel } from "@/components/rag/memory-panel";
 import { LogoMark } from "@/components/brand/logo-mark";
 
@@ -172,6 +173,7 @@ export function Console({ initial }: { initial: Snapshot }) {
   const [graphOpen, setGraphOpen] = useState(false);
   const [corpusOpen, setCorpusOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchSeed, setSearchSeed] = useState("");
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [mode, setMode] = useState<RetrievalMode>("hybrid");
@@ -502,18 +504,22 @@ export function Console({ initial }: { initial: Snapshot }) {
   };
 
   // /lab?q=… (the landing page's console and use-case links) asks that
-  // question once on arrival, then drops it from the address so a reload
-  // doesn't ask it again.
+  // question once on arrival; /lab?search=… opens code search with the text.
+  // Either is dropped from the address so a reload doesn't repeat it.
   const askedFromUrl = useRef(false);
   useEffect(() => {
     if (askedFromUrl.current) return;
     askedFromUrl.current = true;
+    const intent = readLabIntent(window.location.href);
     const url = new URL(window.location.href);
-    const q = url.searchParams.get("q")?.trim().slice(0, 500);
-    if (!q) return;
     url.searchParams.delete("q");
+    url.searchParams.delete("search");
+    if (!intent) return;
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    void ask(q);
+    if (intent.kind === "search") {
+      setSearchSeed(intent.text);
+      setSearchOpen(true);
+    } else void ask(intent.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -688,7 +694,7 @@ export function Console({ initial }: { initial: Snapshot }) {
         </div>
       </header>
 
-      <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} corpus={corpus} />
+      <SearchPalette open={searchOpen} onClose={() => { setSearchOpen(false); setSearchSeed(""); }} corpus={corpus} initialQuery={searchSeed} />
       <DemoBanner posture={posture} />
 
       {!hasKey && !demo && (
