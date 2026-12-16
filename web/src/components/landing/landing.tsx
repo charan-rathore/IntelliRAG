@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { DotField } from "./dot-field";
 import { EvidenceField } from "./evidence-field";
+import { consoleTarget } from "@/lib/landing-intent";
 import {
   BENCHMARKS,
   CONNECT,
@@ -143,7 +144,20 @@ function Hero() {
         Point IntelliRAG at a repo or a document. Every sentence links to the passage that proves it,
         and when the source doesn't say, it tells you instead of guessing.
       </p>
-      <form ref={box} className="lp-console lp-rise" style={{ animationDelay: "160ms" }} action="/lab" method="get" role="search">
+      <form
+        ref={box}
+        className="lp-console lp-rise"
+        style={{ animationDelay: "160ms" }}
+        action="/lab"
+        method="get"
+        role="search"
+        onSubmit={(e) => {
+          // Without JavaScript the form still goes to /lab?q=…; with it, each
+          // tab goes where it says (Search code opens the lab's code search).
+          e.preventDefault();
+          window.location.assign(consoleTarget(mode, value));
+        }}
+      >
         <div className="lp-console-head">
           <label htmlFor="lp-q" className="lp-console-label">
             <span key={mode} className="lp-swap">

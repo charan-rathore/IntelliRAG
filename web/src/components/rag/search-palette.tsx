@@ -31,7 +31,7 @@ function Highlighted({ text, marks }: { text: string; marks: Array<[number, numb
  * Search the indexed sources the way you'd search code on GitHub: instant,
  * ranked passages with the matching lines highlighted. Open with ⌘K / Ctrl+K.
  */
-export function SearchPalette({ open, onClose, corpus }: { open: boolean; onClose: () => void; corpus: string | null }) {
+export function SearchPalette({ open, onClose, corpus, initialQuery = "" }: { open: boolean; onClose: () => void; corpus: string | null; initialQuery?: string }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [hints, setHints] = useState<string[]>([]);
@@ -44,10 +44,11 @@ export function SearchPalette({ open, onClose, corpus }: { open: boolean; onClos
 
   useEffect(() => {
     if (!open) return;
+    if (initialQuery) setQ(initialQuery);
     setActive(0);
     const t = window.setTimeout(() => inputRef.current?.focus(), 0);
     return () => window.clearTimeout(t);
-  }, [open]);
+  }, [open, initialQuery]);
 
   useEffect(() => {
     if (!open) return;
