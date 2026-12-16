@@ -49,7 +49,7 @@ function githubFixture() {
       { number: 11, title: "parse_headers crashes on empty input", body: REPORT, html_url: "u11", labels: [{ name: "bug" }], comments: 1, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-10T00:00:00Z" },
       { number: 12, title: "a PR, not an issue", body: "", html_url: "u12", labels: [], comments: 0, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-10T00:00:00Z", pull_request: {} },
     ],
-    "/repos/o/r": { default_branch: "main" },
+    "/repos/o/r": { default_branch: "main", private: false, visibility: "public" },
     "/users/dev/repos": [{ language: "Python", fork: false, pushed_at: "2026-11-01T00:00:00Z" }],
     "/search/issues": { total_count: 4, items: [{ title: "fix(headers): handle empty header values", repository_url: "x" }] },
   };

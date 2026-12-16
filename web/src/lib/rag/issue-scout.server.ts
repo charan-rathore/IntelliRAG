@@ -145,11 +145,17 @@ export async function scoutRepository(input: {
   const visibility = await githubApi<{ private?: boolean; visibility?: string }>(
     `/repos/${owner}/${repo}`,
     token,
-  ).catch(() => null);
-  if (!visibility) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
-  if (visibility.private === true || (visibility.visibility && visibility.visibility !== "public")) {
-    throw new GithubApiError(404, `/repos/${owner}/${repo}`);
-  }
+  ).catch((error) => {
+    // A rate limit is reported as one; anything else (missing, private to this token) as not found.
+    if (error instanceof GithubApiError && (error.status === 403 || error.status === 429)) throw error;
+    return null;
+  });
+  // Fail closed: only an explicit "private: false" (and no non-public visibility) counts as public.
+  const isPublic =
+    visibility !== null &&
+    visibility.private === false &&
+    (visibility.visibility === undefined || visibility.visibility === "public");
+  if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
 
   const branch = await resolveDefaultBranch(owner, repo, token);
   const [rawIssues, repoLanguages, tree] = await Promise.all([
@@ -184,27 +190,39 @@ export async function scoutRepository(input: {
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
   const first = rankIssues(issues, profile, repoLanguages);
+  // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
+  // issue can't pass as open because GitHub hiccuped.
+  const unreadable = new Set<number>();
   const readComments = async (s: (typeof issues)[number]) => {
     const comments = await githubApi<Array<{ body?: string }>>(
       `/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=30`,
       token,
-    ).catch(() => []);
-    s.issue.commentBodies = comments.map((c) => c.body ?? "");
+    ).catch(() => null);
+    if (comments) s.issue.commentBodies = comments.map((c) => c.body ?? "");
+    else unreadable.add(s.issue.number);
   };
+  const isUnread = (s: (typeof issues)[number]) =>
+    s.issue.comments > 0 && s.issue.commentBodies === undefined;
   const front = first.slice(0, COMMENT_FETCH).filter((s) => s.issue.comments > 0);
   await Promise.all(front.map(readComments));
   // Whatever a pick is ranked on has to have been read: a second ranking can promote an issue whose thread was never
   // fetched, so read the threads of the picks it selects and rank again until the returned picks are all checked.
+  // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
   let ranked = rankIssues(issues, profile, repoLanguages);
-  for (let pass = 0; pass < 3; pass += 1) {
+  for (;;) {
     const unchecked = ranked
+      .filter((s) => !unreadable.has(s.issue.number))
       .slice(0, limit)
-      .filter((s) => s.issue.comments > 0 && s.issue.commentBodies === undefined);
+      .filter(isUnread);
     if (!unchecked.length) break;
     await Promise.all(unchecked.map((s) => readComments(s)));
     ranked = rankIssues(issues, profile, repoLanguages);
   }
-  ranked = ranked.slice(0, limit);
+  // Nothing is returned on a thread that was never read.
+  ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
+  if (unreadable.size) {
+    notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
+  }
 
   const key = tavilyKey(input.env ?? process.env);
   const picks = await Promise.all(
@@ -260,7 +278,12 @@ export async function handleIssuesRequest(
 ): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const repo = (params.get("repo") ?? "").slice(0, 200);
-  if (!repo) return Response.json({ error: "Pass repo, as owner/name or a github.com URL." }, { status: 400 });
+  if (!repo) {
+    return Response.json(
+      { error: "Pass repo, as owner/name or a github.com URL." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const user = params.get("user")?.slice(0, 40) || null;
   const limit = Math.max(1, Math.min(10, Number(params.get("limit")) || 5));
   try {
@@ -280,11 +303,14 @@ export async function handleIssuesRequest(
           : error.status === 403 || error.status === 429
             ? "GitHub's rate limit was hit. Try again in a few minutes."
             : `GitHub returned HTTP ${error.status}.`;
-      return Response.json({ error: message }, { status: error.status === 404 ? 404 : 502 });
+      return Response.json(
+        { error: message },
+        { status: error.status === 404 ? 404 : 502, headers: { "Cache-Control": "no-store" } },
+      );
     }
     return Response.json(
       { error: error instanceof Error ? error.message : "Issue Scout failed." },
-      { status: 400 },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
 }
