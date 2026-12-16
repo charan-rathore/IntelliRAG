@@ -1,0 +1,160 @@
+/* Pitch dark. One file, imported once at the top of styles.css; delete that
+ * import line to go back to the paper theme.
+ *
+ * The idea stays the same as the paper theme: the page is quiet, and the only
+ * bright thing on it is the highlighter on evidence. On a dark page that
+ * reads more clearly, not less. Light ink (#ededf0), one green for links and
+ * progress, highlighter yellow only on passages an answer used and the chips
+ * that point at them. Dark text sits on yellow and green, never light text.
+ *
+ * Contrast on --color-bg: fg 16.9, muted 8.4, subtle 5.8, primary 11.7.
+ * On --color-raised every text token stays at or above 5.1.
+ *
+ * Selectors carry a :root prefix so they win over the paper rules that come
+ * later in styles.css without !important. */
+
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Regular.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Italic.woff") format("woff"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root {
+  --color-bg: #0a0a0b;
+  --color-surface: #121214;
+  --color-raised: #1a1a1d;
+  --color-fg: #ededf0;
+  --color-muted: #a8a8b0;
+  --color-subtle: #8a8a93;
+  --color-primary: #6fdc9c;
+  --color-primary-fg: #0a0a0b;
+  --color-action: #ededf0;
+  --color-action-hover: #ffffff;
+  --color-border: #232327;
+  --color-good: #6fdc9c;
+  --color-warn: #f0b44c;
+  --color-bad: #ff7a6b;
+  --color-mark: #f3e15a;
+  --color-ink-line: #3a3a40;
+  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --glow-green: rgb(111 220 156 / 0.10);
+  --glow-mark: rgb(243 225 90 / 0.08);
+}
+
+html:root {
+  color-scheme: dark;
+  background: var(--color-bg);
+}
+
+:root ::selection { background: var(--color-mark); color: #0a0a0b; }
+
+/* A faint light from the top of the page, so the dark has depth instead of
+ * reading as a hole. On the app root (console.tsx), behind everything, no
+ * motion. The header turns translucent so the light reaches the top edge. */
+:root .ir-app {
+  background:
+    radial-gradient(900px 420px at 50% -120px, var(--glow-green), transparent 70%),
+    radial-gradient(700px 360px at 85% -80px, var(--glow-mark), transparent 70%),
+    var(--color-bg);
+}
+:root .ir-app > header {
+  background: rgb(10 10 11 / 0.72);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+}
+
+/* ── Type: Geist for the interface, one humanist serif italic for the word
+ * that carries the promise. Used sparingly: one word per heading at most. */
+:root .ir-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--color-mark);
+}
+:root .ir-h1 { font-weight: 560; letter-spacing: -0.045em; }
+
+/* ── Surfaces: borders and a hairline of light at the top edge instead of
+ * drop shadows, which disappear on black. */
+:root .ir-win {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 30px 60px -30px rgb(0 0 0 / 0.9);
+}
+:root .ir-scene-stage,
+:root .ir-explorer-panel {
+  background:
+    radial-gradient(110% 90% at 0% 0%, rgb(243 225 90 / 0.10), transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgb(111 220 156 / 0.08), transparent 60%),
+    var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+:root .ir-scene-q { background: var(--color-raised); box-shadow: none; }
+:root .ir-refs { background: var(--color-raised); }
+:root .sc-card { background: var(--color-raised); box-shadow: none; }
+:root .ir-qcard { background: var(--color-surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03); }
+:root .ir-qcard:hover { border-color: var(--color-ink-line); box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.9), 0 0 0 1px var(--color-ink-line); }
+:root .ir-tab[aria-selected="true"] { background: var(--color-surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); }
+
+/* ── The highlighter. On paper it multiplies into the page; on black it is a
+ * translucent wash under light text, and solid yellow with dark text on the
+ * small chips. */
+:root .ir-mark { mix-blend-mode: normal; }
+:root .ir-mark path { fill: color-mix(in oklab, var(--color-mark) 34%, transparent); }
+:root .ir-cite { color: #0a0a0b; box-shadow: none; }
+:root .sc-ev-row.is-used { background: color-mix(in oklab, var(--color-mark) 16%, transparent); }
+:root .sc-ev-open mark { color: #0a0a0b; }
+:root .sc-ready { background: color-mix(in oklab, var(--color-primary) 14%, transparent); }
+:root .sc-graph path { stroke: var(--color-ink-line); }
+:root .sc-graph circle { stroke: var(--color-bg); }
+:root .sc-graph .n-doc { fill: #f3e15a; }
+:root .sc-graph .n-t { fill: #a78bfa; }
+:root .ir-threads path { stroke: var(--color-mark); }
+
+/* The open panel's highlighter stroke: on paper it sits behind the lower half
+ * of dark letters; on black that hides their tops, so it becomes a thin
+ * highlighter underline and the word stays light. */
+:root .ir-htab::after { bottom: 4px; height: 3px; border-radius: 2px; z-index: 0; }
+
+/* Disabled primary buttons step back instead of glowing light grey. */
+:root .bg-action:disabled {
+  background: var(--color-raised);
+  color: var(--color-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  opacity: 1;
+}
+
+/* Check marks on green chips are dark, like every other mark on colour. */
+:root .ir-facts li::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3 7 10.6l4.6-5.2' fill='none' stroke='%230a0a0b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Code in answers: a step darker than the card, with an edge. */
+:root .ir-answer code:has(br) {
+  background: #070708 !important;
+  color: #e6e6ea;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+/* ── The scroll chapter stays the one full-colour block on the page: a sheet
+ * of highlighter with dark ink on it. Light tokens are scoped to it, so the
+ * product window inside renders as paper. */
+:root .ir-chapter-stage {
+  --color-bg: #ffffff;
+  --color-surface: #f6f6f1;
+  --color-raised: #efeee6;
+  --color-fg: #1c1c19;
+  --color-muted: #55554e;
+  --color-subtle: #6b6b63;
+  --color-primary: #2f6f45;
+  --color-border: #e3e2da;
+  color: var(--color-fg);
+}
+:root .ir-chapter-stage .ir-win { box-shadow: 0 24px 48px -24px rgb(28 28 25 / 0.35); }
+:root .ir-chapter-stage .ir-threads path { stroke: #1c1c19; }
+
+/* Inputs and the composer: a raised well with a visible focus ring. */
+:root input,
+:root textarea { caret-color: var(--color-mark); }
+:root input::placeholder,
+:root textarea::placeholder { color: var(--color-subtle); }
+
+/* Scrollbars that belong to a dark page. */
+:root * { scrollbar-color: #2b2b30 transparent; }

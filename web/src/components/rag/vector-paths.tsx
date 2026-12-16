@@ -59,11 +59,11 @@ export function VectorPaths({ trace }: { trace: VectorTrace }) {
           );
           return (
             <g key={e.from + e.to}>
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#3a5bd9" strokeWidth="2" />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7aa2ff" strokeWidth="2" />
               <text
                 x={(a.x + b.x) / 2}
                 y={(a.y + b.y) / 2 - 8}
-                fill="#c9c8bd"
+                fill="#8a8a93"
                 fontSize="11"
                 textAnchor="middle"
               >
@@ -77,12 +77,12 @@ export function VectorPaths({ trace }: { trace: VectorTrace }) {
           const path = paths.find((x) => x.id === id);
           return (
             <g key={id} transform={`translate(${p.x} ${p.y})`}>
-              <circle r="8" fill={trace.roots.includes(id) ? "#e2c93c" : "#3a5bd9"} />
+              <circle r="8" fill={trace.roots.includes(id) ? "#f3e15a" : "#7aa2ff"} />
               <title>{label(id)}</title>
-              <text y="23" fill="#1c1c19" fontSize="11" textAnchor="middle">
+              <text y="23" fill="#ededf0" fontSize="11" textAnchor="middle">
                 {label(id).slice(0, 24)}
               </text>
-              <text y="39" fill="#6b6b63" fontSize="10" textAnchor="middle">
+              <text y="39" fill="#a8a8b0" fontSize="10" textAnchor="middle">
                 {path ? `total ${path.cost.toFixed(3)}` : "connector"}
               </text>
             </g>

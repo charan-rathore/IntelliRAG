@@ -608,7 +608,7 @@ export function Console({ initial }: { initial: Snapshot }) {
           />);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-fg">
+    <div className="ir-app flex h-dvh flex-col overflow-hidden bg-bg text-fg">
       <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-3 py-3 sm:gap-3 md:px-6">
         <div className="flex min-w-0 items-center gap-3" data-tour="tour-brand">
           <LogoMark className="size-8 shrink-0" />
@@ -747,7 +747,7 @@ export function Console({ initial }: { initial: Snapshot }) {
 
       <footer className="relative z-20 shrink-0 border-t border-border bg-bg px-4 py-3 md:px-6">
         <form
-          className="mx-auto flex max-w-4xl items-end gap-2 rounded-xl border border-border bg-surface p-2 shadow-[0_8px_24px_-16px_rgba(28,28,25,0.35)] focus-within:border-primary/50"
+          className="mx-auto flex max-w-4xl items-end gap-2 rounded-xl border border-border bg-surface p-2 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] focus-within:border-primary/50"
           data-tour="tour-composer"
           onSubmit={(e) => {
             e.preventDefault();
