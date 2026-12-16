@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { DotField } from "./dot-field";
+import { EvidenceField } from "./evidence-field";
 import {
   BENCHMARKS,
   CONNECT,
@@ -114,16 +115,20 @@ function useTypewriter(lines: readonly string[], paused: boolean) {
   return text;
 }
 
+/** Kept empty for the headline and the question box (fractions of the hero). */
+const HERO_CLEAR = { x: 0.5, y: 0.5, rx: 0.29, ry: 0.62 };
+
 function Hero() {
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("ask");
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const typed = useTypewriter(HERO_PROMPTS, focused || value.length > 0);
   const hint = MODES.find((m) => m.id === mode)?.hint;
+  const box = useRef<HTMLFormElement>(null);
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <DotField className="lp-hero-dots" gap={15} clear={{ x: 0.5, y: 0.42, rx: 0.36, ry: 0.5 }} hits={[[9, 6], [62, 9], [80, 22], [14, 27]]} />
+      <EvidenceField className="lp-hero-field" target={box} clear={HERO_CLEAR} />
       <a className="lp-eyebrow lp-rise" href={LINKS.citedWrongAnswers}>
         <span className="lp-dot-live" aria-hidden="true" />
         98% of wrong RAG answers came with citations
@@ -138,10 +143,12 @@ function Hero() {
         Point IntelliRAG at a repo or a document. Every sentence links to the passage that proves it,
         and when the source doesn't say, it tells you instead of guessing.
       </p>
-      <form className="lp-console lp-rise" style={{ animationDelay: "160ms" }} action="/lab" method="get" role="search">
+      <form ref={box} className="lp-console lp-rise" style={{ animationDelay: "160ms" }} action="/lab" method="get" role="search">
         <div className="lp-console-head">
           <label htmlFor="lp-q" className="lp-console-label">
-            {LABELS[mode]}
+            <span key={mode} className="lp-swap">
+              {LABELS[mode]}
+            </span>
           </label>
           <div className="lp-tabs" role="tablist" aria-label="What to do">
             {MODES.map((m) => (
