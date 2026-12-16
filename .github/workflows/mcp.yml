@@ -5,6 +5,8 @@ on:
     paths: ['mcp/**', 'web/src/lib/rag/**', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
   pull_request:
     paths: ['mcp/**', 'web/src/lib/rag/**', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
+  workflow_dispatch:
+  workflow_call:
 jobs:
   mcp:
     runs-on: ubuntu-latest

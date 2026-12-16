@@ -6,6 +6,7 @@ on:
   pull_request:
     paths: ['web/**', '.github/workflows/web-quality.yml', 'vercel.json']
   workflow_dispatch:
+  workflow_call:
 jobs:
   web:
     runs-on: ubuntu-latest

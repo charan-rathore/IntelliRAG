@@ -11,6 +11,12 @@ on:
     paths:
       - 'rag-platform/**'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      enforce:
+        description: Fail the job when the quality gate fails (nightly sets this)
+        type: boolean
+        default: false
 
 jobs:
   unit-tests:
@@ -63,7 +69,7 @@ jobs:
         run: |
           PYTHONPATH=. python scripts/eval/run_quality_gate.py \
             --lenient \
-            --no-fail \
+            ${{ inputs.enforce != true && '--no-fail' || '' }} \
             --output data/eval/reports/ci_report.json
 
       - name: Run task-specific evaluation
