@@ -5,6 +5,7 @@
  */
 import { GithubApiError, githubApi, resolveDefaultBranch } from "./github";
 import {
+  type ScoredIssue,
   buildGuide,
   locateFiles,
   rankIssues,
@@ -193,7 +194,7 @@ export async function scoutRepository(input: {
   // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
-  const readComments = async (s: (typeof issues)[number]) => {
+  const readComments = async (s: ScoredIssue) => {
     const comments = await githubApi<Array<{ body?: string }>>(
       `/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=30`,
       token,
@@ -201,7 +202,7 @@ export async function scoutRepository(input: {
     if (comments) s.issue.commentBodies = comments.map((c) => c.body ?? "");
     else unreadable.add(s.issue.number);
   };
-  const isUnread = (s: (typeof issues)[number]) =>
+  const isUnread = (s: ScoredIssue) =>
     s.issue.comments > 0 && s.issue.commentBodies === undefined;
   const front = first.slice(0, COMMENT_FETCH).filter((s) => s.issue.comments > 0);
   await Promise.all(front.map(readComments));
