@@ -511,7 +511,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-status.is-busy { color: var(--color-warn); }
 .ir-status.is-busy i { background: var(--color-warn); animation: ir-breathe 1.4s ease-in-out infinite; }
 
-.ir-hnav { display: inline-flex; align-items: center; gap: 2px; }
+.ir-hnav { align-items: center; gap: 2px; }
 /* Display is left to the utility classes (hidden sm:inline-flex …). */
 .ir-htab, .ir-hlink {
   position: relative; min-height: 36px; align-items: center; white-space: nowrap; padding: 0 9px;
@@ -584,6 +584,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 232px; padding: 6px;
   border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
   box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain;
   transform-origin: top right; animation: ir-menu-in 160ms var(--ease-smooth-out);
 }
 .ir-menu-item {
