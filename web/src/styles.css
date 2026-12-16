@@ -636,3 +636,21 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   .ir-action.is-on { color: var(--color-primary); background: var(--color-surface); }
   .ir-action:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 }
+
+/* The lab's composer is the page's one primary action (same idea as the
+ * landing's question box): a visible label, a larger input, and the citation
+ * bracket from the logo around it. Empty, its Ask button reads as waiting,
+ * not broken: no 40% fade, just a quieter fill. */
+.ir-composer { position: relative; transition: border-color 0.2s ease-out; }
+.ir-composer::before, .ir-composer::after {
+  content: ""; position: absolute; top: -6px; bottom: -6px; width: 14px; pointer-events: none;
+  border: 2.5px solid var(--color-mark); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ir-composer::before { left: -9px; border-right: 0; border-radius: 9px 0 0 9px; }
+.ir-composer::after { right: -9px; border-left: 0; border-radius: 0 9px 9px 0; }
+.ir-composer:focus-within { border-color: color-mix(in oklab, var(--color-mark) 70%, var(--color-border)); }
+.ir-composer:focus-within::before { transform: translateX(3px); }
+.ir-composer:focus-within::after { transform: translateX(-3px); }
+.ir-composer-go:disabled { opacity: 1; background: var(--color-raised); color: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); }
+@media (prefers-reduced-motion: reduce) { .ir-composer::before, .ir-composer::after { transition: none; } }
+

@@ -780,15 +780,20 @@ export function Console({ initial }: { initial: Snapshot }) {
 
       <footer className="relative z-20 shrink-0 border-t border-border bg-bg px-4 py-3 md:px-6">
         <form
-          className="mx-auto flex max-w-4xl items-end gap-2 rounded-xl border border-border bg-surface p-2 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] focus-within:border-primary/50"
+          className="ir-composer mx-auto max-w-4xl rounded-xl border border-border bg-surface p-2.5 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)]"
           data-tour="tour-composer"
           onSubmit={(e) => {
             e.preventDefault();
             void ask();
           }}
         >
+          <label htmlFor="ir-question" className="block px-3 pt-1 text-sm font-semibold tracking-[-0.01em] text-fg">
+            Ask about your documents
+          </label>
+          <div className="flex items-end gap-2">
           <textarea
             ref={taRef}
+            id="ir-question"
             aria-label="Ask a question about your documents"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -800,12 +805,14 @@ export function Console({ initial }: { initial: Snapshot }) {
             }}
             rows={1}
             maxLength={4000}
-            placeholder="Ask about your documents…"
-            className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2 text-base text-fg outline-none placeholder:text-subtle"
+            placeholder="Type your question…"
+            className="max-h-36 min-h-12 flex-1 resize-none bg-transparent px-3 py-2.5 text-[17px] text-fg outline-none placeholder:text-subtle"
           />
-          <Button type="submit" size="icon" disabled={busy || !question.trim()} aria-label="Ask">
+          <Button type="submit" disabled={busy || !question.trim()} className="ir-composer-go">
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
+            <span>Ask</span>
           </Button>
+          </div>
         </form>
         <p className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-subtle">
           <span>
