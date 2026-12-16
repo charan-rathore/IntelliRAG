@@ -25,7 +25,7 @@ import { LatencyWaterfall } from "@/components/rag/latency-waterfall";
 import { FirstRunCoach, RunPreview, SuggestedQuestions, WelcomeOnboarding } from "@/components/rag/onboarding";
 import { ProductTour } from "@/components/rag/product-tour";
 import { PackedSources, SourceInspector } from "@/components/rag/source-inspector";
-import { ViewToggle } from "@/components/rag/view-toggle";
+import { MoreMenu } from "@/components/rag/more-menu";
 import { DemoBanner } from "@/components/rag/demo-banner";
 import { StageStepper } from "@/components/rag/stage-stepper";
 import { formatAnswerHtml, formatSourceExcerptsHtml } from "@/lib/rag/answer";
@@ -169,7 +169,6 @@ export function Console({ initial }: { initial: Snapshot }) {
   useEffect(() => { const media = matchMedia('(min-width: 1024px)'); const update = () => setDesktop(media.matches); update(); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, []);
   // On a wide screen the space is used: sources on the left, evidence and
   // graph on the right, the conversation in the middle.
-  useEffect(() => { if (matchMedia('(min-width: 1280px)').matches) { setCorpusOpen(true); setAuditOpen(true); } }, []);
   const [graphOpen, setGraphOpen] = useState(false);
   const [corpusOpen, setCorpusOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -290,14 +289,22 @@ export function Console({ initial }: { initial: Snapshot }) {
     }
   }, [initial.hasServerKey, initial.storage?.denseAvailable, runIndexLoop]);
 
+  // When a question is asked, bring it to the top of the view and leave it
+  // there while the answer streams in underneath. Streaming tokens never move
+  // the page: the reader stays where they are.
+  const lastAskedId = useMemo(() => [...messages].reverse().find((m) => m.role === "user")?.id, [messages]);
   useEffect(() => {
-    // Follow the conversation to its newest turn. With no messages the panel
-    // holds the welcome story, which is read from the top.
     const el = threadRef.current;
     if (!el) return;
-    if (messages.length === 0) el.scrollTo({ top: 0 });
-    else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [messages]);
+    if (!lastAskedId) {
+      el.scrollTo({ top: 0 });
+      return;
+    }
+    const turn = el.querySelector<HTMLElement>(`[data-turn="${CSS.escape(lastAskedId)}"]`);
+    if (!turn) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: Math.max(0, turn.offsetTop - 16), behavior: reduce ? "auto" : "smooth" });
+  }, [lastAskedId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -609,51 +616,59 @@ export function Console({ initial }: { initial: Snapshot }) {
 
   return (
     <div className="ir-app flex h-dvh flex-col overflow-hidden bg-bg text-fg">
-      <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-3 py-3 sm:gap-3 md:px-6">
-        <div className="flex min-w-0 items-center gap-3" data-tour="tour-brand">
-          <LogoMark className="size-8 shrink-0" />
-          <div className="min-w-0">
-            <p className="hidden font-display text-lg leading-tight tracking-[-0.03em] xl:block">IntelliRAG</p>
-            <p className="hidden whitespace-nowrap text-xs text-muted xl:block">
-              Ask a source, see the proof
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <span
-            className={cn("ir-status hidden xl:inline-flex", indexing && "is-busy")}
-            title="Answer mode"
-          >
-            <i aria-hidden />
-            {healthLabel}
-          </span>
-          <span data-tour="tour-view">
-            <ViewToggle value={view} onChange={setView} />
-          </span>
-          <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search sources (Ctrl+K)" className="inline-flex min-h-9 items-center gap-2 rounded-[10px] border border-border px-2.5 text-sm text-muted transition-colors hover:border-fg/30 hover:text-fg">
-            <Search className="size-4" aria-hidden />
-            <span className="hidden md:inline">Search code</span>
-            <kbd className="hidden font-mono text-[11px] text-subtle lg:inline">⌘K</kbd>
-          </button>
-          {/* Panels: one quiet group. An open panel is marked the way a cited
-              passage is: a highlighter stroke under its name. */}
-          <nav aria-label="Panels" className="ir-hnav">
-            <button type="button" className="ir-htab hidden sm:inline-flex" data-tour="tour-sources" aria-expanded={corpusOpen} onClick={() => setCorpusOpen(!corpusOpen)}>Sources</button>
-            <button type="button" className="ir-htab inline-flex" aria-expanded={graphOpen} onClick={() => setGraphOpen(true)}>Graph</button>
-            <button type="button" className="ir-htab hidden sm:inline-flex" aria-expanded={memoryOpen} onClick={() => setMemoryOpen(true)}>Memory</button>
-            <button type="button" className="ir-htab hidden sm:inline-flex" data-tour="tour-evidence" aria-expanded={auditOpen} onClick={() => setAuditOpen(!auditOpen)}>Evidence</button>
+      <header className="ir-header">
+        <a href="/" className="ir-brand" data-tour="tour-brand" aria-label="IntelliRAG home">
+          <LogoMark className="size-7 shrink-0" />
+          <span className="hidden sm:inline">IntelliRAG</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search code and docs (Ctrl+K)"
+          className="ir-searchbar"
+        >
+          <Search className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">Search code and docs</span>
+          <kbd aria-hidden>⌘K</kbd>
+        </button>
+        <div className="flex items-center justify-end gap-1">
+          <nav aria-label="Panels" className="ir-hnav hidden sm:inline-flex">
+            <button type="button" className="ir-htab" data-tour="tour-sources" aria-expanded={corpusOpen} onClick={() => setCorpusOpen(!corpusOpen)}>Sources</button>
+            <button type="button" className="ir-htab" data-tour="tour-evidence" aria-expanded={auditOpen} onClick={() => setAuditOpen(!auditOpen)}>Evidence</button>
           </nav>
-          <span className="ir-hsep hidden lg:block" aria-hidden />
-          <a href="/issues" className="ir-hlink hidden md:inline-flex">Find an issue</a>
-          <a href="/walkthrough" className="ir-hlink hidden lg:inline-flex">Watch demo</a>
-          <a href="/architecture.html" className="ir-hlink hidden xl:inline-flex">Architecture</a>
-          <button type="button" className="ir-hlink hidden lg:inline-flex" onClick={() => setTourOpen(true)}>Tour</button>
-          <span data-tour="tour-settings">
-            <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)} aria-label="Settings and API key" className="px-2.5">
-              <KeyRound className="size-4" />
-              <span className="hidden 2xl:inline">Settings</span>
-            </Button>
-          </span>
+          <MoreMenu
+            tour="tour-view"
+            items={[
+              { kind: "button", label: "Sources", onSelect: () => setCorpusOpen(true), className: "sm:hidden" },
+              { kind: "button", label: "Evidence", onSelect: () => setAuditOpen(true), className: "sm:hidden" },
+              { kind: "button", label: "Knowledge graph", onSelect: () => setGraphOpen(true) },
+              { kind: "button", label: "What it has learned", onSelect: () => setMemoryOpen(true) },
+              {
+                kind: "button",
+                label: view === "lab" ? "Switch to Reading" : "Switch to Lab",
+                hint: view === "lab" ? "Plain answers" : "Scores and traces",
+                onSelect: () => {
+                  const next = view === "lab" ? "reading" : "lab";
+                  setView(next);
+                  window.localStorage.setItem(VIEW_MODE_STORAGE, next);
+                },
+              },
+              { kind: "separator" },
+              { kind: "link", label: "Find an issue to fix", href: "/issues" },
+              { kind: "link", label: "Watch the demo", href: "/walkthrough" },
+              { kind: "button", label: "Take the tour", onSelect: () => setTourOpen(true) },
+              { kind: "link", label: "How it's built", href: "/architecture.html" },
+            ]}
+          />
+          <button
+            type="button"
+            data-tour="tour-settings"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings and API key"
+            className="ir-iconbtn"
+          >
+            <KeyRound className="size-4" aria-hidden />
+          </button>
         </div>
       </header>
 
@@ -696,8 +711,8 @@ export function Console({ initial }: { initial: Snapshot }) {
             ) : (
               <div className="mx-auto flex max-w-4xl flex-col gap-6">
                 {messages.map((m, i) => (
+                  <div key={m.id} data-turn={m.id} className="ir-turn">
                   <Turn
-                    key={m.id}
                     message={m}
                     view={view}
                     onFeedback={(outcome, correction) => {
@@ -714,6 +729,7 @@ export function Console({ initial }: { initial: Snapshot }) {
                       ) : null
                     }
                   />
+                  </div>
                 ))}
                 {!busy && followUps.length > 0 && (
                   <SuggestedQuestions
@@ -778,8 +794,8 @@ export function Console({ initial }: { initial: Snapshot }) {
         <p className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-subtle">
           <span>
             {historyFrom(messages, corpus, topicFrom).length
-              ? "Follow-ups are read with the earlier questions on this topic."
-              : "Type any question and press Enter. Suggestions learn from what people ask on each document."}
+              ? "Follow-ups use this topic’s earlier questions."
+              : "Enter to ask. Shift+Enter for a new line."}
           </span>
           {historyFrom(messages, corpus, topicFrom).length > 0 && (
             <button type="button" className="underline underline-offset-2 hover:text-fg" onClick={() => setTopicFrom(messages.length)}>
@@ -787,18 +803,6 @@ export function Console({ initial }: { initial: Snapshot }) {
             </button>
           )}
         </p>
-        <div className="mx-auto mt-2 flex max-w-3xl justify-center gap-2 sm:hidden">
-          <Button variant="ghost" size="sm" onClick={() => setCorpusOpen(true)}>
-            Sources
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setAuditOpen(true)}>
-            Evidence
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setTourOpen(true)}>
-            Tour
-          </Button>
-          <a href="/walkthrough" className="inline-flex min-h-11 items-center rounded border border-border px-3 text-xs text-primary">Demo</a>
-        </div>
       </footer>
 
       {settingsOpen && (
@@ -819,6 +823,10 @@ export function Console({ initial }: { initial: Snapshot }) {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <span className={cn("ir-status", indexing && "is-busy")} title="Answer mode">
+              <i aria-hidden />
+              {healthLabel}
+            </span>
             <span className="rounded-full border border-border px-3 py-1 text-muted">
               Embed {snapshot.embeddingVia === "google" ? "Google AI" : snapshot.embeddingVia === "openrouter" ? "OpenRouter → Gemini" : "unset"}
             </span>
@@ -1342,12 +1350,12 @@ function AuditPanel({
         <ul className="mt-3 space-y-2">{last.graphTrace.nodes.map(n => <li key={n.id} className="break-words">{n.label}, {n.kind}{n.slug && <a className="ml-2 text-primary underline" href={`/sources/${encodeURIComponent(n.slug)}`}>source</a>}</li>)}</ul>
         <p className="mt-3 text-muted">{last.graphTrace.links.length} connections traversed. {last.graphTrace.cache === "hit" ? "Embedding and generation skipped for this exact question and settings." : "No reusable answer found; vector graph routing or full source retrieval ran next."}</p>
       </details>}
-      <div data-tour="tour-feedback" className="rounded-md border border-border bg-raised p-3">
-        <p className="text-sm font-medium text-muted">Teach the graph</p>
+      {view === "lab" && <div data-tour="tour-feedback" className="rounded-md border border-border bg-raised p-3">
+        <p className="text-sm font-medium text-muted">Rating answers</p>
         <p className="mt-1 text-xs leading-relaxed text-subtle">
-          Rate an answer Useful, Dead end, or Correct. Distinct useful questions can promote a source; corrections remove its graph boost. Inspect the history in “How the graph grows.”
+          Mark an answer Useful, Dead end or Correct. Useful answers rank their source higher next time; a correction removes that boost.
         </p>
-      </div>
+      </div>}
       {view === "lab" && last?.latencies && <LatencyWaterfall latencies={last.latencies} />}
       {view === "reading" && last?.latencies && (
         <p className="font-mono text-xs tabular-nums text-subtle">
@@ -1356,7 +1364,7 @@ function AuditPanel({
             .join(", ")}
         </p>
       )}
-      <div>
+      {view === "lab" && <div>
         <p className="text-sm font-medium text-muted">RAG evaluation</p>
         <p className="mt-1 text-xs leading-relaxed text-subtle">
           20 gold questions + 5 adversarial probes. Custom RAGAS-style rubric with deterministic retrieval checks; judge failures fail the run.
@@ -1407,8 +1415,8 @@ function AuditPanel({
             )}
           </div>
         )}
-      </div>
-      <div>
+      </div>}
+      {view === "lab" && <div>
         <p className="flex items-center gap-2 text-sm font-medium text-muted">
           <ShieldAlert className="size-3.5" />
           Staleness audit
@@ -1423,7 +1431,7 @@ function AuditPanel({
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 }
