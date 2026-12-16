@@ -109,7 +109,6 @@ export function WelcomeOnboarding({
   customSources = true,
   onEvidence,
   onLab,
-  onGraph,
 }: {
   view: ConsoleView;
   onGraph?: () => void;
@@ -137,24 +136,19 @@ export function WelcomeOnboarding({
     <section className="ir-welcome @container mx-auto flex max-w-6xl flex-col gap-14 pb-10 pt-2 sm:gap-20 sm:pt-6">
       <div className="grid items-center gap-8 @4xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @4xl:gap-12">
         <div>
-          <h1 className="ir-h1 text-fg">Ask a source. See <em className="ir-serif">exactly</em> where the answer came from.</h1>
+          <h1 className="ir-h1 text-fg">Answers that show <span className="ir-serif">their proof.</span></h1>
           <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.6] text-muted">
             {customSources
-              ? "Point IntelliRAG at a GitHub README or paste a doc. Every sentence of the answer cites a passage you can open, and when the source doesn’t say, it tells you."
-              : "Ask the pinned p-queue README anything. Every sentence of the answer cites a passage you can open, and when the README doesn’t say, it tells you."}
+              ? "Point it at a README or paste a doc. Every sentence cites a passage. If the source is silent, it says so."
+              : "Ask the p-queue README anything. Every sentence cites a passage. If the README is silent, it says so."}
           </p>
           <div className="ir-hero-ctas mt-7 flex flex-wrap items-center gap-2.5">
             <Button size="lg" disabled={importing} onClick={onRepositoryDemo}>
-              Ask the sample question
+              Try a question
             </Button>
             <Button size="lg" variant="ghost" onClick={onSources}>
               {customSources ? "Bring your own source" : "See the sources"}
             </Button>
-            {onGraph && (
-              <Button size="lg" variant="ghost" onClick={onGraph}>
-                Explore the graph
-              </Button>
-            )}
           </div>
           {importError ? (
             <p role="alert" className="mt-3 text-sm text-bad">
