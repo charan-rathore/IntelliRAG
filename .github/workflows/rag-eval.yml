@@ -15,6 +15,7 @@ on:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: rag-platform
@@ -42,6 +43,7 @@ jobs:
 
   quality-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: unit-tests
     defaults:
       run:
@@ -86,6 +88,7 @@ jobs:
   nightly-full-eval:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: rag-platform

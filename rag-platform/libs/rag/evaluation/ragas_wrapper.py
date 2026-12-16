@@ -20,6 +20,9 @@ Higher recall = chunks preserve necessary information
 from __future__ import annotations
 
 import logging
+import math
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Union
@@ -51,6 +54,45 @@ class OllamaConfig:
     base_url: str = "http://localhost:11434"
     temperature: float = 0.0
     num_ctx: int = 4096
+
+
+
+def _ollama_reachable(base_url: str, timeout: float = 2.0) -> bool:
+    """True when an Ollama server answers at base_url.
+
+    LangChain's Ollama clients connect lazily, so a missing server is only
+    discovered per sample inside ``ragas.evaluate``, where each call retries
+    until it times out. With no server (CI, a laptop without Ollama) a 2-sample
+    benchmark took 3-4 minutes and still produced no scores. Probe once, up
+    front, and let the caller fall back instead.
+    """
+    try:
+        with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/tags", timeout=timeout) as res:
+            return 200 <= res.status < 300
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def _metric_value(value: Any) -> float:
+    """One number per metric. Newer RAGAS returns a per-sample list from
+    ``result[metric]``; older versions return the mean. NaN samples (failed
+    LLM calls) are skipped; all-NaN stays NaN so the caller can fall back."""
+    if isinstance(value, (list, tuple)):
+        finite = [float(v) for v in value if v is not None and math.isfinite(float(v))]
+        return sum(finite) / len(finite) if finite else float("nan")
+    return float(value)
+
+
+def _finite_scores(scores: Dict[str, Any], keys: List[str]) -> bool:
+    """RAGAS reports NaN (not an exception) when every LLM call failed."""
+    for key in keys:
+        value = scores.get(key)
+        try:
+            if value is None or not math.isfinite(float(value)):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
 
 
 @dataclass
@@ -192,6 +234,8 @@ class RagasEvaluator:
     def _initialize_ollama(self) -> None:
         """Initialize Ollama LLM and embeddings."""
         cfg = self.config.ollama
+        if not _ollama_reachable(cfg.base_url):
+            raise RuntimeError(f"No Ollama server answered at {cfg.base_url}")
         
         try:
             from langchain_ollama import ChatOllama, OllamaEmbeddings
@@ -376,11 +420,15 @@ class RagasEvaluator:
                 embeddings=self._embeddings,
             )
             
-            return {
-                "context_precision": result["context_precision"],
-                "context_recall": result["context_recall"],
+            scores = {
+                "context_precision": _metric_value(result["context_precision"]),
+                "context_recall": _metric_value(result["context_recall"]),
                 "provider": self.config.provider.value,
             }
+            if not _finite_scores(scores, ["context_precision", "context_recall"]):
+                logger.warning("RAGAS returned non-finite retrieval scores. Using fallback.")
+                return self._fallback_evaluation(questions, contexts, ground_truths)
+            return scores
             
         except Exception as e:
             logger.error(f"RAGAS evaluation failed: {e}")
