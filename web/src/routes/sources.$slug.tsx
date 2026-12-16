@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { SourceExcerptReader } from "@/components/rag/source-excerpt-reader";
 import { getSourceDocument } from "@/lib/rag/functions";
 
 export const Route = createFileRoute("/sources/$slug")({
@@ -32,9 +33,7 @@ function SourcePage() {
       {doc.sourceUri && (
         <p className="mt-2 break-all text-xs text-subtle">{doc.sourceUri}</p>
       )}
-      <article className="mt-8 whitespace-pre-wrap text-[15px] leading-relaxed text-fg">
-        {doc.body}
-      </article>
+      <SourceExcerptReader key={`${doc.id}:${doc.version}`} doc={doc} />
     </main>
   );
 }
