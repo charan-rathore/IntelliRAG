@@ -16,6 +16,10 @@
 @font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Regular.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Italic.woff") format("woff"); font-weight: 400; font-style: italic; font-display: swap; }
 
+
+/* Dark when the system asks for dark, which is most developer machines.
+ * A light system setting keeps the paper theme. */
+@media (prefers-color-scheme: dark) {
 :root {
   --color-bg: #0a0a0b;
   --color-surface: #121214;
@@ -158,3 +162,4 @@ html:root {
 
 /* Scrollbars that belong to a dark page. */
 :root * { scrollbar-color: #2b2b30 transparent; }
+}

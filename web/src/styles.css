@@ -1,5 +1,7 @@
 @import "tailwindcss";
-/* Pitch-dark theme. Remove this line to return to the paper theme. */
+/* Pitch-dark theme, applied when the system is set to dark (see the @media
+ * block inside). A light system setting gets the paper theme below. Remove
+ * this line to always use paper. */
 @import "./theme-dark.css";
 
 /* Paper. White pages, ink text, one green for links and progress, and a

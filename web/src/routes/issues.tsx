@@ -49,7 +49,7 @@ function IssueScout() {
   return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
     <div className="mx-auto max-w-4xl">
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Issue Scout navigation">
-        <Link to="/" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
+        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
         <span className="font-mono text-xs text-muted">INTELLIRAG / ISSUE SCOUT</span>
       </nav>
 
