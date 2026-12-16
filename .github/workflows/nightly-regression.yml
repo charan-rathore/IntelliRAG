@@ -1,0 +1,94 @@
+name: Nightly regression
+# Every night, run the full suite against main even when nothing was pushed,
+# because dependencies, upstream APIs and the live deployment drift on their own.
+# A failure opens (or updates) one issue labelled `nightly-regression`; the next
+# green night comments on it and closes it.
+on:
+  schedule:
+    - cron: '17 21 * * *' # 02:47 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-regression
+  cancel-in-progress: false
+
+jobs:
+  web:
+    uses: ./.github/workflows/web-quality.yml
+
+  mcp:
+    uses: ./.github/workflows/mcp.yml
+
+  rag-platform:
+    uses: ./.github/workflows/rag-eval.yml
+    with:
+      enforce: true
+
+  live:
+    name: Live deployment and integrations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Production keeps its promise
+        env:
+          EXPECT: ${{ vars.INTELLIRAG_RELEASE_MODE || 'demo' }}
+        run: node scripts/release-gate.mjs https://intellirag-live-own-track.vercel.app "$EXPECT"
+      - name: Firecrawl still returns markdown for a JS-rendered docs page
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+        run: |
+          if [ -z "$FIRECRAWL_API_KEY" ]; then echo "::notice::FIRECRAWL_API_KEY not set; skipping"; exit 0; fi
+          cat > ./fc-smoke.ts <<'TS'
+          import { firecrawlConfig, scrapeWithFirecrawl } from "./src/lib/rag/firecrawl.server.ts";
+          const page = await scrapeWithFirecrawl("https://docs.firecrawl.dev/introduction", firecrawlConfig()!);
+          if (page.markdown.length < 500 || !/firecrawl/i.test(page.markdown)) {
+            throw new Error(`Firecrawl smoke: unexpected page (${page.markdown.length} chars)`);
+          }
+          console.log(`Firecrawl smoke ok: ${page.markdown.length} chars, title=${page.title}`);
+          TS
+          npx --yes tsx ./fc-smoke.ts
+
+  report:
+    name: File or close the nightly issue
+    needs: [web, mcp, rag-platform, live]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: >-
+            web=${{ needs.web.result }}
+            mcp=${{ needs.mcp.result }}
+            rag-platform=${{ needs.rag-platform.result }}
+            live=${{ needs.live.result }}
+        run: |
+          gh label create nightly-regression --repo "$REPO" --color B60205 \
+            --description "The nightly regression run failed" 2>/dev/null || true
+          existing=$(gh issue list --repo "$REPO" --label nightly-regression --state open --json number --jq '.[0].number')
+          table=$(for r in $RESULTS; do echo "| ${r%%=*} | ${r#*=} |"; done)
+          if echo "$RESULTS" | grep -qE '=(failure|cancelled)'; then
+            body=$(printf 'Nightly run on `%s` failed.\n\n| Suite | Result |\n|---|---|\n%s\n\n[Run logs](%s)' "$(date -u +%F)" "$table" "$RUN_URL")
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --repo "$REPO" --body "$body"
+            else
+              gh issue create --repo "$REPO" --label nightly-regression \
+                --title "Nightly regression failing" --body "$body"
+            fi
+            exit 1
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$REPO" \
+              --comment "Green again on $(date -u +%F). [Run]($RUN_URL)"
+          fi
