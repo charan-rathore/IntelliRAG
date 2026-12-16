@@ -79,8 +79,11 @@ jobs:
             --description "The nightly regression run failed" 2>/dev/null || true
           existing=$(gh issue list --repo "$REPO" --label nightly-regression --state open --json number --jq '.[0].number')
           table=$(for r in $RESULTS; do echo "| ${r%%=*} | ${r#*=} |"; done)
-          if echo "$RESULTS" | grep -qE '=(failure|cancelled)'; then
-            body=$(printf 'Nightly run on `%s` failed.\n\n| Suite | Result |\n|---|---|\n%s\n\n[Run logs](%s)' "$(date -u +%F)" "$table" "$RUN_URL")
+          # Anything that is not a success is not a green night: a skipped suite is drift the nightly exists to
+          # notice, so it must file rather than close.
+          not_green=$(for r in $RESULTS; do [ "${r#*=}" = success ] || printf '%s ' "${r%%=*}"; done)
+          if [ -n "$not_green" ]; then
+            body=$(printf 'Nightly run on `%s` did not pass.\n\n| Suite | Result |\n|---|---|\n%s\n\nNot green: %s\n\n[Run logs](%s)' "$(date -u +%F)" "$table" "$not_green" "$RUN_URL")
             if [ -n "$existing" ]; then
               gh issue comment "$existing" --repo "$REPO" --body "$body"
             else
