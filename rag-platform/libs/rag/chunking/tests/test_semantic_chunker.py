@@ -316,7 +316,7 @@ class TestSemanticChunkerIntegration:
         result = chunker.chunk(text, doc_id, version_id, base_metadata)
         
         assert result.total_chunks >= 1
-        assert result.strategy == "semantic"
+        assert result.chunking_strategy == "semantic"
         
         for i, chunk in enumerate(result.chunks):
             assert chunk.chunk_index == i
@@ -391,11 +391,16 @@ class TestSemanticOffsetsIndexOriginalSource:
 
         chunker = SemanticChunker()
         doc_id, version_id = document_ids
-        source = "  Alpha   beta. Gamma   is here. Delta   waits too.  "
-        result = chunker.chunk(source, doc_id, version_id, base_metadata)
-        assert len(result.chunks) >= 1
-        for chunk in result.chunks:
-            sliced = source[chunk.start_char_offset : chunk.end_char_offset]
-            assert normalize_whitespace(sliced) == chunk.chunk_text, (
-                f"chunk {chunk.chunk_index} offsets do not cover its text"
-            )
+        # Runs of spaces, and the same sentences on separate lines: the second case is the one where
+        # a chunk built by joining sentences with a space stops matching the source it points at.
+        for source in (
+            "  Alpha   beta. Gamma   is here. Delta   waits too.  ",
+            "Alpha beta.\nGamma is here.\nDelta waits too.",
+        ):
+            result = chunker.chunk(source, doc_id, version_id, base_metadata)
+            assert len(result.chunks) >= 1
+            for chunk in result.chunks:
+                sliced = source[chunk.start_char_offset : chunk.end_char_offset]
+                assert normalize_whitespace(sliced) == chunk.chunk_text, (
+                    f"chunk {chunk.chunk_index} offsets do not cover its text"
+                )
