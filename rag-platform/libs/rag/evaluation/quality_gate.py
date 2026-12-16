@@ -116,23 +116,33 @@ class QualityGate:
                 continue
 
             level = threshold.evaluate(value)
+            mean_critical = level == ThresholdLevel.CRITICAL
             p10 = None
+            tail_critical = False
             if distributions and name in distributions:
                 p10 = distributions[name].p10
                 if p10 is not None:
                     p10_level = threshold.evaluate(p10)
                     if p10_level == ThresholdLevel.CRITICAL:
                         level = ThresholdLevel.CRITICAL
+                        tail_critical = True
                         warnings.append(
                             f"{name} P10={p10:.3f} below critical floor"
                         )
 
             if level == ThresholdLevel.CRITICAL:
                 verdict = GateVerdict.FAIL
-                failures.append(
-                    f"{name}={value:.4f} below critical threshold "
-                    f"({threshold.critical})"
-                )
+                # Say which number failed: the mean, or only the worst-10% tail.
+                if mean_critical:
+                    failures.append(
+                        f"{name}={value:.4f} below critical threshold "
+                        f"({threshold.critical})"
+                    )
+                else:
+                    failures.append(
+                        f"{name} tail P10={p10:.4f} below critical threshold "
+                        f"({threshold.critical}); mean {value:.4f} is above it"
+                    )
             elif level == ThresholdLevel.WARNING:
                 verdict = GateVerdict.WARNING
                 warnings.append(
