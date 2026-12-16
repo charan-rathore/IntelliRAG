@@ -511,7 +511,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-status.is-busy { color: var(--color-warn); }
 .ir-status.is-busy i { background: var(--color-warn); animation: ir-breathe 1.4s ease-in-out infinite; }
 
-.ir-hnav { display: inline-flex; align-items: center; gap: 2px; }
+.ir-hnav { align-items: center; gap: 2px; }
 /* Display is left to the utility classes (hidden sm:inline-flex …). */
 .ir-htab, .ir-hlink {
   position: relative; min-height: 36px; align-items: center; white-space: nowrap; padding: 0 9px;
@@ -539,4 +539,63 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 @media (prefers-reduced-motion: reduce) {
   .ir-htab::after { transition: none; }
   .ir-status.is-busy i { animation: none; }
+}
+
+@keyframes ir-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@layer components {
+/* ── Shell (2026-12 redesign). Three zones, nothing else in the bar:
+   brand on the left, one wide search in the middle, the two panels that
+   explain an answer plus a "more" menu and settings on the right. */
+.ir-header {
+  position: relative; z-index: 20; flex-shrink: 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  height: 56px; padding: 0 12px; border-bottom: 1px solid var(--color-border); background: var(--color-bg);
+}
+@media (min-width: 768px) { .ir-header { padding: 0 24px; gap: 24px; } }
+.ir-brand {
+  display: inline-flex; align-items: center; gap: 10px; color: var(--color-fg); text-decoration: none;
+  font-size: 15px; font-weight: 600; letter-spacing: -0.02em;
+}
+.ir-searchbar {
+  justify-self: center; width: 100%; max-width: 560px; height: 38px;
+  display: inline-flex; align-items: center; gap: 10px; padding: 0 8px 0 12px;
+  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
+  color: var(--color-subtle); font-size: 14px; text-align: left;
+  transition: border-color 160ms var(--ease-smooth-out), color 160ms var(--ease-smooth-out);
+}
+.ir-searchbar span { flex: 1; }
+.ir-searchbar kbd {
+  font: 500 11px/1 var(--font-mono); color: var(--color-subtle);
+  border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px;
+}
+.ir-searchbar:hover { border-color: var(--color-ink-line); color: var(--color-muted); }
+.ir-searchbar:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 639px) { .ir-searchbar kbd { display: none; } }
+
+.ir-iconbtn {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  border-radius: 10px; color: var(--color-muted);
+  transition: background-color 160ms var(--ease-smooth-out), color 160ms var(--ease-smooth-out);
+}
+.ir-iconbtn:hover, .ir-iconbtn[aria-expanded="true"] { background: var(--color-surface); color: var(--color-fg); }
+.ir-iconbtn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+.ir-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 232px; padding: 6px;
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain;
+  transform-origin: top right; animation: ir-menu-in 160ms var(--ease-smooth-out);
+}
+.ir-menu-item {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--color-fg);
+  text-align: left; text-decoration: none;
+}
+.ir-menu-item:hover, .ir-menu-item:focus-visible { background: var(--color-raised); outline: none; }
+.ir-menu-sep { height: 1px; margin: 6px 4px; background: var(--color-border); }
+
+/* A new question settles at the top of the thread; give it room to land. */
+.ir-turn { scroll-margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .ir-menu { animation: none; } }
 }
