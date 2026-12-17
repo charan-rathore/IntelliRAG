@@ -1006,7 +1006,7 @@ function absentSubject(query, vocab) {
 var SEED_CORPUS_ID = "seed-lab";
 
 // web/src/lib/rag/ranking.ts
-var SCORE_SEMANTICS = "Dense = raw cosine. Keyword = raw BM25. Hybrid = raw RRF (1/(60+rank)). Rerank = calibrated mix (not a cross-encoder, not confidence). The context gate is calibrated-score floor 0.24 AND 62% of rank-1. not an absolute 0.55 cosine threshold.";
+var SCORE_SEMANTICS = "Dense = raw cosine. Keyword = raw BM25. Hybrid = raw RRF (1/(60+rank)). Rerank = calibrated mix (not a cross-encoder, not confidence). The context gate is calibrated-score floor 0.24 AND 62% of rank-1, not an absolute 0.55 cosine threshold.";
 function buildIdf(corpusTexts) {
   const df = /* @__PURE__ */ new Map();
   const n = Math.max(1, corpusTexts.length);
@@ -1264,7 +1264,7 @@ ${c.text}`));
         continue;
       }
       if (seen.has(chunk.slug)) {
-        dropReasons.set(chunk.chunkId, "Duplicate document. a stronger chunk from this source is already packed.");
+        dropReasons.set(chunk.chunkId, "Duplicate document: a stronger chunk from this source is already packed.");
         continue;
       }
       packed2.push({ ...chunk, rank: packed2.length + 1 });
@@ -1368,7 +1368,7 @@ ${c.text}`));
     }
     const normalizedText = chunk.text.replace(/\s+/g, " ").trim();
     if (seenText.has(normalizedText)) {
-      dropReasons.set(chunk.chunkId, "Duplicate passage. the same text is already packed.");
+      dropReasons.set(chunk.chunkId, "Duplicate passage: the same text is already packed.");
       continue;
     }
     if (used + chunk.tokenCount > maxTokens && packed.length) {
