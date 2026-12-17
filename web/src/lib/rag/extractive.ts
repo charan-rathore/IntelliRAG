@@ -103,16 +103,37 @@ export function extractiveAnswer(question: string, chunks: RetrievedChunk[], opt
     for (const t of q) if (own.has(t)) s += idf(t); else if (head.has(t)) s += 0.6 * idf(t);
     return s;
   };
+  // A question that names an API with its own section ("Does onIdle wait…?")
+  // gets that section's definition, its first sentence, even when it falls
+  // under the 40% cut because other sentences share more of the question's
+  // words. It still ranks by its score, so it fills a free slot and never
+  // pushes out a stronger quote. Only headings
+  // that read as identifiers (.onIdle(), pendingZero, max_tokens) count; a
+  // plain-word heading like "queue" would match half the questions asked.
+  const IDENTIFIER = /[.()_]|[a-z][A-Z]/;
+  const named = new Set<Unit>();
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i]!;
+    const prev = units[i - 1];
+    const first = u.kind === 'sentence' && (!prev || prev.source !== u.source || prev.heading !== u.heading);
+    if (!first || !u.heading || !IDENTIFIER.test(u.heading)) continue;
+    const head = [...tokens[i]!.head];
+    if (head.length && head.length <= 3 && head.every((t) => q.has(t))) named.add(u);
+  }
   const scored = units.map((u, i) => ({ u, s: score(u, i) }));
   const max = opts.maxPoints ?? 5;
   const top = Math.max(0, ...scored.filter((x) => x.u.kind === 'sentence').map((x) => x.s));
   const points = scored
-    .filter((x) => x.u.kind === 'sentence' && x.s > 0 && x.s >= 0.4 * top)
+    .filter((x) => x.u.kind === 'sentence' && x.s > 0 && (x.s >= 0.4 * top || named.has(x.u)))
     .sort((a, b) => b.s - a.s)
     .filter((x, i, all) => {
-      // Near-duplicates (the same point said twice) count once.
+      // Near-duplicates (the same point said twice, as overlapping windows
+      // repeat it) count once. Only within one section: two APIs defined in
+      // the same words (".onIdle(): Returns a promise that settles when…" and
+      // ".onPendingZero(): Returns a promise that settles when…") are two
+      // different points.
       const words = new Set(contentTokens(x.u.text));
-      return !all.slice(0, i).some((y) => { const o = contentTokens(y.u.text).filter((t) => words.has(t)).length; return o >= 0.7 * Math.min(words.size, new Set(contentTokens(y.u.text)).size); });
+      return !all.slice(0, i).some((y) => { if (y.u.heading !== x.u.heading) return false; const o = contentTokens(y.u.text).filter((t) => words.has(t)).length; return o >= 0.7 * Math.min(words.size, new Set(contentTokens(y.u.text)).size); });
     })
     .slice(0, max);
   // A condition that follows a quoted point travels with it: "Except
