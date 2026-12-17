@@ -164,21 +164,16 @@ const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 /**
  * The last `count` characters of a chunk, carried into the next one as
- * context. The cut moves forward to where a reader could start: the first
- * line start or sentence end in the window's first half, else the next word
- * boundary. A fixed-count cut began chunks mid-word ("tting the count…").
+ * context. A cut inside a word moves forward to the word's end, so no chunk
+ * starts mid-word ("tting the count…") and as little context as possible is
+ * lost. (Snapping further, to a line or sentence start, cost a follow-up turn
+ * in conversation-eval by dropping evidence the overlap had carried.)
  */
 function overlapTail(text: string, count: number): string {
   let start = Math.max(0, text.length - count);
   if (start > 0) {
-    const window = text.slice(start);
-    const half = Math.floor(window.length / 2);
-    const line = window.indexOf("\n");
-    const sentence = window.search(/[.!?]\s/);
-    if (line !== -1 && line < half) start += line + 1;
-    else if (sentence !== -1 && sentence < half) start += sentence + 2;
-    else if (WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? "")) {
-      const gap = window.search(/[^\p{L}\p{N}_]/u);
+    if (WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? "")) {
+      const gap = text.slice(start).search(/[^\p{L}\p{N}_]/u);
       start = gap === -1 ? text.length : start + gap;
     }
   }
