@@ -22,6 +22,15 @@ associations come from CoSQA training pairs only; dev queries are never seen.
 +3.56 nDCG@10 and +7.3 R@5 over plain BM25, with no model and no GPU. R@1 dips:
 associations widen recall more than they sharpen the very top.
 
+**Tried in December 2026 and left off** (tuned on the 500 training queries only, as above):
+
+| Idea | Train nDCG@10, base → best | Dev nDCG@10 | Verdict |
+|---|---|---|---|
+| Second-stage rerank of the top 50 by how many query words the function name, docstring and body cover, plus adjacent-pair proximity | 43.80 → 43.93 | 46.42 → 47.27 | Off. The training gain (+0.13) is noise; the dev gain isn't evidence. |
+| BM25 `k1` × `b` grid (0.6–2.0 × 0.3–0.9, incl. Pyserini's 0.9/0.4) | 43.80 → 43.83 (`b` 0.9) | 46.42 → 46.86, paired 95% CI [−0.26, +0.91] | Off. The current 1.2/0.75 is already at the optimum. |
+
+The remaining gap to dense code embeddings is vocabulary, not weighting, and lexical tweaks don't close it.
+
 **How this compares, honestly.** These are lexical numbers. Dense code
 embeddings do better on CoSQA-style queries: on NanoCoIR's CosQA (the same
 6,267 functions, a different 50-query sample) BM25 scores 30.5 nDCG@10 and
