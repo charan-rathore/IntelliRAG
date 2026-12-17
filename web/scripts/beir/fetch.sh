@@ -18,10 +18,28 @@ list() {
   curl -fsSL "https://huggingface.co/api/datasets/$1" |
     python3 -c 'import json,sys;print("\n".join(s["rfilename"] for s in json.load(sys.stdin).get("siblings",[])))'
 }
+# Tuning judgements (dev, else train): settings such as the fusion weight are
+# chosen on these, never on test. Fetched separately so a cached collection
+# still gets them. Missing is not an error: the bench then skips tuning.
+tune_qrels() {
+  local n=$1 d=$2 qf mf split
+  [ -s "$d/qrels/dev.tsv" ] || [ -s "$d/qrels/train.tsv" ] && return 0
+  for split in dev train; do
+    if qf=$(list "BeIR/$n-qrels" 2>/dev/null) && grep -qE "(^|/)$split\.tsv$" <<<"$qf"; then
+      get "$hf/BeIR/$n-qrels/resolve/main/$(grep -m1 -E "(^|/)$split\.tsv$" <<<"$qf")" "$d/qrels/$split.tsv" && { echo "$n: $split judgements for tuning"; return 0; }
+    fi
+    if mf=$(list "mteb/$n" 2>/dev/null) && grep -qE "^qrels/$split\.tsv$" <<<"$mf"; then
+      get "$hf/mteb/$n/resolve/main/qrels/$split.tsv" "$d/qrels/$split.tsv" && { echo "$n: $split judgements for tuning"; return 0; }
+    fi
+  done
+  echo "$n: no dev or train judgements; tuning skipped"
+}
+
 for n in $names; do
   d="$dest/$n"
   if [ -s "$d/corpus.jsonl" ] && [ -s "$d/queries.jsonl" ] && [ -s "$d/qrels/test.tsv" ]; then
     echo "$n: cached"
+    tune_qrels "$n" "$d"
     continue
   fi
   rm -rf "$d"
@@ -57,4 +75,5 @@ for n in $names; do
   fi
   echo "$n: from $ok"
   (cd "$d" && sha256sum corpus.jsonl queries.jsonl qrels/test.tsv)
+  tune_qrels "$n" "$d"
 done

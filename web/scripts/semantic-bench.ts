@@ -7,9 +7,11 @@
  *
  * Arms: BM25 (product), dense exact (bge-small, local), dense binary first
  * pass + exact rescoring, hybrid (product RRF of dense + BM25), and hybrid
- * with a cross-encoder over its top 20. Every setting is fixed before the
- * run (model-card pooling and query instruction, product RRF constant,
- * depth 100, rerank depth 20); nothing is tuned on these test judgements.
+ * with a cross-encoder over its top 20, plus hybrid with a dense weight
+ * chosen on the collection's dev (else train) judgements, and hybrid whose
+ * BM25 weight per query is its top-20 agreement with dense (no tuning). Every other setting
+ * is fixed before the run (model-card pooling and query instruction, product
+ * RRF constant, depth 100, rerank depth 20); nothing is tuned on test.
  * Requires @huggingface/transformers (installed by the bench workflow) and
  * network access to Hugging Face for the first model download.
  */
@@ -21,6 +23,8 @@ import { rrfFuse } from "../src/lib/rag/ranking";
 import { VectorIndex } from "../src/lib/rag/vector-index";
 import { LOCAL_EMBED_MODEL, localEmbed, localEmbedStatus } from "../src/lib/rag/local-embed.server";
 import { reportBenchFailure, withRemoteModels } from "./bench-models.mjs";
+import { agreementRrf, agreementWeight, chooseWeight, weightedRrf } from "./bench-fusion.mjs";
+import { RRF_K } from "../src/lib/rag/types";
 
 for (const event of ["uncaughtException", "unhandledRejection"] as const) {
   process.on(event, (error) => process.exit(reportBenchFailure(error)));
@@ -42,16 +46,10 @@ async function* lines(file: string) {
   for await (const l of createInterface({ input: createReadStream(file) })) if (l.trim()) yield l;
 }
 
-async function loadBeir(name: string) {
-  const dir = join(dataDir, name);
-  const corpus: Array<{ id: string; text: string }> = [];
-  for await (const l of lines(join(dir, "corpus.jsonl"))) {
-    const d = JSON.parse(l);
-    corpus.push({ id: String(d._id), text: `${d.title ?? ""}\n${d.text ?? ""}`.trim() });
-  }
+async function readQrels(file: string) {
   const qrels = new Map<string, Map<string, number>>();
   let header = true;
-  for await (const l of lines(join(dir, "qrels", "test.tsv"))) {
+  for await (const l of lines(file)) {
     if (header) {
       header = false;
       if (/^query-id/i.test(l)) continue;
@@ -62,6 +60,33 @@ async function loadBeir(name: string) {
     if (!qrels.has(q)) qrels.set(q, new Map());
     qrels.get(q)!.set(d, rel);
   }
+  return qrels;
+}
+
+/** Up to 300 dev (else train) queries, evenly spaced, for choosing settings. */
+async function loadTuning(name: string) {
+  const dir = join(dataDir, name);
+  const split = ["dev", "train"].find((sp) => existsSync(join(dir, "qrels", `${sp}.tsv`)));
+  if (!split) return null;
+  const qrels = await readQrels(join(dir, "qrels", `${split}.tsv`));
+  const all: Array<{ id: string; text: string }> = [];
+  for await (const l of lines(join(dir, "queries.jsonl"))) {
+    const q = JSON.parse(l);
+    if (qrels.has(String(q._id))) all.push({ id: String(q._id), text: String(q.text) });
+  }
+  const n = Math.min(300, all.length);
+  const queries = Array.from({ length: n }, (_, i) => all[Math.floor((i * all.length) / n)]!);
+  return { split, queries, qrels };
+}
+
+async function loadBeir(name: string) {
+  const dir = join(dataDir, name);
+  const corpus: Array<{ id: string; text: string }> = [];
+  for await (const l of lines(join(dir, "corpus.jsonl"))) {
+    const d = JSON.parse(l);
+    corpus.push({ id: String(d._id), text: `${d.title ?? ""}\n${d.text ?? ""}`.trim() });
+  }
+  const qrels = await readQrels(join(dir, "qrels", "test.tsv"));
   const queries: Array<{ id: string; text: string }> = [];
   for await (const l of lines(join(dir, "queries.jsonl"))) {
     const q = JSON.parse(l);
@@ -91,6 +116,9 @@ const pct = (xs: number[], p: number) => {
   return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0;
 };
 // paired bootstrap of the mean difference, fixed seed
+const fmtCI = (c: { diff: number; lo: number; hi: number }) =>
+  `${c.diff >= 0 ? "+" : ""}${c.diff.toFixed(3)} [${c.lo.toFixed(3)}, ${c.hi.toFixed(3)}]`;
+
 function pairedCI(a: number[], b: number[], reps = 2000) {
   let seed = 12345;
   const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -194,7 +222,23 @@ for (const name of datasets) {
   );
   const indexBuildMs = performance.now() - t;
 
-  const arms = ["bm25", "dense", "denseBinary", "hybrid", "hybridRerank"] as const;
+  // Choose the dense weight for fusion on tuning judgements, before any test query runs.
+  const WEIGHTS = [0.5, 1, 1.5, 2, 3, 5];
+  const tuning = await loadTuning(name);
+  let fusion: { split: string | null; queries: number; weight: number; scores: Record<string, number> } = { split: null, queries: 0, weight: 1, scores: {} };
+  if (tuning) {
+    const runs: Array<{ dense: string[]; kw: string[]; rel: Map<string, number> }> = [];
+    for (const q of tuning.queries) {
+      const [qv] = await localEmbed([q.text], "query");
+      runs.push({ dense: index.exact(qv!, DEPTH).map((h) => h.id), kw: bm25.search(q.text, DEPTH).map((h) => h.id), rel: tuning.qrels.get(q.id)! });
+    }
+    const scores: Record<string, number> = {};
+    const best = chooseWeight(WEIGHTS, (w) => (scores[w] = mean(runs.map((r) => metrics(weightedRrf(r.dense, r.kw, w, RRF_K, DEPTH), r.rel).ndcg10))));
+    fusion = { split: tuning.split, queries: tuning.queries.length, weight: best!.weight, scores };
+  }
+
+  const arms = ["bm25", "dense", "denseBinary", "hybrid", "hybridWeighted", "hybridAgreement", "hybridRerank"] as const;
+  const bm25Weights: number[] = [];
   const per: Record<string, Array<ReturnType<typeof metrics>>> = Object.fromEntries(
     arms.map((a) => [a, []]),
   );
@@ -263,11 +307,22 @@ for (const name of datasets) {
       ),
     );
     per.hybrid!.push(metrics(fused, rel));
+    per.hybridWeighted!.push(metrics(weightedRrf(dense.map((h) => h.id), kw.map((h) => h.id), fusion.weight, RRF_K, DEPTH), rel));
+    const denseIds = dense.map((h) => h.id), kwIds = kw.map((h) => h.id);
+    bm25Weights.push(agreementWeight(denseIds, kwIds));
+    per.hybridAgreement!.push(metrics(agreementRrf(denseIds, kwIds, RRF_K, DEPTH), rel));
     per.hybridRerank!.push(metrics(reranked, rel));
   }
+  const agreeNdcg = per.hybridAgreement!.map((x) => x.ndcg10);
   const summary: any = {
     docs: corpus.length,
+    agreement: {
+      meanBm25Weight: mean(bm25Weights),
+      vsHybridNdcg10: pairedCI(agreeNdcg, per.hybrid!.map((x) => x.ndcg10)),
+      vsDenseNdcg10: pairedCI(agreeNdcg, per.dense!.map((x) => x.ndcg10)),
+    },
     queries: queries.length,
+    fusion,
     build: {
       bm25Ms: bm25BuildMs,
       embedDocsMs: cached ? null : embedDocsMs,
@@ -297,6 +352,15 @@ for (const name of datasets) {
   report.datasets[name] = summary;
   writeFileSync(outFile, JSON.stringify(report, null, 2) + "\n");
   console.log(`\n### ${name} (${corpus.length} docs, ${queries.length} test queries)\n`);
+  console.log(
+    fusion.split
+      ? `hybridWeighted: dense weight ${fusion.weight} chosen on ${fusion.queries} ${fusion.split} queries (tuning nDCG@10 ${WEIGHTS.map((w) => `${w}: ${fusion.scores[w]!.toFixed(3)}`).join(", ")}); never on test.\n`
+      : "hybridWeighted: no dev or train judgements, so the weight stays 1 (same as hybrid).\n",
+  );
+  console.log(
+    `hybridAgreement: no tuning; BM25 weight per query = min(1, 2 × top-20 overlap), mean ${summary.agreement.meanBm25Weight.toFixed(2)}. ` +
+      `nDCG@10 vs hybrid ${fmtCI(summary.agreement.vsHybridNdcg10)}, vs dense ${fmtCI(summary.agreement.vsDenseNdcg10)}.\n`,
+  );
   console.log("| arm | nDCG@10 | MRR@10 | Recall@100 | nDCG@10 vs BM25 (95% CI) |");
   console.log("|---|---|---|---|---|");
   for (const a of arms) {
