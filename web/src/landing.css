@@ -1,3 +1,7 @@
+/* Familjen Grotesk (SIL OFL, public/fonts/FamiljenGrotesk-OFL.txt): the
+ * landing's one family, for headlines and text. Subset to Latin, 23 KB. */
+@font-face { font-family: "Familjen Grotesk"; src: url("/fonts/FamiljenGrotesk-Variable.woff") format("woff"); font-weight: 400 700; font-display: swap; }
+
 /* Landing page (routes/index.tsx). Everything is scoped under .lp so the lab
  * keeps its own styles. Pitch dark by default; a light system setting gets a
  * real light theme, not an inverted one. One accent, the highlighter yellow,
@@ -31,7 +35,7 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
   /* One scale each for type, radius and space. Every size in this file is
    * one of these; add a step here before adding a literal below. */
-  --sans: var(--font-sans, "Geist", system-ui, sans-serif);
+  --sans: "Familjen Grotesk", var(--font-sans, "Geist", system-ui, sans-serif);
   --mono: var(--font-mono, "Geist Mono", ui-monospace, monospace);
   --t-xs: 12px; --t-sm: 13px; --t-base: 14px; --t-md: 16px; --t-lg: 18px; --t-xl: 20px;
   --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --r-pill: 999px;
@@ -124,7 +128,7 @@
 .lp-eyebrow:hover { border-color: var(--line-2); color: var(--fg) !important; }
 .lp-dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 3px var(--hl); }
 .lp-h1 {
-  margin: var(--s-6) auto 0; max-width: 900px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.02;
+  margin: var(--s-6) auto 0; max-width: 900px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.02;
   font-size: clamp(42px, 7vw, 84px);
 }
 .lp-mark {
@@ -204,7 +208,7 @@
 .lp-section { max-width: 1120px; margin: 0 auto; padding: var(--s-11) var(--s-6) 0; }
 .lp-head { text-align: center; max-width: 720px; margin: 0 auto var(--s-9); }
 .lp-kicker { margin: 0 0 var(--s-3); font: 500 var(--t-xs) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc-text); }
-.lp-h2 { margin: 0; font-size: clamp(32px, 4.4vw, 48px); line-height: 1.06; letter-spacing: -0.04em; font-weight: 500; }
+.lp-h2 { margin: 0; font-size: clamp(32px, 4.4vw, 48px); line-height: 1.06; letter-spacing: -0.025em; font-weight: 600; }
 .lp-h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-lg); font-weight: 500; letter-spacing: -0.015em; }
 .lp-sub { margin: var(--s-4) auto 0; font-size: var(--t-lg); line-height: 1.6; color: var(--muted); max-width: 620px; }
 .lp-card { border: 1px solid var(--line); background: var(--s1); border-radius: var(--r-lg); }
