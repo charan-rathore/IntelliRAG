@@ -84,3 +84,34 @@ it('keeps explicit body facts ahead of a weak body under a matching heading', ()
     assert.ok(!answer.includes('housekeeping'));
   }
 });
+
+// Asked "Does onIdle wait for tasks that are already running?", the quotes went
+// to sentences that share more question words (.onPendingZero's "running
+// tasks", .onSizeLessThan's "already running") and skipped .onIdle()'s own
+// definition, because "onIdle" was only in its heading. When a question names
+// an API that has its own section, that section's definition is quoted.
+it("quotes the definition of an API the question names, even when other sentences share more words", () => {
+  const text = [
+    "#### .onSizeLessThan(limit)",
+    "",
+    "There could still be up to `concurrency` jobs already running that this call does not include in its calculation.",
+    "",
+    "#### .onIdle()",
+    "",
+    "Returns a promise that settles when the queue becomes empty, and all promises have completed; `queue.size === 0 && queue.pending === 0`.",
+    "",
+    "#### .onPendingZero()",
+    "",
+    "Returns a promise that settles when all currently running tasks have completed; `queue.pending === 0`.",
+    "",
+    "The difference with `.onIdle` is that `.onPendingZero` only waits for currently running tasks to finish, ignoring queued tasks.",
+  ].join("\n");
+  const answer = extractiveAnswer("Does onIdle wait for tasks that are already running?", [chunk(text)]);
+  assert.match(answer, /`\.onIdle\(\)`: Returns a promise that settles when the queue becomes empty, and all promises have completed/);
+});
+
+it("does not pull in a section just because a plain word in the question is its heading", () => {
+  const text = "#### queue\n\nThe queue is created with options.\n\n#### .add(fn)\n\nAdds a sync or async task to the queue and returns its promise.";
+  const answer = extractiveAnswer("How do I add a task to the queue?", [chunk(text)]);
+  assert.ok(!answer.includes("The queue is created with options."), answer);
+});
