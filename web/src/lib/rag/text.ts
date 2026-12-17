@@ -287,7 +287,7 @@ export function parseEmbedding(raw: string | null): number[] | null {
  * surrogate: it renders as U+FFFD and serialises as an unpaired \ud83d escape,
  * so a snippet cut mid-pair shows garbage in the citation it is quoted into.
  */
-function cutAtCodePoint(text: string, end: number): string {
+export function cutAtCodePoint(text: string, end: number): string {
   if (end <= 0) return "";
   if (end >= text.length) return text;
   const last = text.charCodeAt(end - 1);

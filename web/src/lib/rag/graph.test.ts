@@ -87,3 +87,19 @@ test("dangling graph edges do not consume the traversal budget",()=>{
  fixture.nodes=fixture.nodes.map(n=>({...n,label:n.id==='doc:alpha'?'unique-start':'other'}));
  assert.deepEqual(queryGraph(fixture,'unique-start',2).nodes.map(n=>n.id),['doc:alpha','doc:beta']);
 });
+
+/**
+ * The graph panel shows a node's excerpt verbatim. A cut at 400 UTF-16 units
+ * that lands inside a surrogate pair leaves a lone half, which renders as U+FFFD
+ * in that panel - the same defect #218 fixed for citation snippets.
+ */
+test("node excerpts never end on half an emoji", () => {
+  const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  const body = `${"x".repeat(399)}😀 tail after the cut`;
+  const g = extractCorpus([{ slug: "emoji", title: "Emoji doc", body, corpus_id: "a" }]);
+  const excerpts = g.nodes.map((n) => n.excerpt).filter((e): e is string => Boolean(e));
+  assert.ok(excerpts.length > 0);
+  for (const excerpt of excerpts) {
+    assert.equal(lone.test(excerpt), false, `lone surrogate in ${JSON.stringify(excerpt.slice(-4))}`);
+  }
+});
