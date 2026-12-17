@@ -10,7 +10,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { tokenize, contentTokens } from "./text.ts";
+import { tokenize, contentTokens, snippet } from "./text.ts";
 import { BM25Index } from "./bm25.ts";
 
 describe("unicode normalization", () => {
@@ -40,5 +40,31 @@ describe("unicode normalization", () => {
 
   it("ascii behavior is unchanged", () => {
     assert.deepEqual(contentTokens("Redis cache stampede"), ["redi", "cache", "stampede"]);
+  });
+});
+
+/**
+ * A citation snippet is quoted into the UI, so a cut through the middle of a
+ * surrogate pair is visible: the lone half renders as U+FFFD and serialises as
+ * an unpaired escape. Chunks from READMEs and issue text hit this often, since
+ * emoji are ordinary there.
+ */
+describe("snippet boundaries", () => {
+  const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+  it("never ends on half an emoji", () => {
+    const text = "a".repeat(278) + "😀 the rest of the passage";
+    const s = snippet(text, 280);
+    assert.equal(lone.test(s), false, `lone surrogate in ${JSON.stringify(s.slice(-4))}`);
+    assert.ok(s.endsWith("…"), JSON.stringify(s.slice(-4)));
+    assert.ok(s.length <= 280);
+  });
+
+  it("keeps a short passage whole", () => {
+    assert.equal(snippet("  Redis  cache   stampede "), "Redis cache stampede");
+  });
+
+  it("still fills the budget when the cut lands inside a run of emoji", () => {
+    assert.equal(snippet("😀".repeat(200), 9), "😀😀😀😀…");
   });
 });
