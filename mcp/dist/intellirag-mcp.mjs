@@ -388,8 +388,15 @@ ${u}`;
 ${u}`;
   });
 }
+var WORD_CHAR = /[\p{L}\p{N}_]/u;
 function overlapTail(text, count) {
   let start = Math.max(0, text.length - count);
+  if (start > 0) {
+    if (WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? "")) {
+      const gap = text.slice(start).search(/[^\p{L}\p{N}_]/u);
+      start = gap === -1 ? text.length : start + gap;
+    }
+  }
   const first = text.charCodeAt(start);
   const previous = text.charCodeAt(start - 1);
   if (first >= 56320 && first <= 57343 && previous >= 55296 && previous <= 56319) start -= 1;
