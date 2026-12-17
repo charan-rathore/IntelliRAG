@@ -160,8 +160,28 @@ function splitCodeUnits(body: string, language: string | null, targetChars: numb
   });
 }
 
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+/**
+ * The last `count` characters of a chunk, carried into the next one as
+ * context. The cut moves forward to where a reader could start: the first
+ * line start or sentence end in the window's first half, else the next word
+ * boundary. A fixed-count cut began chunks mid-word ("tting the count…").
+ */
 function overlapTail(text: string, count: number): string {
   let start = Math.max(0, text.length - count);
+  if (start > 0) {
+    const window = text.slice(start);
+    const half = Math.floor(window.length / 2);
+    const line = window.indexOf("\n");
+    const sentence = window.search(/[.!?]\s/);
+    if (line !== -1 && line < half) start += line + 1;
+    else if (sentence !== -1 && sentence < half) start += sentence + 2;
+    else if (WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? "")) {
+      const gap = window.search(/[^\p{L}\p{N}_]/u);
+      start = gap === -1 ? text.length : start + gap;
+    }
+  }
   const first = text.charCodeAt(start);
   const previous = text.charCodeAt(start - 1);
   if (first >= 0xdc00 && first <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff) start -= 1;
