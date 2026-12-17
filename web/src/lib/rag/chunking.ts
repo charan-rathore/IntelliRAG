@@ -160,8 +160,23 @@ function splitCodeUnits(body: string, language: string | null, targetChars: numb
   });
 }
 
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+/**
+ * The last `count` characters of a chunk, carried into the next one as
+ * context. A cut inside a word moves forward to the word's end, so no chunk
+ * starts mid-word ("tting the count…") and as little context as possible is
+ * lost. (Snapping further, to a line or sentence start, cost a follow-up turn
+ * in conversation-eval by dropping evidence the overlap had carried.)
+ */
 function overlapTail(text: string, count: number): string {
   let start = Math.max(0, text.length - count);
+  if (start > 0) {
+    if (WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? "")) {
+      const gap = text.slice(start).search(/[^\p{L}\p{N}_]/u);
+      start = gap === -1 ? text.length : start + gap;
+    }
+  }
   const first = text.charCodeAt(start);
   const previous = text.charCodeAt(start - 1);
   if (first >= 0xdc00 && first <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff) start -= 1;
