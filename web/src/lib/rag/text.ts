@@ -282,8 +282,20 @@ export function parseEmbedding(raw: string | null): number[] | null {
   }
 }
 
+/**
+ * Cut at `end` without splitting a surrogate pair. Half an emoji is a lone
+ * surrogate: it renders as U+FFFD and serialises as an unpaired \ud83d escape,
+ * so a snippet cut mid-pair shows garbage in the citation it is quoted into.
+ */
+function cutAtCodePoint(text: string, end: number): string {
+  if (end <= 0) return "";
+  if (end >= text.length) return text;
+  const last = text.charCodeAt(end - 1);
+  return last >= 0xd800 && last <= 0xdbff ? text.slice(0, end - 1) : text.slice(0, end);
+}
+
 export function snippet(text: string, max = 280): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
-  return `${clean.slice(0, max - 1)}…`;
+  return `${cutAtCodePoint(clean, max - 1)}…`;
 }
