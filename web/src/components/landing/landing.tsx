@@ -276,6 +276,87 @@ function Problem() {
   );
 }
 
+/** The three steps, each shown on the real p-queue README, not on placeholders. */
+const SPLIT_LINES = [
+  { t: "### timeout", h: true },
+  { t: "Type: `number`" },
+  { t: "Per-operation timeout in milliseconds." },
+  { cut: true },
+  { t: "### throwOnTimeout", h: true },
+  { t: "Type: `boolean`  Default: `false`" },
+  { t: "Whether or not a timeout is considered an" },
+] as const;
+
+const GATE = [
+  { name: ".onIdle()", w: 92, kept: true },
+  { name: ".onPendingZero()", w: 71, kept: true },
+  { name: ".onEmpty()", w: 64, kept: true },
+  { name: ".clear()", w: 31, kept: false },
+  { name: "timeout", w: 22, kept: false },
+] as const;
+
+function Steps() {
+  const [ref, seen] = useInView<HTMLDivElement>();
+  return (
+    <div ref={ref} className={`lp-steps ${seen ? "is-in" : ""}`}>
+      <article className="lp-card lp-step">
+        <div className="lp-scene lp-scene-doc" aria-hidden="true">
+          <div className="lp-doc">
+            {SPLIT_LINES.map((l, i) =>
+              "cut" in l ? (
+                <span key={i} className="lp-doc-cut" style={{ ["--i" as string]: i }} />
+              ) : (
+                <span key={i} className={"h" in l ? "lp-doc-h" : ""}>
+                  {l.t}
+                </span>
+              ),
+            )}
+          </div>
+        </div>
+        <h3 className="lp-h3">
+          <span className="lp-step-n">1</span>Split the source into passages
+        </h3>
+        <p className="lp-small">Pinned to a commit, cut where the document's own headings and code blocks fall, never mid-word.</p>
+      </article>
+      <article className="lp-card lp-step">
+        <div className="lp-scene" aria-hidden="true">
+          <ol className="lp-pick">
+            {GATE.map((g, i) => (
+              <li key={g.name} className={g.kept ? "is-kept" : ""} style={{ ["--w" as string]: `${g.w}%`, ["--i" as string]: i }}>
+                <span className="lp-pick-name">{g.name}</span>
+                <span className="lp-pick-bar">
+                  <i />
+                </span>
+              </li>
+            ))}
+            <b className="lp-pick-line" />
+          </ol>
+        </div>
+        <h3 className="lp-h3">
+          <span className="lp-step-n">2</span>Keep only what supports it
+        </h3>
+        <p className="lp-small">Keyword search, an optional dense match, a calibrated rerank, then the gate decides what may be cited.</p>
+      </article>
+      <article className="lp-card lp-step">
+        <div className="lp-scene lp-scene-cite" aria-hidden="true">
+          <p className="lp-cite-answer">
+            Use <code>.onIdle()</code>, which waits for running jobs&nbsp;too<span className="lp-cite">1</span>
+          </p>
+          <span className="lp-cite-thread" />
+          <p className="lp-cite-source">
+            <span className="lp-cite-src">README.md · .onIdle()</span>
+            <mark>{TRACE_CASE.quote}</mark>
+          </p>
+        </div>
+        <h3 className="lp-h3">
+          <span className="lp-step-n">3</span>Tie every sentence to its proof
+        </h3>
+        <p className="lp-small">Click a citation and its passage lights up. No passage, no claim.</p>
+      </article>
+    </div>
+  );
+}
+
 function Run() {
   const [ref, seen] = useInView<HTMLDivElement>();
   return (
@@ -318,50 +399,7 @@ function Run() {
           </div>
         </div>
       </div>
-      <div className="lp-steps">
-        <article className="lp-card lp-step">
-          <div className="lp-scene" aria-hidden="true">
-            <div className="lp-split">
-              {[60, 100, 85, 100, 70, 92].map((w, i) => (
-                <span key={i} style={{ width: `${w}%`, ["--i" as string]: i }} />
-              ))}
-            </div>
-          </div>
-          <p className="lp-mono lp-faint">01</p>
-          <h3 className="lp-h3">Split the source into passages</h3>
-          <p className="lp-small">Pinned to a commit, chunked where the document's own headings and code blocks fall.</p>
-        </article>
-        <article className="lp-card lp-step">
-          <div className="lp-scene" aria-hidden="true">
-            <div className="lp-scan">
-              {Array.from({ length: 20 }, (_, i) => (
-                <span key={i} className={i === 6 || i === 13 ? "is-lit" : ""} style={{ animationDelay: `${(i % 5) * 0.5 - 1.6}s` }} />
-              ))}
-              <b />
-            </div>
-          </div>
-          <p className="lp-mono lp-faint">02</p>
-          <h3 className="lp-h3">Keep only what supports it</h3>
-          <p className="lp-small">Keyword search, an optional dense match, a calibrated rerank, then the gate decides.</p>
-        </article>
-        <article className="lp-card lp-step">
-          <div className="lp-scene" aria-hidden="true">
-            <svg viewBox="0 0 230 130" className="lp-link-svg">
-              <rect x="0" y="8" width="140" height="9" rx="3" className="lp-fill-fg" />
-              <rect x="146" y="6" width="16" height="13" rx="3" className="lp-fill-acc" />
-              <rect x="0" y="28" width="100" height="9" rx="3" className="lp-fill-fg" opacity=".5" />
-              <rect x="106" y="26" width="16" height="13" rx="3" className="lp-fill-acc" />
-              <path className="lp-draw" pathLength={1} d="M154 20 C154 66, 60 56, 40 90" />
-              <path className="lp-draw" pathLength={1} d="M114 40 C114 76, 190 66, 180 90" style={{ animationDelay: ".25s" }} />
-              <rect x="0" y="94" width="100" height="28" rx="6" className="lp-fill-hl" />
-              <rect x="130" y="94" width="100" height="28" rx="6" className="lp-fill-hl" />
-            </svg>
-          </div>
-          <p className="lp-mono lp-faint">03</p>
-          <h3 className="lp-h3">Tie every sentence to its proof</h3>
-          <p className="lp-small">Click a citation and its passage lights up. No passage, no claim.</p>
-        </article>
-      </div>
+      <Steps />
     </section>
   );
 }

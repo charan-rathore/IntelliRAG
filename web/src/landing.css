@@ -264,22 +264,33 @@
 @media (max-width: 860px) { .lp-steps { grid-template-columns: 1fr; } }
 .lp-step { padding: 0 var(--s-6) var(--s-6); overflow: hidden; }
 .lp-scene { height: 180px; margin: 0 -24px var(--s-6); border-bottom: 1px solid var(--line); display: grid; place-items: center; background: var(--bg); }
-.lp-split { width: 150px; display: flex; flex-direction: column; gap: var(--s-2); }
-.lp-split span { height: 8px; border-radius: var(--r-xs); background: var(--line-2); animation: lp-split 4.8s var(--ease-io) infinite; }
-.lp-split span:first-child { height: 10px; background: var(--fg); }
-@keyframes lp-split { 0%, 12%, 88%, 100% { transform: translateY(0); } 38%, 70% { transform: translateY(calc(var(--i) * 7px)); } }
-.lp-scan { position: relative; width: 190px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
-.lp-scan span { height: 22px; border-radius: var(--r-xs); background: var(--s3); }
-.lp-scan span.is-lit { animation: lp-lit 4.8s ease infinite; }
-.lp-scan b { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--acc); box-shadow: 0 0 12px var(--acc); animation: lp-scan 4.8s var(--ease-io) infinite; }
-@keyframes lp-scan { 0% { left: -6%; } 55%, 100% { left: 104%; } }
-@keyframes lp-lit { 0%, 42% { background: var(--s3); } 50%, 88% { background: var(--acc); } 100% { background: var(--s3); } }
-.lp-link-svg { width: 230px; height: 130px; }
-.lp-fill-fg { fill: var(--fg); }
-.lp-fill-acc { fill: var(--acc); }
-.lp-fill-hl { fill: var(--hl); stroke: var(--ring); }
-.lp-draw { fill: none; stroke: var(--acc); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: lp-draw 4.8s var(--ease-io) infinite; }
-@keyframes lp-draw { 0%, 25% { stroke-dashoffset: 1; opacity: 1; } 60%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+/* Step scenes: the real README, drawn once as the steps scroll in. */
+.lp-step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: var(--s-2); border-radius: 50%; border: 1px solid var(--line-2); font-size: var(--t-xs); font-weight: 600; color: var(--muted); vertical-align: 2px; }
+.lp-doc { box-sizing: border-box; width: 100%; padding: 0 var(--s-6); display: grid; gap: 3px; font: 400 11px/1.45 var(--mono); color: var(--faint); text-align: left; }
+.lp-doc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-doc .lp-doc-h { color: var(--muted); }
+.lp-doc-cut { position: relative; height: 1px; margin: 5px 0; background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 10px); transform: scaleX(0); transform-origin: left; transition: transform 0.6s var(--ease) calc(var(--i) * 60ms + 200ms); }
+.lp-steps.is-in .lp-doc-cut { transform: scaleX(1); }
+.lp-pick { box-sizing: border-box; position: relative; width: 100%; margin: 0; padding: 0 var(--s-6); list-style: none; display: grid; gap: 7px; }
+.lp-pick li { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: var(--s-3); font: 400 11px var(--mono); color: var(--faint); transition: color 0.3s ease-out 1s; }
+.lp-pick-bar { height: 6px; border-radius: 3px; background: var(--s2); overflow: hidden; }
+.lp-pick-bar i { display: block; height: 100%; width: var(--w); background: var(--line-2); border-radius: 3px; transform: scaleX(0); transform-origin: left; transition: transform 0.7s var(--ease) calc(var(--i) * 80ms + 150ms), background-color 0.3s ease-out 1s; }
+.lp-steps.is-in .lp-pick-bar i { transform: scaleX(1); }
+.lp-steps.is-in .lp-pick li.is-kept { color: var(--fg); }
+.lp-steps.is-in .lp-pick li.is-kept .lp-pick-bar i { background: var(--acc); }
+/* The gate: a threshold every kept passage clears and the rest don't. */
+.lp-pick-line { position: absolute; top: -6px; bottom: -6px; left: calc(var(--s-6) + 120px + var(--s-3) + (100% - 2 * var(--s-6) - 120px - var(--s-3)) * 0.45); width: 1px; background: var(--muted); opacity: 0; transition: opacity 0.3s ease-out 0.9s; }
+.lp-steps.is-in .lp-pick-line { opacity: 0.7; }
+.lp-scene-cite { box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; padding: 0 var(--s-6); text-align: left; }
+.lp-cite-answer { margin: 0; font-size: var(--t-sm); color: var(--fg); line-height: 1.5; }
+.lp-cite-answer code { font: 500 0.92em var(--mono); }
+.lp-cite-answer .lp-cite { margin-left: 3px; white-space: nowrap; }
+.lp-cite-thread { display: block; width: 1px; height: 22px; margin-left: auto; margin-right: 18px; background: var(--acc); transform: scaleY(0); transform-origin: top; transition: transform 0.4s var(--ease) 0.5s; }
+.lp-steps.is-in .lp-cite-thread { transform: scaleY(1); }
+.lp-cite-source { margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--s1); font: 400 11px/1.5 var(--mono); color: var(--muted); }
+.lp-cite-src { display: block; margin-bottom: 2px; color: var(--faint); }
+.lp-cite-source mark { color: inherit; background: linear-gradient(var(--acc), var(--acc)) no-repeat 0 50% / 0% 100%; padding: 0 2px; transition: background-size 0.6s var(--ease) 0.85s, color 0.2s linear 1.1s; }
+.lp-steps.is-in .lp-cite-source mark { background-size: 100% 100%; color: var(--acc-ink); }
 
 /* Windows: benchmark chart and agent setup */
 .lp-window { border: 1px solid var(--line); background: var(--s1); border-radius: var(--r-lg); overflow: hidden; }
