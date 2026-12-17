@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { DESK_RUNS, DOC_MAP } from "../components/landing/desk-data";
+import { DESK_RUNS, DOC_MAP, PASSAGES } from "../components/landing/desk-data";
 import { buildDesk, DESK_SPECS, sectionOf, shortWhy } from "./landing-desk";
 
 const source = readFileSync(resolve(import.meta.dirname, "../../../eval/repo-support/fixtures/p-queue.md"), "utf8");
 
 test("the desk shows what the product's retrieval does today (rerun scripts/landing-desk.ts if not)", () => {
-  const { runs, map } = buildDesk(source, DESK_SPECS);
+  const { runs, map, index } = buildDesk(source, DESK_SPECS);
   assert.deepEqual(DESK_RUNS, runs);
   assert.deepEqual(DOC_MAP, map);
+  assert.deepEqual(PASSAGES, index);
 });
 
 test("one run is answered with citations from kept passages and one is refused with none", () => {

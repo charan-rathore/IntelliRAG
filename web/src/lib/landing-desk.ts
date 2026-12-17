@@ -15,7 +15,7 @@
 import { chunkDocument } from "./rag/chunking";
 import { coverageTerms } from "./rag/coverage-pack";
 import { retrieveFromRows, type SearchRow } from "./rag/retrieve-core";
-import { CONTEXT_ABSOLUTE_FLOOR, CONTEXT_RELATIVE_FLOOR } from "./rag/types";
+import { CONTEXT_ABSOLUTE_FLOOR, CONTEXT_RELATIVE_FLOOR, CONTEXT_TOKEN_BUDGET } from "./rag/types";
 
 export type DeskPassage = {
   /** Chunk ordinal in the README (its position in the document map). */
@@ -27,6 +27,8 @@ export type DeskPassage = {
   kept: boolean;
   /** Why it was kept or dropped, in a few plain words. */
   why: string;
+  /** Tokens it adds to the context when kept. */
+  tokenCount: number;
 };
 
 export type DeskCitation = { n: number; text: string; quote: string; chunk: number };
@@ -37,6 +39,11 @@ export type DeskRun = {
   outcome: "cited" | "refused";
   /** Passages in the index. */
   searched: number;
+  /** Passages keyword search (and dense, when configured) returned. */
+  candidates: number;
+  /** Tokens of the passages packed into the context, and the budget. */
+  tokens: number;
+  budget: number;
   passages: DeskPassage[];
   /** 62% of the best score: the relative cut. */
   cut: number;
@@ -47,6 +54,9 @@ export type DeskRun = {
   /** Question words no kept passage contains. */
   missing: string[];
 };
+
+/** A passage as chunking cut it: its position, section path and size. */
+export type IndexEntry = { chunk: number; heading: string; tokens: number };
 
 /** One line of the document map: [length in characters, indent, kind, chunk]. */
 export type MapLine = readonly [len: number, indent: number, kind: 0 | 1 | 2, chunk: number];
@@ -140,7 +150,7 @@ function rowsFor(source: string) {
   return { chunks, rows };
 }
 
-export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[]; map: MapLine[] } {
+export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[]; map: MapLine[]; index: IndexEntry[] } {
   const { chunks, rows } = rowsFor(source);
   const byId = new Map(rows.map((r) => [r.chunk.id, r]));
   const runs = specs.map((spec): DeskRun => {
@@ -171,6 +181,7 @@ export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[];
         score: round(score),
         kept: c.usedInContext,
         why: c.usedInContext ? "cleared the gate" : shortWhy(c.dropReason, score),
+        tokenCount: row.chunk.token_count,
       };
     });
     const kept = r.candidates.filter((c) => c.usedInContext);
@@ -188,6 +199,9 @@ export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[];
       question: spec.question,
       outcome: refused ? "refused" : "cited",
       searched: rows.length,
+      candidates: r.candidateCount,
+      tokens: r.contextTokens,
+      budget: CONTEXT_TOKEN_BUDGET,
       passages,
       cut: round(top * CONTEXT_RELATIVE_FLOOR),
       floor: CONTEXT_ABSOLUTE_FLOOR,
@@ -218,7 +232,8 @@ export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[];
     map.push([Math.min(line.trimEnd().length, 120), Math.min(indent, 12), kind, chunks[chunk]?.ordinal ?? 0]);
     offset += line.length + 1;
   }
-  return { runs, map };
+  const index = chunks.map((c): IndexEntry => ({ chunk: c.ordinal, heading: c.heading ?? "", tokens: c.tokenCount }));
+  return { runs, map, index };
 }
 
 /**

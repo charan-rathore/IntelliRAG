@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
+import { HowItWorks } from "./how-it-works";
 import { consoleTarget } from "@/lib/landing-intent";
 import {
   BENCHMARKS,
@@ -10,8 +11,6 @@ import {
   GATES,
   HERO_PROMPTS,
   LINKS,
-  TRACE,
-  TRACE_CASE,
   USE_CASES,
 } from "./landing-data";
 
@@ -240,129 +239,15 @@ function Problem() {
   );
 }
 
-/** The three steps, each shown on the real p-queue README, not on placeholders. */
-const SPLIT_LINES = [
-  { t: "### timeout", h: true },
-  { t: "Type: `number`" },
-  { t: "Per-operation timeout in milliseconds." },
-  { cut: true },
-  { t: "### throwOnTimeout", h: true },
-  { t: "Type: `boolean`  Default: `false`" },
-  { t: "Whether or not a timeout is considered an" },
-] as const;
-
-const GATE = [
-  { name: ".onIdle()", w: 92, kept: true },
-  { name: ".onPendingZero()", w: 71, kept: true },
-  { name: ".onEmpty()", w: 64, kept: true },
-  { name: ".clear()", w: 31, kept: false },
-  { name: "timeout", w: 22, kept: false },
-] as const;
-
-function Steps() {
-  const [ref, seen] = useInView<HTMLDivElement>();
-  return (
-    <div ref={ref} className={`lp-steps ${seen ? "is-in" : ""}`}>
-      <article className="lp-card lp-step">
-        <div className="lp-scene lp-scene-doc" aria-hidden="true">
-          <div className="lp-doc">
-            {SPLIT_LINES.map((l, i) =>
-              "cut" in l ? (
-                <span key={i} className="lp-doc-cut" style={{ ["--i" as string]: i }} />
-              ) : (
-                <span key={i} className={"h" in l ? "lp-doc-h" : ""}>
-                  {l.t}
-                </span>
-              ),
-            )}
-          </div>
-        </div>
-        <h3 className="lp-h3">
-          <span className="lp-step-n">1</span>Split the source into passages
-        </h3>
-        <p className="lp-small">Pinned to a commit, cut where the document's own headings and code blocks fall, never mid-word.</p>
-      </article>
-      <article className="lp-card lp-step">
-        <div className="lp-scene" aria-hidden="true">
-          <ol className="lp-pick">
-            {GATE.map((g, i) => (
-              <li key={g.name} className={g.kept ? "is-kept" : ""} style={{ ["--w" as string]: `${g.w}%`, ["--i" as string]: i }}>
-                <span className="lp-pick-name">{g.name}</span>
-                <span className="lp-pick-bar">
-                  <i />
-                </span>
-              </li>
-            ))}
-            <b className="lp-pick-line" />
-          </ol>
-        </div>
-        <h3 className="lp-h3">
-          <span className="lp-step-n">2</span>Keep only what supports it
-        </h3>
-        <p className="lp-small">Keyword search, an optional dense match, a calibrated rerank, then the gate decides what may be cited.</p>
-      </article>
-      <article className="lp-card lp-step">
-        <div className="lp-scene lp-scene-cite" aria-hidden="true">
-          <p className="lp-cite-answer">
-            Use <code>.onIdle()</code>, which waits for running jobs&nbsp;too<span className="lp-cite">1</span>
-          </p>
-          <span className="lp-cite-thread" />
-          <p className="lp-cite-source">
-            <span className="lp-cite-src">README.md · .onIdle()</span>
-            <mark>{TRACE_CASE.quote}</mark>
-          </p>
-        </div>
-        <h3 className="lp-h3">
-          <span className="lp-step-n">3</span>Tie every sentence to its proof
-        </h3>
-        <p className="lp-small">Click a citation and its passage lights up. No passage, no claim.</p>
-      </article>
-    </div>
-  );
-}
-
 function Run() {
-  const [ref, seen] = useInView<HTMLDivElement>();
   return (
-    <section id="run" className="lp-section" aria-labelledby="lp-run">
+    <section id="run" className="lp-section lp-section-left" aria-labelledby="lp-run">
       <SectionHead
         id="lp-run"
-        title="Evidence first. Words second."
-        lede="A real run on the p-queue README: eval case “completion”, timed per stage on a local CPU, before any model."
+        title="How an answer earns its citations"
+        lede="Five steps, on the same question as the desk above. Every number comes from the product's own retrieval on the demo README."
       />
-      <div ref={ref} className={`lp-run ${seen ? "is-in" : ""}`}>
-        <div className="lp-run-stat lp-card">
-          <p className="lp-big lp-big-acc">
-            5<span>/5</span>
-          </p>
-          <p className="lp-big-cap">questions the source can't answer were refused, with no citations made up.</p>
-          <a className="lp-link" href={LINKS.repoSupport}>
-            See the run
-          </a>
-        </div>
-        <div className="lp-trace lp-card">
-          <div className="lp-trace-body">
-            <div className="lp-trace-top">
-              <span className="lp-mono">“{TRACE_CASE.question}”</span>
-              <span className="lp-pill lp-pill-ok">cited</span>
-            </div>
-            <ol className="lp-trace-list">
-              {TRACE.map((s, i) => (
-                <li key={s.label} style={{ transitionDelay: `${200 + i * 260}ms` }}>
-                  <span className="lp-mono lp-faint">{s.t}</span>
-                  <span className={`lp-trace-dot ${i === TRACE.length - 1 ? "is-acc" : ""}`} aria-hidden="true" />
-                  <span>{s.label}</span>
-                  <span className="lp-mono lp-faint lp-trace-tail">{s.tail}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="lp-trace-end lp-mono" style={{ transitionDelay: `${260 * TRACE.length + 300}ms`, ["--d" as string]: `${260 * TRACE.length + 300}ms` }}>
-              <span className="lp-cite">1</span> <b>{TRACE_CASE.api}</b> <mark>{TRACE_CASE.quote}</mark>
-            </p>
-          </div>
-        </div>
-      </div>
-      <Steps />
+      <HowItWorks />
     </section>
   );
 }

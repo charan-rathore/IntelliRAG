@@ -99,24 +99,7 @@ export const BENCHMARKS: BenchTab[] = [
   },
 ];
 
-/**
- * A real retrieval trace: eval case `completion` from the repo-support run on
- * 16 Dec 2026 (local CPU, no network, no model). Timings are per stage.
- */
-export const TRACE_CASE = {
-  question: "Our onEmpty handler writes a final report while jobs may still run. What should replace it?",
-  quote: "Returns a promise that settles when the queue becomes empty, and all promises have completed.",
-  api: ".onIdle()",
-} as const;
-
-export const TRACE = [
-  { t: "0.00 ms", label: "Question reduced to its distinctive terms", tail: "10 terms" },
-  { t: "0.15 ms", label: "Keyword search over 19 passages", tail: "12 candidates" },
-  { t: "3.73 ms", label: "Calibrated rerank", tail: "3 kept" },
-  { t: "0.68 ms", label: "Packed into the 1,400-token budget", tail: "1,386 used" },
-  { t: "gate", label: "Evidence gate: support found", tail: "cite" },
-] as const;
-
+/** The checks every push runs (.github/workflows). */
 export const GATES = [
   { name: "Retrieval and storage tests", detail: "about 600 cases on every push", ok: true },
   { name: "Type check and production build", detail: "web-quality workflow", ok: true },

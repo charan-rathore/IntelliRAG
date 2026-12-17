@@ -24,9 +24,9 @@ const HOLD: Record<Stage, (r: DeskRun) => number> = {
   gate: () => 1300,
   answer: (r) => (r.outcome === "cited" ? 5600 : 4600),
 };
-const at = (s: Stage, min: Stage) => ORDER.indexOf(s) >= ORDER.indexOf(min);
+export const at = (s: Stage, min: Stage) => ORDER.indexOf(s) >= ORDER.indexOf(min);
 
-function useReducedMotion() {
+export function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     const q = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -111,18 +111,21 @@ function useDeskLoop(root: React.RefObject<HTMLElement | null>, runs: DeskRun[],
   return { run, runIndex, stage: reduced ? "answer" : stage, typed: reduced ? run.question.length : typed, pick, setHeld };
 }
 
-const MAP = { cols: 4, colWidth: 34, gap: 9, pitch: 2, maxChars: 96 };
+export const MAP = { cols: 4, colWidth: 34, gap: 9, pitch: 2, maxChars: 96 };
 
-function DocMap({
+export function DocMap({
   layout,
   run,
   stage,
   canvasRef,
+  tint = false,
 }: {
   layout: MapLayout;
   run: DeskRun;
   stage: Stage;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  /** Shade alternate passages, to show where the document was cut. */
+  tint?: boolean;
 }) {
   // Per passage: how lit it is (0..1) and whether it is kept (yellow).
   const targets = useMemo(() => {
@@ -172,6 +175,14 @@ function DocMap({
         const e = 1 - (1 - u) ** 3;
         state.set(chunk, { lit: from.lit + (to.lit - from.lit) * e, kept: e > 0.5 ? to.kept : from.kept });
       }
+      if (tint) {
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = lit;
+        for (const [chunk, list] of layout.spans) {
+          if (chunk % 2) continue;
+          for (const sp of list) ctx.fillRect(sp.x - 2, sp.y0, sp.w + 4, sp.y1 - sp.y0);
+        }
+      }
       // Kept passages get a highlighter band behind their lines.
       for (const [chunk, s] of state) {
         if (!s.kept || s.lit < 0.02) continue;
@@ -192,7 +203,7 @@ function DocMap({
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [layout, targets, stage, canvasRef]);
+  }, [layout, targets, stage, canvasRef, tint]);
 
   return <canvas ref={canvasRef} className="dk-map-canvas" style={{ width: layout.width, height: layout.height }} aria-hidden="true" />;
 }
@@ -207,7 +218,7 @@ function Bar({ score, cut, floor }: { score: number; cut: number; floor: number 
   );
 }
 
-function Answer({ run }: { run: DeskRun }) {
+export function Answer({ run }: { run: DeskRun }) {
   if (run.outcome === "refused")
     return (
       <div className="dk-answer dk-refused">
@@ -236,6 +247,44 @@ function Answer({ run }: { run: DeskRun }) {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+export function Ranking({ run, rowsRef }: { run: DeskRun; rowsRef?: React.RefObject<HTMLOListElement | null> }) {
+  return (
+    <div className="dk-rank" aria-hidden="true">
+      <p className="dk-rank-head">
+        <span>Passage</span>
+        <span>Calibrated score</span>
+      </p>
+      <ol ref={rowsRef} className="dk-rows" key={run.id}>
+        {run.passages.map((p, i) => (
+          <li
+            key={p.chunk}
+            data-chunk={p.chunk}
+            className={`dk-row ${p.kept ? "is-kept" : "is-dropped"} ${!p.kept && p.score >= run.cut ? "is-explained" : ""}`}
+            style={{ ["--i" as string]: i }}
+          >
+            {/* Identifiers are code; a heading that is a sentence is not. */}
+            {/\s/.test(p.section) ? (
+              <span className="dk-sec dk-sec-prose" title={p.section}>
+                {p.section}
+              </span>
+            ) : (
+              <code className="dk-sec">{p.section}</code>
+            )}
+            <Bar score={p.score} cut={run.cut} floor={run.floor} />
+            <span className="dk-score">{p.score.toFixed(3)}</span>
+            {/* Only where the bar alone would mislead: above the cut, still dropped. */}
+            {!p.kept && p.score >= run.cut && <span className="dk-why">{p.why}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="dk-legend">
+        <span className="dk-key dk-key-cut" /> cut at 62% of the best ({run.cut.toFixed(3)})
+        <span className="dk-key dk-key-floor" /> floor {run.floor}
+      </p>
     </div>
   );
 }
@@ -339,39 +388,7 @@ export function EvidenceDesk({ onQuestion }: { onQuestion?: (q: string) => void 
           {stage === "ask" && <span className="dk-caret" />}
         </p>
 
-        <div className="dk-rank" aria-hidden="true">
-          <p className="dk-rank-head">
-            <span>Passage</span>
-            <span>Calibrated score</span>
-          </p>
-          <ol ref={rows} className="dk-rows" key={run.id}>
-            {run.passages.map((p, i) => (
-              <li
-                key={p.chunk}
-                data-chunk={p.chunk}
-                className={`dk-row ${p.kept ? "is-kept" : "is-dropped"} ${!p.kept && p.score >= run.cut ? "is-explained" : ""}`}
-                style={{ ["--i" as string]: i }}
-              >
-                {/* Identifiers are code; a heading that is a sentence is not. */}
-                {/\s/.test(p.section) ? (
-                  <span className="dk-sec dk-sec-prose" title={p.section}>
-                    {p.section}
-                  </span>
-                ) : (
-                  <code className="dk-sec">{p.section}</code>
-                )}
-                <Bar score={p.score} cut={run.cut} floor={run.floor} />
-                <span className="dk-score">{p.score.toFixed(3)}</span>
-                {/* Only where the bar alone would mislead: above the cut, still dropped. */}
-                {!p.kept && p.score >= run.cut && <span className="dk-why">{p.why}</span>}
-              </li>
-            ))}
-          </ol>
-          <p className="dk-legend">
-            <span className="dk-key dk-key-cut" /> cut at 62% of the best ({run.cut.toFixed(3)})
-            <span className="dk-key dk-key-floor" /> floor {run.floor}
-          </p>
-        </div>
+        <Ranking run={run} rowsRef={rows} />
 
         <div aria-hidden="true">{at(stage, "answer") && <Answer key={run.id} run={run} />}</div>
 
