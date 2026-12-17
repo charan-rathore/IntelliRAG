@@ -23,6 +23,14 @@ test("passages stay inside the canvas and out of the headline's clear zone", () 
   }
 });
 
+test("each column reads as running text: consecutive lines follow the document", () => {
+  const lines = layoutPassages(W, H, 4, clear);
+  for (let i = 1; i < lines.length; i++) {
+    const a = lines[i - 1]!, b = lines[i]!;
+    if (a.x === b.x && b.y - a.y === 16) assert.equal(b.line, a.line + 1);
+  }
+});
+
 test("the same seed lays out the same field", () => {
   assert.deepEqual(layoutPassages(W, H, 3, clear), layoutPassages(W, H, 3, clear));
 });
@@ -48,6 +56,7 @@ test("a cycle scans, gates, then threads each citation into the question box", (
   const t0 = k * CYCLE_SECONDS;
   const scan = frameAt(lines, t0 + CYCLE_SECONDS * 0.18, target);
   assert.ok(scan.lit.size > 0 && scan.marks.length === 0 && scan.threads.length === 0, "scan phase lights candidates only");
+  assert.ok(scan.beam && scan.beam.alpha > 0, "the query sweep is visible while retrieval runs");
   const gate = frameAt(lines, t0 + CYCLE_SECONDS * 0.36, target);
   assert.deepEqual(gate.marks.map((m) => m.index).sort(), [...c.cited].sort());
   const thread = frameAt(lines, t0 + CYCLE_SECONDS * 0.7, target);
@@ -56,6 +65,7 @@ test("a cycle scans, gates, then threads each citation into the question box", (
     const end = th.to;
     assert.ok((end.x === target.left.x && end.y === target.left.y) || (end.x === target.right.x && end.y === target.right.y), "thread must end on the bracket");
   }
+  assert.equal(thread.beam, null);
   const rest = frameAt(lines, t0 + CYCLE_SECONDS * 0.995, target);
   assert.equal(rest.threads.length, 0);
 });

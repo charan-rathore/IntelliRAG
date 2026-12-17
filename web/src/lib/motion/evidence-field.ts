@@ -11,12 +11,12 @@
  */
 import { EASE_OUT, rng, span, type Vec2 } from "./curves";
 
-export const CYCLE_SECONDS = 6.4;
+export const CYCLE_SECONDS = 5.6;
 
 /** An ellipse, as fractions of the canvas, kept empty for the headline. */
 export interface Clear { x: number; y: number; rx: number; ry: number }
 
-export interface Passage { x: number; y: number; len: number; alpha: number }
+export interface Passage { x: number; y: number; len: number; alpha: number; /** Which source line it shows, in reading order per column. */ line: number }
 
 export interface Cycle { candidates: number[]; cited: number[]; sweep: 1 | -1 }
 
@@ -26,11 +26,13 @@ export interface Frame {
   /** Cited passages and how far the highlighter has drawn across them. */
   marks: Array<{ index: number; progress: number; alpha: number }>;
   threads: Array<{ from: Vec2; to: Vec2; out: Vec2; inn: Vec2; progress: number; alpha: number }>;
+  /** The query's sweep across the page while retrieval runs (x in px), or null. */
+  beam: { x: number; alpha: number } | null;
 }
 
-const COL = 132; // column width of a "page"
-const GUTTER = 36;
-const LINE = 13; // line pitch
+const COL = 236; // column width of a "page" of README text
+const GUTTER = 40;
+const LINE = 16; // line pitch
 const MAX_LINES = 700;
 
 function ellipse(x: number, y: number, w: number, h: number, c: Clear) {
@@ -48,9 +50,10 @@ export function layoutPassages(w: number, h: number, seed: number, clear: Clear)
   for (let c = 0; c < cols; c++) {
     const x = x0 + c * (COL + GUTTER);
     let y = 10 + r() * 30;
+    let line = Math.floor(r() * 400); // each column starts somewhere else in the document
     while (y < h - 6) {
       const n = 2 + Math.floor(r() * 5);
-      for (let i = 0; i < n && y < h - 6; i++, y += LINE) {
+      for (let i = 0; i < n && y < h - 6; i++, y += LINE, line++) {
         const last = i === n - 1;
         let a = x;
         let b = Math.min(x + Math.round(COL * (last ? 0.25 + r() * 0.4 : 0.7 + r() * 0.3)), w);
@@ -62,9 +65,10 @@ export function layoutPassages(w: number, h: number, seed: number, clear: Clear)
         const e = Math.min(ellipse(a, y, w, h, clear), ellipse(b, y, w, h, clear));
         // Fade in from the clear zone's edge so the field frames the headline.
         const alpha = Math.min(1, (e - 1.04) / 0.3 + 0.4);
-        out.push({ x: Math.round(a), y: Math.round(y), len: Math.floor(b - Math.round(a)), alpha });
+        out.push({ x: Math.round(a), y: Math.round(y), len: Math.floor(b - Math.round(a)), alpha, line });
       }
       y += LINE * (0.8 + r() * 1.4);
+      line += 1;
     }
   }
   if (out.length <= MAX_LINES) return out;
@@ -76,7 +80,13 @@ export function layoutPassages(w: number, h: number, seed: number, clear: Clear)
 /** Which passages cycle `k` retrieves and which of them it cites. */
 export function cycleAt(lines: Passage[], k: number): Cycle {
   const r = rng(0x51ed ^ (k * 2654435761));
-  const pool = lines.map((l, i) => i).filter((i) => lines[i]!.alpha > 0.45);
+  // Cite only lines that are fully visible: not under the nav, not in the fade.
+  let top = Infinity, bottom = -Infinity;
+  for (const l of lines) { top = Math.min(top, l.y); bottom = Math.max(bottom, l.y); }
+  const height = bottom - top;
+  const pool = lines
+    .map((l, i) => i)
+    .filter((i) => lines[i]!.alpha > 0.45 && lines[i]!.y > top + height * 0.2 && lines[i]!.y < top + height * 0.76);
   const from = pool.length ? pool : lines.map((_, i) => i);
   const candidates: number[] = [];
   const want = Math.min(from.length, 6 + Math.floor(r() * 4));
@@ -95,7 +105,7 @@ function sweepPos(l: Passage, xs: [number, number], dir: 1 | -1) {
 
 /** Everything that is lit, marked or travelling at time `t` (seconds). */
 export function frameAt(lines: Passage[], t: number, target: { left: Vec2; right: Vec2 }): Frame {
-  const frame: Frame = { lit: new Map(), marks: [], threads: [] };
+  const frame: Frame = { lit: new Map(), marks: [], threads: [], beam: null };
   if (!lines.length) return frame;
   const k = Math.floor(t / CYCLE_SECONDS);
   const p = t / CYCLE_SECONDS - k;
@@ -103,6 +113,11 @@ export function frameAt(lines: Passage[], t: number, target: { left: Vec2; right
   let minX = Infinity, maxX = -Infinity;
   for (const l of lines) { minX = Math.min(minX, l.x); maxX = Math.max(maxX, l.x); }
   const settle = 1 - span(p, 0.8, 0.97);
+  if (p < 0.3) {
+    const u = span(p, 0.02, 0.26);
+    const x = minX + (c.sweep === 1 ? u : 1 - u) * (maxX - minX);
+    frame.beam = { x, alpha: Math.sin(Math.PI * u) };
+  }
 
   // 0–0.28: the sweep crosses the field and lights each candidate as it passes.
   for (const i of c.candidates) {
@@ -125,7 +140,7 @@ export function frameAt(lines: Passage[], t: number, target: { left: Vec2; right
       const l = lines[i]!;
       const toLeft = l.x + l.len / 2 < (target.left.x + target.right.x) / 2;
       const to = toLeft ? target.left : target.right;
-      const from = toLeft ? { x: l.x + l.len, y: l.y } : { x: l.x, y: l.y };
+      const from = toLeft ? { x: l.x + l.len + 4, y: l.y - 4 } : { x: l.x - 4, y: l.y - 4 };
       const dx = to.x - from.x;
       const start = 0.42 + n * 0.05;
       frame.threads.push({
@@ -144,5 +159,5 @@ export function frameAt(lines: Passage[], t: number, target: { left: Vec2; right
 /** For prefers-reduced-motion: one still, a couple of citations, no threads. */
 export function staticFrame(lines: Passage[]): Frame {
   const c = cycleAt(lines, 0);
-  return { lit: new Map(), marks: c.cited.map((index) => ({ index, progress: 1, alpha: 1 })), threads: [] };
+  return { lit: new Map(), marks: c.cited.map((index) => ({ index, progress: 1, alpha: 1 })), threads: [], beam: null };
 }
