@@ -29,14 +29,17 @@ const trainQ = Array.from({ length: 500 }, (_, i) => trainPos[Math.floor((i * tr
 
 function metrics(rank: (q: string) => string[], qs: Array<{ q: string; gold: string }>) {
   let mrr = 0, ndcg = 0, r1 = 0, r5 = 0, r10 = 0;
+  // nDCG@10 of each query, in dev order, so a gain can be tested question by question.
+  const perQuery: number[] = [];
   for (const { q, gold } of qs) {
     const i = rank(q).slice(0, 10).indexOf(gold);
+    perQuery.push(i < 0 ? 0 : 1 / Math.log2(i + 2));
     if (i < 0) continue;
     mrr += 1 / (i + 1); ndcg += 1 / Math.log2(i + 2);
     if (i < 1) r1++; if (i < 5) r5++; r10++;
   }
   const n = qs.length;
-  return { mrr10: mrr / n, ndcg10: ndcg / n, r1: r1 / n, r5: r5 / n, r10: r10 / n };
+  return { mrr10: mrr / n, ndcg10: ndcg / n, r1: r1 / n, r5: r5 / n, r10: r10 / n, perQuery };
 }
 
 const plain = new BM25Index(docs.map((d) => ({ id: d.id, text: d.body })));
@@ -69,15 +72,20 @@ const pct = (x: number) => (100 * x).toFixed(2);
 console.log(`CoSQA · ${devQ.length} dev queries · ${docs.length} functions`);
 console.log('arm'.padEnd(42), 'nDCG@10  MRR@10  R@1    R@5    R@10');
 const results: any[] = [];
+const perQueryByArm: number[][] = [];
 for (const [name, fn] of arms) {
-  const m = metrics(fn, devQ);
+  const { perQuery, ...m } = metrics(fn, devQ);
   results.push({ arm: name, ...m });
+  perQueryByArm.push(perQuery);
   console.log(name.padEnd(42), pct(m.ndcg10).padEnd(8), pct(m.mrr10).padEnd(7), pct(m.r1).padEnd(6), pct(m.r5).padEnd(6), pct(m.r10));
 }
 if (process.argv.includes('--write')) {
   const out = resolve(import.meta.dirname, '../../eval/code-search');
   mkdirSync(out, { recursive: true });
   writeFileSync(out + '/cosqa-results.json', JSON.stringify({ benchmark: 'CoSQA dev (label 1) vs all unique CoSQA functions', queries: devQ.length, documents: docs.length, settings: DEFAULT_SEARCH, arms: results }, null, 2) + '\n');
+  // Plain BM25 and the search bar, query by query (4 decimals), for paired intervals.
+  const four = (xs: number[]) => xs.map((x) => Math.round(x * 1e4) / 1e4);
+  writeFileSync(out + '/cosqa-per-query.json', JSON.stringify({ metric: 'nDCG@10', queries: devQ.length, baseline: { arm: results[0].arm, ndcg10: four(perQueryByArm[0]!) }, searchBar: { arm: results.at(-1).arm, ndcg10: four(perQueryByArm.at(-1)!) } }) + '\n');
 }
 if (process.argv.includes('--check')) {
   // The search bar must clearly beat plain BM25 and match the committed numbers.

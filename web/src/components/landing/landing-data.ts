@@ -26,97 +26,7 @@ export const HERO_PROMPTS = [
   "What production database password does it specify?",
 ] as const;
 
-export type Bar = { label: string; value: number; ours?: boolean };
-export type BenchTab = {
-  id: string;
-  tab: string;
-  title: string;
-  unit: string;
-  max: number;
-  bars: Bar[];
-  note: string;
-  source: string;
-};
-
-export const BENCHMARKS: BenchTab[] = [
-  {
-    id: "issues",
-    tab: "Bug → file",
-    title: "Right file ranked first, 170 real GitHub issues (SWE-bench Lite)",
-    unit: "%",
-    max: 100,
-    bars: [
-      { label: "IntelliRAG + code links", value: 45.3, ours: true },
-      { label: "IntelliRAG, text match only", value: 35.3 },
-      { label: "Top 5, with code links", value: 65.9, ours: true },
-      { label: "Top 5, text match only", value: 60.6 },
-    ],
-    note: "File-level localization on pytest, sphinx, scikit-learn and django. The lift was tuned on sympy only.",
-    source: LINKS.githubIssues,
-  },
-  {
-    id: "evidence",
-    tab: "Evidence kept",
-    title: "Required evidence that reached the answer, p-queue README + 3 unrelated docs",
-    unit: "%",
-    max: 100,
-    bars: [
-      { label: "IntelliRAG", value: 83.3, ours: true },
-      { label: "Plain BM25, same token budget", value: 63.3 },
-      { label: "IntelliRAG, README alone", value: 73.3, ours: true },
-      { label: "Plain BM25, README alone", value: 73.3 },
-    ],
-    note: "15 project-written questions on one README. A tie on the clean corpus; the gap opens when unrelated documents compete.",
-    source: LINKS.repoSupport,
-  },
-  {
-    id: "code",
-    tab: "Code search",
-    title: "nDCG@10 on CoSQA, 313 real web queries against 6,267 Python functions",
-    unit: "",
-    max: 60,
-    bars: [
-      { label: "IntelliRAG search bar", value: 46.42, ours: true },
-      { label: "+ name and docstring fields", value: 45.82 },
-      { label: "+ identifier-aware tokens", value: 45.49 },
-      { label: "BM25", value: 42.86 },
-    ],
-    note: "Lexical, no model and no GPU. Dense code embeddings score higher on similar sets.",
-    source: LINKS.codeSearch,
-  },
-  {
-    id: "refusal",
-    tab: "Refusals",
-    title: "Questions the source cannot answer that were refused",
-    unit: "",
-    max: 5,
-    bars: [
-      { label: "IntelliRAG evidence gate", value: 5, ours: true },
-      { label: "Plain BM25 (has no refusal)", value: 0 },
-    ],
-    note: "5 unsupported or adversarial probes, re-run on 16 Dec 2026. It is weaker when a question reuses the source's own words.",
-    source: LINKS.repoSupport,
-  },
-];
-
-/**
- * A real retrieval trace: eval case `completion` from the repo-support run on
- * 16 Dec 2026 (local CPU, no network, no model). Timings are per stage.
- */
-export const TRACE_CASE = {
-  question: "Our onEmpty handler writes a final report while jobs may still run. What should replace it?",
-  quote: "Returns a promise that settles when the queue becomes empty, and all promises have completed.",
-  api: ".onIdle()",
-} as const;
-
-export const TRACE = [
-  { t: "0.00 ms", label: "Question reduced to its distinctive terms", tail: "10 terms" },
-  { t: "0.15 ms", label: "Keyword search over 19 passages", tail: "12 candidates" },
-  { t: "3.73 ms", label: "Calibrated rerank", tail: "3 kept" },
-  { t: "0.68 ms", label: "Packed into the 1,400-token budget", tail: "1,386 used" },
-  { t: "gate", label: "Evidence gate: support found", tail: "cite" },
-] as const;
-
+/** The checks every push runs (.github/workflows). */
 export const GATES = [
   { name: "Retrieval and storage tests", detail: "about 600 cases on every push", ok: true },
   { name: "Type check and production build", detail: "web-quality workflow", ok: true },
@@ -137,7 +47,7 @@ export const USE_CASES = [
     who: "When a bug report lands",
     what: "Paste the issue as written. The files that define the names it mentions rank first.",
     ask: "Subquery.as_sql() returns invalid SQL",
-    href: "/issues",
+    href: "/lab?q=" + encodeURIComponent("Subquery.as_sql() returns invalid SQL"),
   },
   {
     who: "Before your agent quotes docs",
@@ -149,7 +59,7 @@ export const USE_CASES = [
     who: "When you write the docs",
     what: "Every refusal is a question your docs don't answer yet. That's your to-do list.",
     ask: "Where do we document rate limits?",
-    href: "/lab",
+    href: "/lab?q=" + encodeURIComponent("Where do we document rate limits?"),
   },
 ] as const;
 
