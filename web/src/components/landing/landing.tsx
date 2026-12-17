@@ -210,23 +210,17 @@ function Problem() {
   return (
     <section className="lp-section" aria-labelledby="lp-problem">
       <div ref={ref} className={`lp-problem ${seen ? "is-in" : ""}`}>
-        <div className="lp-problem-stat">
-          <p className="lp-big">
-            98<span>%</span>
-          </p>
-          <p className="lp-big-cap">
-            of one commercial RAG product's wrong answers came with citations attached. The other: 100%.{" "}
-            <a href={LINKS.citedWrongAnswers}>arXiv:2608.26385</a>
-          </p>
-        </div>
+        <h2 id="lp-problem" className="lp-h2 lp-problem-stat">
+          A citation is not proof. Most people never click it.
+        </h2>
         <div className="lp-problem-copy">
-          <h2 id="lp-problem" className="lp-h2">
-            A citation is not proof. Most people never click it.
-          </h2>
           <p className="lp-sub">
-            The retriever finds something on the topic, the model fills the gap, and a footnote makes it look
-            checked. IntelliRAG decides whether the evidence exists before any model runs. No passage clears
-            the gate, no answer.
+            In a 2026 audit of two commercial RAG products, 98% and 100% of their wrong answers came with citations
+            attached (<a href={LINKS.citedWrongAnswers}>arXiv:2608.26385</a>). The retriever finds something on the
+            topic, the model fills the gap, and a footnote makes it look checked.
+          </p>
+          <p className="lp-sub">
+            IntelliRAG decides whether the evidence exists before any model runs. No passage clears the gate, no answer.
           </p>
           <ul className="lp-checks">
             <li>Every sentence carries the passage it came from</li>
@@ -241,7 +235,7 @@ function Problem() {
 
 function Run() {
   return (
-    <section id="run" className="lp-section lp-section-left" aria-labelledby="lp-run">
+    <section id="run" className="lp-section" aria-labelledby="lp-run">
       <SectionHead
         id="lp-run"
         title="How an answer earns its citations"
@@ -253,52 +247,62 @@ function Run() {
 }
 
 function Benchmarks() {
-  const [tab, setTab] = useState(BENCHMARKS[0].id);
-  const bench = BENCHMARKS.find((b) => b.id === tab) ?? BENCHMARKS[0];
-  const DOTS = 48;
+  const [ref, seen] = useInView<HTMLDivElement>();
+  const fmt = (v: { value: number; show?: string }) => v.show ?? `${v.value}%`;
   return (
     <section id="benchmarks" className="lp-section" aria-labelledby="lp-bench">
       <SectionHead
         id="lp-bench"
-        title="Measured on real issues, re-run on every push."
-        lede="No model runs in these numbers. They measure whether the right evidence reached the answer."
+        title="Measured, and re-run on every push"
+        lede="No model runs in these numbers: they measure whether the right evidence reached the answer. Each line runs from the baseline to IntelliRAG on the same set, including the one where nothing changed."
       />
-      <div className="lp-window">
-        <div className="lp-window-bar">
-          <div className="lp-tabs lp-tabs-flat" role="tablist" aria-label="Benchmark">
-            {BENCHMARKS.map((b) => (
-              <button key={b.id} type="button" role="tab" aria-selected={tab === b.id} className="lp-tab" onClick={() => setTab(b.id)}>
-                {b.tab}
-              </button>
-            ))}
-          </div>
-          <a className="lp-link lp-window-link" href={bench.source}>
-            Raw runs
-          </a>
-        </div>
-        <div className="lp-chart" key={bench.id}>
-          <p className="lp-chart-title">{bench.title}</p>
-          <div className="lp-bars">
-            {bench.bars.map((b, bi) => {
-              const filled = Math.round((b.value / bench.max) * DOTS);
-              return (
-                <div key={b.label} className={`lp-bar ${b.ours ? "is-ours" : ""}`}>
-                  <span className="lp-bar-label">{b.label}</span>
-                  <span className="lp-bar-dots" role="img" aria-label={`${b.label}: ${b.value}${bench.unit}`}>
-                    {Array.from({ length: DOTS }, (_, i) => (
-                      <i key={i} className={i < filled ? "on" : ""} style={{ animationDelay: `${bi * 90 + i * 12}ms` }} />
-                    ))}
+      {/* All results at once, on one 0–100 axis, so none hides behind a tab. */}
+      <div ref={ref} className={`lp-bench ${seen ? "is-in" : ""}`}>
+        <p className="lp-bench-axis" aria-hidden="true">
+          <span>0</span>
+          <span>50</span>
+          <span>100</span>
+        </p>
+        <ol className="lp-bench-rows">
+          {BENCHMARKS.map((r, i) => {
+            const delta = r.ours.value - r.base.value;
+            return (
+              <li key={r.metric} className="lp-bench-row" style={{ ["--i" as string]: i }}>
+                <a className="lp-bench-what" href={r.source}>
+                  <span className="lp-bench-metric">{r.metric}</span>
+                  <span className="lp-bench-set">{r.set}</span>
+                </a>
+                <span
+                  className="lp-bench-track"
+                  role="img"
+                  aria-label={`${r.metric}: ${r.base.label} ${fmt(r.base)}, IntelliRAG ${r.ours.label} ${fmt(r.ours)}`}
+                  style={{ ["--a" as string]: r.base.value / 100, ["--b" as string]: r.ours.value / 100 }}
+                >
+                  <i className="lp-bench-line" />
+                  <i className="lp-bench-dot lp-bench-base" />
+                  <i className="lp-bench-dot lp-bench-ours" />
+                </span>
+                <span className="lp-bench-vals">
+                  <span title={r.base.label}>{fmt(r.base)}</span>
+                  <span className="lp-bench-to" aria-hidden="true">
+                    to
                   </span>
-                  <span className="lp-bar-val lp-mono">
-                    {b.value}
-                    {bench.unit}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="lp-chart-note">{bench.note}</p>
-        </div>
+                  <b title={r.ours.label}>{fmt(r.ours)}</b>
+                  <small className={delta > 0 ? "is-up" : ""}>{r.gain ?? (delta === 0 ? "no change" : `+${delta.toFixed(1)} points`)}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="lp-bench-key" aria-hidden="true">
+          <i className="lp-bench-dot lp-bench-base" /> baseline
+          <i className="lp-bench-dot lp-bench-ours" /> IntelliRAG
+        </p>
+        <p className="lp-small lp-bench-note">
+          The code-link lift was tuned on sympy only and tested on pytest, sphinx, scikit-learn and django. Code search
+          is lexical, with no model or GPU; dense code embeddings score higher on similar sets. The README questions
+          were written by the project. The refusal is weaker when a question reuses the source's own words.
+        </p>
       </div>
     </section>
   );
@@ -320,9 +324,6 @@ function UseCases() {
               </span>
               <span className="lp-use-ask">
                 <span className="lp-use-q">{u.ask}</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                </svg>
               </span>
             </a>
           </li>
@@ -419,7 +420,7 @@ function Gates() {
           </li>
         ))}
       </ul>
-      <p className="lp-center">
+      <p className="lp-after">
         <a className="lp-link" href={LINKS.ciQuality}>
           Latest Web RAG quality run
         </a>
