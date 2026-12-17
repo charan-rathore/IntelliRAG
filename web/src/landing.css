@@ -5,9 +5,9 @@
 /* Landing page (routes/index.tsx). Everything is scoped under .lp so the lab
  * keeps its own styles. Pitch dark by default; a light system setting gets a
  * real light theme, not an inverted one. One accent, the highlighter yellow,
- * used only where the product marks evidence. Patterned on Context.dev's flow
- * (console as hero, dot-matrix motion, tabbed benchmarks, agent setup tabs,
- * tabbed FAQ, dotted wordmark) with IntelliRAG's own numbers.
+ * used only where the product marks evidence: cited lines, kept passages and
+ * the Ask button. The hero shows the product working on its own demo source
+ * rather than decorating around a headline.
  *
  * Contrast, dark: fg 16.9, muted 8.6, faint 5.6 on --bg. Light: fg 18.1,
  * muted 8.2, faint 5.4 on --bg. Accent text in light mode is a dark gold
@@ -117,26 +117,16 @@
 @media (max-width: 480px) { .lp-nav-cta .lp-btn-quiet { display: none; } }
 
 /* Hero */
-.lp-hero { position: relative; max-width: 1180px; margin: 0 auto; padding: var(--s-11) var(--s-6) var(--s-10); text-align: center; }
-.lp-hero-field { position: absolute; inset: -60px -12vw 0; width: calc(100% + 24vw); height: calc(100% + 60px); z-index: 0; pointer-events: none;
-  /* Fade the page out under the nav and into the next section. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 80%, transparent); mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 80%, transparent); }
-.lp-hero > *:not(.lp-hero-field) { position: relative; z-index: 1; }
+.lp-hero {
+  position: relative; max-width: 1320px; margin: 0 auto; padding: var(--s-10) var(--s-6) var(--s-10);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-9); align-items: center;
+}
+.lp-hero-copy { min-width: 0; }
 .lp-h1 {
-  margin: var(--s-6) auto 0; max-width: 900px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance;
-  font-size: clamp(42px, 7vw, 84px);
+  margin: 0; max-width: 560px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance;
+  font-size: clamp(40px, 4.8vw, 68px);
 }
-.lp-mark {
-  /* A real highlighter stroke: opaque, the full height of the letters, and
-   * the ink turns dark where it lands. */
-  background-image: linear-gradient(var(--acc), var(--acc)); background-repeat: no-repeat; background-position: 0 58%;
-  background-size: 0% 78%; padding: 0 0.06em; margin: 0 -0.02em; border-radius: 0.06em 0.14em 0.08em 0.16em;
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  animation: lp-mark 0.9s var(--ease) 0.45s forwards, lp-mark-ink 0.5s linear 0.75s forwards;
-}
-@keyframes lp-mark { to { background-size: 100% 78%; } }
-@keyframes lp-mark-ink { to { color: var(--acc-ink); } }
-.lp-lede { margin: var(--s-6) auto 0; max-width: 620px; font-size: var(--t-lg); line-height: 1.6; color: var(--muted); }
+.lp-lede { margin: var(--s-5) 0 0; max-width: 520px; font-size: var(--t-lg); line-height: 1.55; color: var(--muted); }
 
 /* The console is the page's one primary action, so it is the only element
  * with the accent fill (its Ask button) and it sits straight under the
@@ -144,7 +134,7 @@
  * question goes inside the brackets the answer's citations will use. */
 .lp-console {
   --br: 22px;
-  position: relative; margin: var(--s-8) auto 0; max-width: 820px; padding: var(--s-5) var(--s-5) var(--s-4); text-align: left;
+  position: relative; margin: var(--s-8) 0 0 12px; max-width: 560px; padding: var(--s-5) var(--s-5) var(--s-4); text-align: left;
   background: var(--s1); border: 1px solid var(--line-2); border-radius: var(--r-lg);
   transition: border-color var(--d-base) ease-out;
 }
@@ -189,7 +179,7 @@
 .lp-console-go:hover { filter: brightness(0.94); }
 .lp-console-go:active { transform: scale(0.97); }
 .lp-console-hint { margin: var(--s-3) 2px 0; font-size: var(--t-sm); color: var(--faint); }
-.lp-hero-links { margin: var(--s-6) 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2) var(--s-6); font-size: var(--t-base); color: var(--muted); }
+.lp-hero-links { margin: var(--s-6) 0 0 12px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--s-2) var(--s-6); font-size: var(--t-base); color: var(--muted); }
 .lp-hero-links a:hover { color: var(--fg); }
 @media (max-width: 640px) {
   .lp-console { --br: 14px; padding: var(--s-4) var(--s-4) var(--s-3); }
@@ -201,6 +191,108 @@
   .lp-h1 { margin-top: var(--s-5); }
   .lp-console-go { padding: 0 var(--s-4); }
   .lp-console-input { font-size: var(--t-lg); }
+}
+
+/* The evidence desk (evidence-desk.tsx): the document map on the left, the
+ * ranker's verdict on the right, threads between them. Every value it shows
+ * is generated from the product's own retrieval (desk-data.ts). */
+.lp-hero-desk { min-width: 0; }
+.dk {
+  --map-ink: rgb(237 237 240 / 0.26); --map-head: rgb(237 237 240 / 0.62); --map-lit: #ededf0; --map-kept: var(--acc); --thread: var(--acc);
+  position: relative; margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-8); align-items: start;
+}
+@media (prefers-color-scheme: light) { .dk { --map-ink: rgb(11 11 12 / 0.24); --map-head: rgb(11 11 12 / 0.6); --map-lit: #0b0b0c; --map-kept: #9a7700; --thread: #b38a00; } }
+.dk-map { padding-top: var(--s-2); }
+.dk-map-label { margin: 0 0 var(--s-3); font: 500 var(--t-xs)/1.3 var(--mono); color: var(--muted); }
+.dk-map-label span { display: block; color: var(--faint); font-family: var(--sans); }
+.dk-map-canvas { display: block; }
+.dk-threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.dk-threads path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: dk-draw 700ms var(--ease) 200ms forwards; }
+@keyframes dk-draw { to { stroke-dashoffset: 0; } }
+
+.dk-card {
+  position: relative; z-index: 1; min-width: 0; padding: var(--s-5); border: 1px solid var(--line-2); border-radius: var(--r-lg);
+  background: var(--s1); box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.55);
+}
+@media (prefers-color-scheme: light) { .dk-card { box-shadow: 0 24px 60px -30px rgb(30 30 20 / 0.28); } }
+.dk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.dk-src { margin: 0; font-size: var(--t-sm); color: var(--faint); }
+.dk-tabs { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--s2); }
+.dk-tab { border: 0; background: transparent; color: var(--muted); font: 500 var(--t-sm) var(--sans); min-height: 30px; padding: 0 var(--s-3); border-radius: var(--r-pill); }
+.dk-tab:hover { color: var(--fg); }
+.dk-tab[aria-selected="true"] { background: var(--s3); color: var(--fg); box-shadow: var(--shadow); }
+
+.dk-q { margin: var(--s-4) 0 0; min-height: 3em; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.015em; line-height: 1.4; text-wrap: pretty; }
+.dk-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--fg); animation: dk-blink 900ms steps(1) infinite; }
+@keyframes dk-blink { 50% { opacity: 0; } }
+
+.dk-rank { margin-top: var(--s-4); }
+.dk-rank-head, .dk-row { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(60px, 1fr) 3.4em; column-gap: var(--s-3); align-items: center; }
+.dk-rank-head { margin: 0 0 var(--s-1); font-size: var(--t-xs); color: var(--faint); }
+.dk-rank-head span:last-child { grid-column: 2 / 4; }
+.dk-rows { list-style: none; margin: 0; padding: 0; }
+.dk-row { position: relative; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.dk-sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--t-sm) var(--mono); color: var(--fg); }
+.dk-sec-prose { font-family: var(--sans); }
+.dk-score { text-align: right; font: 400 var(--t-xs) var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dk-why { grid-column: 2 / 4; font-size: var(--t-xs); color: var(--fg); height: 0; overflow: hidden; opacity: 0; }
+.dk-bar { position: relative; height: 10px; border-radius: 2px; background: var(--s2); }
+.dk-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--s) * 100%); border-radius: 2px; background: var(--muted); transform-origin: left; transform: scaleX(0); }
+.dk-rule { position: absolute; top: -4px; bottom: -4px; left: calc(var(--x) * 100%); width: 0; border-left: 1px dashed var(--faint); opacity: 0; }
+.dk-rule-cut { border-left: 1.5px solid var(--fg); }
+.dk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin: var(--s-3) 0 0; font-size: var(--t-xs); color: var(--faint); opacity: 0; }
+.dk-key { display: inline-block; width: 0; height: 12px; margin-left: var(--s-2); border-left: 1.5px solid var(--fg); }
+.dk-key:first-child { margin-left: 0; }
+.dk-key-floor { border-left: 1px dashed var(--faint); }
+
+/* search: rows arrive, bars grow to their scores */
+.dk-row { opacity: 0; transform: translateY(4px); }
+.dk:not([data-stage="ask"]) .dk-row { opacity: 1; transform: none; transition: opacity 260ms var(--ease) calc(var(--i) * 120ms), transform 260ms var(--ease) calc(var(--i) * 120ms); }
+.dk:not([data-stage="ask"]) .dk-bar i { transform: scaleX(1); transition: transform 700ms var(--ease) calc(120ms + var(--i) * 120ms); }
+/* gate: the cut is drawn; what fails it falls back and says why */
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-rule,
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-legend { opacity: 1; transition: opacity 400ms var(--ease); }
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-dropped .dk-sec { color: var(--faint); }
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-dropped .dk-bar i { background: var(--faint); opacity: 0.45; transition: background-color 500ms var(--ease); }
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-kept .dk-bar i { background: var(--acc); transition: background-color 500ms var(--ease); }
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-why { height: 1.5em; margin-top: 2px; opacity: 1; transition: height 300ms var(--ease), opacity 300ms var(--ease) 120ms; }
+/* A passage on topic that still fails is struck through, not just dimmed. */
+.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-explained .dk-sec { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* answer */
+.dk-answer { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line-2); }
+.dk-prose { margin: 0; font-size: var(--t-md); line-height: 1.55; }
+.dk-prose code { font: 500 0.92em var(--mono); }
+.dk-sent { opacity: 0; animation: dk-in 360ms var(--ease) forwards; animation-delay: calc((var(--n) - 1) * 420ms); }
+.dk-n {
+  display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: 3px; padding: 0 4px; border-radius: var(--r-xs);
+  background: var(--acc); color: var(--acc-ink); font: 600 11px/1 var(--mono); vertical-align: 0.15em;
+}
+.dk-quotes { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.dk-quotes li { display: flex; gap: var(--s-2); align-items: baseline; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); opacity: 0; animation: dk-in 360ms var(--ease) forwards; animation-delay: calc(500ms + (var(--n) - 1) * 420ms); }
+.dk-quotes .dk-n { flex: none; margin: 0; }
+.dk-quotes q { quotes: none; }
+.dk-quotes mark {
+  color: inherit; padding: 1px 2px; background-image: linear-gradient(var(--hl), var(--hl)); background-repeat: no-repeat; background-size: 0% 100%;
+  background-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  animation: dk-hl 700ms var(--ease) forwards; animation-delay: calc(800ms + (var(--n) - 1) * 420ms);
+}
+@keyframes dk-hl { to { background-size: 100% 100%; color: var(--fg); } }
+@keyframes dk-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.dk-refused .dk-verdict { margin: 0; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; animation: dk-in 360ms var(--ease) both; }
+.dk-refused .dk-reason { margin: var(--s-2) 0 0; font-size: var(--t-sm); color: var(--muted); animation: dk-in 360ms var(--ease) 200ms both; }
+.dk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 1080px) {
+  .lp-hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); max-width: 760px; }
+  .dk { grid-template-columns: minmax(0, 1fr); }
+  .dk-map, .dk-threads { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk *, .dk *::before { animation: none !important; transition: none !important; }
+  .dk-sent, .dk-quotes li, .dk-row { opacity: 1; transform: none; }
+  .dk-quotes mark { background-size: 100% 100%; color: var(--fg); }
+  .dk-threads path { stroke-dashoffset: 0; }
 }
 
 /* Sections */
@@ -402,6 +494,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
-  .lp-mark { background-size: 100% 78%; color: var(--acc-ink); }
   .lp-problem-stat, .lp-problem-copy, .lp-trace-list li, .lp-trace-end, .lp-gates li { opacity: 1; transform: none; }
 }

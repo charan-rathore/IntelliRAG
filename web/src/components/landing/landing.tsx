@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
-import { EvidenceField } from "./evidence-field";
+import { EvidenceDesk } from "./evidence-desk";
 import { consoleTarget } from "@/lib/landing-intent";
 import {
   BENCHMARKS,
@@ -21,7 +21,8 @@ import {
  * what a run looks like, how it measures, what it's for, how to wire it into
  * an agent, how it's tested, and the honest FAQ. Every number lives in
  * landing-data.ts with its source. Pitch dark by default; follows a light
- * system setting (landing.css).
+ * system setting (landing.css). The hero is the product working: the
+ * evidence desk (evidence-desk.tsx) replays real retrieval on the demo README.
  */
 export function Landing() {
   return (
@@ -82,130 +83,93 @@ const LABELS: Record<(typeof MODES)[number]["id"], string> = {
   issue: "Paste a bug report",
 };
 
-function useTypewriter(lines: readonly string[], paused: boolean) {
-  const [text, setText] = useState(lines[0]);
-  useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let line = 0;
-    let i = lines[0].length;
-    let deleting = true;
-    let hold = 40;
-    const id = window.setInterval(() => {
-      if (hold > 0) {
-        hold--;
-        return;
-      }
-      const target = lines[line];
-      if (deleting) {
-        i--;
-        if (i <= 0) {
-          deleting = false;
-          line = (line + 1) % lines.length;
-        }
-      } else {
-        i++;
-        if (i >= lines[line].length) {
-          deleting = true;
-          hold = 55;
-        }
-      }
-      setText((deleting ? target : lines[line]).slice(0, Math.max(0, i)));
-    }, 38);
-    return () => window.clearInterval(id);
-  }, [lines, paused]);
-  return text;
-}
-
-/** Kept empty for the headline and the question box (fractions of the hero). */
-const HERO_CLEAR = { x: 0.5, y: 0.5, rx: 0.29, ry: 0.62 };
-
 function Hero() {
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("ask");
   const [value, setValue] = useState("");
-  const [focused, setFocused] = useState(false);
-  const typed = useTypewriter(HERO_PROMPTS, focused || value.length > 0);
+  // The placeholder is whatever the desk just answered or refused, so the
+  // example beside the box is one click from being the visitor's own question.
+  const [example, setExample] = useState<string>(HERO_PROMPTS[1]);
   const hint = MODES.find((m) => m.id === mode)?.hint;
-  const box = useRef<HTMLFormElement>(null);
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <EvidenceField className="lp-hero-field" target={box} clear={HERO_CLEAR} />
-      <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
-        Answers you can check,
-        <br />
-        <span className="lp-mark">line by line.</span>
-      </h1>
-      <p className="lp-lede lp-rise" style={{ animationDelay: "120ms" }}>
-        Point IntelliRAG at a repo or a document. Every sentence links to the passage that proves it,
-        and when the source doesn't say, it tells you instead of guessing.
-      </p>
-      <form
-        ref={box}
-        className="lp-console lp-rise"
-        style={{ animationDelay: "160ms" }}
-        action="/lab"
-        method="get"
-        role="search"
-        onSubmit={(e) => {
-          // Without JavaScript the form still goes to /lab?q=…; with it, each
-          // tab goes where it says (Search code opens the lab's code search).
-          e.preventDefault();
-          window.location.assign(consoleTarget(mode, value));
-        }}
-      >
-        <div className="lp-console-head">
-          <label htmlFor="lp-q" className="lp-console-label">
-            <span key={mode} className="lp-swap">
-              {LABELS[mode]}
-            </span>
-          </label>
-          <div className="lp-tabs" role="tablist" aria-label="What to do">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={mode === m.id}
-                className="lp-tab"
-                onClick={() => setMode(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="lp-console-row">
-          <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
-          </svg>
-          <input
-            id="lp-q"
-            name="q"
-            autoComplete="off"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder={typed}
-            aria-describedby="lp-q-hint"
-            className="lp-console-input"
-          />
-          <button type="submit" className="lp-console-go">
-            <span>Ask</span>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-            </svg>
-          </button>
-        </div>
-        <p id="lp-q-hint" className="lp-console-hint">
-          {hint}. Runs on the pinned p-queue README in the public demo: no sign-up, no key.
+      <div className="lp-hero-copy">
+        <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
+          Answers you can check, line by line.
+        </h1>
+        <p className="lp-lede lp-rise" style={{ animationDelay: "120ms" }}>
+          Point IntelliRAG at a repo or a document. Each sentence of the answer links to the line that proves it. When
+          the source doesn't say, you get a plain no.
         </p>
-      </form>
-      <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
-        <a href="/lab">Open the full lab</a>
-        <a href="#agents">Connect Claude Code, Codex or Hermes</a>
-      </p>
+        <form
+          className="lp-console lp-rise"
+          style={{ animationDelay: "160ms" }}
+          action="/lab"
+          method="get"
+          role="search"
+          onSubmit={(e) => {
+            // Without JavaScript the form still goes to /lab?q=…; with it, each
+            // tab goes where it says (Search code opens the lab's code search).
+            // An empty box asks the example on show.
+            e.preventDefault();
+            window.location.assign(consoleTarget(mode, value || (mode === "ask" ? example : "")));
+          }}
+        >
+          <div className="lp-console-head">
+            <label htmlFor="lp-q" className="lp-console-label">
+              <span key={mode} className="lp-swap">
+                {LABELS[mode]}
+              </span>
+            </label>
+            <div className="lp-tabs" role="tablist" aria-label="What to do">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m.id}
+                  className="lp-tab"
+                  onClick={() => setMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="lp-console-row">
+            <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
+            </svg>
+            <input
+              id="lp-q"
+              name="q"
+              autoComplete="off"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={mode === "ask" ? example : HERO_PROMPTS[0]}
+              aria-describedby="lp-q-hint"
+              className="lp-console-input"
+            />
+            <button type="submit" className="lp-console-go">
+              <span>Ask</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+            </button>
+          </div>
+          <p id="lp-q-hint" className="lp-console-hint">
+            {hint}. The public demo runs on the pinned p-queue README: no sign-up, no key.
+          </p>
+        </form>
+        <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
+          <a href="/lab">Open the full lab</a>
+          <a href="#agents">Connect Claude Code, Codex or Hermes</a>
+        </p>
+      </div>
+      <div className="lp-hero-desk lp-rise" style={{ animationDelay: "260ms" }}>
+        <EvidenceDesk onQuestion={setExample} />
+      </div>
     </section>
   );
 }
