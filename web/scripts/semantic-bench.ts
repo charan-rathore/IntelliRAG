@@ -20,6 +20,11 @@ import { BM25Index } from "../src/lib/rag/bm25";
 import { rrfFuse } from "../src/lib/rag/ranking";
 import { VectorIndex } from "../src/lib/rag/vector-index";
 import { LOCAL_EMBED_MODEL, localEmbed, localEmbedStatus } from "../src/lib/rag/local-embed.server";
+import { reportBenchFailure, withRemoteModels } from "./bench-models.mjs";
+
+for (const event of ["uncaughtException", "unhandledRejection"] as const) {
+  process.on(event, (error) => process.exit(reportBenchFailure(error)));
+}
 
 const arg = (k: string, d?: string) => {
   const i = process.argv.indexOf(k);
@@ -106,12 +111,14 @@ async function crossScores(q: string, passages: string[]) {
     const name = "@huggingface/transformers";
     const t: any = await import(/* @vite-ignore */ name);
     t.env.cacheDir = cacheDir;
-    ce = {
+    // The embedder has locked remote downloads by now (it verified its own
+    // files first); this bench-only model may download for its own load.
+    ce = await withRemoteModels(t.env, async () => ({
       tok: await t.AutoTokenizer.from_pretrained(RERANK_MODEL),
       model: await t.AutoModelForSequenceClassification.from_pretrained(RERANK_MODEL, {
         dtype: "q8",
       }),
-    };
+    }));
   }
   const out: number[] = [];
   for (let i = 0; i < passages.length; i += 10) {
