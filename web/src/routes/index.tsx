@@ -12,7 +12,10 @@ export const Route = createFileRoute("/")({
           "Point IntelliRAG at a repo or a document. Every sentence links to the passage that proves it, and when the source doesn't say, it refuses instead of guessing. Open source, with an MCP server for Claude Code, Codex and Hermes.",
       },
     ],
-    links: [{ rel: "stylesheet", href: landingCss }],
+    links: [
+      { rel: "preload", href: "/fonts/FamiljenGrotesk-Variable.woff", as: "font", type: "font/woff", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: landingCss },
+    ],
   }),
   component: Landing,
 });
