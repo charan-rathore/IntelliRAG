@@ -4,6 +4,7 @@
  * The engine also learns from experience: questions people confirmed a passage
  * answers become query→code associations, so search improves with use too.
  */
+import { createHash } from "node:crypto";
 import { CodeSearchIndex, DEFAULT_SEARCH, didYouMean, learnAssociations, parseSearchQuery, snippet, suggest, surfaceVocab, type SearchDoc } from "./code-search";
 import { parseCorpusScope, type CorpusScope } from "./corpus-scope";
 import { loadSearchableChunks } from "./store.server";
@@ -38,7 +39,60 @@ function blend(b: Built, q: string, hits: Array<{ id: string; score: number; mat
   });
   return scored.sort((x, y) => y.s - x.s).map((x) => x.h);
 }
-const CACHE = new Map<string, Built>();
+/** Eight corpora is more than the lab keeps warm, and every entry holds a whole index. */
+export const SEARCH_CACHE_LIMIT = 8;
+
+/**
+ * A cached index is only usable while the corpus it was built from is the same
+ * corpus. Fingerprinting the shape (row count, both edge chunk ids, total text
+ * length) is not enough: a same-length edit inside a document leaves all three
+ * unchanged, so the pre-edit index kept serving stale passages and stale
+ * ranking for text the visitor had just replaced. Hash the content instead.
+ */
+export function indexFingerprint(
+  rows: SearchRow[],
+  cases: CaseMemoryState | undefined,
+  pairs: number,
+): string {
+  const digest = createHash("sha256");
+  for (const r of rows) {
+    digest.update(`${r.chunk.id}\u0000${r.chunk.content_hash ?? ""}\u0000${r.chunk.text.length}\n`);
+  }
+  return [
+    cases?.cases.length ?? 0,
+    JSON.stringify(cases?.weights ?? null),
+    rows.length,
+    pairs,
+    digest.digest("hex").slice(0, 32),
+  ].join(":");
+}
+
+/** Bounded so a server that outlives many imported corpora does not keep them all indexed. */
+export class BuiltCache {
+  private entries = new Map<string, Built>();
+
+  constructor(private readonly limit = SEARCH_CACHE_LIMIT) {}
+
+  get(key: string, fingerprint: string): Built | undefined {
+    const hit = this.entries.get(key);
+    return hit && hit.key === fingerprint ? hit : undefined;
+  }
+
+  set(key: string, built: Built) {
+    this.entries.delete(key);
+    this.entries.set(key, built);
+    for (const oldest of this.entries.keys()) {
+      if (this.entries.size <= this.limit) break;
+      this.entries.delete(oldest);
+    }
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+}
+
+const INDEX_CACHE = new BuiltCache();
 
 export interface SearchResult {
   chunkId: string;
@@ -67,10 +121,10 @@ async function build(corpus: string | null): Promise<Built> {
     for (const a of e.asked) if (a.vote > 0) pairs.push({ query: a.q, doc: row.chunk.text });
   }
   const caseState = corpusId ? state.cases?.[corpusId] : undefined;
-  const key = `${caseState?.cases.length ?? 0}:${JSON.stringify(caseState?.weights ?? null)}:${rows.length}:${rows[0]?.chunk.id ?? ""}:${rows.at(-1)?.chunk.id ?? ""}:${rows.reduce((n, r) => n + r.chunk.text.length, 0)}:${pairs.length}`;
+  const key = indexFingerprint(rows, caseState, pairs.length);
   const cacheKey = scope.kind === "all" ? "*" : scope.corpusId;
-  const hit = CACHE.get(cacheKey);
-  if (hit && hit.key === key) return hit;
+  const hit = INDEX_CACHE.get(cacheKey, key);
+  if (hit) return hit;
   const docs: SearchDoc[] = rows.map((r) => ({
     id: r.chunk.id,
     name: r.chunk.symbol ?? null,
@@ -87,7 +141,7 @@ async function build(corpus: string | null): Promise<Built> {
     defs: new DefinitionIndex(rows.map((r) => ({ path: fileOf(r), text: r.chunk.text }))),
     cases: (corpusId && state.cases?.[corpusId]) || emptyCaseMemory(),
   };
-  CACHE.set(cacheKey, built);
+  INDEX_CACHE.set(cacheKey, built);
   return built;
 }
 
