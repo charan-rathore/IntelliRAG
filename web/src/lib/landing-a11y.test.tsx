@@ -13,3 +13,12 @@ test("every aria-labelledby on the landing page points at an element that exists
   const missing = refs.filter((id) => !html.includes(`id="${id}"`));
   assert.deepEqual(missing, []);
 });
+
+// The name is IntelliRAG wherever it is printed: the footer used to spell it
+// "intellirag" in dots, and RAG is set in capitals so it reads as what it is.
+test("the landing prints the name as IntelliRAG, with RAG in capitals", () => {
+  const html = renderToStaticMarkup(<Landing />);
+  assert.doesNotMatch(html, /lp-wordmark/, "the dotted lowercase footer wordmark");
+  const marks = [...html.matchAll(/>Intelli<\/span><span[^>]*>RAG</g)];
+  assert.equal(marks.length, 2, "nav and footer both set the wordmark");
+});

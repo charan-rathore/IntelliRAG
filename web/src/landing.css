@@ -395,7 +395,6 @@
 .lp-footer-grid nav a:hover { color: var(--fg); }
 .lp-foot-h { margin: 0 0 var(--s-1); font-size: var(--t-sm); font-weight: 500; color: var(--fg); }
 .lp-footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-7) 0; margin-top: var(--s-8); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--faint); }
-.lp-wordmark { display: block; width: 100%; height: clamp(120px, 20vw, 240px); margin-bottom: var(--s-6); }
 
 /* Entrance */
 .lp-rise { animation: lp-rise 0.6s var(--ease) both; }

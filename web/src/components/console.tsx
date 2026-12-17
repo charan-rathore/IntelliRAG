@@ -77,6 +77,7 @@ import { SearchPalette } from "@/components/rag/search-palette";
 import { readLabIntent } from "@/lib/landing-intent";
 import { MemoryPanel } from "@/components/rag/memory-panel";
 import { LogoMark } from "@/components/brand/logo-mark";
+import { Wordmark } from "@/components/brand/wordmark";
 
 type Snapshot = Awaited<ReturnType<typeof getLabSnapshot>>;
 
@@ -641,7 +642,7 @@ export function Console({ initial }: { initial: Snapshot }) {
       <header className="ir-header">
         <a href="/" className="ir-brand" data-tour="tour-brand" aria-label="IntelliRAG home">
           <LogoMark className="size-7 shrink-0" />
-          <span className="hidden sm:inline">IntelliRAG</span>
+          <Wordmark className="hidden sm:inline" />
         </a>
         <button
           type="button"

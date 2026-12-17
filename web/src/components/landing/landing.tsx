@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { DotField } from "./dot-field";
+import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceField } from "./evidence-field";
 import { consoleTarget } from "@/lib/landing-intent";
 import {
@@ -48,7 +48,7 @@ function Nav() {
       <nav className="lp-nav" aria-label="Primary">
         <a href="/" className="lp-brand" aria-label="IntelliRAG home">
           <LogoMark className="lp-brand-mark" />
-          <span>IntelliRAG</span>
+          <Wordmark />
         </a>
         <div className="lp-nav-links">
           <a href="#run">How it works</a>
@@ -624,7 +624,7 @@ function Footer() {
         <div>
           <a href="/" className="lp-brand">
             <LogoMark className="lp-brand-mark" />
-            <span>IntelliRAG</span>
+            <Wordmark />
           </a>
           <p className="lp-small">Answers from your sources, with the line that proves each one. Or an honest no.</p>
         </div>
@@ -652,7 +652,6 @@ function Footer() {
         <span>© 2026 IntelliRAG · MIT licence</span>
         <a href={LINKS.repo}>github.com/charan-rathore/IntelliRAG</a>
       </div>
-      <DotField className="lp-wordmark" mode="word" word="intellirag" gap={9} radius={2.2} />
     </footer>
   );
 }
