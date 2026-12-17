@@ -56,7 +56,23 @@ export function indexFingerprint(
 ): string {
   const digest = createHash("sha256");
   for (const r of rows) {
-    digest.update(`${r.chunk.id}\u0000${r.chunk.content_hash ?? ""}\u0000${r.chunk.text.length}\n`);
+    // Everything the built index reads off a row, not just its text: a
+    // re-ingest of an identical body under a new title or path refreshes the
+    // document in place (same chunk ids, same hash) and would otherwise keep
+    // the old label in search results.
+    digest.update(
+      [
+        r.chunk.id,
+        r.chunk.content_hash ?? "",
+        r.chunk.text.length,
+        r.title,
+        r.chunk.filepath ?? "",
+        r.chunk.heading ?? "",
+        r.chunk.symbol ?? "",
+        r.chunk.language ?? "",
+        r.chunk.chunk_kind ?? "",
+      ].join("\u0000") + "\n",
+    );
   }
   return [
     cases?.cases.length ?? 0,

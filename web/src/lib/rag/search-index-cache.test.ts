@@ -1,15 +1,16 @@
 /**
- * The search bar keeps one built index per corpus. Two things it must get right:
+ * Unit tests for the search index cache's two mechanics. The end-to-end
+ * reproduction of the staleness this cache had lives in
+ * `search-cache-freshness.test.ts`, which fails against the pre-fix server.
  *
- * 1. A corpus that changed must not be served from the old index. The previous
- *    fingerprint was the shape of the corpus (row count, first and last chunk
- *    id, total text length), so editing a middle chunk to the same length left
- *    every component identical and the pre-edit index kept answering with text
- *    the visitor had replaced.
- * 2. The cache is bounded. Each entry holds a whole corpus index, and a server
- *    that outlives many imports (every URL import is its own corpus) would
- *    otherwise keep all of them in memory forever.
+ * 1. The fingerprint has to cover everything the built index reads off a row.
+ *    It used to cover the corpus's shape only (row count, both edge chunk ids,
+ *    total text length), which no rename or path change moves.
+ * 2. The cache is bounded. Each entry holds a whole corpus index, and every URL
+ *    import is its own corpus, so a long-lived server grew without limit.
  */
+import "./testing/isolated-pglite-dir.mjs";
+import "./testing/close-database.mjs";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { BuiltCache, indexFingerprint, SEARCH_CACHE_LIMIT } from "./search.server.ts";
@@ -57,6 +58,13 @@ describe("search index fingerprint", () => {
     assert.equal(edited[0]!.chunk.id, corpus[0]!.chunk.id);
     assert.equal(edited.at(-1)!.chunk.id, corpus.at(-1)!.chunk.id);
     assert.notEqual(indexFingerprint(edited, undefined, 0), indexFingerprint(corpus, undefined, 0));
+  });
+
+  it("changes when a document is renamed or moved without changing its text", () => {
+    const renamed = corpus.map((r) => ({ ...r, title: "README (revised)" }));
+    assert.notEqual(indexFingerprint(renamed, undefined, 0), indexFingerprint(corpus, undefined, 0));
+    const moved = corpus.map((r) => ({ ...r, chunk: { ...r.chunk, filepath: "docs/README.md" } }));
+    assert.notEqual(indexFingerprint(moved, undefined, 0), indexFingerprint(corpus, undefined, 0));
   });
 
   it("changes when case memory or learned pairs change", () => {
