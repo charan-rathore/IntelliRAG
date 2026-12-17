@@ -377,7 +377,6 @@ function Run() {
           </a>
         </div>
         <div className="lp-trace lp-card">
-          <div className="lp-trace-dots" aria-hidden="true" />
           <div className="lp-trace-body">
             <div className="lp-trace-top">
               <span className="lp-mono">“{TRACE_CASE.question}”</span>
@@ -393,8 +392,8 @@ function Run() {
                 </li>
               ))}
             </ol>
-            <p className="lp-trace-end lp-mono" style={{ transitionDelay: `${260 * TRACE.length + 300}ms` }}>
-              <span className="lp-cite">1</span> <b>{TRACE_CASE.api}</b> {TRACE_CASE.quote}
+            <p className="lp-trace-end lp-mono" style={{ transitionDelay: `${260 * TRACE.length + 300}ms`, ["--d" as string]: `${260 * TRACE.length + 300}ms` }}>
+              <span className="lp-cite">1</span> <b>{TRACE_CASE.api}</b> <mark>{TRACE_CASE.quote}</mark>
             </p>
           </div>
         </div>
