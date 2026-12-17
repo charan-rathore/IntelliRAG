@@ -83,7 +83,7 @@ Follow the numbers. **1–2**: you ask in the lab (`/lab`), or your agent asks t
 | [`mcp/`](mcp/) | The MCP server your agent calls, bundled from the same runtime |
 | [`eval/`](eval/) | Datasets, frozen runs and a README per eval, including the negative results |
 | [`skills/`](skills/) | Agent instructions for Claude Code, Codex and Hermes |
-| [`rag-platform/`](rag-platform/) | A Python reference implementation, outside the served app |
+| [`rag-platform/`](rag-platform/) | A Python reference implementation, outside the served app ([docs](docs/PYTHON-PLATFORM.md)) |
 
 ## Run it
 
@@ -128,5 +128,6 @@ The gate is weaker when a question uses the source's own words to ask about some
 - [docs/DESIGN.md](docs/DESIGN.md): the pipeline stage by stage, the learning loops, and the research behind the design.
 - [eval/](eval/): methods and every run, including the ones that lost.
 - [docs/WEB.md](docs/WEB.md): deploying to Vercel with a database and a model key.
+- [docs/PYTHON-PLATFORM.md](docs/PYTHON-PLATFORM.md): the Python reference implementation in `rag-platform/`, and its history.
 
 MIT license.
