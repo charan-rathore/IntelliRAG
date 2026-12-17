@@ -130,11 +130,6 @@ function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
       <EvidenceField className="lp-hero-field" target={box} clear={HERO_CLEAR} />
-      <a className="lp-eyebrow lp-rise" href={LINKS.citedWrongAnswers}>
-        <span className="lp-dot-live" aria-hidden="true" />
-        98% of wrong RAG answers came with citations
-        <span aria-hidden="true">→</span>
-      </a>
       <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
         Answers you can check,
         <br />
@@ -208,8 +203,8 @@ function Hero() {
         </p>
       </form>
       <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
-        <a href="/lab">Open the full lab →</a>
-        <a href="#agents">Connect Claude Code, Codex or Hermes →</a>
+        <a href="/lab">Open the full lab</a>
+        <a href="#agents">Connect Claude Code, Codex or Hermes</a>
       </p>
     </section>
   );
@@ -236,13 +231,10 @@ function useInView<T extends Element>() {
   return [ref, seen] as const;
 }
 
-function SectionHead({ kicker, title, accent, lede }: { kicker: string; title: string; accent?: string; lede?: string }) {
+function SectionHead({ title, lede }: { title: string; lede?: string }) {
   return (
     <div className="lp-head">
-      <p className="lp-kicker">{kicker}</p>
-      <h2 className="lp-h2">
-        {title} {accent && <span className="lp-acc-text">{accent}</span>}
-      </h2>
+      <h2 className="lp-h2">{title}</h2>
       {lede && <p className="lp-sub">{lede}</p>}
     </div>
   );
@@ -264,7 +256,7 @@ function Problem() {
         </div>
         <div className="lp-problem-copy">
           <h2 id="lp-problem" className="lp-h2">
-            A citation is not proof. <span className="lp-acc-text">Most people never click it.</span>
+            A citation is not proof. Most people never click it.
           </h2>
           <p className="lp-sub">
             The retriever finds something on the topic, the model fills the gap, and a footnote makes it look
@@ -287,9 +279,7 @@ function Run() {
   return (
     <section id="run" className="lp-section" aria-labelledby="lp-run">
       <SectionHead
-        kicker="How it works"
-        title="Evidence first."
-        accent="Words second."
+        title="Evidence first. Words second."
         lede="A real run on the p-queue README: eval case “completion”, timed per stage on a local CPU, before any model."
       />
       <div ref={ref} className={`lp-run ${seen ? "is-in" : ""}`}>
@@ -299,7 +289,7 @@ function Run() {
           </p>
           <p className="lp-big-cap">questions the source can't answer were refused, with no citations made up.</p>
           <a className="lp-link" href={LINKS.repoSupport}>
-            See the run →
+            See the run
           </a>
         </div>
         <div className="lp-trace lp-card">
@@ -380,18 +370,11 @@ function Benchmarks() {
   return (
     <section id="benchmarks" className="lp-section" aria-labelledby="lp-bench">
       <SectionHead
-        kicker="Benchmarks"
-        title="Measured on real issues,"
-        accent="re-run on every push."
+        title="Measured on real issues, re-run on every push."
         lede="No model runs in these numbers. They measure whether the right evidence reached the answer."
       />
       <div className="lp-window">
         <div className="lp-window-bar">
-          <span className="lp-lights" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
           <div className="lp-tabs lp-tabs-flat" role="tablist" aria-label="Benchmark">
             {BENCHMARKS.map((b) => (
               <button key={b.id} type="button" role="tab" aria-selected={tab === b.id} className="lp-tab" onClick={() => setTab(b.id)}>
@@ -400,7 +383,7 @@ function Benchmarks() {
             ))}
           </div>
           <a className="lp-link lp-window-link" href={bench.source}>
-            Raw runs →
+            Raw runs
           </a>
         </div>
         <div className="lp-chart" key={bench.id}>
@@ -434,11 +417,10 @@ function Benchmarks() {
 function UseCases() {
   return (
     <section className="lp-section" aria-labelledby="lp-uses">
-      <SectionHead kicker="Use cases" title="For the moments" accent="you'd normally skip checking." />
+      <SectionHead title="For the moments you'd normally skip checking." />
       <div className="lp-uses">
-        {USE_CASES.map((u, i) => (
+        {USE_CASES.map((u) => (
           <article key={u.who} className="lp-use">
-            <DotField className="lp-use-dots" gap={11} radius={1} hits={[[3 + i * 2, 2], [7 + i, 4]]} />
             <h3 className="lp-h3">{u.who}</h3>
             <p className="lp-small">{u.what}</p>
             <a className="lp-use-ask lp-mono" href={u.href}>
@@ -474,9 +456,8 @@ function Agents() {
   return (
     <section id="agents" className="lp-section lp-agents" aria-labelledby="lp-agents">
       <div className="lp-agents-copy">
-        <p className="lp-kicker">MCP server</p>
         <h2 id="lp-agents" className="lp-h2">
-          Give your agent <span className="lp-acc-text">a source check.</span>
+          Give your agent a source check.
         </h2>
         <p className="lp-sub">
           Before Claude Code, Codex or Hermes quotes a README in a PR or a reply, it asks IntelliRAG and gets
@@ -492,11 +473,6 @@ function Agents() {
       </div>
       <div className="lp-window lp-term">
         <div className="lp-window-bar">
-          <span className="lp-lights" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
           <div className="lp-tabs lp-tabs-flat" role="tablist" aria-label="Agent">
             {AGENT_TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="lp-tab" onClick={() => setTab(t.id)}>
@@ -514,7 +490,7 @@ function Agents() {
         <p className="lp-term-foot lp-mono lp-faint">
           {tab === "prompt" ? "Paste into your agent's instructions." : "Needs Node 20 or newer."}{" "}
           <a className="lp-link" href={LINKS.skill}>
-            Agent skill →
+            Agent skill
           </a>
         </p>
       </div>
@@ -527,9 +503,7 @@ function Gates() {
   return (
     <section className="lp-section" aria-labelledby="lp-gates">
       <SectionHead
-        kicker="Regression gates"
-        title="If a number drops,"
-        accent="the build fails."
+        title="If a number drops, the build fails."
         lede="Every push runs the same checks. They're public, so you can see the last run before you trust it."
       />
       <ul ref={ref} className={`lp-gates ${seen ? "is-in" : ""}`}>
@@ -547,7 +521,7 @@ function Gates() {
       </ul>
       <p className="lp-center">
         <a className="lp-link" href={LINKS.ciQuality}>
-          Latest Web RAG quality run →
+          Latest Web RAG quality run
         </a>
       </p>
     </section>
@@ -561,7 +535,7 @@ function Faq() {
     <section id="faq" className="lp-section lp-faq" aria-labelledby="lp-faq">
       <div className="lp-faq-head">
         <h2 id="lp-faq" className="lp-h2">
-          Frequently asked <span className="lp-acc-text">questions</span>
+          Frequently asked questions
         </h2>
         <p className="lp-sub">Including where it falls short.</p>
         <a className="lp-btn lp-btn-ghost" href="/lab">
