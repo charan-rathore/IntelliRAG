@@ -163,12 +163,14 @@ export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[];
       const cited = (spec.answer ?? [])
         .map((a) => (c.usedInContext ? sectionOf(row.chunk.text, leaf, a.quote) : null))
         .find(Boolean);
+      // retrieve-core fills rerank with the candidate's score when no reranker ran.
+      const score = c.scores.rerank ?? c.score;
       return {
         chunk: row.chunk.ordinal,
         section: cited ?? bestSection(row.chunk.text, leaf, terms),
-        score: round(c.scores.rerank),
+        score: round(score),
         kept: c.usedInContext,
-        why: c.usedInContext ? "cleared the gate" : shortWhy(c.dropReason, c.scores.rerank),
+        why: c.usedInContext ? "cleared the gate" : shortWhy(c.dropReason, score),
       };
     });
     const kept = r.candidates.filter((c) => c.usedInContext);
