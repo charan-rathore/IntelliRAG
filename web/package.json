@@ -26,7 +26,7 @@
     "test:scripts": "node --test 'scripts/**/*.test.mjs' scripts/embedding-readiness-memory.test.cjs"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.4",
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "^1.170.0",
     "@tanstack/react-start": "1.168.60",
