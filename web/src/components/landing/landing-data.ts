@@ -26,68 +26,6 @@ export const HERO_PROMPTS = [
   "What production database password does it specify?",
 ] as const;
 
-/**
- * One measured comparison: the baseline and IntelliRAG on the same set, drawn
- * as a dumbbell on a shared 0–100 axis. `show` is how the value is printed
- * when it isn't a percentage (nDCG, a count).
- */
-export type BenchRow = {
-  metric: string;
-  set: string;
-  base: { label: string; value: number; show?: string };
-  ours: { label: string; value: number; show?: string };
-  /** The gain in words, when it isn't percentage points. */
-  gain?: string;
-  source: string;
-};
-
-export const BENCHMARKS: BenchRow[] = [
-  {
-    metric: "Right file ranked first",
-    set: "170 real GitHub issues, SWE-bench Lite",
-    base: { label: "text match only", value: 35.3 },
-    ours: { label: "with code links", value: 45.3 },
-    source: LINKS.githubIssues,
-  },
-  {
-    metric: "Right file in the top 5",
-    set: "same 170 issues",
-    base: { label: "text match only", value: 60.6 },
-    ours: { label: "with code links", value: 65.9 },
-    source: LINKS.githubIssues,
-  },
-  {
-    metric: "Required evidence that reached the answer",
-    set: "p-queue README + 3 unrelated docs, 15 questions",
-    base: { label: "plain BM25, same budget", value: 63.3 },
-    ours: { label: "IntelliRAG", value: 83.3 },
-    source: LINKS.repoSupport,
-  },
-  {
-    metric: "Same, README alone",
-    set: "no unrelated docs competing: a tie",
-    base: { label: "plain BM25", value: 73.3 },
-    ours: { label: "IntelliRAG", value: 73.3 },
-    source: LINKS.repoSupport,
-  },
-  {
-    metric: "Code search, nDCG@10",
-    set: "CoSQA, 313 web queries, 6,267 Python functions",
-    base: { label: "BM25", value: 42.86, show: "42.86" },
-    ours: { label: "IntelliRAG search bar", value: 46.42, show: "46.42" },
-    gain: "+3.56 nDCG@10",
-    source: LINKS.codeSearch,
-  },
-  {
-    metric: "Unanswerable questions refused",
-    set: "5 unsupported or adversarial probes",
-    base: { label: "plain BM25, which can't refuse", value: 0, show: "0 of 5" },
-    ours: { label: "evidence gate", value: 100, show: "5 of 5" },
-    gain: "every one refused",
-    source: LINKS.repoSupport,
-  },
-];
-
 /** The checks every push runs (.github/workflows). */
 export const GATES = [
   { name: "Retrieval and storage tests", detail: "about 600 cases on every push", ok: true },

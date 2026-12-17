@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
+import { Evals } from "./evals";
 import { HowItWorks } from "./how-it-works";
 import { consoleTarget } from "@/lib/landing-intent";
 import {
-  BENCHMARKS,
   CONNECT,
   FAQ,
-  GATES,
   HERO_PROMPTS,
   LINKS,
   USE_CASES,
@@ -16,10 +15,11 @@ import {
 
 /**
  * The public front door. One headline, one input that is the product, then
- * the proof in the order a sceptical developer asks for it: why this matters,
- * what a run looks like, how it measures, what it's for, how to wire it into
- * an agent, how it's tested, and the honest FAQ. Every number lives in
- * landing-data.ts with its source. Pitch dark by default; follows a light
+ * the proof in the order a sceptical developer asks for it: the measurements
+ * first (evals.tsx, question by question, with intervals), why this matters,
+ * how an answer earns its citations, what it's for, how to wire it into an
+ * agent, and the honest FAQ. Every number is generated from the product or
+ * from the runs in eval/, never typed in. Dark by default; follows a light
  * system setting (landing.css). The hero is the product working: the
  * evidence desk (evidence-desk.tsx) replays real retrieval on the demo README.
  */
@@ -29,12 +29,11 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
+        <Evals />
         <Problem />
         <Run />
-        <Benchmarks />
         <UseCases />
         <Agents />
-        <Gates />
         <Faq />
       </main>
       <Footer />
@@ -52,7 +51,7 @@ function Nav() {
         </a>
         <div className="lp-nav-links">
           <a href="#run">How it works</a>
-          <a href="#benchmarks">Benchmarks</a>
+          <a href="#evals">Evals</a>
           <a href="#agents">Agents</a>
           <a href="#faq">FAQ</a>
         </div>
@@ -246,68 +245,6 @@ function Run() {
   );
 }
 
-function Benchmarks() {
-  const [ref, seen] = useInView<HTMLDivElement>();
-  const fmt = (v: { value: number; show?: string }) => v.show ?? `${v.value}%`;
-  return (
-    <section id="benchmarks" className="lp-section" aria-labelledby="lp-bench">
-      <SectionHead
-        id="lp-bench"
-        title="Measured, and re-run on every push"
-        lede="No model runs in these numbers: they measure whether the right evidence reached the answer. Each line runs from the baseline to IntelliRAG on the same set, including the one where nothing changed."
-      />
-      {/* All results at once, on one 0–100 axis, so none hides behind a tab. */}
-      <div ref={ref} className={`lp-bench ${seen ? "is-in" : ""}`}>
-        <p className="lp-bench-axis" aria-hidden="true">
-          <span>0</span>
-          <span>50</span>
-          <span>100</span>
-        </p>
-        <ol className="lp-bench-rows">
-          {BENCHMARKS.map((r, i) => {
-            const delta = r.ours.value - r.base.value;
-            return (
-              <li key={r.metric} className="lp-bench-row" style={{ ["--i" as string]: i }}>
-                <a className="lp-bench-what" href={r.source}>
-                  <span className="lp-bench-metric">{r.metric}</span>
-                  <span className="lp-bench-set">{r.set}</span>
-                </a>
-                <span
-                  className="lp-bench-track"
-                  role="img"
-                  aria-label={`${r.metric}: ${r.base.label} ${fmt(r.base)}, IntelliRAG ${r.ours.label} ${fmt(r.ours)}`}
-                  style={{ ["--a" as string]: r.base.value / 100, ["--b" as string]: r.ours.value / 100 }}
-                >
-                  <i className="lp-bench-line" />
-                  <i className="lp-bench-dot lp-bench-base" />
-                  <i className="lp-bench-dot lp-bench-ours" />
-                </span>
-                <span className="lp-bench-vals">
-                  <span title={r.base.label}>{fmt(r.base)}</span>
-                  <span className="lp-bench-to" aria-hidden="true">
-                    to
-                  </span>
-                  <b title={r.ours.label}>{fmt(r.ours)}</b>
-                  <small className={delta > 0 ? "is-up" : ""}>{r.gain ?? (delta === 0 ? "no change" : `+${delta.toFixed(1)} points`)}</small>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="lp-bench-key" aria-hidden="true">
-          <i className="lp-bench-dot lp-bench-base" /> baseline
-          <i className="lp-bench-dot lp-bench-ours" /> IntelliRAG
-        </p>
-        <p className="lp-small lp-bench-note">
-          The code-link lift was tuned on sympy only and tested on pytest, sphinx, scikit-learn and django. Code search
-          is lexical, with no model or GPU; dense code embeddings score higher on similar sets. The README questions
-          were written by the project. The refusal is weaker when a question reuses the source's own words.
-        </p>
-      </div>
-    </section>
-  );
-}
-
 function UseCases() {
   return (
     <section className="lp-section" aria-labelledby="lp-uses">
@@ -394,37 +331,6 @@ function Agents() {
           </a>
         </p>
       </div>
-    </section>
-  );
-}
-
-function Gates() {
-  const [ref, seen] = useInView<HTMLUListElement>();
-  return (
-    <section className="lp-section" aria-labelledby="lp-gates">
-      <SectionHead
-        id="lp-gates"
-        title="If a number drops, the build fails."
-        lede="Every push runs the same checks. They're public, so you can see the last run before you trust it."
-      />
-      <ul ref={ref} className={`lp-gates ${seen ? "is-in" : ""}`}>
-        {GATES.map((g, i) => (
-          <li key={g.name} style={{ transitionDelay: `${i * 90}ms` }}>
-            <span className="lp-gate-ok" aria-hidden="true">
-              <svg viewBox="0 0 16 16">
-                <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              </svg>
-            </span>
-            <span className="lp-gate-name">{g.name}</span>
-            <span className="lp-mono lp-faint">{g.detail}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="lp-after">
-        <a className="lp-link" href={LINKS.ciQuality}>
-          Latest Web RAG quality run
-        </a>
-      </p>
     </section>
   );
 }
