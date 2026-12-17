@@ -1,9 +1,0 @@
-{
-  "url": "http://localhost:8080",
-  "composerAlwaysVisible": true,
-  "sideToggles": true,
-  "landingGraphWithEdges": true,
-  "mobileDialog": true,
-  "mobileOverflow": false,
-  "errors": []
-}
