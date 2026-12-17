@@ -8,7 +8,8 @@
  * Arms: BM25 (product), dense exact (bge-small, local), dense binary first
  * pass + exact rescoring, hybrid (product RRF of dense + BM25), and hybrid
  * with a cross-encoder over its top 20, plus hybrid with a dense weight
- * chosen on the collection's dev (else train) judgements. Every other setting
+ * chosen on the collection's dev (else train) judgements, and hybrid whose
+ * BM25 weight per query is its top-20 agreement with dense (no tuning). Every other setting
  * is fixed before the run (model-card pooling and query instruction, product
  * RRF constant, depth 100, rerank depth 20); nothing is tuned on test.
  * Requires @huggingface/transformers (installed by the bench workflow) and
@@ -22,7 +23,7 @@ import { rrfFuse } from "../src/lib/rag/ranking";
 import { VectorIndex } from "../src/lib/rag/vector-index";
 import { LOCAL_EMBED_MODEL, localEmbed, localEmbedStatus } from "../src/lib/rag/local-embed.server";
 import { reportBenchFailure, withRemoteModels } from "./bench-models.mjs";
-import { chooseWeight, weightedRrf } from "./bench-fusion.mjs";
+import { agreementRrf, agreementWeight, chooseWeight, weightedRrf } from "./bench-fusion.mjs";
 import { RRF_K } from "../src/lib/rag/types";
 
 for (const event of ["uncaughtException", "unhandledRejection"] as const) {
@@ -115,6 +116,9 @@ const pct = (xs: number[], p: number) => {
   return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0;
 };
 // paired bootstrap of the mean difference, fixed seed
+const fmtCI = (c: { diff: number; lo: number; hi: number }) =>
+  `${c.diff >= 0 ? "+" : ""}${c.diff.toFixed(3)} [${c.lo.toFixed(3)}, ${c.hi.toFixed(3)}]`;
+
 function pairedCI(a: number[], b: number[], reps = 2000) {
   let seed = 12345;
   const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -233,7 +237,8 @@ for (const name of datasets) {
     fusion = { split: tuning.split, queries: tuning.queries.length, weight: best!.weight, scores };
   }
 
-  const arms = ["bm25", "dense", "denseBinary", "hybrid", "hybridWeighted", "hybridRerank"] as const;
+  const arms = ["bm25", "dense", "denseBinary", "hybrid", "hybridWeighted", "hybridAgreement", "hybridRerank"] as const;
+  const bm25Weights: number[] = [];
   const per: Record<string, Array<ReturnType<typeof metrics>>> = Object.fromEntries(
     arms.map((a) => [a, []]),
   );
@@ -303,10 +308,19 @@ for (const name of datasets) {
     );
     per.hybrid!.push(metrics(fused, rel));
     per.hybridWeighted!.push(metrics(weightedRrf(dense.map((h) => h.id), kw.map((h) => h.id), fusion.weight, RRF_K, DEPTH), rel));
+    const denseIds = dense.map((h) => h.id), kwIds = kw.map((h) => h.id);
+    bm25Weights.push(agreementWeight(denseIds, kwIds));
+    per.hybridAgreement!.push(metrics(agreementRrf(denseIds, kwIds, RRF_K, DEPTH), rel));
     per.hybridRerank!.push(metrics(reranked, rel));
   }
+  const agreeNdcg = per.hybridAgreement!.map((x) => x.ndcg10);
   const summary: any = {
     docs: corpus.length,
+    agreement: {
+      meanBm25Weight: mean(bm25Weights),
+      vsHybridNdcg10: pairedCI(agreeNdcg, per.hybrid!.map((x) => x.ndcg10)),
+      vsDenseNdcg10: pairedCI(agreeNdcg, per.dense!.map((x) => x.ndcg10)),
+    },
     queries: queries.length,
     fusion,
     build: {
@@ -342,6 +356,10 @@ for (const name of datasets) {
     fusion.split
       ? `hybridWeighted: dense weight ${fusion.weight} chosen on ${fusion.queries} ${fusion.split} queries (tuning nDCG@10 ${WEIGHTS.map((w) => `${w}: ${fusion.scores[w]!.toFixed(3)}`).join(", ")}); never on test.\n`
       : "hybridWeighted: no dev or train judgements, so the weight stays 1 (same as hybrid).\n",
+  );
+  console.log(
+    `hybridAgreement: no tuning; BM25 weight per query = min(1, 2 × top-20 overlap), mean ${summary.agreement.meanBm25Weight.toFixed(2)}. ` +
+      `nDCG@10 vs hybrid ${fmtCI(summary.agreement.vsHybridNdcg10)}, vs dense ${fmtCI(summary.agreement.vsDenseNdcg10)}.\n`,
   );
   console.log("| arm | nDCG@10 | MRR@10 | Recall@100 | nDCG@10 vs BM25 (95% CI) |");
   console.log("|---|---|---|---|---|");
