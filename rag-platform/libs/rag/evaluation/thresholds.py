@@ -44,8 +44,16 @@ class MetricThreshold:
             return ThresholdLevel.CRITICAL
 
     def floor(self) -> float:
-        """Minimum acceptable value for CI gate (warning level)."""
-        return self.warning if self.higher_is_better else self.warning
+        """The value a metric has to reach to stop being CRITICAL.
+
+        `evaluate` splits at `good` and `warning` only: anything past `warning`
+        in the bad direction is CRITICAL, so `critical` is a label no check
+        consults yet. A failure message that names `critical` therefore prints
+        a number the value is often not on the wrong side of (a metric at 0.386
+        reported as "below critical threshold (0.3)"); messages name this floor
+        instead.
+        """
+        return self.warning
 
 
 @dataclass

@@ -93,7 +93,29 @@ class TestQualityGate:
     def test_mean_failure_still_names_the_mean(self):
         gate = QualityGate(QualityGateConfig())
         result = gate.evaluate({"faithfulness": 0.05})
-        assert any(f.startswith("faithfulness=0.0500 below critical threshold") for f in result.failures)
+        assert any(
+            f.startswith("faithfulness=0.0500 below the 0.70 failure floor")
+            for f in result.failures
+        )
+
+    def test_mean_failure_names_a_floor_the_value_is_below(self):
+        # Regression: the nightly printed "answer_relevancy=0.3860 below critical
+        # threshold (0.3)". The verdict came from the warning boundary (0.50);
+        # the message quoted `critical` (0.30), a number the value was above.
+        gate = QualityGate(QualityGateConfig.lenient())
+        result = gate.evaluate({"answer_relevancy": 0.386})
+        assert result.verdict == GateVerdict.FAIL
+        failure = next(f for f in result.failures if f.startswith("answer_relevancy"))
+        assert "below the 0.50 failure floor" in failure
+        assert "0.3)" not in failure
+
+    def test_lower_is_better_failure_says_above(self):
+        gate = QualityGate(QualityGateConfig())
+        result = gate.evaluate({"hallucination_rate": 0.8})
+        assert any(
+            f.startswith("hallucination_rate=0.8000 above the 0.30 failure floor")
+            for f in result.failures
+        )
 
 
 class TestBaseline:

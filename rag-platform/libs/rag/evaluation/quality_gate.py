@@ -17,6 +17,28 @@ class GateVerdict(str, Enum):
     FAIL = "fail"
 
 
+def failure_text(
+    name: str,
+    value: float,
+    threshold: MetricThreshold,
+    p10: Optional[float] = None,
+) -> str:
+    """Say which number failed and against which floor.
+
+    The floor is the one the verdict used (threshold.floor()), in the metric's
+    own direction: a lower-is-better metric fails above it, not below.
+    """
+    side = "below" if threshold.higher_is_better else "above"
+    passing_side = "above" if threshold.higher_is_better else "below"
+    floor = threshold.floor()
+    if p10 is None:
+        return f"{name}={value:.4f} {side} the {floor:.2f} failure floor"
+    return (
+        f"{name} tail P10={p10:.4f} {side} the {floor:.2f} failure floor; "
+        f"mean {value:.4f} is {passing_side} it"
+    )
+
+
 @dataclass
 class GateCheck:
     """Result of a single metric gate check."""
@@ -134,15 +156,9 @@ class QualityGate:
                 verdict = GateVerdict.FAIL
                 # Say which number failed: the mean, or only the worst-10% tail.
                 if mean_critical:
-                    failures.append(
-                        f"{name}={value:.4f} below critical threshold "
-                        f"({threshold.critical})"
-                    )
+                    failures.append(failure_text(name, value, threshold))
                 else:
-                    failures.append(
-                        f"{name} tail P10={p10:.4f} below critical threshold "
-                        f"({threshold.critical}); mean {value:.4f} is above it"
-                    )
+                    failures.append(failure_text(name, value, threshold, p10))
             elif level == ThresholdLevel.WARNING:
                 verdict = GateVerdict.WARNING
                 warnings.append(
