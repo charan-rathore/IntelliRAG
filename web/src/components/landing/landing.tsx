@@ -231,10 +231,12 @@ function useInView<T extends Element>() {
   return [ref, seen] as const;
 }
 
-function SectionHead({ title, lede }: { title: string; lede?: string }) {
+function SectionHead({ id, title, lede }: { id: string; title: string; lede?: string }) {
   return (
     <div className="lp-head">
-      <h2 className="lp-h2">{title}</h2>
+      <h2 id={id} className="lp-h2">
+        {title}
+      </h2>
       {lede && <p className="lp-sub">{lede}</p>}
     </div>
   );
@@ -279,6 +281,7 @@ function Run() {
   return (
     <section id="run" className="lp-section" aria-labelledby="lp-run">
       <SectionHead
+        id="lp-run"
         title="Evidence first. Words second."
         lede="A real run on the p-queue README: eval case “completion”, timed per stage on a local CPU, before any model."
       />
@@ -370,6 +373,7 @@ function Benchmarks() {
   return (
     <section id="benchmarks" className="lp-section" aria-labelledby="lp-bench">
       <SectionHead
+        id="lp-bench"
         title="Measured on real issues, re-run on every push."
         lede="No model runs in these numbers. They measure whether the right evidence reached the answer."
       />
@@ -417,7 +421,7 @@ function Benchmarks() {
 function UseCases() {
   return (
     <section className="lp-section" aria-labelledby="lp-uses">
-      <SectionHead title="For the moments you'd normally skip checking." />
+      <SectionHead id="lp-uses" title="For the moments you'd normally skip checking." />
       {/* A list, not a card grid: each row is a moment and the thing you'd
           actually type in it, and the whole row opens that question. */}
       <ul className="lp-uses">
@@ -512,6 +516,7 @@ function Gates() {
   return (
     <section className="lp-section" aria-labelledby="lp-gates">
       <SectionHead
+        id="lp-gates"
         title="If a number drops, the build fails."
         lede="Every push runs the same checks. They're public, so you can see the last run before you trust it."
       />
