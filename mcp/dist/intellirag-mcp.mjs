@@ -1587,8 +1587,11 @@ function dateForms(day, month, year) {
     `${year}-${mm}-${dd}`
   ];
 }
-function hasTerm(packedLower, term) {
-  return new RegExp(`\\b${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(packedLower);
+function commercialTermPresent(term, packedTokens) {
+  const singular = term.replace(/ies$/, "y").replace(/es$/, "").replace(/s$/, "");
+  return [term, singular].some(
+    (form) => form.length > 0 && (packedTokens.has(form) || tokenSetMatches(form, packedTokens))
+  );
 }
 var ABSENCE = /^(does|do|is|are|did)\b.+\b(recommend|mention|include|support|use|say|cover|describe)\b/i;
 var ABSENCE_VERBS = /* @__PURE__ */ new Set([
@@ -1707,7 +1710,7 @@ function classifyEvidence(opts) {
   }
   const requestedCommercial = opts.query.match(/\b(?:slas?|uptime|pricing|prices?|costs?|contractual|warrant(?:y|ies)|discounts?|refunds?|billing)\b/gi) ?? [];
   const missingCommercial = [...new Set(requestedCommercial.map((t) => t.toLowerCase()))].filter(
-    (term) => !hasTerm(packedLower, term)
+    (term) => !commercialTermPresent(term, support.packedTokens)
   );
   if (missingCommercial.length) {
     return gate("insufficient", "The requested commercial or contractual fact is not stated in the retrieved passages; topic overlap does not establish it.", { ...stats, clearedForInsufficient: true });
