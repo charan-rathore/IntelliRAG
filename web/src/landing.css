@@ -308,17 +308,32 @@
 .lp-chart-note { margin: var(--s-6) 0 0; font-size: var(--t-sm); color: var(--faint); }
 
 /* Use cases */
-.lp-uses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-@media (max-width: 980px) { .lp-uses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .lp-uses { grid-template-columns: 1fr; } }
-.lp-use { position: relative; background: var(--bg); padding: var(--s-6) var(--s-6) var(--s-6); display: flex; flex-direction: column; min-height: 220px; overflow: hidden; }
-.lp-use .lp-h3 { margin-top: 0; }
-.lp-use-ask {
-  margin-top: auto; padding-top: var(--s-5); color: var(--faint) !important; font-size: var(--t-sm); line-height: 1.5;
-  transition: color var(--d-fast) ease-out;
+.lp-uses { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.lp-uses li { border-bottom: 1px solid var(--line); }
+.lp-use {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-4) var(--s-8); align-items: center;
+  padding: var(--s-6) var(--s-2); color: inherit; transition: background-color var(--d-fast) ease-out;
 }
-.lp-use-ask::before { content: "› "; color: var(--acc-text); }
-.lp-use-ask:hover { color: var(--fg) !important; }
+.lp-use:hover { background: var(--s1); }
+.lp-use-text { display: grid; gap: var(--s-2); }
+.lp-use-text .lp-h3 { margin: 0; }
+.lp-use-ask {
+  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--bg);
+  color: var(--muted); font-size: var(--t-md); transition: border-color var(--d-fast) ease-out, color var(--d-fast) ease-out;
+}
+.lp-use-ask svg { width: 16px; height: 16px; flex: none; color: var(--faint); transition: transform var(--d-base) var(--ease), color var(--d-fast) ease-out; }
+/* Hover reads like the product: the question gets the highlighter. */
+.lp-use:hover .lp-use-ask { border-color: var(--line-2); color: var(--fg); }
+.lp-use-q {
+  margin-right: auto; min-width: 0; padding: 0 0.15em; border-radius: 0.1em;
+  background-image: linear-gradient(var(--acc), var(--acc)); background-repeat: no-repeat; background-position: 0 50%; background-size: 0% 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition: background-size var(--d-base) var(--ease), color var(--d-fast) ease-out;
+}
+.lp-use:hover .lp-use-q, .lp-use:focus-visible .lp-use-q { background-size: 100% 100%; color: var(--acc-ink); }
+.lp-use:hover .lp-use-ask svg { transform: translateX(3px); color: var(--acc-text); }
+@media (max-width: 760px) { .lp-use { grid-template-columns: 1fr; } }
 
 /* Agents */
 .lp-agents { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s-9); align-items: center; }

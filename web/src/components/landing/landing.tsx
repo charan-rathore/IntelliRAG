@@ -418,17 +418,26 @@ function UseCases() {
   return (
     <section className="lp-section" aria-labelledby="lp-uses">
       <SectionHead title="For the moments you'd normally skip checking." />
-      <div className="lp-uses">
+      {/* A list, not a card grid: each row is a moment and the thing you'd
+          actually type in it, and the whole row opens that question. */}
+      <ul className="lp-uses">
         {USE_CASES.map((u) => (
-          <article key={u.who} className="lp-use">
-            <h3 className="lp-h3">{u.who}</h3>
-            <p className="lp-small">{u.what}</p>
-            <a className="lp-use-ask lp-mono" href={u.href}>
-              {u.ask}
+          <li key={u.who}>
+            <a className="lp-use" href={u.href}>
+              <span className="lp-use-text">
+                <span className="lp-h3">{u.who}</span>
+                <span className="lp-small">{u.what}</span>
+              </span>
+              <span className="lp-use-ask">
+                <span className="lp-use-q">{u.ask}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                </svg>
+              </span>
             </a>
-          </article>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
