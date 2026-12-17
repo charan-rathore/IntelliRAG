@@ -225,6 +225,38 @@ describe("evidence gate: explicit-fact probes (p-queue unknown probes)", () => {
     assert.equal(g.kind, "insufficient");
   });
 
+  it("answers an SLA question phrased in the plural when the passage states the SLA", () => {
+    // Regression: the commercial-fact probe matched the question's exact word
+    // form, so "What are the SLAs?" was refused against a passage saying "an
+    // SLA of 99.95%" - a fact the corpus does state.
+    const packed = [
+      fakeChunk({
+        slug: "enterprise-plan",
+        title: "Enterprise plan",
+        chunkKind: "prose",
+        filepath: null,
+        language: null,
+        symbol: null,
+        corpusId: "eval:repo-support",
+        text: "The enterprise plan carries an SLA of 99.95% monthly uptime and a one-hour support response target.",
+      }),
+    ];
+    const g = classifyEvidence({
+      query: "What are the SLAs for the enterprise plan?",
+      packed, ranked: packed, signals: strongSignals(packed),
+    });
+    assert.equal(g.kind, "positive");
+  });
+
+  it("still refuses a contractual SLA question when the passages state no SLA", () => {
+    const packed = pqueuePacked();
+    const g = classifyEvidence({
+      query: "What are the SLAs and uptime guarantees for a paying customer?",
+      packed, ranked: packed, signals: strongSignals(packed),
+    });
+    assert.equal(g.kind, "insufficient");
+  });
+
   it("refuses a per-instance-type rate for an artifact id absent from the passages", () => {
     const packed = pqueuePacked();
     const g = classifyEvidence({

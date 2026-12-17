@@ -38,8 +38,17 @@ function dateForms(day: number, month: string, year: string): string[] {
   ];
 }
 
-function hasTerm(packedLower: string, term: string): boolean {
-  return new RegExp(`\\b${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(packedLower);
+/**
+ * A commercial word the question used, matched the way the rest of the pipeline
+ * matches words: exact, singularised, or stemmed/prefix. "What are the SLAs?"
+ * against a passage saying "an SLA of 99.95%" is a fact the corpus states, and
+ * was refused because only the question's exact spelling was tried.
+ */
+function commercialTermPresent(term: string, packedTokens: Set<string>): boolean {
+  const singular = term.replace(/ies$/, "y").replace(/es$/, "").replace(/s$/, "");
+  return [term, singular].some(
+    (form) => form.length > 0 && (packedTokens.has(form) || tokenSetMatches(form, packedTokens)),
+  );
 }
 
 const ABSENCE =
@@ -202,8 +211,12 @@ export function classifyEvidence(opts: {
 
   // Commercial/contractual fact fields must be stated explicitly in the passages.
   const requestedCommercial = opts.query.match(/\b(?:slas?|uptime|pricing|prices?|costs?|contractual|warrant(?:y|ies)|discounts?|refunds?|billing)\b/gi) ?? [];
+  // Match the way the rest of the pipeline matches words (exact, stemmed, or a
+  // shared prefix), not the question's exact spelling: "What are the SLAs?"
+  // against a passage that says "an SLA of 99.95%" was refused as a fact the
+  // corpus never states, purely because the question pluralised the word.
   const missingCommercial = [...new Set(requestedCommercial.map((t) => t.toLowerCase()))].filter(
-    (term) => !hasTerm(packedLower, term),
+    (term) => !commercialTermPresent(term, support.packedTokens),
   );
   if (missingCommercial.length) {
     return gate("insufficient", "The requested commercial or contractual fact is not stated in the retrieved passages; topic overlap does not establish it.", { ...stats, clearedForInsufficient: true });
