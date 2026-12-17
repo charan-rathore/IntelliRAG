@@ -86,6 +86,20 @@ Reviewed 16 September 2026. These papers inform the protocol; their reported sco
 - [RAGe, May 2026](https://arxiv.org/abs/2605.27445): connect pipeline quality with resource telemetry. We retain stage timing and plan actual token/cost reporting so a quality gain cannot conceal an impractical operating cost.
 - [URAG, March 2026](https://arxiv.org/abs/2603.19281): reliability under retrieval noise needs its own evaluation. Our unknown and injected-premise probes diagnose that boundary; we do not claim to reproduce URAG’s uncertainty-calibration method.
 
+## Tried in December 2026 (local, no dense embeddings)
+
+| Change | IntelliRAG recall / complete / MRR | Conversations (session-intent) | Verdict |
+|---|---|---|---|
+| baseline (512-token chunks) | 0.733 / 10 / 0.667 | 76.9% | |
+| 384-token chunks | 0.683 / 9 / 0.667 | 79.5% | Off: trades arms against each other |
+| 256-token chunks | 0.744 / 9 / 0.722 | 66.7% | Off |
+| 192-token chunks | 0.661 / 8 / 0.700 | 66.7% | Off |
+| section heading in the BM25 text (contextual header) | 0.733 / 10 / 0.667 | 76.9% | No change: the reranker already reads the heading |
+| overlap starts at a word boundary (#226) | 0.733 / 10 / 0.667 | 76.9% | On, for readable passages, not retrieval |
+| overlap starts at a line or sentence start | 0.733 / 10 / 0.672 (cov.) | 74.4% | Off: the shorter overlap dropped a follow-up turn's evidence |
+
+The five answerable misses are vocabulary gaps between question and README: "rolling second" vs "sliding window", "server processes" vs "Redis-backed", "for loop awaits" vs "if you `await` this promise". That's what dense retrieval exists for, so the next measurement that matters is the dense and hybrid arms of the BEIR bench (#228), not more lexical tuning.
+
 ## What is required before a credible broader improvement claim
 
 1. Add at least two independent repositories with version-sensitive, cross-file questions and realistic support tickets; keep a repository/version holdout unseen during tuning.
