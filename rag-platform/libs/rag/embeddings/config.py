@@ -62,6 +62,10 @@ class EmbeddingModel(Enum):
         return EmbeddingProvider.SENTENCE_TRANSFORMERS
 
 
+#: Models that take the nomic instruction strings on both sides.
+NOMIC_MODEL_NAMES = frozenset({"nomic-embed-text", "nomic-ai/nomic-embed-text-v1.5"})
+
+
 @dataclass
 class EmbeddingConfig:
     """Configuration for embedding generation.
@@ -164,6 +168,25 @@ class EmbeddingConfig:
             base_url=base_url,
         )
     
+    @classmethod
+    def for_model(cls, model_name: str) -> "EmbeddingConfig":
+        """Return a config whose prefixes match the model's own contract.
+
+        Instruction strings are model-specific: nomic wants both a query and a
+        document instruction, mxbai wants a query instruction only, and other
+        models want none. Falling back to a bare EmbeddingConfig() handed an
+        unknown model nomic's prefixes, which are noise to that model.
+        """
+        if model_name in NOMIC_MODEL_NAMES:
+            config = cls.for_nomic()
+            config.model_name = model_name
+            return config
+        if model_name == "all-MiniLM-L6-v2":
+            return cls.for_minilm()
+        if model_name == "mxbai-embed-large":
+            return cls.for_mxbai()
+        return cls(model_name=model_name, query_prefix=None, document_prefix=None)
+
     def validate_chunk_size(self, chunk_tokens: int) -> bool:
         """Check if chunk size is compatible with model context window.
         
