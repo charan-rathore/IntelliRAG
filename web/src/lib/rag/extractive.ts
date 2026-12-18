@@ -1,5 +1,5 @@
 import type { RetrievedChunk } from './types';
-import { contentTokens } from './text';
+import { contentTokens, stemToken } from './text';
 
 /**
  * An answer without a model: the sentences of the packed sources that speak
@@ -74,6 +74,101 @@ function unitsOf(text: string, source: number, start: number): Unit[] {
   flush();
   if (code && (code as string[]).length) out.push({ kind: 'code', text: (code as string[]).join('\n'), heading, source, order: order++ });
   return out;
+}
+
+export type ExcerptAnswer =
+  | { kind: "answer"; answer: string }
+  | { kind: "unsupported" }
+  | { kind: "excerpt" };
+
+/**
+ * An answer to a question about one selected passage, without a model.
+ *
+ * The excerpt is the whole source, so the answer is the sentences of it that
+ * speak to the question, under the heading they belong to, quoted verbatim.
+ * When the question names something the excerpt does not say, the honest reply
+ * is "not in this excerpt", never the nearest sentence dressed up as an answer.
+ * A selection with no prose at all (code only) has nothing to answer from, so
+ * it comes back as the quote itself.
+ */
+/**
+ * Words that ask about the passage itself rather than about a subject in it.
+ * "What does this excerpt mean in plain language?" and "explain this" are
+ * questions about the passage, and a passage can answer them by saying what it
+ * says. A question with any other term is about something, and then the excerpt
+ * either speaks to it or does not.
+ */
+const META_QUESTION_TERMS = new Set(
+  [
+    "explain", "explains", "explained", "explaining", "mean", "means", "meaning",
+    "plain", "language", "simple", "simply", "clearly", "layman", "summary",
+    "summarise", "summarize", "overview", "describe", "description", "gist",
+    "understand", "excerpt", "passage", "selection", "text", "section", "quote",
+    "say", "says", "saying", "talk", "talks", "about", "main", "point", "idea",
+    "does", "do", "this", "that", "it", "here",
+  ].map(stemToken),
+);
+
+function summariseExcerpt(units: Unit[]): string {
+  // The sentence the excerpt opens with, then the sentences that carry the most
+  // of its own distinctive words, in the order they are written.
+  const df = new Map<string, number>();
+  const own = units.map((u) => new Set(contentTokens(u.text)));
+  for (const set of own) for (const t of set) df.set(t, (df.get(t) ?? 0) + 1);
+  const weight = (i: number) => {
+    let s = 0;
+    for (const t of own[i]!) s += Math.log(1 + units.length / (1 + (df.get(t) ?? 0)));
+    return s;
+  };
+  const picks = new Set<Unit>([units[0]!]);
+  const ranked = units.map((u, i) => ({ u, w: weight(i) })).sort((a, b) => b.w - a.w);
+  for (const { u } of ranked) {
+    if (picks.size >= 3) break;
+    picks.add(u);
+  }
+  const lines = ["What the excerpt says:", ""];
+  for (const u of units.filter((x) => picks.has(x))) {
+    const lead = u.heading && !u.text.includes(u.heading) ? `**${u.heading}**: ` : "";
+    lines.push(`- ${lead}${u.text}`);
+  }
+  lines.push("", "_Quoted from the selected excerpt, not a generated answer._");
+  return lines.join("\n");
+}
+
+export function answerExcerpt(question: string, text: string): ExcerptAnswer {
+  const units = unitsOf(text, 1, 0).filter((u) => u.kind === "sentence");
+  if (!units.length) return { kind: "excerpt" };
+  const q = new Set(contentTokens(question));
+  // A question about the passage itself ("explain this", the panel's default)
+  // has no subject terms, so there is nothing for the excerpt to fail to
+  // mention. It is answered by saying what the excerpt says.
+  if (!q.size || [...q].every((t) => META_QUESTION_TERMS.has(t))) {
+    return { kind: "answer", answer: summariseExcerpt(units) };
+  }
+  const df = new Map<string, number>();
+  for (const u of units) for (const t of new Set(contentTokens(u.text))) df.set(t, (df.get(t) ?? 0) + 1);
+  const idf = (t: string) => Math.log(1 + units.length / (1 + (df.get(t) ?? 0)));
+  const scored = units.map((u) => {
+    const own = new Set(contentTokens(u.text));
+    const head = new Set(contentTokens(u.heading ?? ""));
+    let s = 0;
+    for (const t of q) if (own.has(t)) s += idf(t);
+    else if (head.has(t)) s += 0.6 * idf(t);
+    return { u, s };
+  });
+  const top = Math.max(...scored.map((x) => x.s));
+  if (!(top > 0)) return { kind: "unsupported" };
+  const picked = scored
+    .filter((x) => x.s > 0 && x.s >= 0.4 * top)
+    .sort((a, b) => a.u.order - b.u.order)
+    .slice(0, 3);
+  const lines = ["What the excerpt says about this:"];
+  for (const { u } of picked) {
+    const lead = u.heading && !u.text.includes(u.heading) ? `**${u.heading}**: ` : "";
+    lines.push(`- ${lead}${u.text}`);
+  }
+  lines.push("", "_Quoted from the selected excerpt, not a generated answer._");
+  return { kind: "answer", answer: lines.join("\n") };
 }
 
 export function extractiveAnswer(question: string, chunks: RetrievedChunk[], opts: { maxPoints?: number } = {}): string {
