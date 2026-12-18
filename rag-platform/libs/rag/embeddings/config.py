@@ -72,6 +72,7 @@ class EmbeddingConfig:
             dimensions=768,
             max_tokens=8192,
             query_prefix="search_query: ",
+            document_prefix="search_document: ",
         )
     
     Attributes:
@@ -93,7 +94,10 @@ class EmbeddingConfig:
     batch_size: int = 32
     normalize: bool = True
     query_prefix: Optional[str] = "search_query: "
-    document_prefix: Optional[str] = None
+    # nomic-embed-text-v1.5 asks for "search_document: " on documents. Leaving
+    # this None embeds chunks bare while queries carry their instruction, so the
+    # two sides are compared across different instructions.
+    document_prefix: Optional[str] = "search_document: "
     base_url: str = "http://localhost:11434"
     show_progress: bool = True
     
@@ -120,7 +124,7 @@ class EmbeddingConfig:
             dimensions=dimensions,
             max_tokens=8192,
             query_prefix="search_query: " if use_query_prefix else None,
-            document_prefix=None,
+            document_prefix="search_document: " if use_query_prefix else None,
             base_url=base_url,
         )
     

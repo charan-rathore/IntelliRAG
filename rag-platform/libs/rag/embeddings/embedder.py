@@ -7,7 +7,7 @@ Usage:
     # Initialize with default nomic-embed-text configuration
     embedder = Embedder()
     
-    # Embed documents (no prefix)
+    # Embed documents (with "search_document: " prefix for nomic)
     doc_embeddings = embedder.embed_documents(["chunk1", "chunk2"])
     
     # Embed queries (with "search_query: " prefix for better retrieval)
@@ -187,7 +187,7 @@ class Embedder:
     ) -> np.ndarray:
         """Embed documents (chunks) for storage.
         
-        Uses document prefix if configured (typically None for nomic).
+        Uses the document prefix if configured ("search_document: " for nomic).
         
         Args:
             texts: List of document texts to embed.
