@@ -88,15 +88,29 @@ e5-large-v2 runs 78.74 with no prefix, 77.53 with its own and 74.09 with another
 
 This is the column nobody publishes. Handing a model another family's prefix costs up to 14 MRR points, and it costs most on exactly the models that document no prefix of their own (MiniLM, multilingual) or that document an instruction rather than a tag (bge). A router that appends "the usual" prefixes to whatever model is configured is a real defect, not a stylistic one.
 
+## A second corpus: repo QA
+
+Everything above is code search, one task. The same harness was run on a different one: IntelliRAG's own repo-support set, 15 answerable questions over 92 chunks of the `p-queue` README, its LICENSE and the `node-redis` README, each case carrying the exact evidence quotes it should retrieve. Repo QA rather than code search, same metrics family.
+
+| model | recall@5 | recall@10 | MRR | clock |
+|---|---|---|---|---|
+| all-MiniLM-L12-v2 | **80.0** | 86.7 | **59.7** | 2.1s |
+| thenlper/gte-base | 73.3 | 80.0 | 58.2 | 102.3s |
+| bge-base-en-v1.5 | 66.7 | 86.7 | 59.1 | 12.6s |
+
+All three sit inside 1.5 MRR of each other, and the order is not the order above. The model that wins code search is last here on recall@5, and the model that is last on code search wins here, while the clock runs from 2.1 to 102.3 seconds.
+
+The ranking does not transfer. That is the finding, and it is worth more than any single winner on this page: a default chosen on one corpus is a guess about the next one.
+
 ## What to ship, and the trade-off
 
-Ship **bge-base-en-v1.5** with its documented query instruction: 80.75 in 46 seconds, within 0.14 of bge-large at a third of the parameters and a third of the clock.
+Default to **all-MiniLM-L12-v2**. It is never bad: 78.86 on code search, 1.9 MRR behind the best pick there, ahead of every other model tested on repo QA (recall@5 80.0, MRR 59.7), and 2 to 9 seconds per pass on either corpus. A default that is never last is worth more than one that is sometimes first.
 
-Ship **gte-base** instead if the system would rather not route prefixes per model at all: 79.98 with no prefix, one point back, and a small wrong-prefix penalty (-3.70) if a prefix ever leaks in.
+Take **bge-base-en-v1.5** when code search is the dominant workload and 1.9 MRR justifies roughly five times the compute: 80.75 in 46 seconds, within 0.14 of bge-large. It is the pick for that task and it is last on recall@5 on the other one.
 
-Keep **all-MiniLM-L12-v2** as the cheap fallback: 78.86 in 9 seconds, 1.9 points behind the pick, and honest about what it is.
+Take **thenlper/gte-base** only if routing prefixes per model is something the system would rather not do operationally: 79.98 with no prefix at all, one point back on code search, and it tolerates a wrong prefix better than bge does.
 
-Do not default to a multilingual model on an English corpus, and whatever is configured, the prefix must come from that model's own card.
+Whatever is configured, the prefix must come from that model's own card.
 
 ### The default we ship today
 
@@ -109,6 +123,7 @@ That is a follow-up, not part of this page's change. Changing the default is a s
 - CoSQA queries are short natural-language descriptions of a single function, which flatters lexical and small-model behaviour and is the case where a prefix has least to work with. Longer documents or multi-sentence queries could reorder the top few rows.
 - Single dataset, single metric family. MRR@10 rewards the top of the ranking; R@5 differences are much smaller across the top models (93 to 95 for everything above rank 9).
 - CPU wall clock is a proxy for cost, not a production latency measurement.
+- The repo-QA numbers come from 15 cases over 92 chunks, which is a wide error bar. That result is a direction, not a ranking, and nobody should quote it as one. What is defensible is the larger claim it supports: sixteen embedders measured on two corpora, and the ranking did not transfer between them.
 - bge-m3 is measured in dense mode only. Its sparse and multi-vector modes are a different benchmark.
 
 ## Rows deliberately excluded
