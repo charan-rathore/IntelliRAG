@@ -511,7 +511,9 @@ export async function runQueryStream(
     }, signal);
     if (!input.skipCache) {
       const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
-      await saveQueryResult({ question, policy, answer, sourceNodes: sourceSlugs.map(s => `doc:${s}`), sourceSlugs,
+      // Keyed by what was searched (the resolved follow-up), the same text the
+      // lookup above asks about, so an identical follow-up can hit it again.
+      await saveQueryResult({ question: searchQuery, policy, answer, sourceNodes: sourceSlugs.map(s => `doc:${s}`), sourceSlugs,
         coverage: "grounded", answerKind: "source_excerpts", citations, candidates, chunks: retrieved.chunks,
         contextTokens: retrieved.contextTokens, corpusId: corpusKey });
     }
@@ -593,7 +595,7 @@ export async function runQueryStream(
   const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
   const sourceNodes = sourceSlugs.map((s) => `doc:${s}`);
   if (!input.skipCache) await saveQueryResult({
-    question,
+    question: searchQuery,
     policy,
     answer,
     sourceNodes,
