@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDocumentBySlug } from "@/lib/rag/store.server";
 import { streamGenerate } from "@/lib/rag/gemini.server";
 import { excerptFromSource, excerptPrompt, sourceExcerptSchema } from "@/lib/rag/source-excerpt";
+import { answerExcerpt } from "@/lib/rag/extractive";
 import { graphEditsSchema } from "@/lib/rag/graphify/edits";
 
 export const Route = createFileRoute("/api/query")({
@@ -38,7 +39,15 @@ export const Route = createFileRoute("/api/query")({
           const json = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
           if (!doc || !excerpt) return json({ error: "This excerpt no longer matches the source. Refresh and select it again." }, 409);
           const citation = { title: doc.title, version: doc.version, ...excerpt };
-          if (!resolveRuntime().generate) return json({ kind: "excerpt", citation });
+          if (!resolveRuntime().generate) {
+            // No model: answer from the excerpt itself when its words speak to
+            // the question, refuse when they do not, and fall back to the quote
+            // for a selection that has no prose to answer from.
+            const extractive = answerExcerpt(body.question, excerpt.text);
+            if (extractive.kind === "answer") return json({ kind: "answer", answer: extractive.answer, citation });
+            if (extractive.kind === "unsupported") return json({ kind: "unsupported", citation });
+            return json({ kind: "excerpt", citation });
+          }
           try {
             const answer = await streamGenerate({
               ...excerptPrompt(body.question, excerpt.text),
