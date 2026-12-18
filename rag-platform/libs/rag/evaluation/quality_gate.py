@@ -50,6 +50,7 @@ class GateCheck:
     verdict: GateVerdict
     message: str
     p10: Optional[float] = None
+    p10_enforced: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -59,6 +60,7 @@ class GateCheck:
             "verdict": self.verdict.value,
             "message": self.message,
             "p10": round(self.p10, 4) if self.p10 is not None else None,
+            "p10_enforced": self.p10_enforced,
         }
 
 
@@ -84,7 +86,11 @@ class QualityGateResult:
         ]
         for check in self.checks:
             marker = {"pass": "✓", "warning": "!", "fail": "✗"}.get(check.verdict.value, "?")
-            p10_str = f" P10={check.p10:.3f}" if check.p10 is not None else ""
+            p10_str = ""
+            if check.p10 is not None:
+                p10_str = f" P10={check.p10:.3f}"
+                if not check.p10_enforced:
+                    p10_str += " (diagnostic)"
             lines.append(
                 f"  [{marker}] {check.metric}: {check.value:.4f} "
                 f"({check.level.value}){p10_str}"
@@ -140,14 +146,19 @@ class QualityGate:
             level = threshold.evaluate(value)
             mean_critical = level == ThresholdLevel.CRITICAL
             p10 = None
-            tail_critical = False
+            p10_enforced = False
             if distributions and name in distributions:
-                p10 = distributions[name].p10
-                if p10 is not None:
+                stats = distributions[name]
+                p10 = stats.p10
+                # A tail needs enough samples to be a distribution: over ten samples a
+                # P10 is the single worst one, and failing the gate on it fails the gate
+                # on one unlucky question. Report it, do not enforce it, until the
+                # golden set is large enough for the floor to mean something.
+                p10_enforced = stats.count >= self.config.tail_min_samples
+                if p10 is not None and p10_enforced:
                     p10_level = threshold.evaluate(p10)
                     if p10_level == ThresholdLevel.CRITICAL:
                         level = ThresholdLevel.CRITICAL
-                        tail_critical = True
                         warnings.append(
                             f"{name} P10={p10:.3f} below critical floor"
                         )
@@ -177,6 +188,7 @@ class QualityGate:
                     verdict=verdict,
                     message=f"{name}={value:.4f} → {level.value}",
                     p10=p10,
+                    p10_enforced=p10_enforced,
                 )
             )
 

@@ -100,6 +100,11 @@ class QualityGateConfig:
             "e2e_latency_p95_ms", 5000, 10000, 30000, higher_is_better=False
         )
     )
+    # A P10 over n samples is the (n // 10)-th worst sample, and 0 for n < 10, so on
+    # a ten-question golden set it is simply the worst question: a floor on it is a
+    # floor on one unlucky sample. Below this many samples the tail is reported and
+    # not enforced; at or above it the tail is a distribution and the floor applies.
+    tail_min_samples: int = 100
 
     def all_thresholds(self) -> Dict[str, MetricThreshold]:
         return {
