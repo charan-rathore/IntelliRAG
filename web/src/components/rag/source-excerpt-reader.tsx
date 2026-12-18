@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { MAX_SOURCE_EXCERPT_LENGTH, normalizeSourceBody, type SourceExcerpt } from "@/lib/rag/source-excerpt";
+import { MAX_SOURCE_EXCERPT_LENGTH, excerptHref, normalizeSourceBody, splitAtRange, type SourceExcerpt } from "@/lib/rag/source-excerpt";
 
 type Doc = Pick<SourceExcerpt, "slug" | "version"> & { id: string; body: string; title: string };
 type Selection = SourceExcerpt & { text: string };
 type Result = { kind: "excerpt" | "answer" | "unsupported"; answer?: string; citation: { title: string; version: number; text: string; firstLine: number; lastLine: number } };
 const explanation = "What does this excerpt mean in plain language?";
 
-export function SourceExcerptReader({ doc }: { doc: Doc }) {
+export function SourceExcerptReader({
+  doc,
+  highlight = null,
+}: {
+  doc: Doc;
+  /** A citation's range: open with exactly this passage marked and in view. */
+  highlight?: { start: number; end: number } | null;
+}) {
   const article = useRef<HTMLElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -18,6 +25,13 @@ export function SourceExcerptReader({ doc }: { doc: Doc }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const body = normalizeSourceBody(doc.body);
+  const markRef = useRef<HTMLElement>(null);
+  const marked = highlight ? splitAtRange(doc.body, highlight.start, highlight.end) : null;
+
+  useEffect(() => {
+    // The passage the citation pointed at, not the top of the document.
+    markRef.current?.scrollIntoView({ block: "center" });
+  }, [marked?.marked]);
 
   useEffect(() => {
     const update = () => {
@@ -104,7 +118,19 @@ export function SourceExcerptReader({ doc }: { doc: Doc }) {
   return (
     <>
       <p className="mt-8 text-sm text-muted">Select a passage. On a phone, touch and hold a word, then adjust the handles.</p>
-      <article ref={article} className="mt-3 select-text whitespace-pre-wrap text-[15px] leading-relaxed text-fg">{body}</article>
+      <article ref={article} className="mt-3 select-text whitespace-pre-wrap text-[15px] leading-relaxed text-fg">
+        {marked ? (
+          <>
+            {marked.before}
+            <mark ref={markRef} data-cited-passage className="bg-highlight/60 text-fg">
+              {marked.marked}
+            </mark>
+            {marked.after}
+          </>
+        ) : (
+          body
+        )}
+      </article>
       {(selection || notice) && (
         <div className="sticky bottom-3 z-10 mt-3 w-fit max-w-full rounded-xl border border-border bg-surface px-3 py-1 shadow-lg">
           {notice ? <p role="status" className="py-2 text-sm text-muted">{notice}</p> : <>
@@ -132,7 +158,16 @@ export function SourceExcerptReader({ doc }: { doc: Doc }) {
               <p className="mt-4 whitespace-pre-wrap text-sm text-fg">
                 {result.kind === "answer" ? result.answer : result.kind === "unsupported" ? "Not enough information in this excerpt to answer." : "A model is not configured here. The quote above is source text, not a generated explanation."}
               </p>
-              <p className="mt-2 text-xs text-muted">Source: {result.citation.title} · v{result.citation.version} · lines {result.citation.firstLine}–{result.citation.lastLine}</p>
+              <p className="mt-2 text-xs text-muted">
+                Source:{" "}
+                <a
+                  className="text-primary underline"
+                  href={excerptHref(doc.slug, active.start, active.end)}
+                >
+                  {result.citation.title}
+                </a>{" "}
+                · v{result.citation.version} · lines {result.citation.firstLine}–{result.citation.lastLine}
+              </p>
             </>}
           </div>
         </section>

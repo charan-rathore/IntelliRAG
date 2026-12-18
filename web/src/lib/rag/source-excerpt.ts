@@ -38,3 +38,28 @@ export function excerptPrompt(question: string, text: string) {
     user: JSON.stringify({ question, selectedExcerpt: text }),
   };
 }
+
+/**
+ * The body split at a character range, so the page can mark exactly the
+ * passage a citation points at. Offsets are UTF-16 code units into the
+ * normalised body, the same space the reader measures a selection in and the
+ * server re-derives an excerpt from, so a range that survived the trip marks
+ * the same text it was measured on.
+ */
+export function splitAtRange(
+  body: string,
+  start: number,
+  end: number,
+): { before: string; marked: string; after: string } | null {
+  const text = normalizeSourceBody(body);
+  if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
+  if (start < 0 || end <= start || end > text.length) return null;
+  const marked = text.slice(start, end);
+  if (!marked.trim()) return null;
+  return { before: text.slice(0, start), marked, after: text.slice(end) };
+}
+
+/** The source page URL that opens with a passage marked. */
+export function excerptHref(slug: string, start: number, end: number): string {
+  return `/sources/${encodeURIComponent(slug)}?start=${start}&end=${end}`;
+}

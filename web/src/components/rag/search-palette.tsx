@@ -158,7 +158,7 @@ export function SearchPalette({ open, onClose, corpus, initialQuery = "" }: { op
             {results.map((r, i) => (
               <li key={r.chunkId} id={`sr-${i}`} data-i={i} role="option" aria-selected={i === active} onMouseMove={() => setActive(i)}
                 className={cn("border-l-2 px-4 py-2.5", i === active ? "border-primary bg-raised" : "border-transparent")}>
-                <Link to="/sources/$slug" params={{ slug: r.slug }} onClick={onClose} className="block">
+                <Link to="/sources/$slug" params={{ slug: r.slug }} search={{}} onClick={onClose} className="block">
                   <div className="flex min-w-0 items-baseline gap-2">
                     <span className="truncate text-sm font-medium text-fg">{r.symbol ?? r.heading ?? r.title}</span>
                     <span className="truncate font-mono text-xs text-subtle">{r.path ?? r.title}</span>
