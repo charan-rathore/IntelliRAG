@@ -58,7 +58,7 @@ class TestQualityGate:
 
         distributions = {
             "faithfulness": DistributionStats(
-                name="faithfulness", count=10, mean=0.85,
+                name="faithfulness", count=QualityGateConfig().tail_min_samples, mean=0.85,
                 min=0.1, max=0.95, p10=0.15, p50=0.88,
                 p90=0.95, p95=0.95, std=0.2,
             ),
@@ -79,7 +79,7 @@ class TestQualityGate:
             {"faithfulness": 0.85},
             distributions={
                 "faithfulness": DistributionStats(
-                    name="faithfulness", count=10, mean=0.85,
+                    name="faithfulness", count=QualityGateConfig().tail_min_samples, mean=0.85,
                     min=0.0, max=0.95, p10=0.0, p50=0.88,
                     p90=0.95, p95=0.95, std=0.2,
                 ),
