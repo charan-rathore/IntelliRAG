@@ -221,14 +221,7 @@ class MultiModelRetriever:
     def _get_retriever(self, model: str) -> NomicEmbeddingRetriever:
         """Get or create retriever for model."""
         if model not in self._retrievers:
-            if model == "nomic-embed-text":
-                config = EmbeddingConfig.for_nomic()
-            elif model == "all-MiniLM-L6-v2":
-                config = EmbeddingConfig.for_minilm()
-            elif model == "mxbai-embed-large":
-                config = EmbeddingConfig.for_mxbai()
-            else:
-                config = EmbeddingConfig(model_name=model)
+            config = EmbeddingConfig.for_model(model)
             
             self._retrievers[model] = NomicEmbeddingRetriever(
                 self.chunks, config=config
