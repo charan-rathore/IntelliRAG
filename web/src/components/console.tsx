@@ -1286,6 +1286,7 @@ function DocRow({
         <Link
           to="/sources/$slug"
           params={{ slug: doc.slug }}
+          search={{}}
           className="text-sm font-medium leading-snug text-fg hover:underline"
         >
           {doc.title}

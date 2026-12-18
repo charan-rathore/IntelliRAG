@@ -66,6 +66,7 @@ function CandidateRow({
             <Link
               to="/sources/$slug"
               params={{ slug: candidate.slug }}
+              search={{}}
               onClick={(e) => e.stopPropagation()}
               className="text-sm font-medium text-fg hover:underline"
             >
@@ -194,6 +195,7 @@ export function PackedSources({ chunks, citationScope }: { chunks: RetrievedChun
               id={citationAnchorId(i + 1, citationScope)}
               to="/sources/$slug"
               params={{ slug: c.slug }}
+              search={{}}
               className="ir-source-card"
             >
               <span className="ir-source-num">{i + 1}</span>
