@@ -16,6 +16,7 @@ import type { ChunkRow, DocumentHealth, DocumentRow, StaleReason, UpsertInput } 
 import { EMBEDDING_MODEL, FRESHNESS_HALF_LIFE_DAYS } from "./types";
 import { corpusIdForInput, parseCorpusScope, SEED_CORPUS_ID, type CorpusScope } from "./corpus-scope";
 import { seedPredictedQuestions } from "./suggested-questions.server";
+import { normalizeSourceBody } from "./source-excerpt";
 
 type TraceRow = {
   id: string;
@@ -125,6 +126,16 @@ async function replaceChunks(
 ): Promise<number> {
   const s = state();
   const drafts = chunkDocument(body, opts);
+  // Chunks are cut in document order, so a forward-only search finds each one
+  // at or after the previous chunk's start (overlapping neighbours included).
+  const normalized = normalizeSourceBody(body);
+  const charStarts: Array<number | null> = [];
+  let searchFrom = 0;
+  for (const draft of drafts) {
+    const at = normalized.indexOf(draft.text, searchFrom);
+    charStarts.push(at >= 0 ? at : null);
+    if (at >= 0) searchFrom = at + 1;
+  }
   const created = nowIso();
   // Build the full replacement before publishing it. Synchronous SHA-256
   // avoids yielding between the document update and its chunk publication.
@@ -144,6 +155,7 @@ async function replaceChunks(
       symbol: draft.symbol,
       chunk_kind: draft.chunkKind,
       corpus_id: corpusId,
+      char_start: charStarts[draft.ordinal] ?? null,
     }));
   const document = s.documents.find((d) => d.id === documentId);
   if (document) {
@@ -319,6 +331,16 @@ export async function listDocuments(): Promise<DocumentHealth[]> {
   return [...state().documents]
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
     .map(health);
+}
+
+export async function getDocumentById(id: string): Promise<DocumentRow | null> {
+  await ensureSeedDocuments();
+  return state().documents.find((d) => d.id === id) ?? null;
+}
+
+export async function getChunkForCitation(chunkId: string): Promise<ChunkRow | null> {
+  await ensureSeedDocuments();
+  return state().chunks.find((c) => c.id === chunkId) ?? null;
 }
 
 export async function getDocumentBySlug(slug: string): Promise<DocumentRow | null> {

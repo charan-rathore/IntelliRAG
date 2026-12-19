@@ -117,6 +117,7 @@ export type ChunkRow = {
   symbol: string | null;
   chunk_kind: ChunkKind;
   corpus_id: string;
+  char_start?: number | null;
 };
 
 export type RetrievedChunk = {
