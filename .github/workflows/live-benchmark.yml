@@ -25,6 +25,11 @@ jobs:
       # previous result to compare against, so the results directory is carried
       # between runs. A new key per run keeps each day's file; the restore key
       # brings back the most recent one.
+      #
+      # This is a cache, so GitHub may evict it. When it has been evicted the
+      # run prints "baseline run: no previous result to compare against", which
+      # is a missing comparison and NOT "no change": a green job on a day with
+      # no previous result says nothing about whether anything regressed.
       - uses: actions/cache@v6
         with:
           path: web/scripts/live-benchmark/results
