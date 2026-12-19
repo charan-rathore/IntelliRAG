@@ -4,8 +4,8 @@
  * with the same chunker the web app uses, held in memory for the session.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative, sep } from "node:path";
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { chunkDocument } from "../../web/src/lib/rag/chunking";
 import type { SearchRow } from "../../web/src/lib/rag/retrieve-core";
 import type { ChunkKind } from "../../web/src/lib/rag/types";
@@ -29,6 +29,38 @@ const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", "ou
 export const LIMITS = { files: 4000, bytesPerFile: 400_000, totalBytes: 40_000_000 };
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/**
+ * The one tree this server may read. INTELLIRAG_MCP_ROOT when set, otherwise
+ * the working directory the client started it in. A second root is an operator
+ * choice made here, in the environment, never a path a tool call supplies.
+ */
+export function mcpRoot(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.INTELLIRAG_MCP_ROOT?.trim();
+  const candidate = configured ? resolve(configured) : process.cwd();
+  try {
+    return realpathSync(candidate);
+  } catch {
+    throw new Error(`INTELLIRAG_MCP_ROOT "${configured ?? candidate}" is not a directory this server can read.`);
+  }
+}
+
+/**
+ * The real path of `candidate` when it sits inside `root`, otherwise null.
+ * Symlinks are resolved first, so a link inside the tree that points out of it
+ * is caught here rather than walked.
+ */
+export function insideRoot(candidate: string, root: string): string | null {
+  let real: string;
+  try {
+    real = realpathSync(resolve(root, candidate));
+  } catch {
+    return null;
+  }
+  const rel = relative(root, real);
+  if (rel === "") return real;
+  return rel.startsWith("..") || isAbsolute(rel) ? null : real;
+}
 
 export function kindOf(path: string): { kind: ChunkKind; language: string | null } | null {
   const ext = extname(path).toLowerCase();
@@ -60,13 +92,17 @@ export function rowsFor(corpusId: string, files: Array<{ path: string; text: str
 export function readFolder(root: string, include: "docs" | "all" = "all"): Array<{ path: string; text: string }> {
   const out: Array<{ path: string; text: string }> = [];
   let total = 0;
+  const tree = realpathSync(root);
   const walk = (dir: string) => {
     let names: string[];
     try { names = readdirSync(dir).sort(); } catch { return; }
     for (const name of names) {
       if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) return;
       if (name.startsWith(".") && name !== ".github") continue;
-      const full = join(dir, name);
+      // Resolved through symlinks and confined to the tree: a link out of it is
+      // skipped rather than followed.
+      const full = insideRoot(join(dir, name), tree);
+      if (!full) continue;
       let st;
       try { st = statSync(full); } catch { continue; }
       if (st.isDirectory()) { if (!SKIP_DIRS.has(name)) walk(full); continue; }
@@ -75,7 +111,7 @@ export function readFolder(root: string, include: "docs" | "all" = "all"): Array
       const text = readFileSync(full, "utf8");
       if (text.includes("\u0000")) continue;
       total += text.length;
-      out.push({ path: relative(root, full).split(sep).join("/"), text });
+      out.push({ path: relative(tree, full).split(sep).join("/"), text });
     }
   };
   walk(root);
@@ -83,9 +119,16 @@ export function readFolder(root: string, include: "docs" | "all" = "all"): Array
 }
 
 export function folderCorpus(path: string, include: "docs" | "all" = "all"): Corpus {
-  const files = readFolder(path, include);
-  const id = `local:${hash(path).slice(0, 10)}`;
-  return { id, label: path.split(/[\\/]/).filter(Boolean).at(-1) ?? path, origin: path, rows: rowsFor(id, files), files: files.length, indexedAt: new Date().toISOString() };
+  const root = mcpRoot();
+  const dir = insideRoot(path, root);
+  if (!dir) {
+    throw new Error(
+      `index_folder reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`,
+    );
+  }
+  const files = readFolder(dir, include);
+  const id = `local:${hash(dir).slice(0, 10)}`;
+  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, indexedAt: new Date().toISOString() };
 }
 
 const GH = "https://api.github.com";
