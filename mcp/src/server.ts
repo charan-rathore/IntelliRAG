@@ -7,7 +7,6 @@
  *   hermes: mcp_servers: { intellirag: { command: npx, args: [-y, github:charan-rathore/IntelliRAG] } }
  */
 import { createInterface } from "node:readline";
-import { resolve } from "node:path";
 import { folderCorpus, githubCorpus, type Corpus } from "./corpus";
 import { ask, feedback, resetSession, search } from "./engine";
 
@@ -82,7 +81,7 @@ function render(answer: ReturnType<typeof ask>): string {
 
 async function call(name: string, a: any): Promise<{ text: string; data: unknown }> {
   switch (name) {
-    case "index_folder": { const r = keep(folderCorpus(resolve(a.path ?? process.cwd()), a.include ?? "all")); return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r }; }
+    case "index_folder": { const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all")); return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r }; }
     case "index_github": { const r = keep(await githubCorpus(a.repo, { ref: a.ref, include: a.include, token: process.env.GITHUB_TOKEN })); return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.`, data: r }; }
     case "ask": {
       if (typeof a.question !== "string") throw new Error("Missing or invalid required argument: question (a string to answer from the corpus).");
@@ -140,5 +139,5 @@ rl.on("line", (line) => {
   chain = chain.then(() => handle(msg));
 });
 if (process.env.INTELLIRAG_INDEX) {
-  try { keep(folderCorpus(resolve(process.env.INTELLIRAG_INDEX))); } catch { /* indexed on first call instead */ }
+  try { keep(folderCorpus(process.env.INTELLIRAG_INDEX)); } catch { /* indexed on first call instead */ }
 }

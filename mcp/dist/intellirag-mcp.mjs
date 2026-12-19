@@ -3,12 +3,11 @@
 
 // mcp/src/server.ts
 import { createInterface } from "node:readline";
-import { resolve } from "node:path";
 
 // mcp/src/corpus.ts
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative, sep } from "node:path";
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // web/src/lib/rag/types.ts
 var EMBEDDING_MODEL = "gemini-embedding-2";
@@ -640,6 +639,26 @@ var CODE = {
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", "out", "coverage", "vendor", "target", ".venv", "venv", "__pycache__", ".turbo", ".cache"]);
 var LIMITS = { files: 4e3, bytesPerFile: 4e5, totalBytes: 4e7 };
 var hash = (s) => createHash("sha256").update(s).digest("hex");
+function mcpRoot(env = process.env) {
+  const configured = env.INTELLIRAG_MCP_ROOT?.trim();
+  const candidate = configured ? resolve(configured) : process.cwd();
+  try {
+    return realpathSync(candidate);
+  } catch {
+    throw new Error(`INTELLIRAG_MCP_ROOT "${configured ?? candidate}" is not a directory this server can read.`);
+  }
+}
+function insideRoot(candidate, root) {
+  let real;
+  try {
+    real = realpathSync(resolve(root, candidate));
+  } catch {
+    return null;
+  }
+  const rel = relative(root, real);
+  if (rel === "") return real;
+  return rel.startsWith("..") || isAbsolute(rel) ? null : real;
+}
 function kindOf(path) {
   const ext = extname(path).toLowerCase();
   if (PROSE.has(ext)) return { kind: "prose", language: null };
@@ -682,6 +701,7 @@ function rowsFor(corpusId, files) {
 function readFolder(root, include = "all") {
   const out = [];
   let total = 0;
+  const tree = realpathSync(root);
   const walk = (dir) => {
     let names;
     try {
@@ -692,7 +712,8 @@ function readFolder(root, include = "all") {
     for (const name of names) {
       if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) return;
       if (name.startsWith(".") && name !== ".github") continue;
-      const full = join(dir, name);
+      const full = insideRoot(join(dir, name), tree);
+      if (!full) continue;
       let st;
       try {
         st = statSync(full);
@@ -708,16 +729,23 @@ function readFolder(root, include = "all") {
       const text = readFileSync(full, "utf8");
       if (text.includes("\0")) continue;
       total += text.length;
-      out.push({ path: relative(root, full).split(sep).join("/"), text });
+      out.push({ path: relative(tree, full).split(sep).join("/"), text });
     }
   };
   walk(root);
   return out;
 }
 function folderCorpus(path, include = "all") {
-  const files = readFolder(path, include);
-  const id = `local:${hash(path).slice(0, 10)}`;
-  return { id, label: path.split(/[\\/]/).filter(Boolean).at(-1) ?? path, origin: path, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  const root = mcpRoot();
+  const dir = insideRoot(path, root);
+  if (!dir) {
+    throw new Error(
+      `index_folder reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`
+    );
+  }
+  const files = readFolder(dir, include);
+  const id = `local:${hash(dir).slice(0, 10)}`;
+  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 var GH = "https://api.github.com";
 async function githubCorpus(repo, opts = {}) {
@@ -2724,7 +2752,7 @@ function render(answer) {
 async function call(name, a) {
   switch (name) {
     case "index_folder": {
-      const r = keep(folderCorpus(resolve(a.path ?? process.cwd()), a.include ?? "all"));
+      const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all"));
       return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r };
     }
     case "index_github": {
@@ -2799,7 +2827,7 @@ rl.on("line", (line) => {
 });
 if (process.env.INTELLIRAG_INDEX) {
   try {
-    keep(folderCorpus(resolve(process.env.INTELLIRAG_INDEX)));
+    keep(folderCorpus(process.env.INTELLIRAG_INDEX));
   } catch {
   }
 }

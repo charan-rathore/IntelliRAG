@@ -28,6 +28,7 @@ jobs:
         run: |
           node mcp/test/smoke.mjs
           node mcp/test/input-contract.mjs
+          node mcp/test/folder-root.mjs
       - name: Runs through npx, as agents start it
         run: |
           npm pack --silent >/dev/null
