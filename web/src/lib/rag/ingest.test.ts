@@ -144,3 +144,32 @@ it("stores the same prioritized files from a large real repository ingest",async
  globalThis.fetch=async(input)=>{const url=String(input);if(url.endsWith('/commits/main'))return Response.json({sha:commit,commit:{tree:{sha:treeSha}}});if(url.includes('/git/trees/'))return Response.json({sha:treeSha,tree});if(url==='https://api.github.com/repos/probe/priority')return Response.json({default_branch:'main'});if(url.startsWith(`https://raw.githubusercontent.com/probe/priority/${commit}/`))return new Response('Repository import preserves prioritized source files and all stored metadata. '.repeat(2));throw new Error(`unexpected ${url}`);};
  try {const result=await ingestFromUrl('https://github.com/probe/priority');assert.equal(result.titles.length,48);const paths=[];for(const slug of result.titles){const doc=await getDocumentBySlug(slug);assert.ok(doc?.body.includes('Repository import preserves'));paths.push(doc?.source_uri?.split(`/${commit}/`)[1]);}assert.deepEqual(paths,filterGithubTree(tree).map(e=>e.path));}finally{globalThis.fetch=original;}
 });
+
+describe("html extraction keeps code samples usable", () => {
+  it("keeps the indentation that decides what a Python sample does", () => {
+    const html = `<html><body><p>Install it first.</p><pre><code>def restart(name):
+    if not name:
+        return None
+    return name.strip()</code></pre><p>Then run it.</p></body></html>`;
+    const text = htmlToText(html);
+    assert.ok(
+      text.includes("def restart(name):\n    if not name:\n        return None\n    return name.strip()"),
+      `code sample lost its nesting: ${JSON.stringify(text)}`,
+    );
+    assert.ok(text.startsWith("Install it first."), text);
+    assert.ok(text.endsWith("Then run it."), text);
+  });
+
+  it("decodes entities inside a code sample without collapsing its spaces", () => {
+    const html = `<pre><code>if a &lt; b:\n    print("x &amp; y")</code></pre>`;
+    const text = htmlToText(html);
+    assert.ok(text.includes('if a < b:\n    print("x & y")'), `code sample lost its text: ${JSON.stringify(text)}`);
+  });
+
+  it("still collapses prose runs of spaces and keeps blocks on separate lines", () => {
+    const text = htmlToText(`<p>one    two</p><p>three</p>`);
+    assert.ok(text.includes("one two"), text);
+    assert.ok(!text.includes("one    two"), text);
+    assert.ok(/\n\s*three/.test(text), text);
+  });
+});
