@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { classifyEvidence, queryChunkSupport } from "./evidence.ts";
+import { classifyEvidence, identifierPresent, queryChunkSupport } from "./evidence.ts";
 import { retrieveFromRows, type SearchRow } from "./retrieve-core.ts";
 import { SEED_CORPUS_ID } from "./corpus-scope.ts";
 import { chunkDocument } from "./chunking.ts";
@@ -368,5 +368,42 @@ describe("evidence gate: one-overlap explicit focus", () => {
       signals: signalsFor(packed, 0.69),
     });
     assert.equal(result.kind, "positive");
+  });
+});
+
+describe("named API identifiers", () => {
+  const strong = { idfRecall: 0.6, titleRecall: 0.6, phrase: 0, topical: 0, dense: 0.7, bm25: 1 };
+
+  it("does not accept an API name that only appears inside another word", () => {
+    const chunk = fakeChunk({
+      slug: "pqueue",
+      title: "p-queue",
+      text: "Duplicate ids retain the last nonempty update. The queue emits an event when it drains.",
+      chunkKind: "prose",
+    });
+    const signals = new Map([[chunk.chunkId, strong]]);
+    const gate = classifyEvidence({
+      query: "How do I use onEmpty in p-queue?",
+      packed: [chunk],
+      ranked: [chunk],
+      signals,
+    });
+    assert.equal(gate.kind, "insufficient", "nonempty is not evidence that onEmpty exists");
+    assert.match(gate.note ?? "", /named API is not present/);
+  });
+
+  it("accepts the name as written, and the words written apart", () => {
+    assert.equal(identifierPresent("onEmpty", "call onEmpty() to check"), true);
+    assert.equal(identifierPresent("intervalCap", "concurrency limits and interval cap"), true);
+    assert.equal(identifierPresent("onEmpty", "the last nonempty update"), false);
+    assert.equal(identifierPresent("onEmpty", "nonEmpty is camel case"), false);
+  });
+
+  it("still accepts a passage whose words read as the name by accident, which is the known limit", () => {
+    // Segment matching cannot tell a documentation mention from an accidental
+    // word sequence: both are the name's words, in order, as whole words. Only
+    // a signal from the chunk itself (code vs prose) can separate them, which
+    // is a separate change.
+    assert.equal(identifierPresent("addAll", "add all the items"), true);
   });
 });

@@ -115,6 +115,34 @@ function gate(
   };
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The camelCase words a name is built from: intervalCap -> ["interval", "cap"]. */
+function identifierSegments(name: string): string[] {
+  const parts = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+/g) ?? [name];
+  return parts.map((p) => p.toLowerCase());
+}
+
+/**
+ * Whether a passage names this identifier.
+ *
+ * The name as written, as a whole word, is the strongest evidence. A
+ * documentation passage often writes the camelCase words apart ("interval cap"
+ * for intervalCap), so those count too, but only as whole words in order.
+ * Matching a separator-stripped blob of the passage used to satisfy onEmpty
+ * from the unrelated word "nonempty"; that is why the boundary matters.
+ */
+export function identifierPresent(name: string, text: string): boolean {
+  if (new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(name)}([^A-Za-z0-9_]|$)`).test(text)) return true;
+  const segments = identifierSegments(name);
+  if (segments.length < 2) return false;
+  const pattern = new RegExp(
+    `(?<![A-Za-z0-9])${segments.map(escapeRe).join("[^A-Za-z0-9]+")}(?![A-Za-z0-9])`,
+    "i",
+  );
+  return pattern.test(text);
+}
+
 export function classifyEvidence(opts: {
   query: string;
   /** The unstripped user question. Retrieval strips colon-terminated bypass
@@ -238,8 +266,7 @@ export function classifyEvidence(opts: {
 
   // Named camelCase APIs are exact targets, not typo candidates for a neighboring library.
   const identifiers = opts.query.match(/\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b/g) ?? [];
-  const normalizedEvidence = packedText.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (identifiers.some(name => !normalizedEvidence.includes(name.toLowerCase()))) {
+  if (identifiers.some((name) => !identifierPresent(name, packedText))) {
     return gate("insufficient", "The named API is not present in the retrieved passages. Similar vocabulary from another library does not answer this question.", { ...stats, clearedForInsufficient: true });
   }
 
