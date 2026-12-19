@@ -31,6 +31,7 @@ import {
   type CorpusSummary,
 } from "./corpus-scope";
 import { seedPredictedQuestions } from "./suggested-questions.server";
+import { findChunkOffset, normalizeSourceBody } from "./source-excerpt";
 
 function dbUnavailable(err: unknown) {
   // Typed boot failures carry the exact classification the raw cause would
@@ -96,18 +97,29 @@ export async function replaceChunks(
     updated_at = now() where id = ${documentId}`;
   await sql`delete from chunks where document_id = ${documentId}`;
   const drafts = chunkDocument(body, opts);
+  // Chunks are cut in document order, so a forward-only search finds each one
+  // at or after the previous chunk's start (overlapping neighbours included).
+  // The search collapses whitespace because a chunk that spans a paragraph
+  // break carries the separator the chunker joined its pieces with, which the
+  // document does not have there; comparing raw text leaves every such chunk
+  // with no offset at all.
+  const normalized = normalizeSourceBody(body);
+  let searchFrom = 0;
   for (const draft of drafts) {
     const id = crypto.randomUUID();
     const hash = await sha256Hex(draft.text);
+    const at = findChunkOffset(normalized, draft.text, searchFrom);
+    const charStart = at ?? null;
+    if (at != null) searchFrom = at + 1;
     await sql`
       insert into chunks (
         id, document_id, ordinal, text, token_count, heading, content_hash,
-        filepath, language, symbol, chunk_kind, corpus_id
+        filepath, language, symbol, chunk_kind, corpus_id, char_start
       ) values (
         ${id}, ${documentId}, ${draft.ordinal}, ${draft.text}, ${draft.tokenCount},
         ${draft.heading}, ${hash},
         ${draft.filepath}, ${draft.language}, ${draft.symbol}, ${draft.chunkKind},
-        ${corpusId}
+        ${corpusId}, ${charStart}
       )
     `;
   }
@@ -340,6 +352,25 @@ export async function listDocuments(): Promise<DocumentHealth[]> {
   }
 }
 
+export async function getDocumentById(id: string): Promise<DocumentRow | null> {
+  if (vercelWithoutDatabase()) return memory.getDocumentById(id);
+  const sql = await getSql();
+  const rows = await sql<DocumentRow>`
+    select * from documents where id = ${id} limit 1
+  `;
+  return rows[0] ?? null;
+}
+
+/** The chunk an answer cited, for mapping its range back onto the document. */
+export async function getChunkForCitation(chunkId: string): Promise<ChunkRow | null> {
+  if (vercelWithoutDatabase()) return memory.getChunkForCitation(chunkId);
+  const sql = await getSql();
+  const rows = await sql<ChunkRow>`
+    select * from chunks where id = ${chunkId} limit 1
+  `;
+  return rows[0] ?? null;
+}
+
 export async function getDocumentBySlug(slug: string): Promise<DocumentRow | null> {
   if (vercelWithoutDatabase()) return memory.getDocumentBySlug(slug);
   const sql = await getSql();
@@ -492,6 +523,7 @@ export async function loadSearchableChunks(scope?: CorpusScope): Promise<
         symbol: row.symbol ?? null,
         chunk_kind: row.chunk_kind ?? "prose",
         corpus_id: row.corpus_id || row.doc_corpus || SEED_CORPUS_ID,
+        char_start: row.char_start ?? null,
       },
       title: row.title,
       slug: row.slug,

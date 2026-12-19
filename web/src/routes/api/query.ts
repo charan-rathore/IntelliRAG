@@ -3,9 +3,16 @@ import { hydrateKeysFromRequest, resolveRuntime } from "@/lib/rag/keys.server";
 import { runQueryStream } from "@/lib/rag/query.server";
 import { createQuerySseStream } from "@/lib/rag/sse.server";
 import { z } from "zod";
-import { getDocumentBySlug } from "@/lib/rag/store.server";
+import { getChunkForCitation, getDocumentById, getDocumentBySlug } from "@/lib/rag/store.server";
 import { streamGenerate } from "@/lib/rag/gemini.server";
-import { excerptFromSource, excerptPrompt, sourceExcerptSchema } from "@/lib/rag/source-excerpt";
+import {
+  documentRangeFromChunk,
+  excerptFromSource,
+  excerptHref,
+  excerptPrompt,
+  sourceCitationSchema,
+  sourceExcerptSchema,
+} from "@/lib/rag/source-excerpt";
 import { answerExcerpt } from "@/lib/rag/extractive";
 import { graphEditsSchema } from "@/lib/rag/graphify/edits";
 
@@ -17,6 +24,7 @@ export const Route = createFileRoute("/api/query")({
         const parsed = z.object({
           question: z.string().trim().min(1).max(4000),
           sourceExcerpt: sourceExcerptSchema.optional(),
+          sourceCitation: sourceCitationSchema.optional(),
           retrievalMode: z.enum(["hybrid", "keyword", "dense"]).optional(),
           topK: z.number().int().min(1).max(20).optional(),
           skipCache: z.boolean().optional(),
@@ -33,12 +41,44 @@ export const Route = createFileRoute("/api/query")({
         }).safeParse(await request.json().catch(() => null));
         if (!parsed.success) return Response.json({ error: "Invalid query or graph edits" }, { status: 400 });
         const body = parsed.data;
+        const json = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+        // Two ways to point at a passage: a selection measured on the source
+        // page (slug, version and document offsets), and a citation made
+        // inside a retrieved chunk, which only knows offsets in the chunk's
+        // own text. Both resolve to one document range before answering, and
+        // both refuse with 409 when that range no longer holds.
+        let sourceDoc: Awaited<ReturnType<typeof getDocumentById>> = null;
+        let sourceExcerpt: ReturnType<typeof excerptFromSource> = null;
+        let sourceHref: string | null = null;
         if (body.sourceExcerpt) {
-          const doc = await getDocumentBySlug(body.sourceExcerpt.slug);
-          const excerpt = doc && excerptFromSource(doc, body.sourceExcerpt);
-          const json = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+          sourceDoc = await getDocumentBySlug(body.sourceExcerpt.slug);
+          sourceExcerpt = sourceDoc ? excerptFromSource(sourceDoc, body.sourceExcerpt) : null;
+        } else if (body.sourceCitation) {
+          const chunk = await getChunkForCitation(body.sourceCitation.chunkId);
+          const doc = chunk ? await getDocumentById(chunk.document_id) : null;
+          const range = chunk && doc ? documentRangeFromChunk(chunk, doc, body.sourceCitation) : null;
+          if (doc && range) {
+            sourceDoc = doc;
+            sourceExcerpt = excerptFromSource(doc, {
+              slug: doc.slug,
+              documentId: doc.id,
+              version: doc.version,
+              start: range.start,
+              end: range.end,
+            });
+            if (sourceExcerpt) sourceHref = excerptHref(doc.slug, range.start, range.end);
+          }
+        }
+        if (body.sourceExcerpt || body.sourceCitation) {
+          const doc = sourceDoc;
+          const excerpt = sourceExcerpt;
           if (!doc || !excerpt) return json({ error: "This excerpt no longer matches the source. Refresh and select it again." }, 409);
-          const citation = { title: doc.title, version: doc.version, ...excerpt };
+          const citation = {
+            title: doc.title,
+            version: doc.version,
+            ...excerpt,
+            ...(sourceHref ? { slug: doc.slug, href: sourceHref } : {}),
+          };
           if (!resolveRuntime().generate) {
             // No model: answer from the excerpt itself when its words speak to
             // the question, refuse when they do not, and fall back to the quote
