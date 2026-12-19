@@ -73,6 +73,7 @@ class QualityGateResult:
     delta_checks: List[DeltaResult] = field(default_factory=list)
     failures: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    notes: List[str] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
@@ -95,6 +96,10 @@ class QualityGateResult:
                 f"  [{marker}] {check.metric}: {check.value:.4f} "
                 f"({check.level.value}){p10_str}"
             )
+        if self.notes:
+            lines.append("")
+            for note in self.notes:
+                lines.append(f"  {note}")
         if self.failures:
             lines.append("\nFailures:")
             for f in self.failures:
