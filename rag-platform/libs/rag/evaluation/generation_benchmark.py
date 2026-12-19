@@ -270,7 +270,14 @@ class GenerationBenchmark:
             citation_rate=sum(1 for q in per_query if q.has_citations) / n,
             avg_generation_latency_ms=sum(q.generation_latency_ms for q in per_query) / n,
             avg_eval_latency_ms=sum(q.eval_latency_ms for q in per_query) / n,
-            avg_uncited_claim_rate=sum(q.uncited_claim_rate for q in per_query) / n,
+            # Pooled, not the mean of per-answer rates: the report prints the count
+            # ("34 of 41 claims carried no citation"), and the number the gate scores
+            # must be the same number. Averaging per-answer rates weights a two-claim
+            # answer the same as a twenty-claim answer and drifts from the count.
+            avg_uncited_claim_rate=(
+                sum(q.uncited_claims for q in per_query)
+                / max(1, sum(q.total_claims for q in per_query))
+            ),
             total_claims=sum(q.total_claims for q in per_query),
             uncited_claims=sum(q.uncited_claims for q in per_query),
             avg_ragas_faithfulness=(

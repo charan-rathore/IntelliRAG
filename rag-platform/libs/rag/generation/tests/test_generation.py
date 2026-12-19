@@ -212,6 +212,52 @@ class TestGenerationBenchmark:
         assert result.avg_faithfulness > 0.0
         assert result.citation_rate > 0.0
 
+    def test_uncited_rate_is_pooled_not_a_mean_of_per_answer_rates(self):
+        """The gate scores the same number the report prints.
+
+        One answer with a single uncited claim and one with nine cited claims:
+        the mean of the two per-answer rates is 0.5, the pooled count is 1 in 10.
+        The report prints "1 of 10 claims carried no citation", so the gated
+        value has to be the pooled one or the number and the sentence disagree.
+        """
+        from libs.rag.evaluation.generation_benchmark import (
+            GenerationBenchmark,
+            GenerationEvalResult,
+        )
+        from libs.rag.generation.config import GenerationConfig
+
+        def answer(total_claims: int, uncited_claims: int) -> GenerationEvalResult:
+            return GenerationEvalResult(
+                question="q",
+                faithfulness=1.0,
+                citation_precision=1.0,
+                citation_recall=1.0,
+                hallucination_rate=0.0,
+                citation_coverage=1.0,
+                answer_relevancy=1.0,
+                refused=False,
+                has_citations=True,
+                generation_latency_ms=0,
+                eval_latency_ms=0,
+                uncited_claim_rate=uncited_claims / total_claims,
+                total_claims=total_claims,
+                uncited_claims=uncited_claims,
+                ragas_faithfulness=None,
+                ragas_answer_relevancy=None,
+            )
+
+        benchmark = GenerationBenchmark.__new__(GenerationBenchmark)
+        result = benchmark._aggregate(
+            "fixture",
+            GenerationConfig(model="fixture"),
+            [answer(1, 1), answer(9, 0)],
+        )
+
+        assert result.uncited_claims == 1
+        assert result.total_claims == 10
+        assert result.avg_uncited_claim_rate == pytest.approx(0.1)
+        assert result.avg_uncited_claim_rate != pytest.approx(0.5)
+
 
 class TestCitationIntegrity:
     """Fabricated citations must not resolve or survive in the answer text."""
