@@ -24,7 +24,8 @@
     "test:persistence": "node --test scripts/persistence.test.cjs",
     "acceptance:production": "node scripts/production-acceptance.mjs",
     "test:generation": "node --test scripts/generation-validation.test.cjs",
-    "test:scripts": "node --test 'scripts/**/*.test.mjs' scripts/embedding-readiness-memory.test.cjs"
+    "test:scripts": "node --test 'scripts/**/*.test.mjs' scripts/embedding-readiness-memory.test.cjs",
+    "benchmark:live": "tsx scripts/live-benchmark.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

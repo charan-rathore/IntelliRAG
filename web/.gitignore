@@ -20,3 +20,4 @@ tmp
 AGENTS.md
 AGENTS.project.md
 scripts/wait-and-eval.sh
+scripts/live-benchmark/results/

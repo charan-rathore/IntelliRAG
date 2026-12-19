@@ -1,0 +1,35 @@
+# Keyless daily check that the live-source path still works end to end: five real
+# pages fetched with a plain request (no Firecrawl key, no spend), ingested into a
+# scratch database, then extraction, retrieval and refusal measured and diffed
+# against the previous run. Five page fetches a day, one job.
+name: Live-source benchmark
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # The diff is the point of a daily run, and a fresh checkout has no
+      # previous result to compare against, so the results directory is carried
+      # between runs. A new key per run keeps each day's file; the restore key
+      # brings back the most recent one.
+      - uses: actions/cache@v6
+        with:
+          path: web/scripts/live-benchmark/results
+          key: live-benchmark-${{ github.run_id }}
+          restore-keys: |
+            live-benchmark-
+      - run: npm ci
+      - run: npm run benchmark:live

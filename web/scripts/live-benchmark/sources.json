@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "Fixed real source pages for the keyless daily benchmark. Markers are literal strings that must survive extraction in this order; answerPhrase must appear in a passage that answers the question; unanswerable is asked against the whole set and must be refused.",
+  "sources": [
+    {
+      "id": "mdn-fetch-api",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+      "markers": [
+        "Response",
+        "fetch()"
+      ],
+      "question": "What does the fetch() method return?",
+      "answerPhrase": "Promise"
+    },
+    {
+      "id": "mdn-abortcontroller",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "markers": [
+        "AbortController",
+        "signal",
+        "abort()"
+      ],
+      "question": "How do you cancel a fetch request with an AbortController?",
+      "answerPhrase": "abort()"
+    },
+    {
+      "id": "python-json",
+      "url": "https://docs.python.org/3/library/json.html",
+      "markers": [
+        "JSON string",
+        "json.dumps"
+      ],
+      "question": "How do you make the JSON output more compact?",
+      "answerPhrase": "compact JSON representation"
+    },
+    {
+      "id": "python-dataclasses",
+      "url": "https://docs.python.org/3/library/dataclasses.html",
+      "markers": [
+        "default_factory",
+        "__post_init__"
+      ],
+      "question": "How do you give a dataclass field a default value that is a list?",
+      "answerPhrase": "default_factory"
+    },
+    {
+      "id": "sqlite-faq",
+      "url": "https://www.sqlite.org/faq.html",
+      "markers": [
+        "AUTOINCREMENT"
+      ],
+      "question": "What does AUTOINCREMENT do in SQLite?",
+      "answerPhrase": "AUTOINCREMENT"
+    }
+  ],
+  "unanswerable": [
+    "What is the half-life of carbon-14?",
+    "How many moons does Neptune have?"
+  ]
+}
