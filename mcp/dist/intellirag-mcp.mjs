@@ -1647,6 +1647,21 @@ function gate(kind, note, extras = {}) {
     probe: extras.probe
   };
 }
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function identifierSegments(name) {
+  const parts = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+/g) ?? [name];
+  return parts.map((p) => p.toLowerCase());
+}
+function identifierPresent(name, text) {
+  if (new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(name)}([^A-Za-z0-9_]|$)`).test(text)) return true;
+  const segments = identifierSegments(name);
+  if (segments.length < 2) return false;
+  const pattern = new RegExp(
+    `(?<![A-Za-z0-9])${segments.map(escapeRe).join("[^A-Za-z0-9]+")}(?![A-Za-z0-9])`,
+    "i"
+  );
+  return pattern.test(text);
+}
 function classifyEvidence(opts) {
   const rerankRank1Slug = opts.ranked[0]?.slug ?? null;
   const denseRank1Slug = opts.denseRank1Slug ?? null;
@@ -1732,8 +1747,7 @@ ${packedText}`);
     }
   }
   const identifiers = opts.query.match(/\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b/g) ?? [];
-  const normalizedEvidence = packedText.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (identifiers.some((name) => !normalizedEvidence.includes(name.toLowerCase()))) {
+  if (identifiers.some((name) => !identifierPresent(name, packedText))) {
     return gate("insufficient", "The named API is not present in the retrieved passages. Similar vocabulary from another library does not answer this question.", { ...stats, clearedForInsufficient: true });
   }
   if (!distinctiveTerms(opts.query).length) {
