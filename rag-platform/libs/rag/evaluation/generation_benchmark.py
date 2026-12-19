@@ -34,6 +34,9 @@ class GenerationEvalResult:
     has_citations: bool
     generation_latency_ms: float
     eval_latency_ms: float
+    uncited_claim_rate: float = 0.0
+    total_claims: int = 0
+    uncited_claims: int = 0
     ragas_faithfulness: Optional[float] = None
     ragas_answer_relevancy: Optional[float] = None
 
@@ -56,6 +59,9 @@ class GenerationBenchmarkResult:
     citation_rate: float
     avg_generation_latency_ms: float
     avg_eval_latency_ms: float
+    avg_uncited_claim_rate: float = 0.0
+    total_claims: int = 0
+    uncited_claims: int = 0
     avg_ragas_faithfulness: Optional[float] = None
     avg_ragas_answer_relevancy: Optional[float] = None
     per_query: List[GenerationEvalResult] = field(default_factory=list)
@@ -71,6 +77,8 @@ class GenerationBenchmarkResult:
             f"Citation Recall:     {self.avg_citation_recall:.4f}",
             f"Hallucination Rate:  {self.avg_hallucination_rate:.4f}",
             f"Citation Coverage:   {self.avg_citation_coverage:.4f}",
+            f"Uncited Claims:      {self.uncited_claims} of {self.total_claims} "
+            f"({self.avg_uncited_claim_rate:.1%})",
             f"Answer Relevancy:    {self.avg_answer_relevancy:.4f}",
             f"Refusal Rate:        {self.refusal_rate:.1%}",
             f"Citation Rate:       {self.citation_rate:.1%}",
@@ -156,6 +164,9 @@ class GenerationBenchmark:
                     answer_relevancy=faith.answer_relevancy,
                     refused=generation.refused,
                     has_citations=generation.has_citations,
+                    uncited_claim_rate=faith.uncited_claim_rate,
+                    total_claims=faith.total_claims,
+                    uncited_claims=faith.uncited_claims,
                     generation_latency_ms=gen_latency,
                     eval_latency_ms=eval_latency,
                     ragas_faithfulness=ragas_faith,
@@ -236,6 +247,9 @@ class GenerationBenchmark:
                 citation_rate=0.0,
                 avg_generation_latency_ms=0.0,
                 avg_eval_latency_ms=0.0,
+                avg_uncited_claim_rate=0.0,
+                total_claims=0,
+                uncited_claims=0,
             )
 
         ragas_faith = [q.ragas_faithfulness for q in per_query if q.ragas_faithfulness is not None]
@@ -256,6 +270,9 @@ class GenerationBenchmark:
             citation_rate=sum(1 for q in per_query if q.has_citations) / n,
             avg_generation_latency_ms=sum(q.generation_latency_ms for q in per_query) / n,
             avg_eval_latency_ms=sum(q.eval_latency_ms for q in per_query) / n,
+            avg_uncited_claim_rate=sum(q.uncited_claim_rate for q in per_query) / n,
+            total_claims=sum(q.total_claims for q in per_query),
+            uncited_claims=sum(q.uncited_claims for q in per_query),
             avg_ragas_faithfulness=(
                 sum(ragas_faith) / len(ragas_faith) if ragas_faith else None
             ),

@@ -65,6 +65,10 @@ class FaithfulnessResult:
     unsupported_claim_rate: float
     total_claims: int = 0
     supported_claims: int = 0
+    #: Claims that carried no citation. A format gap, reported separately from a
+    #: content failure: an uncited claim may be perfectly grounded.
+    uncited_claims: int = 0
+    uncited_claim_rate: float = 0.0
     refused: bool = False
     metadata: Dict[str, Any] = field(default_factory=dict)
 
@@ -78,8 +82,10 @@ class FaithfulnessResult:
             "citation_coverage": self.citation_coverage,
             "answer_relevancy": self.answer_relevancy,
             "unsupported_claim_rate": self.unsupported_claim_rate,
+            "uncited_claim_rate": self.uncited_claim_rate,
             "total_claims": self.total_claims,
             "supported_claims": self.supported_claims,
+            "uncited_claims": self.uncited_claims,
             "refused": self.refused,
         }
 
@@ -313,7 +319,11 @@ class FaithfulnessEvaluator:
                 faithfulness=0.0,
                 citation_precision=0.0,
                 citation_recall=0.0,
-                hallucination_rate=1.0 if generation.answer else 0.0,
+                # No extractable claims means there is nothing to call a hallucination.
+                # 1.0 here scored every non-empty answer as fabricated whenever claim
+                # extraction returned nothing, which is a measurement failure reported
+                # as a content failure.
+                hallucination_rate=0.0,
                 citation_coverage=0.0,
                 answer_relevancy=self._answer_relevancy(
                     generation.query, generation.answer
@@ -339,16 +349,22 @@ class FaithfulnessEvaluator:
             1 for c in claim_evals if c.entailment == EntailmentLabel.SUPPORTS
         )
 
-        faithfulness = supported / total
+        # Two different failures, two different numbers. A claim with no citation is a
+        # format gap: the answer may be grounded and simply not marked up. A cited claim
+        # the source does not support, or contradicts, is a content failure. Folding the
+        # first into the second reports a formatting problem as a hallucination, and a
+        # reader who sees hallucination_rate 1.0 rewrites a retrieval pipeline that may
+        # already be perfect.
+        cited = total - no_citation
+        faithfulness = supported / cited if cited else 0.0
         citation_precision = (
             supporting_citations / total_citations if total_citations > 0 else 0.0
         )
-        citation_recall = supported / total
-        hallucination_rate = (no_citation + contradicted + neutral) / total
-        unsupported_claim_rate = (no_citation + neutral) / total
-        citation_coverage = (
-            (total - no_citation) / total if total > 0 else 0.0
-        )
+        citation_recall = supported / cited if cited else 0.0
+        hallucination_rate = (contradicted + neutral) / cited if cited else 0.0
+        unsupported_claim_rate = neutral / cited if cited else 0.0
+        citation_coverage = cited / total
+        uncited_claim_rate = no_citation / total
 
         return FaithfulnessResult(
             query=generation.query,
@@ -365,6 +381,8 @@ class FaithfulnessEvaluator:
             unsupported_claim_rate=unsupported_claim_rate,
             total_claims=total,
             supported_claims=supported,
+            uncited_claims=no_citation,
+            uncited_claim_rate=uncited_claim_rate,
         )
 
     def _answer_relevancy(self, query: str, answer: str) -> float:

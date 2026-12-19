@@ -267,12 +267,16 @@ class EvaluationPlatform:
         per_sample["citation_precision"] = [q.citation_precision for q in gen_result.per_query]
         per_sample["hallucination_rate"] = [q.hallucination_rate for q in gen_result.per_query]
         per_sample["answer_relevancy"] = [q.answer_relevancy for q in gen_result.per_query]
+        per_sample["citation_coverage"] = [q.citation_coverage for q in gen_result.per_query]
+        per_sample["uncited_claim_rate"] = [q.uncited_claim_rate for q in gen_result.per_query]
         per_sample["generation_latency_ms"] = [q.generation_latency_ms for q in gen_result.per_query]
 
         aggregate["faithfulness"] = gen_result.avg_faithfulness
         aggregate["citation_precision"] = gen_result.avg_citation_precision
         aggregate["hallucination_rate"] = gen_result.avg_hallucination_rate
         aggregate["answer_relevancy"] = gen_result.avg_answer_relevancy
+        aggregate["citation_coverage"] = gen_result.avg_citation_coverage
+        aggregate["uncited_claim_rate"] = gen_result.avg_uncited_claim_rate
 
         layer_metrics["generation"] = LayerMetrics(
             layer="generation",
@@ -342,6 +346,12 @@ class EvaluationPlatform:
             gate_result = self.quality_gate.evaluate(
                 aggregate, distributions, baseline, per_sample
             )
+            if gen_result.total_claims:
+                gate_result.notes.append(
+                    f"{gen_result.uncited_claims} of {gen_result.total_claims} claims "
+                    f"carried no citation (uncited_claim_rate "
+                    f"{gen_result.avg_uncited_claim_rate:.2f})"
+                )
             if gate_result.delta_checks:
                 baseline_deltas = gate_result.delta_checks
 

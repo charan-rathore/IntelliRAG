@@ -89,6 +89,14 @@ class QualityGateConfig:
             "hallucination_rate", 0.15, 0.30, 0.50, higher_is_better=False
         )
     )
+    citation_coverage: MetricThreshold = field(
+        default_factory=lambda: MetricThreshold("citation_coverage", 0.90, 0.70, 0.50)
+    )
+    uncited_claim_rate: MetricThreshold = field(
+        default_factory=lambda: MetricThreshold(
+            "uncited_claim_rate", 0.10, 0.30, 0.50, higher_is_better=False
+        )
+    )
     answer_relevancy: MetricThreshold = field(
         default_factory=lambda: MetricThreshold("answer_relevancy", 0.70, 0.50, 0.30)
     )
@@ -117,6 +125,8 @@ class QualityGateConfig:
             "faithfulness": self.faithfulness,
             "citation_precision": self.citation_precision,
             "hallucination_rate": self.hallucination_rate,
+            "citation_coverage": self.citation_coverage,
+            "uncited_claim_rate": self.uncited_claim_rate,
             "answer_relevancy": self.answer_relevancy,
             "adversarial_pass_rate": self.adversarial_pass_rate,
             "e2e_latency_p95_ms": self.e2e_latency_p95_ms,
