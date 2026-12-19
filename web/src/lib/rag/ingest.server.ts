@@ -47,23 +47,43 @@ export function assertNotPdf(body: string) {
   }
 }
 
-export function htmlToText(html: string): string {
-  let text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<head[\s\S]*?<\/head>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<\/(p|div|section|article|header|footer|li|ul|ol|tr|table|h[1-6]|pre|blockquote)>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ");
-  text = text
+function decodeEntities(text: string): string {
+  return text
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'");
-  return text.replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+}
+
+const PRE_BLOCK = /<pre\b[^>]*>[\s\S]*?<\/pre>/gi;
+
+export function htmlToText(html: string): string {
+  // A code sample's indentation is meaning: in Python, YAML and shell the
+  // nesting decides what the sample does, so collapsing it turns a nested
+  // branch into a sibling statement and the imported page ends up saying
+  // something the page never said. Code blocks are lifted out before the
+  // whitespace rules run and put back with their own whitespace intact.
+  const preBlocks: string[] = [];
+  const withoutPre = html.replace(PRE_BLOCK, (block) => {
+    const inner = block.replace(/<[^>]+>/g, "");
+    preBlocks.push(decodeEntities(inner).replace(/\r\n?/g, "\n").trim());
+    return `\u0000pre${preBlocks.length - 1}\u0000`;
+  });
+  let text = withoutPre
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<head[\s\S]*?<\/head>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<\/(p|div|section|article|header|footer|li|ul|ol|tr|table|h[1-6]|blockquote)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  text = decodeEntities(text).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+  return text
+    .replace(/\u0000pre(\d+)\u0000/g, (_match, index: string) => `\n${preBlocks[Number(index)] ?? ""}\n`)
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function looksLikeHtml(body: string): boolean {
