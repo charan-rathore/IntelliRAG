@@ -2131,7 +2131,7 @@ ${r.chunk.text}` })));
 }
 var DENSE_CACHE = /* @__PURE__ */ new Map();
 var DENSE_CACHE_LIMIT = 2e4;
-var denseStats = { parses: 0, hits: 0, evictions: 0 };
+var denseStats = { parses: 0, hits: 0, evictions: 0, skipped: 0 };
 function fnv1a(text, seed = 2166136261) {
   let h = seed;
   for (let i = 0; i < text.length; i += 1) {
@@ -2160,6 +2160,10 @@ function denseVectorsFor(scopeKey, rows, fp) {
     const vec = parseEmbedding(row.chunk.embedding);
     denseStats.parses += 1;
     if (vec) vectors.set(row.chunk.id, vec);
+  }
+  if (vectors.size > DENSE_CACHE_LIMIT) {
+    denseStats.skipped += 1;
+    return vectors;
   }
   DENSE_CACHE.set(scopeKey, { fp, vectors, usedAt: Date.now() });
   trimDenseCache(scopeKey);
