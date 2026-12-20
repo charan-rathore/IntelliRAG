@@ -62,7 +62,7 @@ function indexFor(all: SearchRow[], scoped: SearchRow[], scopeKey: string): BM25
 const DENSE_CACHE = new Map<string, { fp: number; vectors: Map<string, number[]>; usedAt: number }>();
 /** Vectors kept across scopes. 768 dims is ~6 KB each, so this is ~120 MB. */
 export const DENSE_CACHE_LIMIT = 20_000;
-const denseStats = { parses: 0, hits: 0, evictions: 0 };
+const denseStats = { parses: 0, hits: 0, evictions: 0, skipped: 0 };
 export function retrieveDenseCacheStats() {
   return {
     ...denseStats,
@@ -75,6 +75,7 @@ export function resetDenseCacheForTests() {
   denseStats.parses = 0;
   denseStats.hits = 0;
   denseStats.evictions = 0;
+  denseStats.skipped = 0;
 }
 function fnv1a(text: string, seed = 0x811c9dc5): number {
   let h = seed;
@@ -106,6 +107,12 @@ function denseVectorsFor(scopeKey: string, rows: SearchRow[], fp: number): Map<s
     const vec = parseEmbedding(row.chunk.embedding);
     denseStats.parses += 1;
     if (vec) vectors.set(row.chunk.id, vec);
+  }
+  // A scope bigger than the budget cannot be trimmed without dropping vectors the
+  // current request needs, so it is scored but never stored. Bounded means bounded.
+  if (vectors.size > DENSE_CACHE_LIMIT) {
+    denseStats.skipped += 1;
+    return vectors;
   }
   DENSE_CACHE.set(scopeKey, { fp, vectors, usedAt: Date.now() });
   trimDenseCache(scopeKey);

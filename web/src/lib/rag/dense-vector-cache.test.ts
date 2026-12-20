@@ -103,6 +103,23 @@ describe("parsed-vector cache", () => {
     assert.ok(DENSE_CACHE_LIMIT > 0);
   });
 
+  it("does not store a scope larger than the vector budget", () => {
+    // One scope, more vectors than the budget: the whole-scope LRU cannot evict
+    // the entry it just wrote, so storing it would leave the cache over budget
+    // forever. It must be scored and dropped instead.
+    const big = Array.from({ length: DENSE_CACHE_LIMIT + 1 }, (_, i) => row(`b${i}`, `text ${i}`, vec(i % 32)));
+    const first = retrieve(big);
+    assert.ok(first.chunks.length > 0, "the oversized scope is still scored");
+    const afterFirst = retrieveDenseCacheStats();
+    assert.equal(afterFirst.entries, 0, "an oversized scope is not stored");
+    assert.equal(afterFirst.vectors, 0, "no vectors are retained");
+    assert.equal(afterFirst.skipped, 1, "the skip is reported, not silent");
+    retrieve(big);
+    const afterSecond = retrieveDenseCacheStats();
+    assert.equal(afterSecond.hits, 0, "nothing to hit");
+    assert.equal(afterSecond.parses, afterFirst.parses * 2, "it is parsed again in full");
+  });
+
   it("keeps one entry per scope and stays inside the vector budget", () => {
     retrieve(corpus());
     const stats = retrieveDenseCacheStats();
