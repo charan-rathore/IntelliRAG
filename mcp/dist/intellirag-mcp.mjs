@@ -2129,6 +2129,57 @@ ${r.chunk.text}` })));
   byScope.set(scopeKey, { fp, index });
   return index;
 }
+var DENSE_CACHE = /* @__PURE__ */ new Map();
+var DENSE_CACHE_LIMIT = 2e4;
+var denseStats = { parses: 0, hits: 0, evictions: 0, skipped: 0 };
+function fnv1a(text, seed = 2166136261) {
+  let h = seed;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function denseFingerprint(rows) {
+  let h = 2166136261;
+  for (const r of rows) {
+    h = fnv1a(`${r.chunk.id}|${r.chunk.embedding_model ?? ""}|`, h);
+    h = fnv1a(r.chunk.embedding ?? "", h);
+  }
+  return h >>> 0;
+}
+function denseVectorsFor(scopeKey, rows, fp) {
+  const hit = DENSE_CACHE.get(scopeKey);
+  if (hit && hit.fp === fp) {
+    hit.usedAt = Date.now();
+    denseStats.hits += 1;
+    return hit.vectors;
+  }
+  const vectors = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const vec = parseEmbedding(row.chunk.embedding);
+    denseStats.parses += 1;
+    if (vec) vectors.set(row.chunk.id, vec);
+  }
+  if (vectors.size > DENSE_CACHE_LIMIT) {
+    denseStats.skipped += 1;
+    return vectors;
+  }
+  DENSE_CACHE.set(scopeKey, { fp, vectors, usedAt: Date.now() });
+  trimDenseCache(scopeKey);
+  return vectors;
+}
+function trimDenseCache(keep2) {
+  let total = [...DENSE_CACHE.values()].reduce((n, e) => n + e.vectors.size, 0);
+  if (total <= DENSE_CACHE_LIMIT) return;
+  const order = [...DENSE_CACHE.entries()].filter(([key]) => key !== keep2).sort((a, b) => a[1].usedAt - b[1].usedAt);
+  for (const [key, entry] of order) {
+    if (total <= DENSE_CACHE_LIMIT) break;
+    DENSE_CACHE.delete(key);
+    total -= entry.vectors.size;
+    denseStats.evictions += 1;
+  }
+}
 var DEF_CACHE = /* @__PURE__ */ new WeakMap();
 function defsFor(all, scoped, scopeKey) {
   let byScope = DEF_CACHE.get(all);
@@ -2229,13 +2280,15 @@ ${r.chunk.text}`);
   const denseStart = performance.now();
   if (denseWanted && queryEmbeddingProduced && opts.storage.denseAvailable && opts.queryVector) {
     const scored = [];
+    const denseScopeKey = opts.corpusScope ? opts.corpusScope.kind === "all" ? "all" : `corpus:${opts.corpusScope.corpusId}` : "all";
+    const denseVectors = denseVectorsFor(denseScopeKey, scopedRows, denseFingerprint(scopedRows));
     for (const row of scopedRows) {
       const model = row.chunk.embedding_model;
       if (model && model !== expectedModel) {
         modelMatch = false;
         continue;
       }
-      const vec = parseEmbedding(row.chunk.embedding);
+      const vec = denseVectors.get(row.chunk.id);
       if (!vec || vec.length !== opts.queryVector.length) continue;
       compatible += 1;
       scored.push({ id: row.chunk.id, score: cosineSimilarity(opts.queryVector, vec) });
