@@ -51,6 +51,81 @@ function indexFor(all: SearchRow[], scoped: SearchRow[], scopeKey: string): BM25
   byScope.set(scopeKey, { fp, index });
   return index;
 }
+// Parsed dense vectors. Parsing the text embeddings dominated the scan - about
+// eighty times the cosine it feeds on a 50k-chunk corpus - so the parse is
+// cached the way the BM25 index is. Two differences from that cache matter:
+// it is keyed by scope rather than by the rows array, because every request
+// loads a fresh array and an identity key would never hit across requests; and
+// its fingerprint includes the embedding text itself, because a re-embedding
+// keeps a chunk's id and content hash and changes only that column, so a
+// text-only fingerprint would serve a stale vector.
+const DENSE_CACHE = new Map<string, { fp: number; vectors: Map<string, number[]>; usedAt: number }>();
+/** Vectors kept across scopes. 768 dims is ~6 KB each, so this is ~120 MB. */
+export const DENSE_CACHE_LIMIT = 20_000;
+const denseStats = { parses: 0, hits: 0, evictions: 0 };
+export function retrieveDenseCacheStats() {
+  return {
+    ...denseStats,
+    entries: DENSE_CACHE.size,
+    vectors: [...DENSE_CACHE.values()].reduce((n, e) => n + e.vectors.size, 0),
+  };
+}
+export function resetDenseCacheForTests() {
+  DENSE_CACHE.clear();
+  denseStats.parses = 0;
+  denseStats.hits = 0;
+  denseStats.evictions = 0;
+}
+function fnv1a(text: string, seed = 0x811c9dc5): number {
+  let h = seed;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+/** Fingerprint of the chunk set actually scored, embedding text included. */
+function denseFingerprint(rows: SearchRow[]): number {
+  let h = 0x811c9dc5;
+  for (const r of rows) {
+    h = fnv1a(`${r.chunk.id}|${r.chunk.embedding_model ?? ""}|`, h);
+    h = fnv1a(r.chunk.embedding ?? "", h);
+  }
+  return h >>> 0;
+}
+/** The parsed vectors for a scored row set, reused when its fingerprint matches. */
+function denseVectorsFor(scopeKey: string, rows: SearchRow[], fp: number): Map<string, number[]> {
+  const hit = DENSE_CACHE.get(scopeKey);
+  if (hit && hit.fp === fp) {
+    hit.usedAt = Date.now();
+    denseStats.hits += 1;
+    return hit.vectors;
+  }
+  const vectors = new Map<string, number[]>();
+  for (const row of rows) {
+    const vec = parseEmbedding(row.chunk.embedding);
+    denseStats.parses += 1;
+    if (vec) vectors.set(row.chunk.id, vec);
+  }
+  DENSE_CACHE.set(scopeKey, { fp, vectors, usedAt: Date.now() });
+  trimDenseCache(scopeKey);
+  return vectors;
+}
+
+/** Evict least-recently-used scopes until the vector budget fits. */
+function trimDenseCache(keep: string) {
+  let total = [...DENSE_CACHE.values()].reduce((n, e) => n + e.vectors.size, 0);
+  if (total <= DENSE_CACHE_LIMIT) return;
+  const order = [...DENSE_CACHE.entries()]
+    .filter(([key]) => key !== keep)
+    .sort((a, b) => a[1].usedAt - b[1].usedAt);
+  for (const [key, entry] of order) {
+    if (total <= DENSE_CACHE_LIMIT) break;
+    DENSE_CACHE.delete(key);
+    total -= entry.vectors.size;
+    denseStats.evictions += 1;
+  }
+}
 import { overlapTerms } from "./trace";
 import { DefinitionIndex, devEntities } from "./dev-entities";
 
@@ -267,13 +342,19 @@ export function retrieveFromRows(opts: {
   const denseStart = performance.now();
   if (denseWanted && queryEmbeddingProduced && opts.storage.denseAvailable && opts.queryVector) {
     const scored: Array<{ id: string; score: number }> = [];
+    const denseScopeKey = opts.corpusScope
+      ? opts.corpusScope.kind === "all"
+        ? "all"
+        : `corpus:${opts.corpusScope.corpusId}`
+      : "all";
+    const denseVectors = denseVectorsFor(denseScopeKey, scopedRows, denseFingerprint(scopedRows));
     for (const row of scopedRows) {
       const model = row.chunk.embedding_model;
       if (model && model !== expectedModel) {
         modelMatch = false;
         continue;
       }
-      const vec = parseEmbedding(row.chunk.embedding);
+      const vec = denseVectors.get(row.chunk.id);
       if (!vec || vec.length !== opts.queryVector.length) continue;
       compatible += 1;
       scored.push({ id: row.chunk.id, score: cosineSimilarity(opts.queryVector, vec) });
