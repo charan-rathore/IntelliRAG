@@ -513,9 +513,11 @@ export function retrieveFromRows(opts: {
   });
   // The source never names what the question is about: refuse rather than
   // answer a neighbouring question (coverage-pack.ts, absentSubject).
-  // Only a positive verdict: a negative one ("the Redis guide never mentions
-  // Redlock") already says the name is missing, and cites where it looked.
-  const absent = classified.kind === "positive" ? absentSubject(query, sourceVocab) : [];
+  // Positive and ambiguous verdicts both go on to answer, so both are checked.
+  // A negative one ("the Redis guide never mentions Redlock") already says the
+  // name is missing, and cites where it looked.
+  const answers = classified.kind === "positive" || classified.kind === "ambiguous";
+  const absent = answers ? absentSubject(query, sourceVocab) : [];
   const evidence: typeof classified = absent.length
     ? { ...classified, kind: "insufficient", note: `The source never mentions ${absent.map((t) => `“${t}”`).join(", ")}, which the question is about.` }
     : classified;
