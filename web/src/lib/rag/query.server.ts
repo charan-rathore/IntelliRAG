@@ -25,7 +25,7 @@ import type { RetrieveResult } from "./retrieve-core";
 import { getStorageStatus } from "./storage";
 import { listDocuments, pendingEmbeddingCount, recordTrace } from "./store.server";
 import { recordAskedQuestion } from "./suggested-questions.server";
-import { coverageOf } from "./trace";
+import { generatedCoverage, readCitationMarkers } from "./trace";
 import type { CoverageReport } from "./coverage-pack";
 import { parseCorpusScope, SEED_CORPUS_ID } from "./corpus-scope";
 import type {
@@ -72,6 +72,8 @@ export type QueryEvent =
       answer: string;
       refused: boolean;
       citations: Citation[];
+      /** Source numbers the answer cites that name no retrieved passage. */
+      invalidCitations?: number[];
       latencies: LayerLatencies;
       model: string;
       embeddingModel: string | null;
@@ -101,14 +103,7 @@ function compactCoverage(report: CoverageReport | null | undefined): ContextCove
 }
 
 function citationsFrom(answer: string, chunks: RetrievedChunk[]): Citation[] {
-  const found = new Set<number>();
-  const re = /\[Source\s+(\d+)\]/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(answer))) {
-    found.add(Number(m[1]));
-  }
-  return [...found]
-    .sort((a, b) => a - b)
+  return readCitationMarkers(answer, chunks.length).valid
     .map((n) => {
       const chunk = chunks[n - 1];
       if (!chunk) return null;
@@ -243,7 +238,7 @@ export async function runQueryStream(
   const runtime = resolveRuntime();
   const edits = input.graphEdits ?? EMPTY_EDITS;
   // Source revisions are checked by ensureGraph. Settings and credentials isolate answer variants.
-  const policy = createHash("sha256").update(JSON.stringify({ version: runtime.generate ? 6 : 9, evidencePolicy: EXPLICIT_FOCUS_POLICY, mode: input.retrievalMode ?? "hybrid", topK: input.topK ?? 5,
+  const policy = createHash("sha256").update(JSON.stringify({ version: runtime.generate ? 7 : 9, evidencePolicy: EXPLICIT_FOCUS_POLICY, mode: input.retrievalMode ?? "hybrid", topK: input.topK ?? 5,
     model: runtime.generate ? generationModelLabel(runtime.generate.provider) : "extractive", runtime, edits })).digest("hex");
   const graphStart = performance.now();
   emit({ type: "stage", name: "graph-lookup" });
@@ -568,10 +563,14 @@ export async function runQueryStream(
     return;
   }
   const generateMs = performance.now() - genStart;
-  const ungrounded = /^not in the indexed corpus/i.test(answer.trim());
+  // Grounded means cited: an answer that cites no retrieved passage, or cites
+  // a passage number that was never retrieved, is not shown as a cited answer.
+  const assessed = generatedCoverage(answer, retrieved.chunks.length);
+  const ungrounded = assessed.refused;
   const citations = ungrounded ? [] : citationsFrom(answer, retrieved.chunks);
   const candidates = markCited(retrieved.candidates, citations);
-  const coverage = coverageOf({ refused: ungrounded, grounded: !ungrounded, answer });
+  const coverage = assessed.coverage;
+  const invalidCitations = assessed.invalid.length ? { invalidCitations: assessed.invalid } : {};
   const latencies = {
     embed: embedMs,
     dense: retrieved.denseMs,
@@ -612,11 +611,12 @@ export async function runQueryStream(
     answer,
     refused: ungrounded,
     citations,
+    ...invalidCitations,
     latencies,
     model: modelUsed,
     embeddingModel,
     intent,
-    coverage: ungrounded ? "refused" : coverage,
+    coverage,
     candidates,
     contextTokens: retrieved.contextTokens,
     cacheHit: false,
