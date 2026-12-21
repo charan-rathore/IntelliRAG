@@ -47,14 +47,38 @@ export function assertNotPdf(body: string) {
   }
 }
 
+// Typographic punctuation arrives as entities on most exported pages. Leaving
+// them undecoded put the entity itself into the imported document, so a chunk
+// read "it&#8217;s" and an answer citing it repeated that.
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", lt: "<", gt: ">", quot: '"', apos: "'", amp: "&",
+  rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c",
+  mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", bull: "\u2022",
+  middot: "\u00b7", times: "\u00d7", divide: "\u00f7", plusmn: "\u00b1",
+  deg: "\u00b0", laquo: "\u00ab", raquo: "\u00bb", copy: "\u00a9",
+  reg: "\u00ae", trade: "\u2122", sect: "\u00a7", para: "\u00b6",
+  euro: "\u20ac", pound: "\u00a3", yen: "\u00a5", cent: "\u00a2",
+  larr: "\u2190", rarr: "\u2192", uarr: "\u2191", darr: "\u2193",
+  ne: "\u2260", le: "\u2264", ge: "\u2265", minus: "\u2212", infin: "\u221e",
+};
+
+// One pass, so an escaped entity stays literal: "&amp;lt;" is the text "&lt;",
+// not "<". Numeric forms (&#8217; and &#x2019;) are the ones exported pages use
+// most, and the old list decoded neither.
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'");
+  return text.replace(/&(#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (whole, body: string) => {
+    if (body.startsWith("#")) {
+      const hex = body[1] === "x" || body[1] === "X";
+      const code = hex ? Number.parseInt(body.slice(2), 16) : Number.parseInt(body.slice(1), 10);
+      if (!Number.isFinite(code) || code < 1 || code > 0x10ffff) return whole;
+      try {
+        return String.fromCodePoint(code);
+      } catch {
+        return whole;
+      }
+    }
+    return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
+  });
 }
 
 const PRE_BLOCK = /<pre\b[^>]*>[\s\S]*?<\/pre>/gi;

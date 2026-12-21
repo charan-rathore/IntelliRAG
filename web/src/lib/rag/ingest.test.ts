@@ -166,6 +166,26 @@ describe("html extraction keeps code samples usable", () => {
     assert.ok(text.includes('if a < b:\n    print("x & y")'), `code sample lost its text: ${JSON.stringify(text)}`);
   });
 
+  it("decodes numeric and typographic entities instead of importing them raw", () => {
+    const text = htmlToText(
+      "<p>it&#8217;s a test &#x2014; and a &rsquo;quote&rsquo; with a &mdash; dash &hellip; then more</p>",
+    );
+    assert.ok(!/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/.test(text), `entity survived into the text: ${JSON.stringify(text)}`);
+    assert.ok(text.includes("it\u2019s a test \u2014 and a \u2019quote\u2019"), JSON.stringify(text));
+    assert.ok(text.includes("\u2026"), JSON.stringify(text));
+  });
+
+  it("decodes entities inside a code sample that carries punctuation", () => {
+    const text = htmlToText(`<pre><code>const s = "don&#8217;t";\n  if (a &lt; b) go();</code></pre>`);
+    assert.ok(text.includes('const s = "don\u2019t";\n  if (a < b) go();'), JSON.stringify(text));
+  });
+
+  it("leaves an escaped entity escaped rather than decoding it twice", () => {
+    const text = htmlToText("<p>write &amp;lt;div&amp;gt; to mean a literal tag</p>");
+    assert.ok(text.includes("&lt;div&gt;"), JSON.stringify(text));
+    assert.ok(!text.includes("<div>"), JSON.stringify(text));
+  });
+
   it("still collapses prose runs of spaces and keeps blocks on separate lines", () => {
     const text = htmlToText(`<p>one    two</p><p>three</p>`);
     assert.ok(text.includes("one two"), text);
