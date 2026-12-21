@@ -101,6 +101,36 @@ describe("scoutRepository", () => {
     assert.equal(result.picks[0]!.seenElsewhere[0]!.url, "https://example.com/t");
   });
 
+  it("says when web search was down instead of showing it as nothing found", async () => {
+    githubFixture();
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (u: any, i: any) =>
+      String(u).startsWith("https://api.tavily.com") ? new Response("unavailable", { status: 503 }) : original(u, i)) as typeof fetch;
+    const result = await scoutRepository({ repo: "o/r", env: { TAVILY_API_KEY: "tvly-x" } });
+    assert.deepEqual(result.picks[0]!.seenElsewhere, []);
+    assert.ok(
+      result.notes.some((n) => /web search/i.test(n) && /HTTP 503/.test(n)),
+      `no note says Tavily failed: ${JSON.stringify(result.notes)}`,
+    );
+    assert.ok(!result.notes.join(" ").includes("tvly-x"), "the key never appears in a note");
+  });
+
+  it("caps Tavily calls per run and says how many picks went unsearched", async () => {
+    githubFixture();
+    const original = globalThis.fetch;
+    let tavilyCalls = 0;
+    globalThis.fetch = (async (u: any, i: any) => {
+      if (String(u).startsWith("https://api.tavily.com")) {
+        tavilyCalls += 1;
+        return Response.json({ results: [] });
+      }
+      return original(u, i);
+    }) as typeof fetch;
+    const result = await scoutRepository({ repo: "o/r", env: { TAVILY_API_KEY: "tvly-x", TAVILY_MAX_CALLS_PER_RUN: "0" } });
+    assert.equal(tavilyCalls, 0);
+    assert.ok(result.notes.some((n) => /capped at 0/.test(n)), `no note about the cap: ${JSON.stringify(result.notes)}`);
+  });
+
   it("keeps working without a profile and says so when the profile can't be read", async () => {
     githubFixture();
     delete routes["/users/dev/repos"];
