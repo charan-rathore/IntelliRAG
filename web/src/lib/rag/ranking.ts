@@ -109,11 +109,6 @@ export function maxNorm(values: number[], value: number): number {
   return value / hi;
 }
 
-/** @deprecated Use maxNorm. Kept so old tests/docs still resolve. */
-export function minMax(values: number[], value: number): number {
-  return maxNorm(values, value);
-}
-
 export const ENTITY_TERMS = new Set([
   "postgres",
   "pgbouncer",

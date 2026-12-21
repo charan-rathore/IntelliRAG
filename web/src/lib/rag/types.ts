@@ -20,19 +20,12 @@ export const CONTEXT_RELATIVE_FLOOR = 0.62;
 export const CONTEXT_ABSOLUTE_FLOOR = 0.24;
 /** If rank-1 / rank-2 is at least this and the query is not multi-source, pack only top-1. */
 export const CONTEXT_SOLO_MARGIN = 1.5;
-/**
- * Deprecated alias for CONTEXT_RELATIVE_FLOOR (0.62). Not an absolute 0.55 cosine cut.
- * Does a 0.55 context cliff mean candidates below similarity 0.55 are removed? No.
- */
-export const CONTEXT_SCORE_CLIFF = CONTEXT_RELATIVE_FLOOR;
-
 export type RetrievalMode = "hybrid" | "dense" | "keyword";
 export type SourceType = "seed" | "markdown" | "github" | "url";
 export type QueryIntent = "greeting" | "capability" | "document";
 export type KeyProvider = "google" | "openrouter" | "xai" | "ollama";
 export type ConsoleView = "reading" | "lab";
 export type CoverageKind = "grounded" | "general" | "refused" | "guide";
-export type AnswerKind = "source_excerpts";
 export type DisplayCoverageKind = CoverageKind | "excerpts";
 export type ChunkKind = "prose" | "code";
 export type StorageBackend = "neon" | "pglite" | "ephemeral";
