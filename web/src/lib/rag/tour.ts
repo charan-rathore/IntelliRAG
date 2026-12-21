@@ -17,11 +17,6 @@ export const TOUR_STEPS: TourStep[] = [
 
 export const TOUR_STORAGE = "intellirag.tourSeen";
 
-export function loadTourSeen(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(TOUR_STORAGE) === "1";
-}
-
 export function persistTourSeen() {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOUR_STORAGE, "1");

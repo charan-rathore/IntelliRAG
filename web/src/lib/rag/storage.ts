@@ -57,10 +57,6 @@ export function isServerlessRuntime(cwd = safeCwd()): boolean {
   return false;
 }
 
-export function isVercelRuntime(): boolean {
-  return isServerlessRuntime();
-}
-
 /**
  * Durable embeddings require Postgres.
  * - Neon when DATABASE_URL is set (production)

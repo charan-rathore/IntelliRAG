@@ -165,8 +165,6 @@ const state: {
  * RAG_LOCAL_EMBED=off disables it anywhere. A failed load is cached for the
  * process, so a missing package or unreachable hub does not retry per query.
  */
-export type LocalEmbedSetting = "on" | "off" | "auto";
-
 export function resolveLocalEmbedEnabled(env: {
   RAG_LOCAL_EMBED?: string;
   serverless: boolean;

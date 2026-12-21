@@ -141,22 +141,3 @@ export async function listSuggestedQuestions(
   }
 }
 
-/** Ensure a corpus has at least `min` suggestions by predicting from provided docs. */
-export async function ensureSuggestionsForDocuments(
-  corpusId: string,
-  documents: Array<{ slug: string; title: string; body: string }>,
-  min = 3,
-): Promise<SuggestedQuestion[]> {
-  const current = await listSuggestedQuestions(corpusId, min);
-  if (current.length >= min) return current;
-  for (const doc of documents) {
-    if (!doc.body?.trim()) continue;
-    await seedPredictedQuestions({
-      corpusId,
-      documentSlug: doc.slug,
-      body: doc.body,
-      title: doc.title,
-    });
-  }
-  return listSuggestedQuestions(corpusId, Math.max(min, 6));
-}

@@ -113,4 +113,3 @@ export type GraphState = {
 
 export const GRAPHIFY_HALF_LIFE_DAYS = 30;
 export const GRAPHIFY_MIN_CORROBORATION = 2;
-export const CACHE_JACCARD = 0.75;

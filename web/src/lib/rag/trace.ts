@@ -1,12 +1,5 @@
 import { tokenize } from "./text";
-import type {
-  CoverageKind,
-  LayerLatencies,
-  RetrievalCandidate,
-  RetrievalMode,
-  RetrievalStageScores,
-  RetrievalTrace,
-} from "./types";
+import type { CoverageKind, LayerLatencies } from "./types";
 
 const STOP = new Set([
   "the",
@@ -50,30 +43,6 @@ export function overlapTerms(query: string, text: string, limit = 5): string[] {
   return hits;
 }
 
-export function normalizeMap(values: Map<string, number>, id: string): number | null {
-  const raw = values.get(id);
-  if (raw == null) return null;
-  let max = 0;
-  for (const v of values.values()) if (v > max) max = v;
-  if (max <= 0) return 0;
-  return raw / max;
-}
-
-export function scoresFor(
-  id: string,
-  dense: Map<string, number>,
-  keyword: Map<string, number>,
-  hybrid: Map<string, number>,
-  rerank: Map<string, number>,
-): RetrievalStageScores {
-  return {
-    dense: dense.has(id) ? dense.get(id)! : null,
-    keyword: keyword.has(id) ? keyword.get(id)! : null,
-    hybrid: hybrid.has(id) ? hybrid.get(id)! : null,
-    rerank: rerank.has(id) ? rerank.get(id)! : null,
-  };
-}
-
 export function dropReason(opts: {
   usedInContext: boolean;
   afterCliff: boolean;
@@ -106,19 +75,4 @@ export function bottleneckOf(latencies: LayerLatencies): keyof LayerLatencies | 
     }
   }
   return best;
-}
-
-export function buildTrace(opts: {
-  query: string;
-  mode: RetrievalMode;
-  candidates: RetrievalCandidate[];
-  usedCount: number;
-}): RetrievalTrace {
-  return {
-    query: opts.query,
-    mode: opts.mode,
-    candidateCount: opts.candidates.length,
-    usedCount: opts.usedCount,
-    candidates: opts.candidates,
-  };
 }

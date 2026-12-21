@@ -20,10 +20,6 @@ export function parseCorpusScope(raw?: string | null): CorpusScope {
   return { kind: "corpus", corpusId: value };
 }
 
-export function scopeCorpusId(scope: CorpusScope): string | null {
-  return scope.kind === "all" ? null : scope.corpusId;
-}
-
 export function githubCorpusId(originRepo: string, originRef?: string | null): string {
   const sha = (originRef ?? "").includes("@") ? originRef!.slice(originRef!.lastIndexOf("@") + 1) : originRef;
   const suffix = sha?.trim() ? `@${sha.trim()}` : "";
