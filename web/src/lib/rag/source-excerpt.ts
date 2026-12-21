@@ -167,7 +167,29 @@ export function splitAtRange(
   return { before: text.slice(0, start), marked, after: text.slice(end) };
 }
 
-/** The source page URL that opens with a passage marked. */
-export function excerptHref(slug: string, start: number, end: number): string {
-  return `/sources/${encodeURIComponent(slug)}?start=${start}&end=${end}`;
+/**
+ * The source page URL that opens with a passage marked. Offsets only mean
+ * something in the version they were measured in, so the link carries it.
+ */
+export function excerptHref(slug: string, start: number, end: number, version: number): string {
+  return `/sources/${encodeURIComponent(slug)}?start=${start}&end=${end}&v=${version}`;
+}
+
+/**
+ * What the source page may mark for a citation link. A range is marked only
+ * when the link names the document's current version; a link from another
+ * version, or one that names none, cannot be verified against this body.
+ */
+export function citedHighlight(
+  doc: { body: string; version: number },
+  highlight: { start: number; end: number; version?: number },
+):
+  | { kind: "marked"; before: string; marked: string; after: string }
+  | { kind: "stale"; citedVersion: number }
+  | { kind: "unverified" }
+  | { kind: "invalid" } {
+  if (highlight.version === undefined) return { kind: "unverified" };
+  if (highlight.version !== doc.version) return { kind: "stale", citedVersion: highlight.version };
+  const split = splitAtRange(doc.body, highlight.start, highlight.end);
+  return split ? { kind: "marked", ...split } : { kind: "invalid" };
 }

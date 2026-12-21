@@ -66,7 +66,7 @@ export const Route = createFileRoute("/api/query")({
               start: range.start,
               end: range.end,
             });
-            if (sourceExcerpt) sourceHref = excerptHref(doc.slug, range.start, range.end);
+            if (sourceExcerpt) sourceHref = excerptHref(doc.slug, range.start, range.end, doc.version);
           }
         }
         if (body.sourceExcerpt || body.sourceCitation) {

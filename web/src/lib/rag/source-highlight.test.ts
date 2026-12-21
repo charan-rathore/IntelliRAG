@@ -76,8 +76,8 @@ test("a range that cannot be marked is refused rather than marking the wrong tex
 });
 
 test("the citation link carries the range it will mark", () => {
-  assert.equal(excerptHref("guide", 40, 72), "/sources/guide?start=40&end=72");
-  assert.equal(excerptHref("a b/c", 1, 2), "/sources/a%20b%2Fc?start=1&end=2");
+  assert.equal(excerptHref("guide", 40, 72, 3), "/sources/guide?start=40&end=72&v=3");
+  assert.equal(excerptHref("a b/c", 1, 2, 1), "/sources/a%20b%2Fc?start=1&end=2&v=1");
 });
 
 test("the page marks the range it is given, and only that range", () => {
@@ -85,11 +85,11 @@ test("the page marks the range it is given, and only that range", () => {
   // rendered tree: the page splits the body at the range it was handed and puts
   // the mark around the marked part alone.
   const source = readFileSync(new URL("../../components/rag/source-excerpt-reader.tsx", import.meta.url), "utf8");
-  assert.match(source, /splitAtRange\(doc\.body, highlight\.start, highlight\.end\)/);
+  assert.match(source, /citedHighlight\(doc, highlight\)/);
   assert.match(source, /<mark ref=\{markRef\} data-cited-passage/);
   assert.match(source, /\{marked\.before\}/);
   assert.match(source, /\{marked\.marked\}/);
   assert.match(source, /\{marked\.after\}/);
   assert.match(source, /scrollIntoView\(\{ block: "center" \}\)/);
-  assert.match(source, /href=\{excerptHref\(doc\.slug, active\.start, active\.end\)\}/);
+  assert.match(source, /href=\{excerptHref\(doc\.slug, active\.start, active\.end, active\.version\)\}/);
 });

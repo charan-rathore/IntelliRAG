@@ -34,7 +34,7 @@ it('a citation in chunk offsets resolves to the document passage', () => {
   const excerpt = excerptFromSource(doc, { slug: 's', documentId: 'doc-1', version: 3, start: range!.start, end: range!.end });
   assert.equal(excerpt?.text, 'retry limit');
   assert.equal(excerpt?.firstLine, 5);
-  assert.equal(excerptHref('s', range!.start, range!.end), `/sources/s?start=${charStart + 4}&end=${charStart + 15}`);
+  assert.equal(excerptHref('s', range!.start, range!.end, 3), `/sources/s?start=${charStart + 4}&end=${charStart + 15}&v=3`);
 });
 
 it('repeated text maps to the occurrence the chunk was cut from', () => {
