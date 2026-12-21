@@ -156,9 +156,10 @@ describe("fetchWebPage with Firecrawl", () => {
 
   it("falls back to a plain fetch when Firecrawl is unavailable", async () => {
     handler = (url) =>
-      url.endsWith("/v2/scrape") ? new Response("busy", { status: 429 }) : new Response("plain body content long enough to matter", { status: 200, headers: { "content-type": "text/plain" } });
+      url.endsWith("/v2/scrape") ? new Response("busy", { status: 429 }) : new Response("plain body content long enough to matter. ".repeat(6), { status: 200, headers: { "content-type": "text/plain" } });
     const page = await fetchWebPage(PAGE, env);
     assert.equal(page.via, "fetch");
+    assert.match(page.notice ?? "", /rate-limited/);
     assert.deepEqual(calls, ["https://api.firecrawl.dev/v2/scrape", PAGE]);
   });
 

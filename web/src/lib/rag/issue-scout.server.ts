@@ -14,7 +14,7 @@ import {
   type FileLead,
   type ScoutIssue,
 } from "./issue-scout";
-import { tavilyKey, tavilySearch, type WebHit } from "./tavily.server";
+import { tavilyCallsPerRun, tavilyKey, tavilySearch, type WebHit } from "./tavily.server";
 
 const MAX_ISSUES = 60;
 const COMMENT_FETCH = 8;
@@ -225,14 +225,29 @@ export async function scoutRepository(input: {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
-  const key = tavilyKey(input.env ?? process.env);
+  const runEnv = input.env ?? process.env;
+  const key = tavilyKey(runEnv);
+  // One run spends at most this many Tavily searches; a failed search is
+  // reported, so an outage is never shown as "nothing found elsewhere".
+  const webBudget = tavilyCallsPerRun(runEnv);
+  let webCalls = 0;
+  let webSkipped = 0;
+  const webFailures: string[] = [];
   const picks = await Promise.all(
     ranked.map(async (s) => {
       const leads = locateFiles(s.issue, files);
       let seenElsewhere: WebHit[] = [];
       const error = s.features.repro.errors.find((e) => !/^Traceback/.test(e));
       if (key && error && s.pickable) {
-        seenElsewhere = await tavilySearch(`"${error.slice(0, 160)}" ${repo}`, key, { maxResults: 3 }).catch(() => []);
+        if (webCalls >= webBudget) {
+          webSkipped += 1;
+        } else {
+          webCalls += 1;
+          seenElsewhere = await tavilySearch(`"${error.slice(0, 160)}" ${repo}`, key, { maxResults: 3 }).catch((e: unknown) => {
+            webFailures.push(e instanceof Error ? e.message : "Tavily search failed.");
+            return [];
+          });
+        }
       }
       return {
         number: s.issue.number,
@@ -249,6 +264,13 @@ export async function scoutRepository(input: {
       };
     }),
   );
+
+  if (webFailures.length) {
+    notes.push(`Web search failed for ${webFailures.length} pick(s) (${[...new Set(webFailures)].join(" ")}), so "seen elsewhere" is empty there because the search did not run, not because nothing was found.`);
+  }
+  if (webSkipped) {
+    notes.push(`Web search is capped at ${webBudget} call(s) per run; ${webSkipped} pick(s) were not searched.`);
+  }
 
   return {
     repo: `${owner}/${repo}`,

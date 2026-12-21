@@ -192,6 +192,8 @@ export function Console({ initial }: { initial: Snapshot }) {
   const [ingestTitle, setIngestTitle] = useState("Pasted document");
   const [ingestBusy, setIngestBusy] = useState(false);
   const [ingestError, setIngestError] = useState<string | null>(null);
+  // A successful import that still needs saying (a provider fell back).
+  const [ingestNotice, setIngestNotice] = useState<string | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [evalReport, setEvalReport] = useState<Snapshot["lastEval"]>(initial.lastEval);
@@ -534,6 +536,7 @@ export function Console({ initial }: { initial: Snapshot }) {
   const runRepositoryDemo = async () => {
     if (busy || ingestBusy) return;
     setIngestError(null);
+    setIngestNotice(null);
     setCorpus(REPO_DEMO_CORPUS);
     await ask(REPO_DEMO_QUESTION, REPO_DEMO_CORPUS);
   };
@@ -542,8 +545,10 @@ export function Console({ initial }: { initial: Snapshot }) {
     if (!ingestUrl.trim()) return;
     setIngestBusy(true);
     setIngestError(null);
+    setIngestNotice(null);
     try {
       const result = await ingestRemoteUrl({ data: { url: ingestUrl.trim() } });
+      setIngestNotice(result && "notice" in result && typeof result.notice === "string" ? result.notice : null);
       if (result && "corpusId" in result && typeof result.corpusId === "string") {
         setCorpus(result.corpusId);
       }
@@ -563,6 +568,7 @@ export function Console({ initial }: { initial: Snapshot }) {
   const ingestPaste = async () => {
     setIngestBusy(true);
     setIngestError(null);
+    setIngestNotice(null);
     try {
       const result = await ingestPastedDocument({
         data: { title: ingestTitle.trim() || "Pasted document", body: ingestBody },
@@ -611,6 +617,7 @@ export function Console({ initial }: { initial: Snapshot }) {
             ingestTitle={ingestTitle}
             ingestBusy={ingestBusy}
             ingestError={ingestError}
+            ingestNotice={ingestNotice}
             indexing={indexing}
             indexStop={indexStop}
             pending={snapshot.pendingEmbeddings}
@@ -1144,6 +1151,7 @@ function CorpusPanel(props: {
   ingestTitle: string;
   ingestBusy: boolean;
   ingestError: string | null;
+  ingestNotice: string | null;
   indexing: boolean;
   indexStop: { message: string; remaining: number } | null;
   pending: number;
@@ -1264,6 +1272,7 @@ function CorpusPanel(props: {
           Chunk & store
         </Button>
         {props.ingestError && <p className="mt-2 text-xs text-bad">{props.ingestError}</p>}
+        {props.ingestNotice && <p role="status" className="mt-2 text-xs text-warn">{props.ingestNotice}</p>}
       </div>
       )}
     </div>

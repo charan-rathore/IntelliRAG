@@ -13,6 +13,16 @@ export function tavilyKey(env: Record<string, string | undefined> = process.env)
   return env.TAVILY_API_KEY?.trim() || null;
 }
 
+/** Default Tavily searches one issue-scout run may make (one per pickable issue). */
+export const TAVILY_DEFAULT_CALLS_PER_RUN = 5;
+
+/** The per-run Tavily cap: TAVILY_MAX_CALLS_PER_RUN when it is a whole number, else the default. */
+export function tavilyCallsPerRun(env: Record<string, string | undefined> = process.env): number {
+  const raw = env.TAVILY_MAX_CALLS_PER_RUN?.trim();
+  if (raw && /^\d+$/.test(raw)) return Number(raw);
+  return TAVILY_DEFAULT_CALLS_PER_RUN;
+}
+
 export async function tavilySearch(
   query: string,
   apiKey: string,

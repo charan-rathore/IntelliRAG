@@ -241,23 +241,47 @@ async function fetchText(url: string): Promise<string> {
  * fetches from its own network, but IntelliRAG should not ask it to probe
  * internal hosts on a visitor's behalf.
  */
+/**
+ * Below this many characters of text, a plain fetch that stands in for
+ * Firecrawl is treated as an unrendered app shell rather than the page.
+ * A judgement threshold, not a measured one: a real article clears it easily.
+ */
+export const FALLBACK_MIN_TEXT = 200;
+
 export async function fetchWebPage(
   url: string,
   env: Record<string, string | undefined> = process.env,
-): Promise<{ body: string; title: string | null; via: "firecrawl" | "fetch" }> {
+): Promise<{ body: string; title: string | null; via: "firecrawl" | "fetch"; notice: string | null }> {
   const config = firecrawlConfig(env);
+  let unavailable: string | null = null;
   if (config) {
     await assertPublicUrl(url);
     try {
       const page = await scrapeWithFirecrawl(url, config);
       if (page.markdown.length > MAX_BODY) throw new Error(TRUNCATION_ERROR);
-      return { body: page.markdown, title: page.title, via: "firecrawl" };
+      return { body: page.markdown, title: page.title, via: "firecrawl", notice: null };
     } catch (error) {
       if (!(error instanceof FirecrawlError) || error.kind === "page") throw error;
+      unavailable = error.message;
       console.warn(`[ingest] ${error.message} Falling back to a plain fetch.`);
     }
   }
-  return { body: await fetchText(url), title: null, via: "fetch" };
+  const body = await fetchText(url);
+  if (!unavailable) return { body, title: null, via: "fetch", notice: null };
+  // The fallback cannot render JavaScript. On a client-rendered page it reads
+  // the app shell, and importing that would leave an empty source that looks
+  // imported. Fail with both reasons instead.
+  if (body.trim().length < FALLBACK_MIN_TEXT) {
+    throw new Error(
+      `${unavailable} A plain fetch returned only ${body.trim().length} characters of text, which looks like a page that needs JavaScript to render. Nothing was imported.`,
+    );
+  }
+  return {
+    body,
+    title: null,
+    via: "fetch",
+    notice: `${unavailable} Imported with a plain fetch instead, which does not run JavaScript or read PDFs; check that the source has the text you expect.`,
+  };
 }
 
 async function readResponseText(res: Response): Promise<string> {
@@ -489,7 +513,7 @@ export async function ingestFromUrl(url: string) {
   if (gh?.kind === "repo") {
     return ingestGithubRepo({ owner: gh.owner, repo: gh.repo, ref: gh.ref });
   }
-  const { body, title: pageTitle } = await fetchWebPage(trimmed);
+  const { body, title: pageTitle, via, notice } = await fetchWebPage(trimmed);
   const name = safeUrlBasename(trimmed);
   const result = await ingestText({
     title: titleFromMarkdown(body, pageTitle || name.replace(/\.[a-z]+$/i, "")),
@@ -502,6 +526,8 @@ export async function ingestFromUrl(url: string) {
     skipped: result.skipped ? 1 : 0,
     titles: [result.slug],
     corpusId: urlCorpusId(trimmed),
+    via,
+    ...(notice ? { notice } : {}),
   };
 }
 
