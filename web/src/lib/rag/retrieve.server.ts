@@ -41,7 +41,17 @@ export async function sessionIdf(corpus: string | null): Promise<IdF> {
   const scope: CorpusScope = parseCorpusScope(corpus);
   const rows = (await loadSearchableChunks(scope)) as SearchRow[];
   const scopeKey = scope.kind === "all" ? "*" : scope.corpusId;
-  const key = `${rows.length}:${rows.map((r) => r.chunk.id).join(",").length}:${rows[0]?.chunk.id ?? ""}:${rows.at(-1)?.chunk.id ?? ""}`;
+  // Every chunk's id and content hash: re-importing any document changes the
+  // key, wherever its chunks sort (count plus first and last id did not).
+  let h = 0x811c9dc5;
+  for (const r of rows) {
+    const s = `${r.chunk.id}|${r.chunk.content_hash ?? ""}|${r.title}\n`;
+    for (let i = 0; i < s.length; i += 1) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+  }
+  const key = `${rows.length}:${h >>> 0}`;
   const hit = IDF_CACHE.get(scopeKey);
   if (hit && hit.key === key) return hit.idf;
   const idf = buildIdf(rows.map((r) => `${r.title}\n${r.chunk.text}`));
