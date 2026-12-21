@@ -85,15 +85,49 @@ export function dropReason(opts: {
   return "Outside the context token budget";
 }
 
-export function coverageOf(opts: {
+/**
+ * The source numbers a generated answer cites, split into numbers that name a
+ * passage it was given and numbers that do not. "[Source 1, 2]" and
+ * "[Sources 1 and 3]" cite each number; a number past the passages handed to
+ * the model cites nothing and is reported, never silently dropped.
+ */
+export function readCitationMarkers(answer: string, passageCount: number): { valid: number[]; invalid: number[] } {
+  const valid = new Set<number>();
+  const invalid = new Set<number>();
+  for (const marker of answer.matchAll(/\[Sources?\s+(\d+(?:\s*(?:,|and|&)\s*\d+)*)\s*\]/gi)) {
+    for (const n of marker[1]!.match(/\d+/g) ?? []) {
+      const index = Number(n);
+      if (index >= 1 && index <= passageCount) valid.add(index);
+      else invalid.add(index);
+    }
+  }
+  const sorted = (s: Set<number>) => [...s].sort((a, b) => a - b);
+  return { valid: sorted(valid), invalid: sorted(invalid) };
+}
+
+/**
+ * The grounded prompt's refusal sentence, wherever the model put it and however
+ * it was emphasised ("**Not in the indexed corpus.**", or after a lead-in).
+ */
+export function containsRefusal(answer: string): boolean {
+  return /(^|[.!?:]\s+|\n)\s*not in the indexed corpus\b/i.test(answer.replace(/[*_`]/g, "").trim());
+}
+
+/**
+ * What a generated answer may claim about its sources. "grounded" requires at
+ * least one citation of a retrieved passage and no citation of a passage that
+ * does not exist; an uncited answer cannot be shown as a cited one.
+ */
+export function generatedCoverage(answer: string, passageCount: number): {
+  coverage: CoverageKind;
   refused: boolean;
-  grounded: boolean;
-  answer: string;
-}): CoverageKind {
-  if (opts.refused) return "refused";
-  if (/^not in the indexed corpus/i.test(opts.answer.trim())) return "refused";
-  if (opts.grounded) return "grounded";
-  return "refused";
+  valid: number[];
+  invalid: number[];
+} {
+  const { valid, invalid } = readCitationMarkers(answer, passageCount);
+  if (!valid.length && containsRefusal(answer)) return { coverage: "refused", refused: true, valid: [], invalid };
+  if (!valid.length || invalid.length) return { coverage: "general", refused: false, valid, invalid };
+  return { coverage: "grounded", refused: false, valid, invalid };
 }
 
 export function bottleneckOf(latencies: LayerLatencies): keyof LayerLatencies | null {
