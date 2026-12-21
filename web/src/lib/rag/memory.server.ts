@@ -16,7 +16,7 @@ import type { ChunkRow, DocumentHealth, DocumentRow, StaleReason, UpsertInput } 
 import { EMBEDDING_MODEL, FRESHNESS_HALF_LIFE_DAYS } from "./types";
 import { corpusIdForInput, parseCorpusScope, SEED_CORPUS_ID, type CorpusScope } from "./corpus-scope";
 import { seedPredictedQuestions } from "./suggested-questions.server";
-import { normalizeSourceBody } from "./source-excerpt";
+import { findChunkOffset, normalizeSourceBody } from "./source-excerpt";
 
 type TraceRow = {
   id: string;
@@ -128,13 +128,15 @@ async function replaceChunks(
   const drafts = chunkDocument(body, opts);
   // Chunks are cut in document order, so a forward-only search finds each one
   // at or after the previous chunk's start (overlapping neighbours included).
+  // Same search as the durable store: whitespace is compared like for like, so
+  // a chunk spanning a paragraph break still gets its offset.
   const normalized = normalizeSourceBody(body);
   const charStarts: Array<number | null> = [];
   let searchFrom = 0;
   for (const draft of drafts) {
-    const at = normalized.indexOf(draft.text, searchFrom);
-    charStarts.push(at >= 0 ? at : null);
-    if (at >= 0) searchFrom = at + 1;
+    const at = findChunkOffset(normalized, draft.text, searchFrom);
+    charStarts.push(at);
+    if (at != null) searchFrom = at + 1;
   }
   const created = nowIso();
   // Build the full replacement before publishing it. Synchronous SHA-256
