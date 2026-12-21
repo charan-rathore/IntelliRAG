@@ -12,16 +12,17 @@ export const Route = createFileRoute("/sources/$slug")({
       typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : undefined;
     const start = int(search.start);
     const end = int(search.end);
-    // Both keys stay optional so a link without a range is a plain source link.
-    return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
+    const v = int(search.v);
+    // All keys stay optional so a link without a range is a plain source link.
+    return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}), ...(v !== undefined ? { v } : {}) };
   },
   component: SourcePage,
 });
 
 function SourcePage() {
   const doc = Route.useLoaderData();
-  const { start, end } = Route.useSearch();
-  const highlight = start !== undefined && end !== undefined ? { start, end } : null;
+  const { start, end, v } = Route.useSearch();
+  const highlight = start !== undefined && end !== undefined ? { start, end, version: v } : null;
   if (!doc) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16">

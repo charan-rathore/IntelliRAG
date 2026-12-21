@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MAX_SOURCE_EXCERPT_LENGTH, excerptHref, normalizeSourceBody, splitAtRange, type SourceExcerpt } from "@/lib/rag/source-excerpt";
+import { MAX_SOURCE_EXCERPT_LENGTH, citedHighlight, excerptHref, normalizeSourceBody, type SourceExcerpt } from "@/lib/rag/source-excerpt";
 
 type Doc = Pick<SourceExcerpt, "slug" | "version"> & { id: string; body: string; title: string };
 type Selection = SourceExcerpt & { text: string };
@@ -11,8 +11,8 @@ export function SourceExcerptReader({
   highlight = null,
 }: {
   doc: Doc;
-  /** A citation's range: open with exactly this passage marked and in view. */
-  highlight?: { start: number; end: number } | null;
+  /** A citation's range and the version it was measured in: open with exactly this passage marked and in view. */
+  highlight?: { start: number; end: number; version?: number } | null;
 }) {
   const article = useRef<HTMLElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -26,7 +26,16 @@ export function SourceExcerptReader({
   const [busy, setBusy] = useState(false);
   const body = normalizeSourceBody(doc.body);
   const markRef = useRef<HTMLElement>(null);
-  const marked = highlight ? splitAtRange(doc.body, highlight.start, highlight.end) : null;
+  const cited = highlight ? citedHighlight(doc, highlight) : null;
+  const marked = cited?.kind === "marked" ? cited : null;
+  const citationNotice =
+    cited?.kind === "stale"
+      ? `This passage was cited in version ${cited.citedVersion}. The source is now version ${doc.version}, so the old range is not marked.`
+      : cited?.kind === "unverified"
+        ? "This link does not say which version it was cited in, so the passage is not marked."
+        : cited?.kind === "invalid"
+          ? "This citation's range does not fit the source, so nothing is marked."
+          : null;
 
   useEffect(() => {
     // The passage the citation pointed at, not the top of the document.
@@ -117,6 +126,7 @@ export function SourceExcerptReader({
 
   return (
     <>
+      {citationNotice && <p role="status" className="mt-8 text-sm text-muted">{citationNotice}</p>}
       <p className="mt-8 text-sm text-muted">Select a passage. On a phone, touch and hold a word, then adjust the handles.</p>
       <article ref={article} className="mt-3 select-text whitespace-pre-wrap text-[15px] leading-relaxed text-fg">
         {marked ? (
@@ -162,7 +172,7 @@ export function SourceExcerptReader({
                 Source:{" "}
                 <a
                   className="text-primary underline"
-                  href={excerptHref(doc.slug, active.start, active.end)}
+                  href={excerptHref(doc.slug, active.start, active.end, active.version)}
                 >
                   {result.citation.title}
                 </a>{" "}
