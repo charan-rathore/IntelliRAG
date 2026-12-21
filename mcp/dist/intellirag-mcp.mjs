@@ -2415,7 +2415,8 @@ ${r.chunk.text}`);
     signals,
     denseRank1Slug: denseSlugRanks[0]?.slug ?? null
   });
-  const absent = classified.kind === "positive" ? absentSubject(query, sourceVocab) : [];
+  const answers = classified.kind === "positive" || classified.kind === "ambiguous";
+  const absent = answers ? absentSubject(query, sourceVocab) : [];
   const evidence = absent.length ? { ...classified, kind: "insufficient", note: `The source never mentions ${absent.map((t) => `\u201C${t}\u201D`).join(", ")}, which the question is about.` } : classified;
   const gatedPacked = evidence.kind === "insufficient" ? [] : packed;
   const gatedIds = new Set(gatedPacked.map((c) => c.chunkId));
