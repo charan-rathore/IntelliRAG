@@ -67,7 +67,32 @@ export function findChunkOffset(body: string, chunkText: string, from = 0): numb
   if (!collapsedChunk) return null;
   const collapsedBody = collapseWhitespace(body, from);
   const at = collapsedBody.text.indexOf(collapsedChunk);
-  return at < 0 ? null : collapsedBody.map[at]!;
+  if (at >= 0) return collapsedBody.map[at]!;
+  // The chunker puts context in front of some chunks that is not next to them
+  // in the document: a code file's import lines, a table's header row. Locate
+  // such a chunk by its longest verbatim tail instead; the offset is where that
+  // tail starts, and documentRangeFromChunk only verifies citations inside it.
+  for (const tail of chunkTails(chunkText)) {
+    const tailAt = collapsedBody.text.indexOf(collapseWhitespace(tail.text).text);
+    if (tailAt >= 0) return collapsedBody.map[tailAt]!;
+  }
+  return null;
+}
+
+/** A tail shorter than this is too generic to place in a document on its own. */
+const MIN_VERIFIED_TAIL = 40;
+
+/** Each line-start suffix of a chunk, longest first, starting at its first non-space character. */
+function chunkTails(chunkText: string): Array<{ offset: number; text: string }> {
+  const tails: Array<{ offset: number; text: string }> = [];
+  for (let i = chunkText.indexOf("\n"); i >= 0; i = chunkText.indexOf("\n", i + 1)) {
+    let start = i + 1;
+    while (start < chunkText.length && /\s/.test(chunkText[start]!)) start += 1;
+    const text = chunkText.slice(start);
+    if (text.trim().length < MIN_VERIFIED_TAIL) break;
+    tails.push({ offset: start, text });
+  }
+  return tails;
 }
 
 /**
@@ -109,10 +134,23 @@ export function documentRangeFromChunk(
   if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
   if (start < 0 || end <= start || end > chunk.text.length) return null;
   const body = normalizeSourceBody(doc.body);
-  const map = mapChunkToDocument(body, chunk.char_start, chunk.text);
-  if (!map) return null;
-  const documentStart = map[start]!;
-  const documentEnd = map[end]!;
+  // The whole chunk at its offset, or else the longest tail that sits there
+  // verbatim (findChunkOffset). Context the chunker put in front of that tail
+  // is not at this place in the document, so a citation into it is refused.
+  let prefix = 0;
+  let map = mapChunkToDocument(body, chunk.char_start, chunk.text);
+  if (!map) {
+    for (const tail of chunkTails(chunk.text)) {
+      map = mapChunkToDocument(body, chunk.char_start, tail.text);
+      if (map) {
+        prefix = tail.offset;
+        break;
+      }
+    }
+  }
+  if (!map || start < prefix) return null;
+  const documentStart = map[start - prefix]!;
+  const documentEnd = map[end - prefix]!;
   if (documentEnd - documentStart > MAX_SOURCE_EXCERPT_LENGTH) return null;
   if (documentEnd > body.length) return null;
   return { start: documentStart, end: documentEnd };
