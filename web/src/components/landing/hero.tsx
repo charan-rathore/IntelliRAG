@@ -1,24 +1,32 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import type { AskResult, FileLine } from "@/lib/landing-ask";
 import { consoleTarget } from "@/lib/landing-intent";
-import { GitLanes } from "./git-lanes";
+import { PINNED, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
+import { LineField } from "./line-field";
 
 export type AskStage = "idle" | "reading" | "found" | "refused";
 type Shown = { question: string; repo: string; file: string; lines: number; ms: number | null; issue?: { n: number; url: string }; view: FileLine[] } & AskResult;
 type Mode = "repo" | "bug" | "own";
 
-const MODES: Array<{ id: Mode; label: string; icon: string }> = [
-  { id: "repo", label: "Ask a repo", icon: "M4 4.5A1.5 1.5 0 0 1 5.500 3H12v10H5.500A1.500 1.500 0 0 0 4 14.500zM4 14.500A1.500 1.500 0 0 1 5.500 13H12" },
-  { id: "bug", label: "Trace a bug", icon: "M5.500 6.500a2.500 2.500 0 0 1 5 0M5 7h6v3a3 3 0 0 1-6 0zM8 7v6M2.500 8.500H5M11 8.500h2.500M3 13l2.200-1.700M13 13l-2.200-1.700M3.500 4.500 5.300 7M12.500 4.500 10.700 7" },
+const MODES: Array<{ id: Mode; label: string; icon: string | null }> = [
+  { id: "repo", label: "GitHub repo", icon: null },
+  { id: "bug", label: "Bug report", icon: "M5.500 6.500a2.500 2.500 0 0 1 5 0M5 7h6v3a3 3 0 0 1-6 0zM8 7v6M2.500 8.500H5M11 8.500h2.500M3 13l2.200-1.700M13 13l-2.200-1.700M3.500 4.500 5.300 7M12.500 4.500 10.700 7" },
   { id: "own", label: "Your own file", icon: "M8 10.500V3M5 5.800 8 2.800l3 3M3 10v2.500A1.500 1.500 0 0 0 4.500 14h7a1.500 1.500 0 0 0 1.500-1.500V10" },
 ];
-const REPOS = ["p-queue", "node-redis"] as const;
+const REPOS = Object.keys(PINNED);
+const short = (repo: string) => PINNED[repo.toLowerCase()] ?? repo;
+const full = (name: string) => REPOS.find((r) => PINNED[r] === name) ?? name;
+/** GitHub's own mark (public/logos/github.svg), in the colour of the text beside it. */
+const GitHubMark = () => <i className="gh" aria-hidden="true" />;
 const READ_MS = 900, HOLD_MS = 5600, TYPE_MS = 38;
-const shown = (r: HeroRun): Shown => ({ ...r, ms: null, issue: { n: r.issue, url: r.url } });
+const shown = (r: HeroRun): Shown => ({ ...r, repo: full(r.repo), ms: null, issue: { n: r.issue, url: r.url } });
 const bare = (s: string) => s.replace(/\*\*|`|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** GitHub's open-issue icon (Octicons, MIT): these are real issues. */
+const IssueDot = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3" /><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0M1.500 8a6.500 6.500 0 1 0 13 0 6.500 6.500 0 0 0-13 0" /></svg>;
 
 /** The bug the issue section below follows in full: the first lead, and the line its merged fix changed. */
 const BUG = {
@@ -28,31 +36,51 @@ const BUG = {
 };
 
 /**
- * One box. Ask a real repo a real question from its issue tracker, trace a
- * bug report to a file, or drop in a file of your own. Until someone touches
+ * One box. Ask any public repo (two come ready, with real questions from their
+ * issue trackers), trace a bug report to a file, or drop in a file of your own. Until someone touches
  * it, it asks for itself; after that it's theirs, and it answers in the
  * browser with the engine the product runs (lib/landing-ask.ts).
  */
 export function Hero() {
   const [mode, setMode] = useState<Mode>("repo");
-  const [repo, setRepo] = useState<string>(REPOS[0]);
+  const [repo, setRepo] = useState<string>(REPOS[0]!);
   const [stage, setStage] = useState<AskStage>("found");
   const [result, setResult] = useState<Shown | null>(shown(HERO_RUNS[0]!));
   const [typed, setTyped] = useState(HERO_RUNS[0]!.question);
   const [value, setValue] = useState("");
   const [own, setOwn] = useState<{ name: string; text: string } | null>(null);
   const [over, setOver] = useState(false);
+  const [where, setWhere] = useState<string>(REPOS[0]!);
+  const [doc, setDoc] = useState<string | null>(null);
+  const [trouble, setTrouble] = useState("");
   const [playing, setPlaying] = useState(false);
   const [turn, setTurn] = useState(0);
   const [asked, setAsked] = useState(0);
+  const [touched, setTouched] = useState(false);
   const card = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), input = useRef<HTMLInputElement>(null), pickFile = useRef<HTMLInputElement>(null);
   const theirs = useRef(false), ticket = useRef(0);
-  const takeOver = useCallback(() => { theirs.current = true; setPlaying(false); }, []);
+  const takeOver = useCallback(() => { theirs.current = true; setTouched(true); setPlaying(false); }, []);
 
+  // The file behind the box: whatever is being searched right now.
+  useEffect(() => {
+    if (mode === "own") return setDoc(own?.text ?? null);
+    let off = false;
+    readmeOf(repo).then((d) => { if (!off && d) setDoc(d.text); }, () => {});
+    return () => { off = true; };
+  }, [mode, own, repo]);
   useEffect(() => {
     if (calm()) return;
     const id = window.setTimeout(() => { if (!theirs.current) setPlaying(true); }, 3200);
     return () => window.clearTimeout(id);
+  }, []);
+  // "/" puts the cursor in the box from anywhere on the page, the way it does on GitHub.
+  useEffect(() => {
+    const slash = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault(); input.current?.focus();
+    };
+    window.addEventListener("keydown", slash);
+    return () => window.removeEventListener("keydown", slash);
   }, []);
   // The replay: type the next real issue, read, answer, hold.
   useEffect(() => {
@@ -61,7 +89,7 @@ export function Hero() {
     const done = stage === "found" || stage === "refused";
     const id = window.setTimeout(() => {
       if (document.hidden) { setTurn((n) => n); return; }
-      if (done) { setStage("idle"); setTyped(""); setRepo(next.repo); }
+      if (done) { setStage("idle"); setTyped(""); setRepo(full(next.repo)); setWhere(full(next.repo)); }
       else if (stage === "idle" && typed.length < next.question.length) setTyped(next.question.slice(0, typed.length + 1));
       else if (stage === "idle") { setResult(shown(next)); setStage("reading"); setAsked((n) => n + 1); }
       else { setStage(next.outcome); setTurn((n) => n + 1); }
@@ -75,20 +103,37 @@ export function Hero() {
     window.setTimeout(() => { if (ticket.current === mine) setStage(r.outcome); }, calm() ? 0 : wait);
   }, []);
   const ask = useCallback(async (text: string, from = repo) => {
+    const pasted = mode === "repo" && /github\.com\//i.test(text) ? repoFrom(text) : null;
+    if (pasted) { setValue(""); return void move(pasted); }
     const q = text.trim();
-    takeOver();
+    takeOver(); setTrouble("");
     if (mode === "own" && !own) return pickFile.current?.click();
     if (!q) return input.current?.focus();
     setValue(q);
-    const known = mode === "repo" && HERO_RUNS.find((r) => r.repo === from && r.question === q);
+    const known = mode === "repo" && HERO_RUNS.find((r) => full(r.repo) === from && r.question === q);
     if (known) return settle(shown(known));
     const mine = ++ticket.current;
     setStage("reading"); setAsked((n) => n + 1);
-    const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? own!.text : fetch(`/sources/${from}.md`).then((r) => r.text())]);
+    const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
     if (ticket.current !== mine) return;
-    const t0 = performance.now(), r = askDocument(source, q), ms = performance.now() - t0;
-    settle({ ...r, question: q, repo: mode === "own" ? "" : from, file: mode === "own" ? own!.name : HERO_RUNS.find((x) => x.repo === from)!.file, lines: source.split("\n").length, ms, view: windowOn(source, r.quotes) }, 520);
+    if (!source) { setStage("idle"); setResult(null); return setTrouble(`Couldn't read a README at github.com/${from}. Is it public?`); }
+    const t0 = performance.now(), r = askDocument(source.text, q), ms = performance.now() - t0;
+    settle({ ...r, question: q, repo: mode === "own" ? "" : from, file: source.file, lines: source.text.split("\n").length, ms, view: windowOn(source.text, r.quotes) }, 520);
   }, [mode, own, repo, settle, takeOver]);
+  /** Point the box at another repo: its README is fetched, and the page behind becomes that file. */
+  const move = async (to: string | null) => {
+    takeOver(); setTrouble("");
+    if (!to) return setTrouble("Type it as owner/name, or paste the GitHub link.");
+    const mine = ++ticket.current;
+    setWhere(to); setValue(""); setResult(null); setStage("reading");
+    const d = await readmeOf(to).catch(() => null);
+    if (ticket.current !== mine) return;
+    setStage("idle");
+    if (!d) return setTrouble(`Couldn't read a README at github.com/${to}. Is it public?`);
+    setRepo(to); setDoc(d.text);
+    const first = HERO_RUNS.find((r) => full(r.repo) === to);
+    if (first) { setValue(first.question); settle(shown(first)); } else input.current?.focus();
+  };
 
   const load = async (f: File | undefined) => {
     if (!f) return;
@@ -98,66 +143,81 @@ export function Hero() {
     setOwn({ name: f.name, text }); setValue(""); setResult(null); setStage("idle"); input.current?.focus();
   };
   const switchTo = (m: Mode) => {
-    takeOver(); ticket.current++; setMode(m); setValue(""); setTyped("");
-    if (m === "repo") { setResult(shown(HERO_RUNS.find((r) => r.repo === repo)!)); setTyped(HERO_RUNS.find((r) => r.repo === repo)!.question); setStage("found"); }
+    takeOver(); ticket.current++; setMode(m); setTrouble(""); setValue(""); setTyped("");
+    if (m === "repo") { const run = HERO_RUNS.find((r) => full(r.repo) === repo); setResult(run ? shown(run) : null); setValue(run?.question ?? ""); setStage(run?.outcome ?? "idle"); }
     else { setResult(null); setStage("idle"); }
   };
-  const light = (e: PointerEvent) => { const b = card.current!.getBoundingClientRect(); card.current!.style.setProperty("--mx", `${e.clientX - b.left}px`); card.current!.style.setProperty("--my", `${e.clientY - b.top}px`); };
   const submit = () => {
     if (mode !== "bug") return void ask(value || (playing || !theirs.current ? result?.question ?? typed : ""));
     takeOver();
     if (value.trim() && value.trim() !== BUG.question) window.location.assign(consoleTarget("issue", value));
-    else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
+    else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest-dev/pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
   };
-  const hint = mode === "bug" ? "Paste an error or a bug report" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : typed || " ";
+  const hint = mode === "bug" ? "Paste an error or a bug report" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
   const busy = stage === "reading";
+  // While the replay types its next question, the last answer stays, dimmed: a visitor never lands on an empty box.
+  const past = stage === "idle" && result !== null;
+  const showing = past ? result.outcome : stage;
+
+  const questions = mode === "repo" ? HERO_RUNS.filter((r) => full(r.repo) === repo) : [];
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <GitLanes box={form} stage={stage} pick={stage === "found" && result?.quotes.length ? asked * 7 + 4 : null} />
+      <LineField text={doc} hits={mode !== "bug" && result ? result.view.filter((l) => l.hit).map((l) => l.n) : []} stage={showing} />
       <h1 id="lp-title" className="lp-h1">Ask your repo.<br /><span className="lp-lit">Get the line that proves it.</span></h1>
       <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
 
       <div
         ref={card} className="ask" data-stage={stage} data-mode={mode} data-over={over || undefined}
-        onPointerMove={light}
         onDragOver={(e: DragEvent) => { e.preventDefault(); setOver(true); }}
         onDragLeave={(e: DragEvent) => { if (!card.current!.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}
       >
-        <i className="ask-glow" aria-hidden="true" /><i className="ask-edge" aria-hidden="true" />
         <form ref={form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="ask-modes" role="tablist" aria-label="What do you want to do?" style={{ ["--at" as string]: MODES.findIndex((m) => m.id === mode) }}>
             <i aria-hidden="true" />
             {MODES.map((m) => (
               <button key={m.id} type="button" role="tab" aria-selected={m.id === mode} onClick={() => switchTo(m.id)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d={m.icon} /></svg>{m.label}
+                {m.icon ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d={m.icon} /></svg> : <GitHubMark />}{m.label}
               </button>
             ))}
           </div>
-          <div className="ask-row">
-            <label htmlFor="ask-q">{mode === "bug" ? "Bug report" : "Question"}</label>
-            <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} onFocus={takeOver} onChange={(e) => setValue(e.target.value)} />
-            <button type="submit" className="ask-go" aria-busy={busy}>
-              <span>{mode === "own" && !own ? "Choose file" : mode === "bug" ? "Trace" : "Ask"}</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /><path d="M4 10h12M11 5l5 5-5 5" /></svg>
-            </button>
+          <div className="ask-sheet">
+            <div className="ask-row" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, input")) { e.preventDefault(); input.current?.focus(); } }}>
+              <svg className="ask-lens" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2" /><path d="m13 13 4 4" /></svg>
+              <label htmlFor="ask-q">{mode === "bug" ? "Bug report" : "Question"}</label>
+              <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} onFocus={takeOver} onChange={(e) => setValue(e.target.value)} />
+              {value ? <button type="button" className="ask-clear" aria-label="Clear the question" onClick={() => { setValue(""); input.current?.focus(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.500 4.500 7 7m0-7-7 7" /></svg></button> : <kbd aria-hidden="true">/</kbd>}
+              <button type="submit" className="ask-go" aria-busy={busy}>
+                <span>{mode === "own" && !own ? "Choose file" : mode === "bug" ? "Trace" : "Ask"}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
+              </button>
+            </div>
+            <div className="ask-in">
+              {mode === "repo" && <>
+                <GitHubMark />
+                <label htmlFor="ask-repo">Repo</label>
+                <input id="ask-repo" list="ask-repos" autoComplete="off" spellCheck={false} value={where} aria-describedby="ask-note"
+                  onFocus={(e) => { takeOver(); e.target.select(); }} onChange={(e) => { setWhere(e.target.value); const to = repoFrom(e.target.value); if (to && REPOS.includes(to)) void move(to); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void move(repoFrom(where)); } }}
+                  onBlur={() => { const to = repoFrom(where); if (to && to !== repo && !trouble) void move(to); else if (!to) setWhere(repo); }} />
+                <datalist id="ask-repos">{REPOS.map((r) => <option key={r} value={r} />)}</datalist>
+              </>}
+              <span id="ask-note" role="status" data-bad={trouble ? true : undefined}>{trouble || (mode === "repo" ? "Change this to any public repo" : mode === "bug" ? "Paste the error or the whole issue" : own ? `${own.name}, ${own.text.split("\n").length.toLocaleString("en-US")} lines. It stays in your browser.` : "Markdown or text, up to 1 MB. It stays in your browser.")}</span>
+            </div>
           </div>
-          <div className="ask-try">
-            {mode === "repo" && <>
-              <span className="ask-repos" role="group" aria-label="Repo">{REPOS.map((r) => <button key={r} type="button" aria-pressed={r === repo} onClick={() => { setRepo(r); void ask(HERO_RUNS.find((x) => x.repo === r)!.question, r); }}>{r}</button>)}</span>
-              {HERO_RUNS.filter((r) => r.repo === repo).map((r) => <button key={r.issue} type="button" className="ask-chip" aria-pressed={result?.question === r.question && stage !== "idle"} onClick={() => void ask(r.question)}><b>#{r.issue}</b>{r.question}</button>)}
-            </>}
-            {mode === "bug" && <button type="button" className="ask-chip" onClick={submit}><b>#{TRAIL.number}</b>{BUG.question}</button>}
-            {mode === "own" && <span className="ask-note">{own ? `${own.text.split("\n").length.toLocaleString("en-US")} lines loaded.` : "Markdown or text, up to 1 MB."} It never leaves your browser.</span>}
-          </div>
+          {(questions.length > 0 || mode === "bug") && <div className="ask-try">
+            <span>{mode === "bug" ? "A real one" : "People asked"}</span>
+            {questions.map((r) => <button key={r.issue} type="button" className="ask-chip" aria-pressed={result?.question === r.question && stage !== "idle"} onClick={() => void ask(r.question)}><IssueDot />{r.question}</button>)}
+            {mode === "bug" && <button type="button" className="ask-chip" onClick={submit}><IssueDot />{BUG.question}</button>}
+          </div>}
           <input ref={pickFile} type="file" accept=".md,.mdx,.txt,.rst,text/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} />
         </form>
 
-        <div className="ask-out" data-open={(result && stage !== "idle") || playing || undefined}>
+        <div className="ask-out" data-past={(past && playing) || undefined} data-open={result !== null || undefined}>
           <div className="ask-say" aria-live="polite">
             {busy && <p className="ask-busy">Reading<i /><i /><i /></p>}
-            {stage === "found" && result && (
+            {showing === "found" && result && (
               <div key={result.question}>
                 {result.quotes[0]?.heading && <p className="ask-where">{bare(result.quotes[0].heading)}</p>}
                 <p className="ask-a" data-long={bare(result.quotes[0]!.text).length > 130 || undefined}>{bare(result.quotes[0]!.text)}</p>
@@ -165,18 +225,18 @@ export function Hero() {
                   : <p className="ask-src">Quoted, not written. {result.ms !== null && `${result.lines.toLocaleString("en-US")} lines searched in ${Math.max(1, Math.round(result.ms))} ms.`} {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>}
               </div>
             )}
-            {stage === "refused" && result && (
+            {showing === "refused" && result && (
               <div key={result.question}>
                 <p className="ask-a">{result.absent.length ? <>It never mentions <q>{result.absent[0]}</q>.</> : "It doesn't say."}</p>
-                <p className="ask-src">All {result.sections} sections checked, so you get a no instead of a guess. {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>
+                <p className="ask-src">{result.sections > 1 ? `All ${result.sections} sections` : "The whole file"} checked, so you get a no instead of a guess. {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>
               </div>
             )}
           </div>
           {result && (
             <figure className="ask-file" data-numbers={mode !== "bug" || undefined}>
-              <figcaption><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>{result.repo && <span>{result.repo} / </span>}{result.file}</figcaption>
+              <figcaption>{result.repo ? <GitHubMark /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>}{result.repo && <span>{result.repo} / </span>}{result.file}</figcaption>
               <ol key={`${result.question}${stage === "reading"}`}>
-                {result.view.map((l, i) => <li key={l.n} data-hit={(stage === "found" && l.hit) || undefined} data-head={/^#{1,6} /.test(l.text) || undefined} style={{ ["--i" as string]: i }}><b>{l.n}</b><span>{l.text || " "}</span></li>)}
+                {result.view.map((l, i) => <li key={l.n} data-hit={(showing === "found" && l.hit) || undefined} data-head={/^#{1,6} /.test(l.text) || undefined} style={{ ["--i" as string]: i }}><b>{l.n}</b><span>{l.text || " "}</span></li>)}
               </ol>
             </figure>
           )}

@@ -32,3 +32,12 @@ test("the real-question score on the page is the committed one", () => {
   const all = Object.values(scored).flatMap((s) => s.results);
   assert.deepEqual([REAL_QUESTIONS.n, REAL_QUESTIONS.right], [all.length, all.filter((r) => (r.answer ? r.quoted : r.refused)).length]);
 });
+
+test("how do I install it is answered with the command itself", () => {
+  const doc = "# Tool\n\nInstall with care.\n\n## Usage\n\n```js\nrun()\n```\n\n## Installation\n\n```sh\n$ npm install tool\n```\n";
+  for (const q of ["how do i install it?", "How to install tool"]) assert.deepEqual(askDocument(doc, q).quotes, [{ heading: "Installation", text: "npm install tool" }], q);
+});
+test("a question about something else is refused, not matched on one shared word", () => {
+  const doc = "# Queue\n\nA real world queue.\n\n## Pause\n\nCall pause() to stop the queue from starting tasks.\n";
+  assert.equal(askDocument(doc, "who won the world cup").outcome, "refused");
+});

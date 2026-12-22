@@ -6,7 +6,9 @@
  */
 import { rowsFor } from "./landing-desk";
 import { extractiveAnswer } from "./rag/extractive";
+import { otherSubject } from "./rag/foreign-name";
 import { retrieveFromRows, type SearchRow } from "./rag/retrieve-core";
+import { contentTokens } from "./rag/text";
 
 export type Quote = { heading: string | null; text: string };
 export type AskResult = {
@@ -19,10 +21,32 @@ export type AskResult = {
   sections: number;
 };
 
-let cached: { source: string; rows: SearchRow[] } | null = null;
+const INSTALL = /^\s*(?:[$>]\s*)?((?:npm (?:i|install|add)|pnpm (?:add|i|install)|yarn (?:global )?add|bun add|deno add|npx|pip3? install|uv (?:add|pip install)|poetry add|conda install|cargo (?:add|install)|go (?:get|install)|brew install|gem install|composer require|dotnet add|docker (?:pull|run)|apt(?:-get)? install|curl )\s*\S.*)$/;
+/** "How do I install it?" is answered by a command, and commands sit in code blocks, which quoting skips. */
+function installLine(source: string, question: string): Quote | null {
+  if (!/\b(?:install|installed|installing|installation|set ?up)\b/i.test(question) || contentTokens(question).length > 3) return null;
+  let heading: string | null = null, first: Quote | null = null, code = false;
+  for (const line of source.split("\n")) {
+    if (/^\s*(?:```|~~~)/.test(line)) { code = !code; continue; }
+    const h = code ? null : /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
+    if (h) { heading = h[1]!; continue; }
+    const cmd = code || /^(?: {4}|\t|\s*[$>] )/.test(line) ? INSTALL.exec(line) : null;
+    if (!cmd) continue;
+    const quote = { heading, text: cmd[1]!.trim() };
+    if (/install|get(?:ting)? started|set ?up|usage|quick/i.test(heading ?? "")) return quote;
+    first ??= quote;
+  }
+  return first;
+}
+/** Badges and spacer entities say nothing once they're out of the page. */
+const readable = (t: string) => t.replace(/!?\[\s*\]\([^)]*\)/g, " ").replace(/&nbsp;|&emsp;|&ensp;/g, " ").replace(/\s+/g, " ").trim();
+
+let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
 
 export function askDocument(source: string, question: string): AskResult {
-  if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows };
+  if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
+  const command = installLine(source, question);
+  if (command) return { outcome: "found", quotes: [command], absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
     query: question,
     queryVector: null,
@@ -36,9 +60,12 @@ export function askDocument(source: string, question: string): AskResult {
   const sections = cached.rows.length;
   const kept = r.candidates.filter((c) => c.usedInContext);
   if (r.evidence === "insufficient" || !kept.length) return { outcome: "refused", quotes: [], absent: r.absentTerms, sections };
+  // One document and no history of what people meant by a word, so a question about something else can be told apart.
+  const other = otherSubject(question, cached.vocab);
+  if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };
   // One section answers one question here; the runner-up is noise.
   const said = extractiveAnswer(question, kept.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
-  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: m[3]! }));
+  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
   return quotes.length ? { outcome: "found", quotes, absent: [], sections } : { outcome: "refused", quotes: [], absent: [], sections };
 }
 

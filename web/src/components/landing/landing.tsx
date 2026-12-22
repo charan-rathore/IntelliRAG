@@ -22,7 +22,7 @@ import {
  * real bug report followed to its fix, how an answer earns its citations, what
  * we tried and dropped, the measurements, how to wire it into an agent, and an
  * honest FAQ. Every number is generated from the product or from the runs in
- * eval/, never typed in. Dark by default; follows a light system setting.
+ * eval/, never typed in. Pitch dark for everyone.
  */
 export function Landing() {
   return (
@@ -69,8 +69,8 @@ function Nav() {
           <a href="#faq">FAQ</a>
         </div>
         <div className="lp-nav-cta">
-          <a className="lp-btn lp-btn-quiet" href={LINKS.repo}>
-            GitHub
+          <a className="lp-btn lp-btn-quiet" href={LINKS.repo} aria-label="IntelliRAG on GitHub">
+            <i className="gh" aria-hidden="true" />
           </a>
           <a className="lp-btn lp-btn-solid" href="/lab">
             Open the lab
@@ -157,7 +157,7 @@ function Agents() {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="lp-oncode" key={tab}>
+        <pre className="lp-code" key={tab}>
           <code>{body}</code>
         </pre>
         <p className="lp-term-foot lp-mono lp-faint">
