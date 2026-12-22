@@ -112,22 +112,18 @@ html:root {
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
-/* ── The scroll chapter stays the one full-colour block on the page: a sheet
- * of highlighter with dark ink on it. Light tokens are scoped to it, so the
- * product window inside renders as paper. */
-:root .ir-chapter-stage {
-  --color-bg: #ffffff;
-  --color-surface: #f6f6f1;
-  --color-raised: #efeee6;
-  --color-fg: #1c1c19;
-  --color-muted: #55554e;
-  --color-subtle: #6b6b63;
-  --color-primary: #2f6f45;
-  --color-border: #e3e2da;
-  color: var(--color-fg);
-}
-:root .ir-chapter-stage .ir-win { box-shadow: 0 24px 48px -24px rgb(28 28 25 / 0.35); }
-:root .ir-chapter-stage .ir-threads path { stroke: #1c1c19; }
+/* ── The scroll chapter: black like the rest, so the only yellow in it is the
+ * passages that clear the gate. */
+:root .ir-chapter-stage { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
+:root .ir-steps h3, :root .ir-steps p { color: var(--color-subtle); }
+:root .ir-steps li.is-on h3 { color: var(--color-fg); }
+:root .ir-steps li.is-on p { color: var(--color-muted); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) { background: color-mix(in oklab, var(--color-mark) 16%, transparent); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) :is(.ir-rank-label, .ir-rank-tag) { color: var(--color-fg); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) .ir-rank-dense { background: var(--color-mark); }
+:root .ir-rank-kw { background: #6f6f78; }
+:root .ir-chapter-q { white-space: nowrap; text-wrap: nowrap; }
+:root .ir-gate span { background: var(--color-surface); }
 
 /* The place to type is the same white sheet as on the landing, and the
  * brightest thing on the page. */

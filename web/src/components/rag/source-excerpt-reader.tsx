@@ -128,7 +128,7 @@ export function SourceExcerptReader({
     <>
       {citationNotice && <p role="status" className="mt-8 text-sm text-muted">{citationNotice}</p>}
       <p className="mt-8 text-sm text-muted">Select a passage. On a phone, touch and hold a word, then adjust the handles.</p>
-      <article ref={article} className="mt-3 select-text whitespace-pre-wrap text-[15px] leading-relaxed text-fg">
+      <article ref={article} className="mt-3 select-text whitespace-pre-wrap text-[16px] leading-relaxed text-fg">
         {marked ? (
           <>
             {marked.before}

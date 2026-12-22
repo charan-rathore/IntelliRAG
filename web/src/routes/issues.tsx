@@ -117,7 +117,7 @@ function Results({ result }: { result: Result }) {
           <summary className="min-h-9 cursor-pointer text-sm font-medium">How to take it on</summary>
           <ol className="mt-3 space-y-4">
             {pick.guide.map((step, n) => <li key={step.title}>
-              <h3 className="flex flex-wrap items-baseline gap-2 text-sm font-medium"><span className="font-mono text-xs text-primary">{n + 1}</span>{step.title}<span className={`font-mono text-[11px] ${step.evidence === 'missing' ? 'text-warn' : 'text-subtle'}`}>{EVIDENCE_LABEL[step.evidence]}</span></h3>
+              <h3 className="flex flex-wrap items-baseline gap-2 text-sm font-medium"><span className="font-mono text-xs text-primary">{n + 1}</span>{step.title}<span className={`font-mono text-[12px] ${step.evidence === 'missing' ? 'text-warn' : 'text-subtle'}`}>{EVIDENCE_LABEL[step.evidence]}</span></h3>
               <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted">{step.detail}</p>
             </li>)}
           </ol>

@@ -38,8 +38,8 @@
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-xl: 18px;
   --ease-smooth-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -216,7 +216,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-win {
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 0 18px 18px;
   box-shadow: 0 1px 0 rgb(28 28 25 / 0.03), 0 24px 48px -24px rgb(28 28 25 / 0.18);
 }
@@ -224,7 +224,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   display: flex; align-items: center; gap: 6px;
   height: 40px; margin: 0 -18px 14px; padding: 0 14px;
   border-bottom: 1px solid var(--color-border);
-  font: 500 12.5px/1 var(--font-sans); color: var(--color-subtle);
+  font: 500 12px/1 var(--font-sans); color: var(--color-subtle);
 }
 
 /* ── Evidence scene (components/rag/evidence-scene.tsx) ─────────────
@@ -232,7 +232,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-scene { margin: 0; }
 .ir-scene-stage {
   position: relative;
-  border-radius: 24px;
+  border-radius: 18px;
   padding: 22px;
   background:
     radial-gradient(120% 90% at 0% 0%, rgb(244 227 107 / 0.28), transparent 55%),
@@ -244,18 +244,18 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   padding: 10px 16px; border-radius: 999px;
   background: var(--color-bg); border: 1px solid var(--color-border);
   box-shadow: 0 10px 24px -16px rgb(28 28 25 / 0.3);
-  font: 500 15px/1.35 var(--font-sans); color: var(--color-fg);
+  font: 500 16px/1.35 var(--font-sans); color: var(--color-fg);
 }
 .ir-scene-cols { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 44px; margin-top: 18px; align-items: start; }
 .ir-src, .ir-ans { position: relative; z-index: 1; }
 .ir-ans { margin-top: 36px; }
 .ir-src-lines { position: relative; display: grid; gap: 7px; }
-.ir-src-line { position: relative; font: 400 13.5px/1.45 var(--font-sans); color: var(--color-subtle); transition: color 200ms var(--ease-smooth-out); }
+.ir-src-line { position: relative; font: 400 13px/1.45 var(--font-sans); color: var(--color-subtle); transition: color 200ms var(--ease-smooth-out); }
 .ir-src-line span { position: relative; z-index: 1; }
 .ir-src-line[data-read="1"] { color: var(--color-muted); }
 .ir-src-line[data-marked="1"] { color: var(--color-fg); }
-.ir-src-line.is-h { font: 600 12.5px/1.4 var(--font-mono); color: var(--color-fg); margin-top: 4px; font-variant-ligatures: none; }
-.ir-src-line.is-code { font: 400 12.5px/1.4 var(--font-mono); font-variant-ligatures: none; }
+.ir-src-line.is-h { font: 600 12px/1.4 var(--font-mono); color: var(--color-fg); margin-top: 4px; font-variant-ligatures: none; }
+.ir-src-line.is-code { font: 400 12px/1.4 var(--font-mono); font-variant-ligatures: none; }
 .ir-scan {
   position: absolute; left: -18px; right: -18px; top: 0; height: 2px; z-index: 2;
   background: linear-gradient(to right, transparent, var(--color-primary) 25%, var(--color-primary) 75%, transparent);
@@ -265,16 +265,16 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-mark path { fill: var(--color-mark); }
 .ir-threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
 .ir-threads path { fill: none; stroke: var(--color-fg); stroke-width: 1.25; stroke-linecap: round; opacity: 0; }
-.ir-ans-text { font: 400 17px/1.6 var(--font-sans); color: var(--color-fg); }
+.ir-ans-text { font: 400 18px/1.6 var(--font-sans); color: var(--color-fg); }
 .ir-ans-text > span { display: inline; opacity: 0; }
 .ir-code { font-family: var(--font-mono); font-size: 0.86em; font-variant-ligatures: none; }
 .ir-cite {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: 0 2px; padding: 0 5px;
-  border-radius: 6px; vertical-align: 2px;
+  border-radius: 8px; vertical-align: 2px;
   background: var(--color-mark); color: var(--color-fg); box-shadow: inset 0 0 0 1px rgb(28 28 25 / 0.12);
-  font: 600 11.5px/1 var(--font-sans); opacity: 0; transform-origin: center;
+  font: 600 12px/1 var(--font-sans); opacity: 0; transform-origin: center;
 }
-.ir-refs { list-style: none; margin: 18px -18px -18px; padding: 12px 18px 14px; border-top: 1px solid var(--color-border); background: var(--color-surface); border-radius: 0 0 14px 14px; display: grid; gap: 10px; }
+.ir-refs { list-style: none; margin: 18px -18px -18px; padding: 12px 18px 14px; border-top: 1px solid var(--color-border); background: var(--color-surface); border-radius: 0 0 12px 12px; display: grid; gap: 10px; }
 .ir-refs li { display: flex; align-items: center; gap: 10px; font: 400 13px/1.3 var(--font-mono); color: var(--color-muted); opacity: 0; font-variant-ligatures: none; }
 .ir-refs .ir-cite { opacity: 1; margin: 0; vertical-align: 0; }
 .ir-scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 0 4px; }
@@ -289,10 +289,10 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-replay:active { transform: scale(0.97); }
 @media (max-width: 559px) {
   .ir-scene-stage { padding: 14px; border-radius: 18px; }
-  .ir-scene-q { font-size: 14px; border-radius: 14px; }
+  .ir-scene-q { font-size: 14px; border-radius: 12px; }
   .ir-scene-cols { grid-template-columns: 1fr; gap: 28px; }
   .ir-ans { margin-top: 0; }
-  .ir-ans-text { font-size: 15.5px; }
+  .ir-ans-text { font-size: 16px; }
 }
 
 /* ── Scroll-pinned chapter (components/rag/how-it-checks.tsx) ───────
@@ -304,7 +304,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   /* Grows with its copy instead of letting it spill onto what follows. */
   min-height: min(640px, calc(100dvh - 140px));
   display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; align-items: center;
-  padding: 40px; border-radius: 28px;
+  padding: 40px; border-radius: 18px;
   background: var(--color-mark); color: var(--color-fg);
 }
 .ir-chapter-stage h2 { color: var(--color-fg); }
@@ -329,7 +329,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   padding: 0 10px; border-radius: 8px; will-change: transform;
   transition: background-color 300ms var(--ease-smooth-out), opacity 300ms;
 }
-.ir-rank-label { font: 400 12.5px/1 var(--font-mono); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-ligatures: none; }
+.ir-rank-label { font: 400 12px/1 var(--font-mono); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-ligatures: none; }
 .ir-rank-track { position: relative; height: 8px; border-radius: 4px; background: var(--color-raised); overflow: hidden; }
 .ir-rank-dense, .ir-rank-kw { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; transform: scaleX(0); transform-origin: left; }
 .ir-rank-dense { background: var(--color-fg); }
@@ -340,16 +340,16 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-rank-row[data-state="cited"] .ir-rank-dense { background: var(--color-primary); }
 .ir-rank-row[data-state="inspect"] .ir-rank-label { color: var(--color-subtle); }
 .ir-gate { position: absolute; left: 14px; right: 14px; top: 0; height: 0; border-top: 1.5px dashed var(--color-fg); transform-origin: left; opacity: 0; }
-.ir-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 11.5px/18px var(--font-sans); color: var(--color-fg); }
+.ir-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 12px/18px var(--font-sans); color: var(--color-fg); }
 .ir-verdict {
   position: absolute; left: 14px; right: 14px; bottom: 14px;
-  padding: 11px 14px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface);
+  padding: 11px 14px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface);
   font-size: 14px; color: var(--color-fg); opacity: 0;
 }
 /* Between the side panels the column is narrow even on a wide screen: stack. */
 @container (max-width: 899px) {
   .ir-chapter { height: 1600px; }
-  .ir-chapter-stage { grid-template-columns: 1fr; gap: 16px; align-content: start; padding: 24px 20px; border-radius: 22px; }
+  .ir-chapter-stage { grid-template-columns: 1fr; gap: 16px; align-content: start; padding: 24px 20px; border-radius: 18px; }
   .ir-steps { margin-top: 12px; grid-template-areas: "s"; }
   .ir-steps li { grid-area: s; opacity: 0; transition: opacity 300ms var(--ease-smooth-out); }
   .ir-steps li.is-on { opacity: 1; }
@@ -357,13 +357,13 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 }
 @media (max-width: 899px) {
   .ir-chapter { height: 1600px; }
-  .ir-chapter-stage { grid-template-columns: 1fr; gap: 16px; align-content: start; padding: 20px 16px; border-radius: 20px; min-height: min(740px, calc(100dvh - 120px)); }
+  .ir-chapter-stage { grid-template-columns: 1fr; gap: 16px; align-content: start; padding: 20px 16px; border-radius: 18px; min-height: min(740px, calc(100dvh - 120px)); }
   .ir-steps { margin-top: 12px; grid-template-areas: "s"; }
   .ir-steps li { grid-area: s; opacity: 0; transition: opacity 300ms var(--ease-smooth-out); }
   .ir-steps li.is-on { opacity: 1; }
   .ir-chapter-visual { height: 470px; }
   .ir-rank-row { grid-template-columns: 112px minmax(0, 1fr) 76px; gap: 8px; height: 28px; }
-  .ir-rank-label, .ir-rank-tag { font-size: 11px; }
+  .ir-rank-label, .ir-rank-tag { font-size: 12px; }
 }
 
 
@@ -383,7 +383,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-explorer-rail { display: grid; gap: 6px; align-content: start; }
 .ir-tab {
   position: relative; display: grid; gap: 4px; text-align: left; cursor: pointer;
-  padding: 16px 18px 18px; border-radius: 14px; border: 1px solid transparent;
+  padding: 16px 18px 18px; border-radius: 12px; border: 1px solid transparent;
   transition: background-color 200ms var(--ease-smooth-out), border-color 200ms, box-shadow 200ms, transform 140ms var(--ease-smooth-out);
 }
 .ir-tab:hover { background: var(--color-surface); }
@@ -398,7 +398,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-tab-progress i { position: absolute; inset: 0; background: var(--color-fg); transform-origin: left; }
 .ir-explorer-panel {
   display: grid; grid-template-rows: 1fr auto; gap: 14px;
-  padding: 18px; border-radius: 22px;
+  padding: 18px; border-radius: 18px;
   background:
     radial-gradient(90% 80% at 100% 0%, rgb(244 227 107 / 0.3), transparent 60%),
     radial-gradient(80% 70% at 0% 100%, rgb(47 111 69 / 0.12), transparent 60%),
@@ -415,15 +415,15 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 @keyframes sc-blink { 50% { opacity: 0; } }
 .sc-mono { font: 400 13px/1.35 var(--font-mono); color: var(--color-fg); font-variant-ligatures: none; }
 .sc-dim { display: block; margin-top: 3px; font-size: 13px; color: var(--color-subtle); }
-.sc-ask-q { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: 15px; color: var(--color-fg); }
+.sc-ask-q { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: 16px; color: var(--color-fg); }
 .sc-ask-a { margin-top: 16px; min-height: 78px; font-size: 16px; line-height: 1.65; color: var(--color-fg); }
 .sc-ask-a .ir-cite { opacity: 1; }
 .sc-ask-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .sc-card { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg); box-shadow: 0 8px 20px -16px rgb(28 28 25 / 0.4); }
 .sc-card .ir-cite { flex: none; margin: 0; vertical-align: 0; }
 .sc-ev { display: grid; gap: 4px; }
-.sc-ev-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: 9px; transition: background-color 250ms, opacity 250ms; }
-.sc-ev-row em { font: 500 12.5px/1 var(--font-sans); font-style: normal; text-align: right; color: var(--color-subtle); }
+.sc-ev-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: 8px; transition: background-color 250ms, opacity 250ms; }
+.sc-ev-row em { font: 500 12px/1 var(--font-sans); font-style: normal; text-align: right; color: var(--color-subtle); }
 .sc-ev-row.is-used { background: color-mix(in oklab, var(--color-mark) 55%, white); }
 .sc-ev-row.is-used em { color: var(--color-fg); }
 .sc-ev-row.is-out { opacity: 0.6; }
@@ -431,16 +431,16 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .sc-bar i { position: absolute; inset: 0; background: var(--color-fg); transform-origin: left; }
 .is-used .sc-bar i { background: var(--color-primary); }
 .sc-gate { position: relative; height: 0; margin: 8px 10px; border-top: 1.5px dashed var(--color-fg); transform-origin: left; }
-.sc-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 11.5px/18px var(--font-sans); }
+.sc-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 12px/18px var(--font-sans); }
 .sc-ev-open { overflow: hidden; padding: 0 10px; }
-.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-left: 2px solid var(--color-fg); font-size: 13.5px; line-height: 1.5; color: var(--color-muted); }
+.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-left: 2px solid var(--color-fg); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
 .sc-ev-open mark { color: var(--color-fg); background: linear-gradient(var(--color-mark), var(--color-mark)) left / 0% 100% no-repeat; }
 .sc-src ul { list-style: none; padding: 0; margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-.sc-src li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--color-muted); }
+.sc-src li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-muted); }
 .sc-src li svg { color: var(--color-primary); flex: none; }
 .sc-progress { position: relative; height: 4px; margin-top: 14px; border-radius: 4px; background: var(--color-raised); overflow: hidden; }
 .sc-progress i { position: absolute; inset: 0; background: var(--color-primary); transform-origin: left; }
-.sc-ready { display: inline-flex; margin-top: 18px; padding: 8px 12px; border-radius: 999px; background: color-mix(in oklab, var(--color-primary) 12%, white); color: var(--color-primary); font: 600 13.5px/1 var(--font-sans); }
+.sc-ready { display: inline-flex; margin-top: 18px; padding: 8px 12px; border-radius: 999px; background: color-mix(in oklab, var(--color-primary) 12%, white); color: var(--color-primary); font: 600 13px/1 var(--font-sans); }
 .sc-lab { display: grid; gap: 14px; }
 .sc-graph { width: 100%; height: 190px; overflow: visible; }
 .sc-graph path { fill: none; stroke: #a9a89d; stroke-width: 1.3; }
@@ -448,7 +448,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .sc-graph .n-doc { fill: #e2c93c; }
 .sc-graph .n-h { fill: var(--color-primary); }
 .sc-graph .n-t { fill: #5b4ccc; }
-.sc-graph text { font: 500 10.5px var(--font-mono); fill: var(--color-muted); font-variant-ligatures: none; }
+.sc-graph text { font: 500 12px var(--font-mono); fill: var(--color-muted); font-variant-ligatures: none; }
 .sc-wf { display: grid; gap: 7px; }
 .sc-wf-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 13px; color: var(--color-muted); }
 .sc-wf-track { position: relative; height: 12px; border-radius: 4px; background: var(--color-raised); }
@@ -457,7 +457,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 /* ── Question cards ────────────────────────────────────────────────── */
 .ir-qcard {
   display: flex; flex-direction: column; min-height: 132px; padding: 18px; text-align: left; cursor: pointer;
-  border-radius: 16px; background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: 18px; background: var(--color-bg); border: 1px solid var(--color-border);
   box-shadow: 0 1px 2px rgb(28 28 25 / 0.04);
   transition: transform 200ms var(--ease-smooth-out), box-shadow 200ms, border-color 200ms;
 }
@@ -478,8 +478,8 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   .ir-explorer-actions { flex-direction: column; align-items: stretch; }
   .ir-explorer-actions p { display: none; }
   .sc-ev-row { grid-template-columns: 112px minmax(0, 1fr) 70px; gap: 8px; }
-  .sc-ev-row .sc-mono { font-size: 11.5px; }
-  .sc-ev-row em { font-size: 11px; white-space: nowrap; }
+  .sc-ev-row .sc-mono { font-size: 12px; }
+  .sc-ev-row em { font-size: 12px; white-space: nowrap; }
   .ir-welcome .ir-hero-ctas > button { flex: 1 1 auto; }
   .sc-ask-cards, .sc-src ul { grid-template-columns: 1fr; }
 }
@@ -498,7 +498,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-answer .ans-list li { position: relative; padding-left: 1.1rem; }
 .ir-answer .ans-list li::before { content: ""; position: absolute; left: 0.15rem; top: 0.72em; width: 6px; height: 6px; border-radius: 999px; background: var(--color-primary); opacity: 0.75; }
 .ir-answer code:has(br) { display: block; margin: 0.5rem 0; padding: 0.85rem 1rem; border-radius: var(--radius-md); background: #1c1c19 !important; color: #f1f0e8; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; overflow-x: auto; white-space: pre; font-variant-ligatures: none; }
-.ir-answer .ans-note { display: block; margin-top: 0.4rem; font-size: 12.5px; color: var(--color-subtle); }
+.ir-answer .ans-note { display: block; margin-top: 0.4rem; font-size: 12px; color: var(--color-subtle); }
 .ir-answer strong { font-weight: 600; }
 
 /* ── Header (components/console.tsx) ───────────────────────────────
@@ -560,19 +560,19 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 @media (min-width: 768px) { .ir-header { padding: 0 24px; gap: 24px; } }
 .ir-brand {
   display: inline-flex; align-items: center; gap: 10px; color: var(--color-fg); text-decoration: none;
-  font-size: 15px; font-weight: 600; letter-spacing: -0.02em;
+  font-size: 16px; font-weight: 600; letter-spacing: -0.02em;
 }
 .ir-searchbar {
   justify-self: center; width: 100%; max-width: 560px; height: 38px;
   display: inline-flex; align-items: center; gap: 10px; padding: 0 8px 0 12px;
-  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface);
   color: var(--color-subtle); font-size: 14px; text-align: left;
   transition: border-color 160ms var(--ease-smooth-out), color 160ms var(--ease-smooth-out);
 }
 .ir-searchbar span { flex: 1; }
 .ir-searchbar kbd {
-  font: 500 11px/1 var(--font-mono); color: var(--color-subtle);
-  border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; font-variant-ligatures: none;
+  font: 500 12px/1 var(--font-mono); color: var(--color-subtle);
+  border: 1px solid var(--color-border); border-radius: 8px; padding: 4px 6px; font-variant-ligatures: none;
 }
 .ir-searchbar:hover { border-color: var(--color-ink-line); color: var(--color-muted); }
 .ir-searchbar:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -580,7 +580,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 
 .ir-iconbtn {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
-  border-radius: 10px; color: var(--color-muted);
+  border-radius: 8px; color: var(--color-muted);
   transition: background-color 160ms var(--ease-smooth-out), color 160ms var(--ease-smooth-out);
 }
 .ir-iconbtn:hover, .ir-iconbtn[aria-expanded="true"] { background: var(--color-surface); color: var(--color-fg); }
@@ -609,7 +609,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   /* ── Answer view. The question reads like a heading, the answer like a
      page, the sources like footnotes you can open. No cards around prose. */
   .ir-question {
-    margin-top: 8px; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em;
+    margin-top: 8px; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em;
     color: var(--color-fg); text-wrap: balance;
   }
   .ir-answer-block { padding: 4px 0 8px; border-bottom: 1px solid var(--color-border); padding-bottom: 28px; }
@@ -619,7 +619,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   }
   .ir-eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--color-subtle); }
   .ir-source-card {
-    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px;
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px;
     border: 1px solid var(--color-border); background: var(--color-surface); text-decoration: none;
     transition: border-color 160ms var(--ease-smooth-out), background-color 160ms var(--ease-smooth-out);
   }
@@ -627,8 +627,8 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   .ir-source-card:target, .ir-source-card:focus-visible { outline: 2px solid var(--color-mark); outline-offset: 2px; }
   .ir-source-num {
     display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 20px; height: 20px;
-    margin-top: 1px; border-radius: 6px; background: var(--color-mark); color: #0a0a0b;
-    font: 600 11px/1 var(--font-mono); font-variant-ligatures: none;
+    margin-top: 1px; border-radius: 8px; background: var(--color-mark); color: #0a0a0b;
+    font: 600 12px/1 var(--font-mono); font-variant-ligatures: none;
   }
   .ir-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 16px; }
   .ir-action {
