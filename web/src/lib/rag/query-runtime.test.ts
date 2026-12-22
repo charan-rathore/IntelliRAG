@@ -361,7 +361,7 @@ test("query runtime promises", async (t) => {
     state.cache = [];
   });
 
-  await t.test("post-terminal provider text emits an error and saves no completed answer", async () => {
+  await t.test("post-terminal provider text is replaced by cited source lines and never saved", async () => {
     const question = "What caused the Kubernetes pod scheduling failures?";
     process.env = { ...process.env, OPENROUTER_API_KEY: "test-openrouter-key" };
     const poisoned = [
@@ -377,15 +377,17 @@ test("query runtime promises", async (t) => {
     try {
       const events: QueryEvent[] = [];
       await runQueryStream({ question, skipCache: true, retrievalMode: "keyword" }, (event) => events.push(event));
-      const error = events.find((event) => event.type === "error");
-      assert.ok(error?.type === "error", JSON.stringify(events));
-      assert.equal(error.message, "The provider returned an invalid answer event. Try again.");
-      assert.equal(events.some((event) => event.type === "done"), false, "no completed answer is emitted");
+      const done = events.find((event) => event.type === "done");
+      assert.ok(done?.type === "done", JSON.stringify(events));
+      assert.equal(done.model, "extractive", "no completed model answer is emitted");
+      assert.equal(done.degraded?.reason, "The provider returned an invalid answer event. Try again.");
+      assert.doesNotMatch(done.answer, /approved total|2000/, "the corrupted text is replaced whole");
       const tokens = events.filter((event) => event.type === "token");
       assert.ok(tokens.every((token) => token.type === "token" && !token.text.includes("2000")), "late text never reaches the client");
       const state = await ensureGraph();
       assert.equal(state.cache.some((entry) => entry.question === question), false, "no answer is saved to the runtime cache");
-      assert.equal(memory.traces.length, tracesBefore, "no completed-answer trace is recorded");
+      const added = memory.traces.slice(tracesBefore) as Array<{ model?: string }>;
+      assert.ok(added.every((trace) => trace.model === "extractive"), "no trace claims the model answered");
     } finally {
       network.mock.restore();
       process.env = { VERCEL: "1", INTELLIRAG_GRAPH_PATH: graphPath };

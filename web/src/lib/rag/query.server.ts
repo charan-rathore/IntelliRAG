@@ -81,6 +81,8 @@ export type QueryEvent =
       coverage: CoverageKind;
       answerKind?: "source_excerpts";
       answerCompleteness?: "unassessed";
+      /** Set when a stage failed and a weaker but still grounded answer was served instead. */
+      degraded?: { stage: "generation"; reason: string };
       candidates: RetrievalCandidate[];
       contextTokens: number;
       cacheHit?: boolean;
@@ -157,6 +159,19 @@ async function recordQueryTrace(
     console.warn("IntelliRAG could not persist a query trace.");
   }
   signal?.throwIfAborted();
+}
+
+/**
+ * Bookkeeping around an answer (cache writes, hit counts) must never cost the
+ * visitor the answer itself. Failures are logged without the error object: a
+ * database error can carry the query parameters, including source text.
+ */
+async function bestEffort(label: string, work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch {
+    console.warn(`IntelliRAG could not ${label}.`);
+  }
 }
 
 export async function runQueryStream(
@@ -261,7 +276,8 @@ export async function runQueryStream(
       storage,
     });
     emit({ type: "token", text: graphLook.hit.answer });
-    await bumpCacheHit(graphLook.hit.questionHash, corpusKey, policy);
+    const { questionHash } = graphLook.hit;
+    await bestEffort("count a cache hit", () => bumpCacheHit(questionHash, corpusKey, policy));
     emit({
       type: "done",
       answer: graphLook.hit.answer,
@@ -476,9 +492,14 @@ export async function runQueryStream(
     return;
   }
 
-  if (!runtime.generate) {
-    const answer = extractiveAnswer(question, retrieved.chunks);
-    emit({ type: "token", text: answer });
+  // The answer that needs no model: the source's own lines, cited. It serves
+  // the no-key path, and it is what a failed generation falls back to.
+  const answerFromSource = async (failure?: { reason: string; generateMs: number }) => {
+    const quoted = extractiveAnswer(question, retrieved.chunks);
+    const answer = failure ? `_${failure.reason} These are the source's own lines instead._\n\n${quoted}` : quoted;
+    // After a failure the client may already hold half an answer; `done`
+    // replaces it whole, so nothing more is appended to that text here.
+    if (!failure) emit({ type: "token", text: answer });
     const citations: Citation[] = retrieved.chunks.slice(0, 3).map((chunk, index) => ({
       sourceIndex: index + 1, chunkId: chunk.chunkId, documentId: chunk.documentId,
       title: chunk.title, textSnippet: snippet(chunk.text),
@@ -491,7 +512,7 @@ export async function runQueryStream(
       keyword: retrieved.keywordMs,
       rerank: retrieved.rerankMs,
       assemble: retrieved.assembleMs,
-      generate: 0,
+      generate: failure?.generateMs ?? 0,
     };
     await recordQueryTrace({
       question,
@@ -504,13 +525,14 @@ export async function runQueryStream(
       citationCount: citations.length,
       totalLatencyMs: performance.now() - started,
     }, signal);
-    if (!input.skipCache) {
+    // A fallback is never cached: the next ask should try the model again.
+    if (!input.skipCache && !failure) {
       const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
       // Keyed by what was searched (the resolved follow-up), the same text the
       // lookup above asks about, so an identical follow-up can hit it again.
-      await saveQueryResult({ question: searchQuery, policy, answer, sourceNodes: sourceSlugs.map(s => `doc:${s}`), sourceSlugs,
+      await bestEffort("cache an answer", () => saveQueryResult({ question: searchQuery, policy, answer, sourceNodes: sourceSlugs.map(s => `doc:${s}`), sourceSlugs,
         coverage: "grounded", answerKind: "source_excerpts", citations, candidates, chunks: retrieved.chunks,
-        contextTokens: retrieved.contextTokens, corpusId: corpusKey });
+        contextTokens: retrieved.contextTokens, corpusId: corpusKey }));
     }
     emit({
       type: "done",
@@ -524,6 +546,7 @@ export async function runQueryStream(
       coverage: "grounded",
       answerKind: "source_excerpts",
       answerCompleteness: "unassessed",
+      ...(failure ? { degraded: { stage: "generation" as const, reason: failure.reason } } : {}),
       candidates,
       contextTokens: retrieved.contextTokens,
       cacheHit: false,
@@ -538,6 +561,10 @@ export async function runQueryStream(
       evidenceGate: retrieved.evidenceGate,
       contextCoverage: compactCoverage(retrieved.coverage),
     });
+  };
+
+  if (!runtime.generate) {
+    await answerFromSource();
     return;
   }
 
@@ -559,7 +586,15 @@ export async function runQueryStream(
   } catch (err) {
     const message = err instanceof GeminiError || err instanceof GenerationError ? err.message : "Generation failed";
     if (err instanceof GenerationError) console.info("[generation]", JSON.stringify({ outcome: err.reason, usage: err.usage ?? null }));
-    emit({ type: "error", message });
+    signal?.throwIfAborted();
+    // A provider's content block is a decision, not an outage: respect it.
+    if (err instanceof GenerationError && err.reason === "content_filtered") {
+      emit({ type: "error", message });
+      return;
+    }
+    // The evidence was already found and gated. Losing the model costs the
+    // written prose, never the cited lines.
+    await answerFromSource({ reason: /[.!?]$/.test(message) ? message : `${message}.`, generateMs: performance.now() - genStart });
     return;
   }
   const generateMs = performance.now() - genStart;
@@ -593,7 +628,7 @@ export async function runQueryStream(
   }, signal);
   const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
   const sourceNodes = sourceSlugs.map((s) => `doc:${s}`);
-  if (!input.skipCache) await saveQueryResult({
+  if (!input.skipCache) await bestEffort("cache an answer", () => saveQueryResult({
     question: searchQuery,
     policy,
     answer,
@@ -605,7 +640,7 @@ export async function runQueryStream(
     chunks: retrieved.chunks,
     contextTokens: retrieved.contextTokens,
     corpusId: corpusKey,
-  });
+  }));
   emit({
     type: "done",
     answer,
