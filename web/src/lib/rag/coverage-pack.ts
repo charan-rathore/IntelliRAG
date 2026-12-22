@@ -33,6 +33,7 @@
  * Similarity is lexical (cosine over content-token counts) so the packer works
  * identically with or without stored embeddings.
  */
+import { askedPart, isEverydayStem } from "./everyday-words";
 import { contentTokens, estimateTokens, stemToken, tokenize, tokenSetMatches } from "./text";
 import type { RetrievedChunk } from "./types";
 
@@ -413,9 +414,13 @@ export function coverageReportOf(
  */
 export function absentSubject(query: string, vocab: Set<string>): string[] {
   const named: string[] = [];
-  for (const sentence of query.split(/(?<=[.?!:;])\s+/)) {
+  for (const sentence of askedPart(query).split(/(?<=[.?!:;])\s+/)) {
     const words = sentence.match(/[A-Za-z][\w.-]*[\w]|[A-Za-z]/g) ?? [];
-    named.push(...words.filter((w, i) => (i > 0 && /^[A-Z][a-z]{2,}/.test(w)) || /[a-z][A-Z]/.test(w) || /[.\d]/.test(w.slice(1))));
+    // In "Ignored Files and Folders" a capital says nothing, so an everyday word stays one.
+    const long = words.filter((w) => w.length >= 4);
+    const titleCase = long.length >= 3 && long.filter((w) => /^[A-Z]/.test(w)).length > long.length / 2;
+    const plainWord = (w: string) => titleCase && contentTokens(w).every(isEverydayStem);
+    named.push(...words.filter((w, i) => (i > 0 && /^[A-Z][a-z]{2,}/.test(w) && !plainWord(w)) || /[a-z][A-Z]/.test(w) || /[.\d]/.test(w.slice(1))));
   }
   const absent: string[] = [];
   for (const w of named) {

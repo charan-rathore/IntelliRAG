@@ -10,3 +10,12 @@ export function isEverydayStem(stem: string): boolean {
   bytes ??= Uint8Array.from(atob(DATA), (c) => c.charCodeAt(0));
   return bloomHas(bytes, BITS, stem);
 }
+
+const LABEL = /^\s*(?:\[[^\]]{1,24}\]|(?:feature(?: request)?|enhancement|bug(?: report)?|issue|question|docs?|proposal|request|rfc)\s*:)\s*/i;
+/**
+ * The question without what frames it: an issue title's label ("Feature
+ * Request:") and contractions, which otherwise split into "doesn" and "t" and
+ * get reported as words the source never mentions.
+ */
+export const askedPart = (question: string) =>
+  question.replace(LABEL, "").replace(/\b[a-z]+n['’]t\b/gi, "not").replace(/(?<=[a-z])['’](?:s|re|ve|ll|d|m)\b/gi, "");
