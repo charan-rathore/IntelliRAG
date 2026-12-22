@@ -8,11 +8,11 @@
  * highlighter yellow that is only ever painted on evidence: the passages an
  * answer used and the citation chips that point at them. Patterned on the
  * product pages we hold ourselves to (Granola, Wispr Flow, Cardboard, Linear):
- * one precise grotesk (Geist, tight at display sizes), product windows as
+ * one plain grotesk (Hanken Grotesk, the same on every page), product windows as
  * the illustrations, and motion that shows the product working.
  * Contrast on white: fg 17.1:1, muted 7.5:1, subtle 5.4:1, primary 6.0:1;
  * on --color-raised every text token stays at or above 4.6:1. */
-@font-face { font-family: "Geist"; src: url("/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/HankenGrotesk-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 @theme {
@@ -32,8 +32,8 @@
   --color-bad: #b42318;
   --color-mark: #f4e36b;
   --color-ink-line: #c9c8bd;
-  --font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Geist", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -641,20 +641,9 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   .ir-action:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 }
 
-/* The lab's composer is the page's one primary action (same idea as the
- * landing's question box): a visible label, a larger input, and the citation
- * bracket from the logo around it. Empty, its Ask button reads as waiting,
- * not broken: no 40% fade, just a quieter fill. */
-.ir-composer { position: relative; transition: border-color 0.2s ease-out; }
-.ir-composer::before, .ir-composer::after {
-  content: ""; position: absolute; top: -6px; bottom: -6px; width: 14px; pointer-events: none;
-  border: 2.5px solid var(--color-mark); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ir-composer::before { left: -9px; border-right: 0; border-radius: 9px 0 0 9px; }
-.ir-composer::after { right: -9px; border-left: 0; border-radius: 0 9px 9px 0; }
-.ir-composer:focus-within { border-color: color-mix(in oklab, var(--color-mark) 70%, var(--color-border)); }
-.ir-composer:focus-within::before { transform: translateX(3px); }
-.ir-composer:focus-within::after { transform: translateX(-3px); }
+/* The lab's composer is the page's one primary action, the landing's question
+ * box again: a visible label and a larger input. Empty, its Ask button reads
+ * as waiting, not broken: no 40% fade, just a quieter fill. */
+.ir-composer:focus-within { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22); }
 .ir-composer-go:disabled { opacity: 1; background: var(--color-raised); color: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); }
-@media (prefers-reduced-motion: reduce) { .ir-composer::before, .ir-composer::after { transition: none; } }
 

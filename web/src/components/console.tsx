@@ -794,7 +794,7 @@ export function Console({ initial }: { initial: Snapshot }) {
 
       <footer className="relative z-20 shrink-0 border-t border-border bg-bg px-4 py-3 md:px-6">
         <form
-          className="ir-composer mx-auto max-w-4xl rounded-xl border border-border bg-surface p-2.5 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)]"
+          className="ir-composer mx-auto max-w-4xl rounded-xl p-2.5"
           data-tour="tour-composer"
           onSubmit={(e) => {
             e.preventDefault();

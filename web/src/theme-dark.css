@@ -18,8 +18,8 @@
 /* Dark for everyone, whatever the system asks for. */
 @media all {
 :root {
-  --color-bg: #0a0a0b;
-  --color-surface: #121214;
+  --color-bg: #000000;
+  --color-surface: #0e0e10;
   --color-raised: #1a1a1d;
   --color-fg: #ededf0;
   --color-muted: #a8a8b0;
@@ -34,8 +34,6 @@
   --color-bad: #ff7a6b;
   --color-mark: #f3e15a;
   --color-ink-line: #3a3a40;
-  --glow-green: rgb(111 220 156 / 0.10);
-  --glow-mark: rgb(243 225 90 / 0.08);
 }
 
 html:root {
@@ -45,25 +43,17 @@ html:root {
 
 :root ::selection { background: var(--color-mark); color: #0a0a0b; }
 
-/* A faint light from the top of the page, so the dark has depth instead of
- * reading as a hole. On the app root (console.tsx), behind everything, no
- * motion. The header turns translucent so the light reaches the top edge. */
-:root .ir-app {
-  background:
-    radial-gradient(900px 420px at 50% -120px, var(--glow-green), transparent 70%),
-    radial-gradient(700px 360px at 85% -80px, var(--glow-mark), transparent 70%),
-    var(--color-bg);
-}
+:root .ir-app { background: var(--color-bg); }
 :root .ir-app > header {
-  background: rgb(10 10 11 / 0.72);
+  background: rgb(0 0 0 / 0.8);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
 }
 
-/* ── Type: one grotesk (Geist) everywhere, the way Linear, Raycast and Vercel
- * do it. Emphasis comes from colour and weight, never a second typeface. */
-:root .ir-serif { font: inherit; color: var(--color-mark); }
-:root .ir-h1 { font-weight: 560; letter-spacing: -0.045em; }
+/* ── Type: the landing's one grotesk, at its weight and tracking. No coloured
+ * word in a headline: yellow is kept for evidence. */
+:root .ir-h1 { font-weight: 500; letter-spacing: -0.035em; }
+:root .ir-h2 { font-weight: 500; }
 
 /* ── Surfaces: borders and a hairline of light at the top edge instead of
  * drop shadows, which disappear on black. */
@@ -74,10 +64,7 @@ html:root {
 }
 :root .ir-scene-stage,
 :root .ir-explorer-panel {
-  background:
-    radial-gradient(110% 90% at 0% 0%, rgb(243 225 90 / 0.10), transparent 55%),
-    radial-gradient(90% 80% at 100% 100%, rgb(111 220 156 / 0.08), transparent 60%),
-    var(--color-surface);
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 :root .ir-scene-q { background: var(--color-raised); box-shadow: none; }
@@ -115,10 +102,8 @@ html:root {
   opacity: 1;
 }
 
-/* Check marks on green chips are dark, like every other mark on colour. */
-:root .ir-facts li::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3 7 10.6l4.6-5.2' fill='none' stroke='%230a0a0b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
+/* Plain facts, each led by a dash of the page's pattern. */
+:root .ir-facts li::before { width: 14px; height: 3px; border-radius: 1px; background: var(--color-ink-line); }
 
 /* Code in answers: a step darker than the card, with an edge. */
 :root .ir-answer code:has(br) {
@@ -144,7 +129,16 @@ html:root {
 :root .ir-chapter-stage .ir-win { box-shadow: 0 24px 48px -24px rgb(28 28 25 / 0.35); }
 :root .ir-chapter-stage .ir-threads path { stroke: #1c1c19; }
 
-/* Inputs and the composer: a raised well with a visible focus ring. */
+/* The place to type is the same white sheet as on the landing, and the
+ * brightest thing on the page. */
+:root .ir-composer {
+  --color-fg: #0c0c0d; --color-subtle: #5f5f66; --color-raised: #ececef; --color-border: #dcdce0;
+  --color-action: #0c0c0d; --color-action-hover: #2b2b2f; --color-primary-fg: #ffffff;
+  background: #ffffff;
+}
+:root .ir-composer textarea { caret-color: #0c0c0d; }
+
+/* Inputs: a raised well with a visible focus ring. */
 :root input,
 :root textarea { caret-color: var(--color-mark); }
 :root input::placeholder,

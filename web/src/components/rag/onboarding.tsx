@@ -136,7 +136,7 @@ export function WelcomeOnboarding({
     <section className="ir-welcome @container mx-auto flex max-w-6xl flex-col gap-14 pb-10 pt-2 sm:gap-20 sm:pt-6">
       <div className="grid items-center gap-8 @4xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @4xl:gap-12">
         <div>
-          <h1 className="ir-h1 text-fg">Answers that show <span className="ir-serif">their proof.</span></h1>
+          <h1 className="ir-h1 text-fg">Answers that show their proof.</h1>
           <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.6] text-muted">
             {customSources
               ? "Point it at a README or paste a doc. Every sentence cites a passage. If the source is silent, it says so."
