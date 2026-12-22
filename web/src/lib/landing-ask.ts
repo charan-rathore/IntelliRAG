@@ -38,14 +38,61 @@ function installLine(source: string, question: string): Quote | null {
   }
   return first;
 }
-/** Badges and spacer entities say nothing once they're out of the page. */
-const readable = (t: string) => t.replace(/!?\[\s*\]\([^)]*\)/g, " ").replace(/&nbsp;|&emsp;|&ensp;/g, " ").replace(/\s+/g, " ").trim();
+const squash = (t: string) => t.toLowerCase().replace(/<[^>]+>|[^a-z0-9]/g, "");
+const ABOUT = /^\s*(?:so,? )?(?:what(?:'s|s| is| are)|what (?:does|do|can)|explain|describe|tell me about)\s+(.+?)(?:\s+(?:do|does|about|for|used for|all about))*\s*[?.!]*\s*$/i;
+/** Openings that are credits, notices or signposts rather than what the thing is. */
+const NOT_ABOUT = /^(?:documentation|english|translations?|sponsor|supported by|docs|by|for (?:full |more |the )?(?:documentation|docs|information|details)|(?:social media |cover )?photo|difference between|this is the (?:active |main |development )|read (?:the|this)|see (?:the|also)|visit|table of contents)\b/i;
+const ITSELF = /^(?:it|this|that|(?:this|the) (?:repo|repository|project|library|package|tool|app|thing|code|module|framework)|this (?:for|about))$/i;
+/** A README says what it is in its first sentence, under a title that search has nothing to match against. */
+function introLine(source: string, question: string, name = ""): Quote | null {
+  const subject = ABOUT.exec(question)?.[1]?.replace(/^(?:a|an|the)\s+/i, (m) => (ITSELF.test(question) ? m : "")) ?? "";
+  if (!subject) return null;
+  let title: string | null = null, code = false, skip = false, para: string[] = [];
+  const said = (): string | null => {
+    const raw = para.join(" ").replace(/<!--.*?-->/g, " ");
+    para = [];
+    if (/\[!\w+\]/.test(raw)) return null;
+    const text = raw.replace(/<(https?:[^>]+)>/g, "$1").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/\[\s*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/&\w+;/g, " ").replace(/\s+/g, " ").replace(/<!--.*?-->/g, " ").trim();
+    // A row of links or badges is navigation, not a sentence.
+    const prose = raw.replace(/<a\b.*?<\/a>/gi, " ").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").match(/[a-z]{2,}/gi)?.length ?? 0;
+    if (prose < 3 || NOT_ABOUT.test(text.replace(/^\W+/, ""))) return null;
+    const cut = /^.{25,240}?[.!](?=\s|$)/.exec(text)?.[0] ?? text;
+    return cut.replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/\*\*|__/g, "").trim();
+  };
+  const about = (intro: string) => {
+    const want = squash(subject);
+    return ITSELF.test(subject.trim()) || (want.length > 1 && (want === squash(title ?? "") || want === squash(name.split("/").pop()!) || squash(intro).startsWith(want)));
+  };
+  let seen = 0;
+  for (const line of [...source.split("\n"), ""]) {
+    if (/^\s*(?:```|~~~)/.test(line)) { code = !code; para = []; continue; }
+    if (code) continue;
+    const h = /^(#{1,6})\s+(.+?)\s*#*$/.exec(line) ?? (/^\s*<h1\b[^>]*>(.*?)(?:<\/h1>|$)/i.exec(line)?.[1] ? ["", "#", /^\s*<h1\b[^>]*>(.*?)(?:<\/h1>|$)/i.exec(line)![1]!] : null);
+    const under = /^\s*(?:=+|-{3,})\s*$/.test(line) && para.length === 1;
+    const blank = !line.trim() || /^\s*(?:[-*_]\s*){3,}$|^\s*\|/.test(line) || /^\s*\[[^\]]+\]:\s*\S/.test(line) || /^\s*(?:@\w+\s|<\/?t[dhr]\b|<\/?t(?:able|head|body)\b)/i.test(line) || /^\s*<\/?(?:p|div|table|h\d|ul|center|picture|details)\b[^>]*>\s*$/i.test(line) || /^\s*(?:[-*+]|\d+\.)\s+\S/.test(line);
+    if (h || blank || under) {
+      if (under) { title ??= para[0]!; para = []; continue; }
+      const text = skip ? (para = [], null) : said();
+      if (text) return about(text) ? { heading: null, text } : null;
+      if (h) {
+        if (!title && h[1]!.length <= 2) title = h[2]!.replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1");
+        else skip = !/^\W*\[.*\]\(.*\)\W*$/.test(h[2]!) && /install|usage|get(?:ting)? started|quick|contents|sponsor|licen[sc]e|example|features|api|note|breaking|upgrad|migrat|require/i.test(h[2]!);
+        if (++seen > 4) return null;
+      }
+      continue;
+    }
+    para.push(line.replace(/^\s*>\s?/, ""));
+  }
+  return null;
+}
+/** Badges, link definitions and spacer entities say nothing once they're out of the page. */
+const readable = (t: string) => t.replace(/\[[^\]]+\]:\s*\S+/g, " ").replace(/\[!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/!?\[\s*\]\([^)]*\)/g, " ").replace(/&nbsp;|&emsp;|&ensp;/g, " ").replace(/\s+/g, " ").trim();
 
 let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
 
-export function askDocument(source: string, question: string): AskResult {
+export function askDocument(source: string, question: string, name?: string): AskResult {
   if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
-  const command = installLine(source, question);
+  const command = installLine(source, question) ?? introLine(source, question, name);
   if (command) return { outcome: "found", quotes: [command], absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
     query: question,

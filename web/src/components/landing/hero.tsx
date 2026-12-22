@@ -117,7 +117,7 @@ export function Hero() {
     const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
     if (ticket.current !== mine) return;
     if (!source) { setStage("idle"); setResult(null); return setTrouble(`Couldn't read a README at github.com/${from}. Is it public?`); }
-    const t0 = performance.now(), r = askDocument(source.text, q), ms = performance.now() - t0;
+    const t0 = performance.now(), r = askDocument(source.text, q, mode === "own" ? undefined : from), ms = performance.now() - t0;
     settle({ ...r, question: q, repo: mode === "own" ? "" : from, file: source.file, lines: source.text.split("\n").length, ms, view: windowOn(source.text, r.quotes) }, 520);
   }, [mode, own, repo, settle, takeOver]);
   /** Point the box at another repo: its README is fetched, and the page behind becomes that file. */

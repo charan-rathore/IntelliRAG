@@ -41,3 +41,19 @@ test("a question about something else is refused, not matched on one shared word
   const doc = "# Queue\n\nA real world queue.\n\n## Pause\n\nCall pause() to stop the queue from starting tasks.\n";
   assert.equal(askDocument(doc, "who won the world cup").outcome, "refused");
 });
+test("what is it, and what does it do, are answered by the README's opening sentence", () => {
+  const badge = "[![npm](https://img.shields.io/npm/v/x.svg)](https://npmjs.com/x)";
+  const docs: Array<[string, string, string]> = [
+    ["plain", `# tool\n\n${badge}\n\nA small thing that does one job. It is fast.\n\n## Install\n\nRun it.\n`, "A small thing that does one job."],
+    ["tagline", `# 🐨 Tool\n\n> Elegant console wrapper\n\n${badge}\n\n## Why?\n\nEasy.\n`, "Elegant console wrapper"],
+    ["html", `<p align="center">\n  <a href="https://t.dev"><img alt="Tool" src="l.svg"></a>\n</p>\n\n<p align="center">\n  A framework for quick interfaces.\n</p>\n\n<div align="center"><a href="a">Docs site</a> · <a href="b">Issue tracker</a></div>\n`, "A framework for quick interfaces."],
+    ["credits first", `# tool\n\n<sup>**Social Media Photo by [Ann](https://a.b) on [Unsplash](https://u.s)**</sup>\n\n[l]:https://x.y/z\n\nParses circular JSON without loss.\n`, "Parses circular JSON without loss."],
+  ];
+  for (const [name, doc, want] of docs)
+    for (const q of ["what does it do?", "What is this repo about?", "what is tool?", "what's tool"]) {
+      const r = askDocument(doc, q, "someone/tool");
+      assert.deepEqual(r.quotes, [{ heading: null, text: want }], `${name}: ${q}`);
+      assert.ok(windowOn(doc, r.quotes).some((l) => l.hit), `${name} has a line to point at`);
+    }
+  assert.equal(askDocument(docs[0]![1], "what is kubernetes?", "someone/tool").outcome, "refused");
+});
