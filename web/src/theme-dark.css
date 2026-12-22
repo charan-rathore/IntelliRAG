@@ -15,9 +15,8 @@
 
 
 
-/* Dark when the system asks for dark, which is most developer machines.
- * A light system setting keeps the paper theme. */
-@media (prefers-color-scheme: dark) {
+/* Dark for everyone, whatever the system asks for. */
+@media all {
 :root {
   --color-bg: #0a0a0b;
   --color-surface: #121214;
