@@ -1,0 +1,323 @@
+{
+  "p-queue": {
+    "split": "dev",
+    "unanswerableRefused": "8/12",
+    "answerableKept": "11/12",
+    "results": [
+      {
+        "question": "How many times does p-queue retry a failed task by default?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “retry”, which the question is about."
+      },
+      {
+        "question": "Does p-queue persist waiting tasks to disk?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I encrypt the tasks in the queue?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “encrypt”, which the question is about."
+      },
+      {
+        "question": "Can I schedule a task to run every hour with cron?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “cron”, which the question is about."
+      },
+      {
+        "question": "Does the queue deduplicate tasks with the same id?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “deduplicate”, which the question is about."
+      },
+      {
+        "question": "How do I export queue metrics to Prometheus?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “Prometheus”, which the question is about."
+      },
+      {
+        "question": "Can p-queue compress task results?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “compress”, which the question is about."
+      },
+      {
+        "question": "Which port does the queue listen on?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I authenticate a producer before it adds tasks?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “authenticate”, which the question is about."
+      },
+      {
+        "question": "Does p-queue log completed tasks to a file?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I replay completed tasks?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “replay”, which the question is about."
+      },
+      {
+        "question": "What is the maximum memory the queue uses per task?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I halt the queue for a while?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Can I cancel a task that is waiting?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I empty the queue?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Does p-queue throttle tasks per second?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I reorder tasks that are already waiting?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I check how many tasks are running?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Can I give one task a longer timeout?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I know when everything is finished?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Does the queue start on its own?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I bail out on the first error?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "What does concurrency default to?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I unpause the queue?",
+        "answerable": true,
+        "refused": true,
+        "right": false,
+        "note": "No retrieved chunk passed the calibrated support gate. The corpus does not contain enough evidence."
+      }
+    ]
+  },
+  "node-redis": {
+    "split": "holdout",
+    "unanswerableRefused": "7/12",
+    "answerableKept": "9/12",
+    "results": [
+      {
+        "question": "How many times does node-redis retry a failed command?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “retry”, which the question is about."
+      },
+      {
+        "question": "Does the client compress large values?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “compress”, which the question is about."
+      },
+      {
+        "question": "How do I schedule a command to run every hour?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “schedule”, which the question is about."
+      },
+      {
+        "question": "Can node-redis validate values against a schema?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "No retrieved chunk passed the calibrated support gate. The corpus does not contain enough evidence."
+      },
+      {
+        "question": "How do I back up the server with the client?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "Does the client throttle commands per second?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "No retrieved chunk passed the calibrated support gate. The corpus does not contain enough evidence."
+      },
+      {
+        "question": "How do I log every command to a file?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "Can I paginate the reply of a command?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “paginate”, which the question is about."
+      },
+      {
+        "question": "How do I migrate keys between two servers?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "Does node-redis mock the server for tests?",
+        "answerable": false,
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “mock”, which the question is about."
+      },
+      {
+        "question": "What is the maximum size of a value?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I import a CSV of keys?",
+        "answerable": false,
+        "refused": false,
+        "right": false
+      },
+      {
+        "question": "How do I hang up the connection?",
+        "answerable": true,
+        "refused": true,
+        "right": false,
+        "note": "No retrieved chunk passed the calibrated support gate. The corpus does not contain enough evidence."
+      },
+      {
+        "question": "Can I loop over all the keys?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I run several commands atomically?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Does the client batch commands automatically?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I set up node-redis?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "Can I store replies locally?",
+        "answerable": true,
+        "refused": true,
+        "right": false,
+        "note": "The source never mentions “store”, which the question is about."
+      },
+      {
+        "question": "How do I connect to a different host?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I tell whether the client is ready?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I expire a key after ten seconds?",
+        "answerable": true,
+        "refused": true,
+        "right": false,
+        "note": "No retrieved chunk passed the calibrated support gate. The corpus does not contain enough evidence."
+      },
+      {
+        "question": "Does the client support buffers?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "How do I call a command the client does not know about?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      },
+      {
+        "question": "What replaced quit?",
+        "answerable": true,
+        "refused": false,
+        "right": true
+      }
+    ]
+  }
+}

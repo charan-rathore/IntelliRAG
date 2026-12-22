@@ -54,7 +54,10 @@ export type ContributorProfile = {
 
 export type Repro = {
   steps: string[];
+  /** Code or commands a person could run. */
   codeBlocks: string[];
+  /** Pasted tracebacks and logs: what it printed, never something to run. */
+  outputs: string[];
   errors: string[];
   expected: string | null;
   actual: string | null;
@@ -72,9 +75,43 @@ function section(body: string, names: string): string | null {
   return text ? text : null;
 }
 
+/** pytest marks its failure lines with "E   "; the message is what follows. */
+const stripRunner = (line: string) => line.trim().replace(/^E\s{2,}/, "");
+const ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\s]/;
+
+/**
+ * Is this block something the program printed, rather than something to run?
+ * Reports paste both, and telling someone to run a traceback is worse than
+ * saying nothing. Only marks that a program leaves count; code that merely
+ * mentions an exception does not.
+ */
+export function isProgramOutput(block: string): boolean {
+  return (
+    /^Traceback \(most recent call last\)/m.test(block) ||
+    /^E\s{2,}\S/m.test(block) ||
+    /\bthread '.*' panicked at\b/.test(block) ||
+    /^\s+at (?:.+ \()?(?:\S+:\d+:\d+|<anonymous>|node:)/m.test(block) ||
+    /^\S*\.\w+:\d+: \w*(?:Error|Exception)\b/m.test(block)
+  );
+}
+
+/** Versions people state in a sentence ("Windows 10 …", "with pytest 6.2.2") instead of a form field. */
+function versionsInProse(text: string): string[] {
+  const found = new Map<string, string>();
+  const add = (name: string, version: string) => {
+    if (!found.has(name.toLowerCase())) found.set(name.toLowerCase(), `${name} ${version}`);
+  };
+  for (const m of text.matchAll(/\b(Windows|macOS|Ubuntu|Debian|Fedora|Alpine|Python|Node(?:\.js)?|Java|Rust|Ruby|PHP)\s+v?(\d+(?:\.\d+)*)\b/gi)) add(m[1]!, m[2]!);
+  // Any other name needs all three parts, so "section 3.2" is not a version.
+  for (const m of text.matchAll(/\b(?:with|using|on|in|version of)\s+([A-Za-z][\w-]{1,30})\s+v?(\d+\.\d+\.\d+)\b/g)) add(m[1]!, m[2]!);
+  return [...found.values()].slice(0, 6);
+}
+
 export function extractRepro(rawBody: string | null): Repro {
   const body = (rawBody ?? "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
-  const codeBlocks = [...body.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]!.trim()).filter(Boolean);
+  const blocks = [...body.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]!.trim()).filter(Boolean);
+  const outputs = blocks.filter(isProgramOutput);
+  const codeBlocks = blocks.filter((b) => !isProgramOutput(b));
   const stepsText = section(body, "steps to reproduce|reproduction|to reproduce|repro|how to reproduce|minimal reproduction");
   const steps = stepsText
     ? stepsText
@@ -84,9 +121,9 @@ export function extractRepro(rawBody: string | null): Repro {
     : [];
   const errorLines = new Set<string>();
   for (const line of body.split("\n")) {
-    const t = line.trim();
+    const t = stripRunner(line);
     if (
-      /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED|E\s{2,})\b[:\s]/.test(t) ||
+      ERROR_LINE.test(t) ||
       /^Traceback \(most recent call last\)/.test(t) ||
       /\bthread '.*' panicked at\b/.test(t)
     ) {
@@ -98,13 +135,14 @@ export function extractRepro(rawBody: string | null): Repro {
   const environment = [
     ...body.matchAll(/^\s*[-*]?\s*(?:\*\*)?((?:os|platform|node|python|rust|go|java|browser|version|[\w.-]+ version)(?:\*\*)?\s*[:=]\s*[^\n]{1,80})/gim),
   ].map((m) => m[1]!.replace(/\*\*/g, "").trim());
+  if (!environment.length) environment.push(...versionsInProse(body.replace(/```[\s\S]*?```/g, " ")));
 
   const missing: string[] = [];
   if (!steps.length && !codeBlocks.length) missing.push("steps or a code snippet that triggers the problem");
   if (!expected) missing.push("what the reporter expected to happen");
   if (!actual && !errorLines.size) missing.push("what actually happened (an error message or wrong output)");
   if (!environment.length) missing.push("versions (the library, runtime and OS)");
-  return { steps, codeBlocks, errors: [...errorLines], expected, actual, environment, missing };
+  return { steps, codeBlocks, outputs, errors: [...errorLines], expected, actual, environment, missing };
 }
 
 // ---------- issue features ----------
@@ -309,8 +347,11 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
     // BM25 orders the candidates; a lead needs a title word in the file's own
     // name (not just its directory), because absolute BM25 scores shift with
     // repository size and a fixed cut-off would be arbitrary.
+    // A bug is fixed in code, so a page about the feature comes after the file
+    // that implements it, however similar the names.
     const titleTerms = new Set(contentTokens(issue.title));
-    for (const hit of index.search([...titleTerms].join(" "), limit * 3)) {
+    const hits = index.search([...titleTerms].join(" "), limit * 3);
+    for (const hit of [...hits.filter((h) => !isDocPath(h.id)), ...hits.filter((h) => isDocPath(h.id))]) {
       const base = hit.id.split("/").pop()!.replace(/\.\w+$/, "");
       const baseTerms = contentTokens(base.replace(/[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
       const shared = baseTerms.filter((t) => titleTerms.has(t) && t.length >= 4);
@@ -320,6 +361,10 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
     }
   }
   return [...leads.values()].slice(0, limit);
+}
+
+export function isDocPath(path: string): boolean {
+  return /\.(md|mdx|rst|txt|adoc)$/i.test(path) || /^(docs?|changelog)\//i.test(path);
 }
 
 export function isTestPath(path: string): boolean {

@@ -67,7 +67,7 @@ const ABSENCE_VERBS = new Set([
 ]);
 
 /** Cosine of a packed chunk below this, with zero distinctive overlap, is not grounding. */
-const PACKED_DENSE_SUPPORT = 0.68;
+export const STRONG_DENSE_SUPPORT = 0.68;
 
 export function probeTermsNotInText(query: string, text: string): string[] {
   const doc = new Set(contentTokens(text));
@@ -194,7 +194,7 @@ export function classifyEvidence(opts: {
   // packing where the dense check cannot run, and let strong dense matches
   // keep the existing behavior.
   const explicitFocusApplies =
-    (support.hits.length === 1 && (packedTopDense == null || packedTopDense < PACKED_DENSE_SUPPORT)) ||
+    (support.hits.length === 1 && (packedTopDense == null || packedTopDense < STRONG_DENSE_SUPPORT)) ||
     (support.hits.length === 0 && packedTopDense == null);
   if (explicitFocusApplies) {
     const missingFocus = missingExplicitFocusTerms(opts.query, support.packedTokens);
@@ -289,7 +289,7 @@ export function classifyEvidence(opts: {
   // Dense near-miss without distinctive overlap is not grounding (unrelated repo
   // chunks at cosine ~0.58). Keyword-only retrieval has no dense score; keep the
   // calibrated pack from ranking so generic-ops questions like Node A still work.
-  if (noOverlap && packedTopDense != null && packedTopDense < PACKED_DENSE_SUPPORT) {
+  if (noOverlap && packedTopDense != null && packedTopDense < STRONG_DENSE_SUPPORT) {
     return gate(
       "insufficient",
       "Packed chunks have no distinctive overlap with the question and are not a strong dense match. Nearby unrelated documents are not evidence.",
@@ -310,6 +310,13 @@ export function classifyEvidence(opts: {
 
 export const INSUFFICIENT_ANSWER =
   "Not in the indexed corpus. I only answer from indexed sources in grounded mode, and retrieval did not find supporting evidence.";
+
+/** A refusal a reader can act on: which word is missing, and what to try. */
+export function refusalAnswer(absent: string[]): string {
+  if (!absent.length) return INSUFFICIENT_ANSWER;
+  const words = absent.map((w) => `“${w}”`).join(" or ");
+  return `Not in the indexed corpus. The source never mentions ${words}, which is what you asked about. If it might use a different word, ask with that one.`;
+}
 
 export function negativeAnswer(title: string, probe: string) {
   return `I could not find explicit support for “${probe}” in the retrieved passages from ${title}. This does not establish that it is absent from the entire source. [Source 1]`;

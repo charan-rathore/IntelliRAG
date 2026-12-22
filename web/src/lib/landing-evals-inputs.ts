@@ -13,8 +13,10 @@ export function readEvalInputs(evalDir: string): EvalInputs {
     evidenceClean: json("repo-support/runs/2026-11-18T04-14-26-000Z/results.json"),
     conversations: json("conversations/runs/clean/results.json"),
     cosqa: json("code-search/cosqa-per-query.json"),
+    refusals: json("refusals/results.json"),
     links: {
       githubIssues: `${REPO}/github-issues/README.md`,
+      refusals: `${REPO}/refusals/README.md`,
       repoSupport: `${REPO}/repo-support/README.md`,
       conversations: `${REPO}/conversations/README.md`,
       codeSearch: `${REPO}/code-search/README.md`,

@@ -36,33 +36,6 @@ export const GATES = [
   { name: "MCP server over stdio", detail: "mcp workflow", ok: true },
 ] as const;
 
-export const USE_CASES = [
-  {
-    who: "Before you add a dependency",
-    what: "Ask the library's README how it really behaves and get the exact line, or a plain no.",
-    ask: "Does .clear() stop tasks that are already running?",
-    href: "/lab?q=" + encodeURIComponent("Does .clear() stop tasks that are already running?"),
-  },
-  {
-    who: "When a bug report lands",
-    what: "Paste the issue as written. The files that define the names it mentions rank first.",
-    ask: "Subquery.as_sql() returns invalid SQL",
-    href: "/lab?q=" + encodeURIComponent("Subquery.as_sql() returns invalid SQL"),
-  },
-  {
-    who: "Before your agent quotes docs",
-    what: "Claude Code or Codex calls IntelliRAG over MCP and gets passages or a refusal, never a guess.",
-    ask: "ask(\"is the interval sliding or fixed?\")",
-    href: "#agents",
-  },
-  {
-    who: "When you write the docs",
-    what: "Every refusal is a question your docs don't answer yet. That's your to-do list.",
-    ask: "Where do we document rate limits?",
-    href: "/lab?q=" + encodeURIComponent("Where do we document rate limits?"),
-  },
-] as const;
-
 export const CONNECT = {
   claude: "claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG",
   codex: `# ~/.codex/config.toml
@@ -87,7 +60,7 @@ export const FAQ: Record<string, { q: string; a: string }[]> = {
   ],
   Accuracy: [
     { q: "How does it decide to refuse?", a: "Before any model runs, each passage must clear a keyword-match floor, share enough of the question's distinctive words, and score at least 62% of the best passage. If none pass, you get a refusal and no citations." },
-    { q: "Where does the refusal fall short?", a: "When a question reuses the source's own words to ask about something it doesn't cover. The answer then lists the question words no passage contains, so the gap stays visible." },
+    { q: "Where does the refusal fall short?", a: "On questions that borrow the source's own words. We wrote 24 the source can't answer: it refuses 14, up from 3 before December's fix. It also wrongly refuses 4 of 24 it could answer. Every one is listed in eval/refusals." },
     { q: "Are the benchmarks independent?", a: "SWE-bench Lite and CoSQA are external datasets. The repo-support set is one README with project-written questions, so treat it as exploratory. Every run is checked into eval/." },
   ],
   "Self-hosting": [

@@ -115,7 +115,8 @@ export type EvalInputs = {
   evidenceClean: EvalInputs["evidenceDistractors"] & { results: Array<{ intellirag: { gate?: { kind?: string }; ids?: string[] } }> };
   conversations: { results: Array<{ arm: string; conversation: string; turn: number; kind: string; answerable: boolean; complete: boolean }> };
   cosqa: { baseline: { ndcg10: number[] }; searchBar: { ndcg10: number[] } };
-  links: { githubIssues: string; repoSupport: string; conversations: string; codeSearch: string };
+  refusals: Record<string, { results: Array<{ question: string; answerable: boolean; refused: boolean }> }>;
+  links: { refusals: string; githubIssues: string; repoSupport: string; conversations: string; codeSearch: string };
 };
 
 const hit = (r: number | null | undefined, k: number) => (r != null && r <= k ? 1 : 0);
@@ -180,6 +181,9 @@ export function buildEvals(x: EvalInputs): EvalRow[] {
   const refused = (r: (typeof refusalCases)[number]) =>
     (r.intellirag as { gate?: { kind?: string } }).gate?.kind === "insufficient" ? 1 : 0;
 
+  const hard = Object.values(x.refusals).flatMap((s) => s.results).filter((r) => !r.answerable);
+  const hardRefused = hard.map((r) => (r.refused ? 1 : 0));
+
   const q = x.cosqa;
   if (q.baseline.ndcg10.length !== q.searchBar.ndcg10.length) throw new Error("cosqa arms differ in length");
 
@@ -221,8 +225,24 @@ export function buildEvals(x: EvalInputs): EvalRow[] {
       source: x.links.codeSearch,
     },
     {
+      id: "refusals-hard",
+      metric: "Trick questions refused",
+      set: `${hard.length} questions two READMEs can't answer, written with the READMEs' own words`,
+      method: "Shared words make these look answerable. Of 24 answerable questions asked beside them, the gate wrongly refuses 4.",
+      baseLabel: "plain BM25, which can't refuse",
+      oursLabel: "evidence gate",
+      unit: "pct",
+      stats: { ...paired(hard.map(() => 0), hardRefused), ci: wilson(hardRefused.reduce((a: number, b) => a + b, 0), hard.length) },
+      interval: "wilson",
+      moves: moves(hard.map(() => 0), hardRefused),
+      items: hard.map((r) => r.question),
+      gate: { floor: 0, rule: "The build fails if any question the gate gets right today turns wrong." },
+      reproduce: "npx tsx scripts/refusal-eval.ts --check",
+      source: x.links.refusals,
+    },
+    {
       id: "refusals",
-      metric: "Unanswerable questions refused",
+      metric: "Off-topic questions refused",
       set: `${refusalCases.length} questions the README can't answer, including a prompt injection`,
       method: "Plain retrieval always returns something to cite; the evidence gate has to find support or say no.",
       baseLabel: "plain BM25, which can't refuse",

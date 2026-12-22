@@ -91,4 +91,11 @@ if (process.argv.includes('--check')) {
     console.error('session intent regressed against the turn-only arm');
     process.exit(1);
   }
+  // Beating the turn-only arm isn't enough: a change that hurts both arms
+  // alike passed that test while follow-ups fell from 86.4% to 72.7%.
+  const FLOOR = 0.769;
+  if (Number(a.completeEvidence) < FLOOR) {
+    console.error(`session intent kept complete evidence on ${a.completeEvidence} of turns, under the ${FLOOR} it had on 22 December 2026`);
+    process.exit(1);
+  }
 }

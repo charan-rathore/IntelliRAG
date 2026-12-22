@@ -1,27 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
+import { Hero } from "./hero";
 import { Evals } from "./evals";
-import { HowItWorks } from "./how-it-works";
-import { consoleTarget } from "@/lib/landing-intent";
+import { Bento, WorksWith } from "./bento";
+import { Pipeline } from "./pipeline";
+import { Closing, Proof } from "./proof";
+import { IssueTrail } from "./issue-trail";
+import { Tried } from "./tried";
 import {
   CONNECT,
   FAQ,
-  HERO_PROMPTS,
   LINKS,
-  USE_CASES,
 } from "./landing-data";
 
 /**
- * The public front door. One headline, one input that is the product, then
- * the proof in the order a sceptical developer asks for it: the measurements
- * first (evals.tsx, question by question, with intervals), why this matters,
- * how an answer earns its citations, what it's for, how to wire it into an
- * agent, and the honest FAQ. Every number is generated from the product or
- * from the runs in eval/, never typed in. Dark by default; follows a light
- * system setting (landing.css). The hero is the product working: the
- * evidence desk (evidence-desk.tsx) replays real retrieval on the demo README.
+ * The public front door. The hero (hero.tsx) explains the product with no
+ * background needed: ask a rental agreement a question, see the line. Then
+ * the same thing on code, and the work in the order a developer meets it: a
+ * real bug report followed to its fix, how an answer earns its citations, what
+ * we tried and dropped, the measurements, how to wire it into an agent, and an
+ * honest FAQ. Every number is generated from the product or from the runs in
+ * eval/, never typed in. Dark by default; follows a light system setting.
  */
 export function Landing() {
   return (
@@ -29,12 +30,22 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Evals />
-        <Problem />
-        <Run />
-        <UseCases />
-        <Agents />
-        <Faq />
+        <div className="lp-frame">
+          <WorksWith />
+          <Bento />
+          <Pipeline />
+          <OnCode />
+          <IssueTrail />
+          <Proof />
+          <details className="pr">
+            <summary>See every run, and the ideas that lost</summary>
+            <Evals />
+            <Tried />
+          </details>
+          <Agents />
+          <Faq />
+        </div>
+        <Closing />
       </main>
       <Footer />
     </div>
@@ -51,7 +62,9 @@ function Nav() {
         </a>
         <div className="lp-nav-links">
           <a href="#run">How it works</a>
-          <a href="#evals">Evals</a>
+          <a href="#code">On code</a>
+          <a href="#issue">Fix an issue</a>
+          <a href="#results">Evals</a>
           <a href="#agents">Agents</a>
           <a href="#faq">FAQ</a>
         </div>
@@ -59,7 +72,7 @@ function Nav() {
           <a className="lp-btn lp-btn-quiet" href={LINKS.repo}>
             GitHub
           </a>
-          <a className="lp-btn lp-btn-ghost" href="/lab">
+          <a className="lp-btn lp-btn-solid" href="/lab">
             Open the lab
           </a>
         </div>
@@ -68,132 +81,21 @@ function Nav() {
   );
 }
 
-const MODES = [
-  { id: "ask", label: "Ask", hint: "Answers from the source, or a plain refusal" },
-  { id: "search", label: "Search code", hint: "Ranks passages and functions" },
-  { id: "issue", label: "Bug → file", hint: "Paste an issue, get the files that define it" },
-] as const;
-
-/** The console's visible label: the one thing a first visit should do. */
-const LABELS: Record<(typeof MODES)[number]["id"], string> = {
-  ask: "Ask about your documents",
-  search: "Search the code",
-  issue: "Paste a bug report",
-};
-
-function Hero() {
-  const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("ask");
-  const [value, setValue] = useState("");
-  // The placeholder is whatever the desk just answered or refused, so the
-  // example beside the box is one click from being the visitor's own question.
-  const [example, setExample] = useState<string>(HERO_PROMPTS[1]);
-  const hint = MODES.find((m) => m.id === mode)?.hint;
-
+function OnCode() {
   return (
-    <section className="lp-hero" aria-labelledby="lp-title">
-      <div className="lp-hero-copy">
-        <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
-          Answers you can check, line by line.
-        </h1>
-        <p className="lp-lede lp-rise" style={{ animationDelay: "120ms" }}>
-          Point IntelliRAG at a repo or a document. Each sentence of the answer links to the line that proves it. When
-          the source doesn't say, you get a plain no.
-        </p>
-        <form
-          className="lp-console lp-rise"
-          style={{ animationDelay: "160ms" }}
-          action="/lab"
-          method="get"
-          role="search"
-          onSubmit={(e) => {
-            // Without JavaScript the form still goes to /lab?q=…; with it, each
-            // tab goes where it says (Search code opens the lab's code search).
-            // An empty box asks the example on show.
-            e.preventDefault();
-            window.location.assign(consoleTarget(mode, value || (mode === "ask" ? example : "")));
-          }}
-        >
-          <div className="lp-console-head">
-            <label htmlFor="lp-q" className="lp-console-label">
-              <span key={mode} className="lp-swap">
-                {LABELS[mode]}
-              </span>
-            </label>
-            <div className="lp-tabs" role="tablist" aria-label="What to do">
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m.id}
-                  className="lp-tab"
-                  onClick={() => setMode(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="lp-console-row">
-            <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
-            </svg>
-            <input
-              id="lp-q"
-              name="q"
-              autoComplete="off"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder={mode === "ask" ? example : HERO_PROMPTS[0]}
-              aria-describedby="lp-q-hint"
-              className="lp-console-input"
-            />
-            <button type="submit" className="lp-console-go">
-              <span>Ask</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </button>
-          </div>
-          <p id="lp-q-hint" className="lp-console-hint">
-            {hint}. The public demo runs on the pinned p-queue README: no sign-up, no key.
-          </p>
-        </form>
-        <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
-          <a href="/lab">Open the full lab</a>
-          <a href="#agents">Connect Claude Code, Codex or Hermes</a>
-        </p>
-      </div>
-      <div className="lp-hero-desk lp-rise" style={{ animationDelay: "260ms" }}>
-        <EvidenceDesk onQuestion={setExample} />
-      </div>
+    <section id="code" className="lp-section" aria-labelledby="lp-code">
+      <SectionHead
+        id="lp-code"
+        title="Watch it choose"
+        lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted."
+      />
+      <EvidenceDesk />
+      <a className="lp-link" href="/lab">Try it on this README in the lab</a>
     </section>
   );
 }
 
-function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -15% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen] as const;
-}
-
-function SectionHead({ id, title, lede }: { id: string; title: string; lede?: string }) {
+function SectionHead({ id, title, lede }: { id: string; title: string; lede?: ReactNode }) {
   return (
     <div className="lp-head">
       <h2 id={id} className="lp-h2">
@@ -201,72 +103,6 @@ function SectionHead({ id, title, lede }: { id: string; title: string; lede?: st
       </h2>
       {lede && <p className="lp-sub">{lede}</p>}
     </div>
-  );
-}
-
-function Problem() {
-  const [ref, seen] = useInView<HTMLDivElement>();
-  return (
-    <section className="lp-section" aria-labelledby="lp-problem">
-      <div ref={ref} className={`lp-problem ${seen ? "is-in" : ""}`}>
-        <h2 id="lp-problem" className="lp-h2 lp-problem-stat">
-          A citation is not proof. Most people never click it.
-        </h2>
-        <div className="lp-problem-copy">
-          <p className="lp-sub">
-            In a 2026 audit of two commercial RAG products, 98% and 100% of their wrong answers came with citations
-            attached (<a href={LINKS.citedWrongAnswers}>arXiv:2608.26385</a>). The retriever finds something on the
-            topic, the model fills the gap, and a footnote makes it look checked.
-          </p>
-          <p className="lp-sub">
-            IntelliRAG decides whether the evidence exists before any model runs. No passage clears the gate, no answer.
-          </p>
-          <ul className="lp-checks">
-            <li>Every sentence carries the passage it came from</li>
-            <li>A refusal when nothing in the source supports it</li>
-            <li>The question words no passage contains, listed under every answer</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Run() {
-  return (
-    <section id="run" className="lp-section" aria-labelledby="lp-run">
-      <SectionHead
-        id="lp-run"
-        title="How an answer earns its citations"
-        lede="Five steps, on the same question as the desk above. Every number comes from the product's own retrieval on the demo README."
-      />
-      <HowItWorks />
-    </section>
-  );
-}
-
-function UseCases() {
-  return (
-    <section className="lp-section" aria-labelledby="lp-uses">
-      <SectionHead id="lp-uses" title="For the moments you'd normally skip checking." />
-      {/* A list, not a card grid: each row is a moment and the thing you'd
-          actually type in it, and the whole row opens that question. */}
-      <ul className="lp-uses">
-        {USE_CASES.map((u) => (
-          <li key={u.who}>
-            <a className="lp-use" href={u.href}>
-              <span className="lp-use-text">
-                <span className="lp-h3">{u.who}</span>
-                <span className="lp-small">{u.what}</span>
-              </span>
-              <span className="lp-use-ask">
-                <span className="lp-use-q">{u.ask}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -321,7 +157,7 @@ function Agents() {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="lp-code" key={tab}>
+        <pre className="lp-oncode" key={tab}>
           <code>{body}</code>
         </pre>
         <p className="lp-term-foot lp-mono lp-faint">

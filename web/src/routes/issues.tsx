@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Reason = { sign: '+' | '-'; text: string };
 type Lead = { path: string; why: string; strength: 'named' | 'trace' | 'symbol' | 'lexical' };
@@ -30,9 +30,23 @@ function IssueScout() {
   const [user, setUser] = useState('');
   const [state, setState] = useState<{ status: 'idle' | 'loading' } | { status: 'error'; message: string } | { status: 'done'; result: Result }>({ status: 'idle' });
 
-  async function submit(event: FormEvent) {
+  // /issues?repo=owner/name (the landing's box) runs that search on arrival.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    const asked = new URL(window.location.href).searchParams.get('repo')?.trim().slice(0, 200);
+    if (!asked) return;
+    setRepo(asked);
+    void scout(asked, '');
+  }, []);
+
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (!repo.trim()) return;
+    if (repo.trim()) void scout(repo, user);
+  }
+
+  async function scout(repo: string, user: string) {
     setState({ status: 'loading' });
     try {
       const params = new URLSearchParams({ repo: repo.trim(), limit: '5' });

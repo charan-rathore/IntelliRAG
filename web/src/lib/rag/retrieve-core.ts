@@ -12,8 +12,10 @@ import {
   selectContext,
   selectContextCoverage,
 } from "./ranking";
+import { absentActions } from "./asked-action";
+import { foreignNames } from "./foreign-name";
 import { absentSubject, coverageReportOf, coverageTerms, surfaceTerm, type CoverageReport } from "./coverage-pack";
-import { classifyEvidence } from "./evidence";
+import { STRONG_DENSE_SUPPORT, classifyEvidence } from "./evidence";
 import { BM25Index } from "./bm25";
 
 // BM25 index cache. Building the index tokenizes every chunk, so rebuilding
@@ -223,6 +225,8 @@ export type RetrieveResult = {
   contextTokens: number;
   evidence: EvidenceKind;
   evidenceNote: string;
+  /** Words the question is about that the source never uses. The refusal names them. */
+  absentTerms: string[];
   evidenceGate: EvidenceGate;
   probe?: string;
   dense: DenseDiagnostics;
@@ -518,8 +522,15 @@ export function retrieveFromRows(opts: {
   // name is missing, and cites where it looked.
   const answers = classified.kind === "positive" || classified.kind === "ambiguous";
   const absent = answers ? absentSubject(query, sourceVocab) : [];
-  const evidence: typeof classified = absent.length
-    ? { ...classified, kind: "insufficient", note: `The source never mentions ${absent.map((t) => `“${t}”`).join(", ")}, which the question is about.` }
+  // Same for what the question asks it to do ("retry"), unless a strong dense
+  // match says the passages mean it in other words (asked-action.ts).
+  const strongDense = (classified.packedTopDense ?? 0) >= STRONG_DENSE_SUPPORT;
+  const undone = answers && !absent.length && !strongDense ? absentActions(query, sourceVocab) : [];
+  // And for a name it has never heard of ("Support deno", foreign-name.ts).
+  const foreign = answers && !absent.length && !undone.length && !strongDense ? foreignNames(query, sourceVocab) : [];
+  const unnamed = [...absent, ...undone, ...foreign];
+  const evidence: typeof classified = unnamed.length
+    ? { ...classified, kind: "insufficient", note: `The source never mentions ${unnamed.map((t) => `“${t}”`).join(", ")}, which the question is about.` }
     : classified;
   const gatedPacked = evidence.kind === "insufficient" ? [] : packed;
   const gatedIds = new Set(gatedPacked.map((c) => c.chunkId));
@@ -605,6 +616,7 @@ export function retrieveFromRows(opts: {
     contextTokens: gatedPacked.reduce((n, c) => n + c.tokenCount, 0),
     evidence: evidence.kind,
     evidenceNote: evidence.note,
+    absentTerms: unnamed,
     evidenceGate,
     probe: evidence.probe,
     dense: denseDiag,
