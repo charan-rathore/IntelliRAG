@@ -32,6 +32,7 @@ jobs:
       - run: npx --yes tsx scripts/conversation-eval.ts --check
       - run: npx --yes tsx scripts/conversation-eval.ts --distractors --check
       - run: npx --yes tsx scripts/refusal-eval.ts --check
+      - run: npx --yes tsx scripts/real-questions-eval.ts --check
       - run: npx --yes tsx scripts/learning-eval.ts --check
       - run: npx --yes tsx scripts/learning-eval.ts --distractors --check
       - name: CoSQA code search (search bar vs BM25)

@@ -21,6 +21,8 @@ const cleanInline = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Braces, arrows or a statement's semicolon outside `backticks`: a line of code, wherever the fence went. */
+const codeOutsideTicks = (s: string) => /[{};]\s*$|=>|[{}].*[{};(]|\)\s*\{/.test(s.replace(/`[^`]*`/g, ''));
 const CODEISH = /(;\s*$|=>|^\s*\/\/|^\s*(const|let|var|await|import|export|return|function|class|if|for|try|catch|\}|\{)\b|^\s*[\w$.]+\([^)]*\);?\s*$)/;
 
 /**
@@ -51,7 +53,7 @@ function unitsOf(text: string, source: number, start: number): Unit[] {
     for (const s of body.split(/(?<=[.!?])\s+(?=[A-Z`(])/)) {
       const t = s.trim();
       // Code that slipped outside a fence isn't a sentence.
-      if (t.length >= 12 && /[a-z]{3}/i.test(t) && !CODEISH.test(t) && /\s/.test(t)) out.push({ kind: 'sentence', text: t, heading, source, order: order++ });
+      if (t.length >= 12 && /[a-z]{3}/i.test(t) && !CODEISH.test(t) && !codeOutsideTicks(t) && /\s/.test(t)) out.push({ kind: 'sentence', text: t, heading, source, order: order++ });
     }
   };
   for (const raw of all) {
@@ -205,17 +207,32 @@ export function extractiveAnswer(question: string, chunks: RetrievedChunk[], opt
   // pushes out a stronger quote. Only headings
   // that read as identifiers (.onIdle(), pendingZero, max_tokens) count; a
   // plain-word heading like "queue" would match half the questions asked.
+  // A plain-word heading counts too when the asker put that word in quotes or
+  // backticks ("Event handler for 'error'"): they are naming it.
   const IDENTIFIER = /[.()_]|[a-z][A-Z]/;
+  const LEAD_IN = /^(?:on|set|get|is|has|add|to|with|use)$/i;
+  const quoted = new Set([...question.matchAll(/[`'"“‘]([\w.()]{2,40})[`'"”’]/g)].flatMap((m) => contentTokens(m[1]!)));
+  /** The words a name is made of, without its parameters or verb: ".setPriority(id, priority)" is "priority". */
+  const nameWords = (h: string) => {
+    const parts = h.replace(/\(.*$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+    const core = parts.filter((w) => !LEAD_IN.test(w));
+    return contentTokens((core.length ? core : parts).join(' '));
+  };
   const named = new Set<Unit>();
   for (let i = 0; i < units.length; i++) {
     const u = units[i]!;
     const prev = units[i - 1];
     const first = u.kind === 'sentence' && (!prev || prev.source !== u.source || prev.heading !== u.heading);
-    if (!first || !u.heading || !IDENTIFIER.test(u.heading)) continue;
-    const head = [...tokens[i]!.head];
-    if (head.length && head.length <= 3 && head.every((t) => q.has(t))) named.add(u);
+    if (!first || !u.heading) continue;
+    const head = [...tokens[i]!.head], words = nameWords(u.heading);
+    if (IDENTIFIER.test(u.heading)
+      ? (head.length && head.length <= 3 && head.every((t) => q.has(t))) || (words.length && words.every((t) => q.has(t)))
+      : head.length === 1 && quoted.has(head[0]!)) named.add(u);
   }
-  const scored = units.map((u, i) => ({ u, s: score(u, i) }));
+  const raw = units.map((_, i) => score(units[i]!, i));
+  const best = Math.max(0, ...raw.filter((_, i) => units[i]!.kind === 'sentence'));
+  // What the asker quoted by name comes first; any other named section keeps its own score.
+  const scored = units.map((u, i) => ({ u, s: named.has(u) && [...tokens[i]!.head].some((t) => quoted.has(t)) ? Math.max(raw[i]!, best) : raw[i]! }));
   const max = opts.maxPoints ?? 5;
   const top = Math.max(0, ...scored.filter((x) => x.u.kind === 'sentence').map((x) => x.s));
   const points = scored

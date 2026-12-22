@@ -10,7 +10,7 @@
    20
   ],
   "refusedCorrectly": [
-   0,
+   3,
    11
   ],
   "results": [
@@ -301,7 +301,7 @@
     "question": "Support deno",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/173",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },
@@ -319,7 +319,7 @@
     "question": "AsyncLocalStorage execution context not propagated correctly",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/200",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },
@@ -337,7 +337,7 @@
     "question": "Use `EventTarget` when targeting Node.js 26",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/162",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    }
@@ -354,7 +354,7 @@
    17
   ],
   "refusedCorrectly": [
-   5,
+   9,
    15
   ],
   "results": [
@@ -550,7 +550,7 @@
     "question": "How to handle read & write operations in different endpoint using Redis Client",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2470",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },
@@ -604,7 +604,7 @@
     "question": "how connect to twemproxy",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/487",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },
@@ -631,7 +631,7 @@
     "question": "How to call OBJECT IDLETIME",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/1272",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },
@@ -658,7 +658,7 @@
     "question": "How works enable_offline_queue ?",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/445",
-    "refused": false,
+    "refused": true,
     "found": false,
     "quoted": false
    },

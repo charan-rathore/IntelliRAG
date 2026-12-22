@@ -21,6 +21,11 @@ export type ChunkOptions = {
   /** Cut a short document at its headings (see clausesOf). Off by default: over a
    *  mixed corpus it cost the conversation eval evidence on 22 December 2026. */
   clauses?: boolean;
+  /** Cut a long reference at its headings, so one method is one passage (see
+   *  sectionsOf). Off by default: on 22 December 2026 it quoted the right line for
+   *  15 of 20 real questions instead of 13, and took follow-up questions, which
+   *  need several neighbouring passages at once, from 86% to 73%. */
+  sections?: boolean;
 };
 
 const SEPARATORS = ["\n## ", "\n### ", "\n#### ", "\n\n", "\n", ". ", " "];
@@ -456,7 +461,55 @@ export function chunkDocument(body: string, opts: ChunkOptions = {}): DraftChunk
 
   const clauses = opts.clauses ? clausesOf(normalized, chunkSize) : null;
   if (clauses) return clauses.map((c, ordinal) => ({ ordinal, tokenCount: estimateTokens(c.text), ...c, ...extras }));
+  const sections = opts.sections ? sectionsOf(normalized, chunkSize) : null;
+  if (sections) {
+    return sections
+      .flatMap((x) => (estimateTokens(x.text) <= chunkSize ? [x] : chunkProse(x.text, chunkSize, overlap, extras).map((c) => ({ text: c.text, heading: x.heading }))))
+      .map((c, ordinal) => ({ ordinal, tokenCount: estimateTokens(c.text), ...c, ...extras }));
+  }
   return chunkProse(normalized, chunkSize, overlap, extras);
+}
+
+/** Below this a section is too short to stand alone ("#### .isPaused" and one line) and joins the next one. */
+const MIN_SECTION_TOKENS = 60;
+
+/**
+ * An API reference is a long list of short sections. Cut every few hundred
+ * words, one passage holds six unrelated methods and starts mid-sentence, so
+ * the ranking can't tell them apart. This cuts at the headings instead. Null
+ * for a document that isn't built that way: fewer than twelve headings.
+ */
+function sectionsOf(body: string, chunkSize: number): Array<{ text: string; heading: string | null }> | null {
+  const parts: Array<{ level: number; title: string; path: string; lines: string[] }> = [{ level: 0, title: "", path: "", lines: [] }];
+  const stack: Array<{ level: number; title: string }> = [];
+  let fence: string | null = null;
+  for (const line of body.split("\n")) {
+    const run = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (run) {
+      if (!fence) fence = run;
+      else if (run[0] === fence[0] && run.length >= fence.length && line.trim() === run) fence = null;
+    }
+    const h = fence || run ? null : /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+    if (h) {
+      const level = h[1]!.length;
+      while (stack.length && stack.at(-1)!.level >= level) stack.pop();
+      stack.push({ level, title: h[2]!.trim() });
+      parts.push({ level, title: h[2]!.trim(), path: stack.map((x) => x.title).join(" > "), lines: [line] });
+    } else parts.at(-1)!.lines.push(line);
+  }
+  if (parts.length < 13) return null;
+  const out: Array<{ text: string; heading: string | null }> = [];
+  let held: { text: string; heading: string | null } | null = null;
+  for (const p of parts) {
+    const text = p.lines.join("\n").trim();
+    if (!text) continue;
+    // A new chapter never joins the one before it.
+    if (held && (p.level <= 2 || estimateTokens(held.text) + estimateTokens(text) > chunkSize)) { out.push(held); held = null; }
+    held = held ? { text: `${held.text}\n\n${text}`, heading: p.path } : { text, heading: p.path || null };
+    if (estimateTokens(held.text) >= MIN_SECTION_TOKENS) { out.push(held); held = null; }
+  }
+  if (held) out.push(held);
+  return out;
 }
 
 /**

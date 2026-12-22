@@ -122,7 +122,7 @@ export function shortWhy(reason: string | undefined, score = 0): string {
   return "not cited";
 }
 
-export function rowsFor(source: string, opts: { clauses?: boolean } = {}) {
+export function rowsFor(source: string, opts: { clauses?: boolean; sections?: boolean } = {}) {
   const chunks = chunkDocument(source, { filepath: "readme.md", ...opts });
   const rows: SearchRow[] = chunks.map((c) => ({
     title: "p-queue README",

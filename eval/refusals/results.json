@@ -1,7 +1,7 @@
 {
   "p-queue": {
     "split": "dev",
-    "unanswerableRefused": "7/12",
+    "unanswerableRefused": "8/12",
     "answerableKept": "11/12",
     "results": [
       {
@@ -27,8 +27,9 @@
       {
         "question": "Can I schedule a task to run every hour with cron?",
         "answerable": false,
-        "refused": false,
-        "right": false
+        "refused": true,
+        "right": true,
+        "note": "The source never mentions “cron”, which the question is about."
       },
       {
         "question": "Does the queue deduplicate tasks with the same id?",

@@ -13,6 +13,7 @@ import {
   selectContextCoverage,
 } from "./ranking";
 import { absentActions } from "./asked-action";
+import { foreignNames } from "./foreign-name";
 import { absentSubject, coverageReportOf, coverageTerms, surfaceTerm, type CoverageReport } from "./coverage-pack";
 import { STRONG_DENSE_SUPPORT, classifyEvidence } from "./evidence";
 import { BM25Index } from "./bm25";
@@ -525,7 +526,9 @@ export function retrieveFromRows(opts: {
   // match says the passages mean it in other words (asked-action.ts).
   const strongDense = (classified.packedTopDense ?? 0) >= STRONG_DENSE_SUPPORT;
   const undone = answers && !absent.length && !strongDense ? absentActions(query, sourceVocab) : [];
-  const unnamed = [...absent, ...undone];
+  // And for a name it has never heard of ("Support deno", foreign-name.ts).
+  const foreign = answers && !absent.length && !undone.length && !strongDense ? foreignNames(query, sourceVocab) : [];
+  const unnamed = [...absent, ...undone, ...foreign];
   const evidence: typeof classified = unnamed.length
     ? { ...classified, kind: "insufficient", note: `The source never mentions ${unnamed.map((t) => `“${t}”`).join(", ")}, which the question is about.` }
     : classified;
