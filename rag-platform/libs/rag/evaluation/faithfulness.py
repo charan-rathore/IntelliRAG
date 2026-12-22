@@ -386,8 +386,17 @@ class FaithfulnessEvaluator:
         )
 
     def _answer_relevancy(self, query: str, answer: str) -> float:
-        query_tokens = set(tokenize(query.lower()))
-        answer_tokens = set(tokenize(answer.lower()))
-        if not query_tokens or not answer_tokens:
-            return 0.0
-        return len(query_tokens & answer_tokens) / len(query_tokens)
+        return answer_relevancy(query, answer)
+
+
+def answer_relevancy(query: str, answer: str) -> float:
+    """Share of the question's words that the answer repeats.
+
+    A short, correct answer repeats few of them, so read it next to what the
+    dataset's own reference answers score.
+    """
+    query_tokens = set(tokenize(query.lower()))
+    answer_tokens = set(tokenize(answer.lower()))
+    if not query_tokens or not answer_tokens:
+        return 0.0
+    return len(query_tokens & answer_tokens) / len(query_tokens)
