@@ -28,16 +28,21 @@
 <picture>
   <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" srcset="docs/images/readme/landing-dark.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/landing-dark.jpg">
-  <img alt="The IntelliRAG landing page. A question is typed on the desk, a lamp sweeps across the real text of the p-queue README in the dark, six passages are scored, a gate keeps two, and the two sentences the answer cites stay lit in yellow highlighter under the desk." src="docs/images/readme/landing-light.jpg">
+  <img alt="The IntelliRAG landing page. Someone asks a rental agreement whether they can have a cat. A bar reads down the page, one sentence is highlighted in yellow, and the answer beside it says: Yes, one cat. Clause 5, Pets. Asked about parking, it says the agreement doesn't say." src="docs/images/readme/landing-light.jpg">
 </picture>
 
 ## Who it's for, and the problem
 
 **You need an answer you can trust from docs you didn't write.** A chat model gives you one either way, and wrong answers usually arrive *with* sources attached. In a 2026 audit of two commercial RAG products, 98% and 100% of their wrong answers came with citations ([arXiv:2608.26385](https://arxiv.org/abs/2608.26385)). The retriever finds something on the topic and the model fills the gap.
 
-**IntelliRAG decides whether the evidence exists before any model runs.** Every passage gets a calibrated score, and only passages that clear an evidence gate may be cited. If none clear it, you get a refusal and no citations. The landing page shows this on real data: its desk replays the product's own retrieval on the demo README, for one question it answers and one it refuses, and is regenerated from the code (`web/scripts/landing-desk.ts`).
+**IntelliRAG decides whether the evidence exists before any model runs.** Every passage gets a calibrated score, and only passages that clear an evidence gate may be cited. If none clear it, you get a refusal and no citations. You can check it on the landing page: type any question about the sample rental agreement, and the product's own search and gate answer it in your browser, with no model and no key.
 
 **Your coding agent can use the same check.** Claude Code, Codex or Hermes can call IntelliRAG over MCP before quoting docs in a PR or a reply, and get passages or a refusal back.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/cards-dark.jpg">
+  <img alt="Five cards: every answer shows its line; or a straight no; follow up like a person; still works when the AI doesn't; tell it what was right." src="docs/images/readme/cards-light.jpg">
+</picture>
 
 ## Also: from a bug report to your pull request
 
@@ -49,6 +54,11 @@ Give Issue Scout a repo. It finds open issues you could fix, pulls the error, ve
 </picture>
 
 ## Measured question by question
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/results-dark.jpg">
+  <img alt="45% right file first on 170 real bug reports, against 35% for text match. 86% of follow-up questions with everything they need, against 64% without memory. 58% of 24 trick questions refused, against 0% for plain search." src="docs/images/readme/results-light.jpg">
+</picture>
 
 Every comparison runs a baseline and IntelliRAG on **the same questions**. The gain carries a 95% interval (paired bootstrap over questions, 2,000 resamples, following [Miller, *Adding Error Bars to Evals*](https://arxiv.org/abs/2411.00640)), and each square is one question: yellow got better, red got worse, grey didn't move. No model runs in any of these; they measure whether the right evidence reached the answer.
 
@@ -89,7 +99,7 @@ The public demo has no model key, so the answer above is the cited passages them
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/how-it-fits-dark.png">
-  <img alt="How IntelliRAG fits together. You or your agent ask a question. It searches a GitHub source pinned to a commit and scores the passages. An evidence gate stands across the scores: if passages get through, you get an answer with every line cited, optionally written by a model. If nothing gets through, you get a plain no. Postgres remembers, and evals test it on every push." src="docs/diagram/how-it-fits.png">
+  <img alt="System diagram. Once per source: a repo, contract or manual is cut at headings and functions and indexed in Postgres. Every question arrives from you through the web API or from your agent through the MCP server, and goes through one engine: search, rank, gate. If enough evidence passes, any model writes the answer from those lines only. If nothing passes, it says no and no model is called. If the model fails, the lines are quoted instead. Ratings help the next search, and evals replay on every push." src="docs/diagram/how-it-fits.png">
 </picture>
 
 The gate comes before the model: a question with no evidence never reaches one. If the model fails after that, you still get the cited passages. The pipeline stage by stage is in [docs/DESIGN.md](docs/DESIGN.md); the diagram's source is [`docs/diagram/how-it-fits.html`](docs/diagram/how-it-fits.html).

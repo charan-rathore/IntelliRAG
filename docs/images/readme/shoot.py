@@ -59,8 +59,8 @@ def film(b):
         print(i, "frames")
         out = HERE / "landing-dark.webp"
         # Pillow, not ffmpeg: its encoder skipped slow frames and blocked up the dark.
-        frames = [Image.open(f).convert("RGB").resize((1200, 750), Image.LANCZOS) for f in sorted(pathlib.Path(tmp).glob("*.png"))]
-        frames[0].save(out, save_all=True, append_images=frames[1:], duration=round(1000 / FPS), loop=0, quality=80, method=4)
+        frames = [Image.open(f).convert("RGB").resize((960, 600), Image.LANCZOS) for f in sorted(pathlib.Path(tmp).glob("*.png"))]
+        frames[0].save(out, save_all=True, append_images=frames[1:], duration=round(1000 / FPS), loop=0, quality=66, method=4)
         print(out.name, out.stat().st_size // 1024, "KB")
     page.close()
 
@@ -73,7 +73,8 @@ def stills(b):
         page.wait_for_selector(".ps[data-stage=found]")
         page.wait_for_timeout(2400)
         save(page.screenshot(), f"landing-{theme}.jpg", 2000)
-        for sel, name in (("#code", "code"), ("#issue", "issue"), ("#evals", "evals")):
+        page.evaluate("document.querySelector('details.pr').open = true")
+        for sel, name in ((".bx", "cards"), ("#run", "run"), (".pf", "results"), ("#code", "code"), ("#issue", "issue"), ("#evals", "evals")):
             part = page.locator(sel)
             part.scroll_into_view_if_needed()
             page.add_style_tag(content=".lp-nav-wrap { visibility: hidden }")

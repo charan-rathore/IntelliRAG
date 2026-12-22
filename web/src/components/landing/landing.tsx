@@ -4,7 +4,9 @@ import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
 import { Hero } from "./hero";
 import { Evals } from "./evals";
-import { HowItWorks } from "./how-it-works";
+import { Bento, WorksWith } from "./bento";
+import { Pipeline } from "./pipeline";
+import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
 import { consoleTarget } from "@/lib/landing-intent";
@@ -30,13 +32,22 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <OnCode />
-        <IssueTrail />
-        <Run />
-        <Tried />
-        <Evals />
-        <Agents />
-        <Faq />
+        <div className="lp-frame">
+          <WorksWith />
+          <Bento />
+          <Pipeline />
+          <OnCode />
+          <IssueTrail />
+          <Proof />
+          <details className="pr">
+            <summary>See every run, and the ideas that lost</summary>
+            <Evals />
+            <Tried />
+          </details>
+          <Agents />
+          <Faq />
+        </div>
+        <Closing />
       </main>
       <Footer />
     </div>
@@ -52,10 +63,10 @@ function Nav() {
           <Wordmark />
         </a>
         <div className="lp-nav-links">
+          <a href="#run">How it works</a>
           <a href="#code">On code</a>
           <a href="#issue">Fix an issue</a>
-          <a href="#run">How it works</a>
-          <a href="#evals">Evals</a>
+          <a href="#results">Evals</a>
           <a href="#agents">Agents</a>
           <a href="#faq">FAQ</a>
         </div>
@@ -63,7 +74,7 @@ function Nav() {
           <a className="lp-btn lp-btn-quiet" href={LINKS.repo}>
             GitHub
           </a>
-          <a className="lp-btn lp-btn-ghost" href="/lab">
+          <a className="lp-btn lp-btn-solid" href="/lab">
             Open the lab
           </a>
         </div>
@@ -167,27 +178,6 @@ function OnCode() {
   );
 }
 
-function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -15% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen] as const;
-}
-
 function SectionHead({ id, title, lede }: { id: string; title: string; lede?: ReactNode }) {
   return (
     <div className="lp-head">
@@ -196,19 +186,6 @@ function SectionHead({ id, title, lede }: { id: string; title: string; lede?: Re
       </h2>
       {lede && <p className="lp-sub">{lede}</p>}
     </div>
-  );
-}
-
-function Run() {
-  return (
-    <section id="run" className="lp-section" aria-labelledby="lp-run">
-      <SectionHead
-        id="lp-run"
-        title="How an answer earns its citations"
-        lede={<>In a 2026 audit of two commercial RAG products, 98% and 100% of the wrong answers still <a href={LINKS.citedWrongAnswers}>came with citations</a>. So here the evidence is settled first, and only then may a model write.</>}
-      />
-      <HowItWorks />
-    </section>
   );
 }
 

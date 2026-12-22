@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LineField } from "./line-field";
 import { AGREEMENT, PAPER_RUNS } from "./paper-data";
 import { PaperScene, READ_SECONDS, type PaperAnswer, type PaperStage } from "./paper-scene";
 
@@ -62,14 +63,21 @@ export function Hero() {
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <div className="lp-hero-copy">
-        <h1 id="lp-title" className="lp-h1">Ask your documents. See the line that proves it.</h1>
-        <p className="lp-lede">
-          IntelliRAG reads contracts, manuals and code for you, then highlights the sentence behind every answer. If it
-          isn't in there, it says so.
-        </p>
-        <form className="hx" onSubmit={(e) => { e.preventDefault(); void ask(value || PAPER_RUNS[i]!.question); }}>
-          <label htmlFor="hx-q">Try it. Ask this rental agreement anything.</label>
+      <LineField />
+      <h1 id="lp-title" className="lp-h1">
+        Ask your documents.<br />See <span className="hl">the line that proves it.</span>
+      </h1>
+      <p className="lp-lede">
+        IntelliRAG reads contracts, manuals and code, answers in plain words, and highlights the sentence it used. If it
+        isn't in there, it says so.
+      </p>
+      <div className="lp-hero-cta">
+        <a className="lp-btn lp-btn-solid" href="/lab">Try it on code</a>
+        <a className="lp-btn lp-btn-ghost" href="#agents">Add it to Claude Code</a>
+      </div>
+      <div className="hx">
+        <form onSubmit={(e) => { e.preventDefault(); void ask(value || PAPER_RUNS[i]!.question); }}>
+          <label htmlFor="hx-q">Ask this rental agreement anything</label>
           <div className="hx-row">
             <input
               id="hx-q"
@@ -83,16 +91,12 @@ export function Hero() {
           </div>
           <div className="hx-tries">
             {PAPER_RUNS.map((r) => (
-              <button key={r.question} type="button" onClick={() => void ask(r.question)}>{r.question}</button>
+              <button key={r.question} type="button" aria-pressed={answer.question === r.question && stage !== "idle"} onClick={() => void ask(r.question)}>{r.question}</button>
             ))}
           </div>
         </form>
-        <p className="lp-hero-links">
-          <a href="#code">See it on code</a>
-          <a href="/lab">Open the lab</a>
-        </p>
+        <PaperScene stage={stage} answer={answer} />
       </div>
-      <PaperScene stage={stage} answer={answer} />
     </section>
   );
 }

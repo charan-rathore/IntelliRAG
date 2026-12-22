@@ -612,7 +612,19 @@ function chunkDocument(body, opts = {}) {
       chunkKind: "code"
     }));
   }
+  const clauses = opts.clauses ? clausesOf(normalized, chunkSize) : null;
+  if (clauses) return clauses.map((c, ordinal) => ({ ordinal, tokenCount: estimateTokens(c.text), ...c, ...extras }));
   return chunkProse(normalized, chunkSize, overlap2, extras);
+}
+function clausesOf(body, chunkSize) {
+  if (estimateTokens(body) > chunkSize * 1.15 || /^ {0,3}(`{3}|~{3})/m.test(body)) return null;
+  const parts = body.split(/\n(?=## )/).map((t) => t.trim()).filter(Boolean);
+  if (parts.filter((t) => t.startsWith("## ")).length < 3) return null;
+  const title = /^#\s+(.+)$/m.exec(parts[0])?.[1]?.trim() ?? null;
+  return parts.map((text) => {
+    const own = /^##\s+(.+)$/m.exec(text)?.[1]?.trim() ?? null;
+    return { text, heading: own ? title ? `${title} > ${own}` : own : title };
+  });
 }
 
 // mcp/src/corpus.ts
@@ -1588,6 +1600,16 @@ var SAME = [
   "rename move",
   "convert transform map parse"
 ].map((g) => g.split(" "));
+var THING = new RegExp(`\\b(?:have|get|keep|own|include|is there|are there)\\s+(?:a|an|any)\\s+(${WORD})(?:\\s+(${WORD}))?`, "gi");
+var JOINS = /^(?:in|on|at|for|to|with|of|from|by|when|if|while|that|which|and|or|after|before|during|per|as|than)$/i;
+function absentThings(question, known) {
+  const out = [];
+  for (const [, a, b] of question.matchAll(THING)) {
+    const words = b && !JOINS.test(b) ? [a, b] : [a];
+    if (words.every((w) => !known(w))) out.push(words.join(" "));
+  }
+  return out;
+}
 function askedActions(question) {
   const verbs = [];
   for (const [, subject, verb] of question.matchAll(ACTION)) {
@@ -1602,11 +1624,12 @@ function absentActions(question, vocab) {
     const tokens = contentTokens(word);
     return !tokens.length || tokens.some((t) => tokenSetMatches(t, vocab));
   };
-  return askedActions(question).filter((verb) => {
+  const actions = askedActions(question).filter((verb) => {
     const v = verb.toLowerCase();
     if (known(v)) return false;
     return !SAME.some((group) => group.includes(v) && group.some(known));
   });
+  return [.../* @__PURE__ */ new Set([...actions, ...absentThings(question, known)])];
 }
 
 // web/src/lib/rag/query-focus.ts
