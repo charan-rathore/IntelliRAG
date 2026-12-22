@@ -57,3 +57,20 @@ test("what is it, and what does it do, are answered by the README's opening sent
     }
   assert.equal(askDocument(docs[0]![1], "what is kubernetes?", "someone/tool").outcome, "refused");
 });
+const pkg = [
+  "# tool", "", "Does one job well.", "", "## Usage", "", "```sh", "npm install tool", "```", "", "```js", "import {", "  run,", "} from \"tool\";", "", "// start", "run(1);", "```", "",
+  "Requires Node.js >= 18.", "", "## Contributing", "", "Please open an issue first, then a pull request.", "", "## License", "", "MIT \u00a9 [Ann Lee](https://a.b)", "",
+].join("\n");
+for (const [q, want] of [
+  ["Is it free?", ["MIT \u00a9 Ann Lee"]], ["what license is it?", ["MIT \u00a9 Ann Lee"]], ["who made this?", ["MIT \u00a9 Ann Lee"]],
+  ["how do i use it?", ["run(1);", "import { run, } from \"tool\";"]], ["show me an example", ["run(1);", "import { run, } from \"tool\";"]],
+  ["what node version do I need?", ["Requires Node.js >= 18."]], ["how can I contribute?", ["Please open an issue first, then a pull request."]],
+] as const) test(`the usual questions are quoted from their usual place: ${q}`, () => {
+  const r = askDocument(pkg, q, "ann/tool");
+  assert.deepEqual(r.quotes.map((x) => x.text), want);
+  assert.ok(windowOn(pkg, r.quotes).some((l) => l.hit), "the line is marked");
+});
+test("a usual question the README doesn't answer is refused, not guessed", () => {
+  const bare = "# tool\n\nDoes one job well. It is made of small parts and works on any node in the tree.\n";
+  for (const q of ["who made this?", "what node version do i need?", "is it free?", "how do i contribute?"]) assert.equal(askDocument(bare, q, "ann/tool").outcome, "refused", q);
+});
