@@ -65,6 +65,13 @@ const NAMED_ENTITIES: Record<string, string> = {
 // One pass, so an escaped entity stays literal: "&amp;lt;" is the text "&lt;",
 // not "<". Numeric forms (&#8217; and &#x2019;) are the ones exported pages use
 // most, and the old list decoded neither.
+// A tag starts with a letter (or /, !, ?) straight after "<". Without that,
+// "<" is ordinary text: "if (a < b)" and "5 < 6 and 7 > 4" are prose and code,
+// not markup. The loose /<[^>]+>/ ate everything between a comparison and the
+// next ">", so a scraped code sample lost the rest of its line and a sentence
+// lost its middle.
+const TAG = /<(?:\/?[A-Za-z][^>]*|![^>]*|\?[^>]*)>/g;
+
 function decodeEntities(text: string): string {
   return text.replace(/&(#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (whole, body: string) => {
     if (body.startsWith("#")) {
@@ -91,7 +98,7 @@ export function htmlToText(html: string): string {
   // whitespace rules run and put back with their own whitespace intact.
   const preBlocks: string[] = [];
   const withoutPre = html.replace(PRE_BLOCK, (block) => {
-    const inner = block.replace(/<[^>]+>/g, "");
+    const inner = block.replace(TAG, "");
     preBlocks.push(decodeEntities(inner).replace(/\r\n?/g, "\n").trim());
     return `\u0000pre${preBlocks.length - 1}\u0000`;
   });
@@ -102,7 +109,7 @@ export function htmlToText(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<\/(p|div|section|article|header|footer|li|ul|ol|tr|table|h[1-6]|blockquote)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ");
+    .replace(TAG, " ");
   text = decodeEntities(text).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
   return text
     .replace(/\u0000pre(\d+)\u0000/g, (_match, index: string) => `\n${preBlocks[Number(index)] ?? ""}\n`)
