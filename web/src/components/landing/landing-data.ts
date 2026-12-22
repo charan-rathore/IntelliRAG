@@ -36,33 +36,6 @@ export const GATES = [
   { name: "MCP server over stdio", detail: "mcp workflow", ok: true },
 ] as const;
 
-export const USE_CASES = [
-  {
-    who: "Before you add a dependency",
-    what: "Ask the library's README how it really behaves and get the exact line, or a plain no.",
-    ask: "Does .clear() stop tasks that are already running?",
-    href: "/lab?q=" + encodeURIComponent("Does .clear() stop tasks that are already running?"),
-  },
-  {
-    who: "When a bug report lands",
-    what: "Paste the issue as written. The files that define the names it mentions rank first.",
-    ask: "Subquery.as_sql() returns invalid SQL",
-    href: "/lab?q=" + encodeURIComponent("Subquery.as_sql() returns invalid SQL"),
-  },
-  {
-    who: "Before your agent quotes docs",
-    what: "Claude Code or Codex calls IntelliRAG over MCP and gets passages or a refusal, never a guess.",
-    ask: "ask(\"is the interval sliding or fixed?\")",
-    href: "#agents",
-  },
-  {
-    who: "When you write the docs",
-    what: "Every refusal is a question your docs don't answer yet. That's your to-do list.",
-    ask: "Where do we document rate limits?",
-    href: "/lab?q=" + encodeURIComponent("Where do we document rate limits?"),
-  },
-] as const;
-
 export const CONNECT = {
   claude: "claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG",
   codex: `# ~/.codex/config.toml

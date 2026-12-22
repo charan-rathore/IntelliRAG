@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk, type Stage } from "./evidence-desk";
@@ -6,23 +6,23 @@ import { EvidenceField } from "./evidence-field";
 import { DESK_RUNS } from "./desk-data";
 import { Evals } from "./evals";
 import { HowItWorks } from "./how-it-works";
+import { IssueTrail } from "./issue-trail";
+import { Tried } from "./tried";
 import { consoleTarget } from "@/lib/landing-intent";
 import {
   CONNECT,
   FAQ,
   HERO_PROMPTS,
   LINKS,
-  USE_CASES,
 } from "./landing-data";
 
 /**
  * The public front door. One headline, one input that is the product, then
- * the proof in the order a sceptical developer asks for it: the measurements
- * first (evals.tsx, question by question, with intervals), why this matters,
- * how an answer earns its citations, what it's for, how to wire it into an
- * agent, and the honest FAQ. Every number is generated from the product or
- * from the runs in eval/, never typed in. Dark by default; follows a light
- * system setting (landing.css). The hero is the product working: the
+ * the work in the order a developer meets it: a real bug report followed to
+ * its fix, how an answer earns its citations, what we tried and dropped, the
+ * measurements, how to wire it into an agent, and an honest FAQ. Every number
+ * is generated from the product or from the runs in eval/, never typed in.
+ * Dark by default; follows a light system setting (landing.css). The hero's
  * evidence desk (evidence-desk.tsx) replays real retrieval on the demo README.
  */
 export function Landing() {
@@ -31,10 +31,10 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Evals />
-        <Problem />
+        <IssueTrail />
         <Run />
-        <UseCases />
+        <Tried />
+        <Evals />
         <Agents />
         <Faq />
       </main>
@@ -52,6 +52,7 @@ function Nav() {
           <Wordmark />
         </a>
         <div className="lp-nav-links">
+          <a href="#issue">Fix an issue</a>
           <a href="#run">How it works</a>
           <a href="#evals">Evals</a>
           <a href="#agents">Agents</a>
@@ -200,7 +201,7 @@ function useInView<T extends Element>() {
   return [ref, seen] as const;
 }
 
-function SectionHead({ id, title, lede }: { id: string; title: string; lede?: string }) {
+function SectionHead({ id, title, lede }: { id: string; title: string; lede?: ReactNode }) {
   return (
     <div className="lp-head">
       <h2 id={id} className="lp-h2">
@@ -211,68 +212,15 @@ function SectionHead({ id, title, lede }: { id: string; title: string; lede?: st
   );
 }
 
-function Problem() {
-  const [ref, seen] = useInView<HTMLDivElement>();
-  return (
-    <section className="lp-section" aria-labelledby="lp-problem">
-      <div ref={ref} className={`lp-problem ${seen ? "is-in" : ""}`}>
-        <h2 id="lp-problem" className="lp-h2 lp-problem-stat">
-          A citation is not proof. Most people never click it.
-        </h2>
-        <div className="lp-problem-copy">
-          <p className="lp-sub">
-            In a 2026 audit of two commercial RAG products, 98% and 100% of their wrong answers came with citations
-            attached (<a href={LINKS.citedWrongAnswers}>arXiv:2608.26385</a>). The retriever finds something on the
-            topic, the model fills the gap, and a footnote makes it look checked.
-          </p>
-          <p className="lp-sub">
-            IntelliRAG decides whether the evidence exists before any model runs. No passage clears the gate, no answer.
-          </p>
-          <ul className="lp-checks">
-            <li>Every sentence carries the passage it came from</li>
-            <li>A refusal when nothing in the source supports it</li>
-            <li>The question words no passage contains, listed under every answer</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Run() {
   return (
     <section id="run" className="lp-section" aria-labelledby="lp-run">
       <SectionHead
         id="lp-run"
         title="How an answer earns its citations"
-        lede="Five steps, on the same question as the desk above. Every number comes from the product's own retrieval on the demo README."
+        lede={<>In a 2026 audit of two commercial RAG products, 98% and 100% of the wrong answers still <a href={LINKS.citedWrongAnswers}>came with citations</a>. So here the evidence is settled first, and only then may a model write.</>}
       />
       <HowItWorks />
-    </section>
-  );
-}
-
-function UseCases() {
-  return (
-    <section className="lp-section" aria-labelledby="lp-uses">
-      <SectionHead id="lp-uses" title="For the moments you'd normally skip checking." />
-      {/* A list, not a card grid: each row is a moment and the thing you'd
-          actually type in it, and the whole row opens that question. */}
-      <ul className="lp-uses">
-        {USE_CASES.map((u) => (
-          <li key={u.who}>
-            <a className="lp-use" href={u.href}>
-              <span className="lp-use-text">
-                <span className="lp-h3">{u.who}</span>
-                <span className="lp-small">{u.what}</span>
-              </span>
-              <span className="lp-use-ask">
-                <span className="lp-use-q">{u.ask}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

@@ -29,15 +29,3 @@ test("the lab tells a search from a question, trims and caps the text", () => {
   assert.deepEqual(readLabIntent("https://x.dev/lab?search="), { kind: "search", text: "" });
   assert.equal(readLabIntent("https://x.dev/lab"), null);
 });
-
-// The landing's use-case rows each show a question and link to it. Two linked
-// elsewhere: the bug-report row opened /issues (Issue Scout, a different
-// feature) and the docs row opened /lab without its question.
-test("every use-case row opens the question it shows", async () => {
-  const { USE_CASES } = await import("../components/landing/landing-data");
-  for (const u of USE_CASES) {
-    if (u.href.startsWith("#")) continue; // the agent row shows an MCP call and links to setup
-    const intent = readLabIntent(new URL(u.href, "https://x.dev").href);
-    assert.deepEqual(intent, { kind: "ask", text: u.ask }, `${u.who} → ${u.href}`);
-  }
-});

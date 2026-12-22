@@ -210,3 +210,28 @@ describe("buildGuide", () => {
     assert.equal(guide[3]!.evidence, "missing");
   });
 });
+
+// Found by running a real report (pytest #8317) through the scout.
+describe("a report with a traceback and a separate recipe", () => {
+  const trace = "```\n>       self._accessor.mkdir(self, mode)\nE       FileNotFoundError: [WinError 3] cannot find the path\n\nlib/pathlib.py:1266: FileNotFoundError\n```";
+  const body = `Fails on my Windows 10 machine:\n\n${trace}\n\nAlso with pytest 6.2.2 using these:\n\n\`\`\`\nset LOGNAME=a\\b\npy.test test_tmp.py\n\`\`\`\n`;
+  it("runs the recipe and keeps the traceback as what you should see", () => {
+    const r = extractRepro(body);
+    assert.deepEqual(r.codeBlocks, ["set LOGNAME=a\\b\npy.test test_tmp.py"]);
+    assert.equal(r.outputs.length, 1);
+    assert.deepEqual(r.errors, ["FileNotFoundError: [WinError 3] cannot find the path"]);
+    assert.deepEqual(r.environment, ["Windows 10", "pytest 6.2.2"]);
+    assert.deepEqual(r.missing, ["what the reporter expected to happen"]);
+  });
+  it("does not treat code that raises or catches as output", () => {
+    const code = "try:\n    run()\nexcept ValueError:\n    raise RuntimeError('no')";
+    assert.deepEqual(extractRepro(`\`\`\`python\n${code}\n\`\`\``).codeBlocks, [code]);
+  });
+  it("asks for steps when a traceback is all there is", () => {
+    assert.ok(extractRepro(trace).missing.some((m) => m.startsWith("steps")));
+  });
+  it("puts the source file before the page that documents it", () => {
+    const leads = locateFiles({ title: "tmpdir creation fails", body: null }, ["doc/en/tmpdir.rst", "src/_pytest/tmpdir.py"]);
+    assert.deepEqual(leads.map((l) => l.path), ["src/_pytest/tmpdir.py", "doc/en/tmpdir.rst"]);
+  });
+});

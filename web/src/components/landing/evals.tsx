@@ -9,6 +9,8 @@ import { GATES, LINKS } from "./landing-data";
  * eval/): the levels on one 0–100 axis, the gain with its 95% interval, and
  * one square per question so a regression can't hide inside an average.
  */
+/** One row per kind of question; the rest stay a click away, with the tie named. */
+const FIRST = new Set(["issues-top1", "follow-ups", "code-search", "refusals"]);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const pts = (x: number, unit: EvalRow["unit"]) => {
   const v = (x * 100).toFixed(1);
@@ -138,10 +140,14 @@ export function Evals() {
         <span>100</span>
       </p>
       <ol ref={ref} className={`ev-rows ${seen ? "is-in" : ""}`}>
-        {EVALS.map((r, i) => (
-          <Row key={r.id} r={r} i={i} />
-        ))}
+        {EVALS.filter((r) => FIRST.has(r.id)).map((r, i) => <Row key={r.id} r={r} i={i} />)}
       </ol>
+      <details className="ev-more">
+        <summary>Three smaller runs, including a tie</summary>
+        <ol className="ev-rows is-in">
+          {EVALS.filter((r) => !FIRST.has(r.id)).map((r, i) => <Row key={r.id} r={r} i={i} />)}
+        </ol>
+      </details>
       <div className="ev-foot">
         <p className="lp-small">
           Intervals are paired bootstraps over questions (2,000 resamples), following Miller,{" "}

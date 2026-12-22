@@ -313,7 +313,7 @@
  * follows the step being read. Below 1,080 px each step carries its own. */
 .hw { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--s-10); align-items: start; }
 .hw-steps { list-style: none; margin: 0; padding: 0; }
-.hw-step { min-height: 62vh; padding: var(--s-6) 0 var(--s-6) var(--s-6); border-left: 2px solid var(--line); transition: border-color var(--d-base) var(--ease); }
+.hw-step { min-height: 46vh; padding: var(--s-6) 0 var(--s-6) var(--s-6); border-left: 2px solid var(--line); transition: border-color var(--d-base) var(--ease); }
 .hw-step:last-child { min-height: 40vh; }
 .hw-step.is-active { border-left-color: var(--fg); }
 .hw-n { margin: 0 0 var(--s-2); font: 500 var(--t-sm) var(--mono); color: var(--faint); }
@@ -436,18 +436,6 @@
 .lp-sub { margin: var(--s-4) 0 0; font-size: var(--t-lg); line-height: 1.6; color: var(--muted); max-width: 620px; }
 
 /* Problem */
-.lp-problem { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s-10); align-items: start; }
-.lp-problem .lp-h2 { margin: 0; font-size: clamp(32px, 3.6vw, 48px); }
-.lp-problem .lp-sub:first-child { margin-top: 0; }
-.lp-problem .lp-sub a { color: var(--acc-text); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 860px) { .lp-problem { grid-template-columns: 1fr; gap: var(--s-7); } }
-.lp-problem .lp-h2, .lp-problem .lp-sub { text-align: left; margin-left: 0; }
-.lp-checks { list-style: none; padding: 0; margin: var(--s-6) 0 0; display: grid; gap: var(--s-3); font-size: var(--t-md); }
-.lp-checks li { display: flex; gap: var(--s-3); align-items: baseline; }
-.lp-checks li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: var(--r-xs); background: var(--acc); transform: translateY(-1px); }
-.lp-problem-stat, .lp-problem-copy { opacity: 0; transform: translateY(14px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
-.lp-problem-copy { transition-delay: 0.12s; }
-.lp-problem.is-in > * { opacity: 1; transform: none; }
 
 /* Run: big number + dotted trace card */
 .lp-run { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); gap: var(--s-4); }
@@ -470,30 +458,7 @@
 @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Use cases */
-.lp-uses { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.lp-uses li { border-bottom: 1px solid var(--line); }
-.lp-use {
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-4) var(--s-8); align-items: center;
-  padding: var(--s-6) var(--s-2); color: inherit; transition: background-color var(--d-fast) ease-out;
-}
-.lp-use:hover { background: var(--s1); }
-.lp-use-text { display: grid; gap: var(--s-2); }
-.lp-use-text .lp-h3 { margin: 0; }
-.lp-use-ask {
-  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--bg);
-  color: var(--muted); font-size: var(--t-md); transition: border-color var(--d-fast) ease-out, color var(--d-fast) ease-out;
-}
 /* Hover reads like the product: the question gets the highlighter. */
-.lp-use:hover .lp-use-ask { border-color: var(--line-2); color: var(--fg); }
-.lp-use-q {
-  margin-right: auto; min-width: 0; padding: 0 0.15em; border-radius: 0.1em;
-  background-image: linear-gradient(var(--acc), var(--acc)); background-repeat: no-repeat; background-position: 0 50%; background-size: 0% 100%;
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  transition: background-size var(--d-base) var(--ease), color var(--d-fast) ease-out;
-}
-.lp-use:hover .lp-use-q, .lp-use:focus-visible .lp-use-q { background-size: 100% 100%; color: var(--acc-ink); }
-@media (max-width: 760px) { .lp-use { grid-template-columns: 1fr; } }
 
 /* Agents */
 .lp-agents { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s-9); align-items: center; }
@@ -540,5 +505,74 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
-  .lp-problem-stat, .lp-problem-copy{ opacity: 1; transform: none; }
 }
+
+/* One bug report, followed to its fix (issue-trail.tsx). The report is the
+ * page; the steps are the margin notes. Marks are drawn on the reporter's own
+ * words, and only the current step's marks are inked. */
+.lp-wide { max-width: 1320px; }
+.it-head { max-width: 760px; }
+.it-head .lp-sub { max-width: 620px; }
+.it { position: relative; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-11); align-items: start; margin-top: var(--s-9); }
+.it-report { min-width: 0; padding-left: var(--s-6); border-left: 1px solid var(--line-2); font-size: var(--t-base); line-height: 1.6; color: var(--muted); }
+.it-report header { margin-bottom: var(--s-5); }
+.it-report h3 { margin: 0; font-size: var(--t-xl); font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; color: var(--fg); text-wrap: pretty; }
+.it-report h3 a { color: var(--faint); font-weight: 400; }
+.it-report header p { margin: var(--s-1) 0 0; font-size: var(--t-sm); color: var(--faint); }
+.it-report > p { margin: 0 0 var(--s-4); max-width: 68ch; overflow-wrap: anywhere; }
+.it-report pre { margin: 0 0 var(--s-4); padding: var(--s-4); border-radius: var(--r-sm); background: var(--s1); font: 12.5px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.it-mark { color: inherit; background: linear-gradient(var(--hl), var(--hl)) 0 0 / 0% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size 420ms var(--ease), color 200ms ease-out; }
+.it[data-step="read"] .it-mark[data-steps~="read"], .it[data-step="reproduce"] .it-mark[data-steps~="reproduce"], .it[data-step="locate"] .it-mark[data-steps~="locate"] { background-size: 100% 100%; color: var(--fg); }
+.it-thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.it-thread path { fill: none; stroke: var(--it-thread, var(--acc)); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: dk-draw 620ms var(--ease) 180ms forwards; }
+@media (prefers-color-scheme: light) { .it { --it-thread: #b38a00; } }
+.it-side { position: sticky; top: 104px; min-width: 0; }
+.it-steps { display: grid; }
+.it-step { padding: var(--s-2) 0; min-height: 44px; border: 0; background: none; text-align: left; font: 500 var(--t-xl)/1.3 var(--sans); letter-spacing: -0.015em; color: var(--faint); transition: color var(--d-fast) ease-out; }
+.it-step:hover { color: var(--muted); }
+.it-step[aria-selected="true"] { color: var(--fg); }
+.it-panels { display: grid; margin-top: var(--s-5); border-top: 1px solid var(--line-2); padding-top: var(--s-5); }
+.it-panel { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
+.it-panel[data-on] { visibility: visible; opacity: 1; transition: opacity var(--d-base) ease-out 120ms; }
+.it-facts { margin: 0; display: grid; gap: var(--s-3); }
+.it-facts div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: var(--s-3); }
+.it-facts dt { color: var(--faint); } .it-facts dd { margin: 0; color: var(--fg); }
+.it-facts .is-missing dd { text-decoration: underline dashed var(--faint) 1px; text-underline-offset: 5px; }
+.it-side code { font: 500 0.92em var(--mono); }
+.it-note { margin: var(--s-4) 0 0; font-size: var(--t-base); line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.it-note a { color: var(--acc-text); text-decoration: underline; text-underline-offset: 3px; }
+.it-code { margin: 0; padding: var(--s-4); border-radius: var(--r-sm); background: var(--s1); font: 12.5px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
+.it-side .it-code code { font: inherit; }
+.it-diff .is-add { color: var(--good); } .it-diff .is-del { color: var(--down, #e5695e); }
+.it-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); color: var(--faint); }
+.it-files .is-first, .it-path { color: var(--fg); font-size: var(--t-lg); margin: 0; }
+.it-try { margin-top: var(--s-7); }
+.it-try label { display: block; margin-bottom: var(--s-2); font-size: var(--t-base); color: var(--muted); }
+.it-try span { display: flex; gap: var(--s-2); }
+.it-try input { flex: 1; min-width: 0; min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--bg); color: var(--fg); font: 400 var(--t-md) var(--mono); }
+.it-try input::placeholder { color: var(--faint); }
+.it-try button { min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--s3); color: var(--fg); font: 600 var(--t-base) var(--sans); white-space: nowrap; }
+.it-try button:hover { border-color: var(--faint); }
+@media (max-width: 1080px) {
+  .it { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .it-side { position: static; order: -1; }
+  .it-report { max-height: 420px; overflow: auto; }
+}
+
+/* What lost (tried.tsx): each idea as the drop it caused, on one 0-100 scale. */
+.tr { list-style: none; margin: 0; padding: 0; }
+.tr-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: var(--s-8); align-items: start; padding: var(--s-7) 0; border-top: 1px solid var(--line); }
+.tr-row h3 { margin: 0; font-size: var(--t-xl); font-weight: 600; letter-spacing: -0.015em; }
+.tr-row > div > p, .tr-now { margin: var(--s-2) 0 0; font-size: var(--t-base); line-height: 1.6; color: var(--muted); }
+.tr-row .tr-now { margin: 0; }
+.tr-now a { color: var(--acc-text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.tr-row .tr-fall p { margin: 0 0 var(--s-2); font-size: var(--t-sm); color: var(--faint); }
+.tr-fall span { display: flex; align-items: center; gap: var(--s-2); height: 22px; }
+.tr-fall i { width: calc((100% - 4em) * var(--w)); height: 8px; background: var(--muted); }
+.tr-fall .is-after i { background: var(--down, #e5695e); }
+.tr-fall b { font: 500 var(--t-sm) var(--mono); font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) { .tr-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } }
+.ev-more { border-top: 1px solid var(--line); }
+.ev-more > summary { padding: var(--s-5) 0; min-height: 44px; cursor: pointer; color: var(--muted); }
+.ev-more > summary:hover { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .it *, .it-thread path { animation: none !important; transition: none !important; stroke-dashoffset: 0; } }
