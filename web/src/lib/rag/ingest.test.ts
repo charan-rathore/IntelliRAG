@@ -186,6 +186,18 @@ describe("html extraction keeps code samples usable", () => {
     assert.ok(!text.includes("<div>"), JSON.stringify(text));
   });
 
+  it("keeps a comparison in a code sample instead of eating the rest of the line", () => {
+    const text = htmlToText("<pre>if (a < b) { x(); }\nreturn a;</pre>");
+    assert.ok(text.includes("if (a < b) { x(); }"), `code sample lost its comparison: ${JSON.stringify(text)}`);
+    assert.ok(text.includes("return a;"), JSON.stringify(text));
+  });
+
+  it("keeps a comparison in prose instead of eating the words between two signs", () => {
+    const text = htmlToText("<p>5 < 6 and 7 > 4, so the range holds</p>");
+    assert.ok(text.includes("5 < 6 and 7 > 4"), `prose lost its comparison: ${JSON.stringify(text)}`);
+    assert.ok(text.includes("range holds"), JSON.stringify(text));
+  });
+
   it("still collapses prose runs of spaces and keeps blocks on separate lines", () => {
     const text = htmlToText(`<p>one    two</p><p>three</p>`);
     assert.ok(text.includes("one two"), text);
