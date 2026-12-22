@@ -2818,17 +2818,21 @@ function mustRefuse(plan, packedTexts) {
 }
 
 // mcp/src/engine.ts
+import { createHash as createHash2 } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync as readFileSync2, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join as join2 } from "node:path";
 var HOME = process.env.INTELLIRAG_HOME || join2(homedir(), ".intellirag");
 var experiences = /* @__PURE__ */ new Map();
-var fileFor = (c) => join2(HOME, `experience-${c.origin.replace(/[^\w.-]+/g, "_").slice(-120)}.json`);
+var readable = (c) => c.origin.replace(/[^\w.-]+/g, "_").slice(-120);
+var fileFor = (c) => join2(HOME, `experience-${readable(c)}-${createHash2("sha256").update(c.origin).digest("hex").slice(0, 10)}.json`);
+var oldFileFor = (c) => join2(HOME, `experience-${readable(c)}.json`);
 function experienceOf(c) {
   let log = experiences.get(c.id);
   if (!log) {
+    const kept = [fileFor(c), oldFileFor(c)].find(existsSync);
     try {
-      log = existsSync(fileFor(c)) ? JSON.parse(readFileSync2(fileFor(c), "utf8")) : emptyExperience();
+      log = kept ? JSON.parse(readFileSync2(kept, "utf8")) : emptyExperience();
     } catch {
       log = emptyExperience();
     }

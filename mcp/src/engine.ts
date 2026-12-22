@@ -9,6 +9,7 @@ import { buildIdf, type IdF } from "../../web/src/lib/rag/ranking";
 import { mustRefuse, planTurn, type SessionTurn, type TurnPlan } from "../../web/src/lib/rag/session-intent";
 import type { Corpus } from "./corpus";
 import { emptyExperience, recordExperience, type ExperienceLog } from "../../web/src/lib/rag/experience";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -20,11 +21,16 @@ import { join } from "node:path";
  */
 const HOME = process.env.INTELLIRAG_HOME || join(homedir(), ".intellirag");
 const experiences = new Map<string, ExperienceLog>();
-const fileFor = (c: Corpus) => join(HOME, `experience-${c.origin.replace(/[^\w.-]+/g, "_").slice(-120)}.json`);
+const readable = (c: Corpus) => c.origin.replace(/[^\w.-]+/g, "_").slice(-120);
+/** The hash keeps "/a/b" and "/a_b" apart: both read as "_a_b". */
+const fileFor = (c: Corpus) => join(HOME, `experience-${readable(c)}-${createHash("sha256").update(c.origin).digest("hex").slice(0, 10)}.json`);
+/** Where it was kept before the hash. Read once, so nothing learned is lost. */
+const oldFileFor = (c: Corpus) => join(HOME, `experience-${readable(c)}.json`);
 function experienceOf(c: Corpus): ExperienceLog {
   let log = experiences.get(c.id);
   if (!log) {
-    try { log = existsSync(fileFor(c)) ? (JSON.parse(readFileSync(fileFor(c), "utf8")) as ExperienceLog) : emptyExperience(); } catch { log = emptyExperience(); }
+    const kept = [fileFor(c), oldFileFor(c)].find(existsSync);
+    try { log = kept ? (JSON.parse(readFileSync(kept, "utf8")) as ExperienceLog) : emptyExperience(); } catch { log = emptyExperience(); }
     experiences.set(c.id, log);
   }
   return log;
