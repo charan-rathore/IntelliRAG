@@ -26,9 +26,9 @@ def save(png, name, width=None, quality=88):
 
 
 def film(b):
-    page = b.new_page(viewport={"width": 1440, "height": 1000}, color_scheme="dark")
+    page = b.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
     page.goto(URL)
-    page.wait_for_selector('.dk[data-stage=ask]')
+    page.wait_for_selector('.ps')
     page.evaluate("document.fonts.ready")
     cdp = page.context.new_cdp_session(page)
     expired = []
@@ -41,27 +41,25 @@ def film(b):
         while len(expired) == n:
             js("1")
 
-    stage = lambda: js('(d=>d.dataset.outcome+"-"+d.dataset.stage)(document.querySelector(".dk"))')
+    state = lambda: js('document.querySelector(".ps").dataset.stage+" "+document.querySelector("#hx-q").placeholder')
     with tempfile.TemporaryDirectory() as tmp:
-        # One full turn: from the start of a question to the start of the next.
-        while stage() != "refused-ask":
-            step(100)
-        while stage() != "cited-ask":
-            step(100)
-        i, stages = 0, []
-        while i < FPS * 24:
-            now = stage()
-            if stages and stages[-1] != "cited-ask" and now == "refused-ask":
+        # The cat, then the parking space it can't answer: from an empty box to the next empty box.
+        while not js('document.querySelector("#hx-q").placeholder === "Can I have a cat?" && document.querySelector(".ps").dataset.stage === "idle"'):
+            step(50)
+        i, seen = 0, set()
+        while i < FPS * 30:
+            now = state()
+            if len(seen) > 3 and now.startswith("idle") and "Can I have a cat" in now:
                 break
-            stages.append(now)
+            seen.add(now)
             shot = cdp.send("Page.captureScreenshot", {"format": "png"})["data"]
             pathlib.Path(tmp, f"{i:04}.png").write_bytes(base64.b64decode(shot))
             i += 1
             step(round(1000 / FPS))
-        print(i, "frames", sorted(set(stages)))
+        print(i, "frames")
         out = HERE / "landing-dark.webp"
         # Pillow, not ffmpeg: its encoder skipped slow frames and blocked up the dark.
-        frames = [Image.open(f).convert("RGB").resize((1200, 833), Image.LANCZOS) for f in sorted(pathlib.Path(tmp).glob("*.png"))]
+        frames = [Image.open(f).convert("RGB").resize((1200, 750), Image.LANCZOS) for f in sorted(pathlib.Path(tmp).glob("*.png"))]
         frames[0].save(out, save_all=True, append_images=frames[1:], duration=round(1000 / FPS), loop=0, quality=80, method=4)
         print(out.name, out.stat().st_size // 1024, "KB")
     page.close()
@@ -69,12 +67,13 @@ def film(b):
 
 def stills(b):
     for theme in ("dark", "light"):
-        page = b.new_page(viewport={"width": 1440, "height": 1000}, color_scheme=theme, device_scale_factor=2)
+        page = b.new_page(viewport={"width": 1440, "height": 900}, color_scheme=theme, device_scale_factor=2)
         page.goto(URL)
-        page.wait_for_selector(".dk[data-outcome=cited][data-stage=answer]", timeout=90000)
-        page.wait_for_timeout(3500)
+        page.wait_for_selector(".ps[data-stage=reading]", timeout=90000)
+        page.wait_for_selector(".ps[data-stage=found]")
+        page.wait_for_timeout(2400)
         save(page.screenshot(), f"landing-{theme}.jpg", 2000)
-        for sel, name in (("#issue", "issue"), ("#evals", "evals")):
+        for sel, name in (("#code", "code"), ("#issue", "issue"), ("#evals", "evals")):
             part = page.locator(sel)
             part.scroll_into_view_if_needed()
             page.add_style_tag(content=".lp-nav-wrap { visibility: hidden }")

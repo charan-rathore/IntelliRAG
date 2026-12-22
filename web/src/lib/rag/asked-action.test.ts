@@ -28,3 +28,9 @@ it("the refusal names the missing word", () => {
   assert.match(refusalAnswer(["retry"]), /^Not in the indexed corpus\. The source never mentions “retry”/);
   assert.doesNotMatch(refusalAnswer([]), /never mentions/);
 });
+
+it("asks for a thing the source never names", () => {
+  assert.deepEqual(absentActions("Does the queue have a dashboard?", vocab), ["dashboard"]);
+  assert.deepEqual(absentActions("Does a task have a longer timeout?", vocab), []);
+  assert.deepEqual(absentActions("Is there a timeout for tasks?", vocab), []);
+});

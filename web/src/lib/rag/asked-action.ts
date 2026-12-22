@@ -71,6 +71,23 @@ const SAME: string[][] = [
   "convert transform map parse",
 ].map((g) => g.split(" "));
 
+/**
+ * "Does the flat have a gym?", "Is there a parking space?": the thing after
+ * the article is what's asked about. One or two words, up to a preposition.
+ */
+const THING = new RegExp(`\\b(?:have|get|keep|own|include|is there|are there)\\s+(?:a|an|any)\\s+(${WORD})(?:\\s+(${WORD}))?`, "gi");
+const JOINS = /^(?:in|on|at|for|to|with|of|from|by|when|if|while|that|which|and|or|after|before|during|per|as|than)$/i;
+
+/** Things a question asks for that the source has no word for. Any known word in the phrase clears it. */
+function absentThings(question: string, known: (w: string) => boolean): string[] {
+  const out: string[] = [];
+  for (const [, a, b] of question.matchAll(THING)) {
+    const words = b && !JOINS.test(b) ? [a!, b] : [a!];
+    if (words.every((w) => !known(w))) out.push(words.join(" "));
+  }
+  return out;
+}
+
 /** The actions a question asks about, as written. */
 export function askedActions(question: string): string[] {
 
@@ -83,15 +100,16 @@ export function askedActions(question: string): string[] {
   return [...new Set(verbs)];
 }
 
-/** Asked-about actions that the source has no word for, nor a common synonym. */
+/** Asked-about actions and things that the source has no word for, nor a common synonym. */
 export function absentActions(question: string, vocab: Set<string>): string[] {
   const known = (word: string) => {
     const tokens = contentTokens(word);
     return !tokens.length || tokens.some((t) => tokenSetMatches(t, vocab));
   };
-  return askedActions(question).filter((verb) => {
+  const actions = askedActions(question).filter((verb) => {
     const v = verb.toLowerCase();
     if (known(v)) return false;
     return !SAME.some((group) => group.includes(v) && group.some(known));
   });
+  return [...new Set([...actions, ...absentThings(question, known)])];
 }

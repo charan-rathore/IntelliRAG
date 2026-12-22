@@ -116,19 +116,75 @@
 @media (max-width: 860px) { .lp-nav-links { display: none; } .lp-nav-cta { margin-left: auto; } }
 @media (max-width: 480px) { .lp-nav-cta .lp-btn-quiet { display: none; } }
 
-/* Hero */
+/* Hero (hero.tsx, paper-scene.tsx): the question on the left, the page on the
+ * right, and one lamp. */
 .lp-hero {
-  position: relative; max-width: 1320px; margin: 0 auto; padding: var(--s-10) var(--s-6) 232px;
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-9); align-items: center;
+  position: relative; max-width: 1320px; margin: 0 auto; padding: 0 var(--s-6);
+  display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: var(--s-8); align-items: center;
+  min-height: min(860px, calc(100svh - 74px));
 }
-.lp-hero > :not(.lp-field) { position: relative; z-index: 1; }
-/* The desk and its lamp (evidence-field.tsx): full width, running up under the
- * nav. Hidden until its first frame, so a browser without WebGL2 keeps --bg. */
-.lp-field { position: absolute; z-index: 0; left: 50%; top: -74px; width: 100vw; height: calc(100% + 74px); margin-left: -50vw; opacity: 0; pointer-events: none; transition: opacity 600ms ease-out; }
-.lp-field[data-on] { opacity: 1; }
-/* The panels catch the lamp too. evidence-field.tsx sets where it hangs. */
-.lp-field[data-on] ~ * .lp-console, .lp-field[data-on] ~ * .dk-card {
-  background-image: radial-gradient(circle var(--lamp-r, 600px) at var(--lamp, 50% 50%), color-mix(in srgb, var(--panel-lit) var(--lamp-p, 80%), transparent), transparent);
+.hx { margin-top: var(--s-7); }
+.hx label { display: block; font-size: var(--t-base); color: var(--muted); }
+.hx-row { margin-top: var(--s-3); display: flex; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--s1); }
+.hx-row:focus-within { border-color: var(--acc); box-shadow: 0 0 0 3px var(--ring); }
+.hx-row input { flex: 1; min-width: 0; height: 52px; padding: 0 var(--s-4); border: 0; background: none; color: var(--fg); font: inherit; font-size: 21px; }
+.hx-row input:focus-visible { outline: none; }
+.hx-row input::placeholder { color: var(--fg); opacity: 1; }
+.hx-row input:focus::placeholder { color: var(--faint); }
+.hx-row button { height: 52px; padding: 0 var(--s-6); border: 0; border-radius: var(--r-md); background: var(--acc-fill, var(--acc)); color: var(--acc-ink); font: inherit; font-size: var(--t-lg); font-weight: 600; cursor: pointer; }
+.hx-row button:active { transform: scale(0.98); }
+.hx-tries { margin-top: var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.hx-tries button { min-height: 40px; padding: 0 var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: none; color: var(--muted); font: inherit; font-size: var(--t-base); cursor: pointer; }
+.hx-tries button:hover { color: var(--fg); border-color: var(--faint); }
+
+.ps { --paper: #f1ebdd; --ink: #1c1a16; --night: #000; position: relative; align-self: stretch; min-height: 640px; overflow: hidden; margin-right: calc(-1 * var(--s-6)); -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+.ps-paper, .ps-pile i { position: absolute; top: 28px; right: 34px; width: min(540px, 82%); transform: translateY(var(--slide, 0)) rotate(1.1deg); transform-origin: 60% 0; }
+.ps-paper { padding: 44px 48px 64px; background: var(--paper); color: var(--ink); font-size: 14.5px; line-height: 1.5; border-radius: 2px; overflow: hidden; }
+.ps-paper p { margin: 0; }
+.ps-title { font-size: 25px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: var(--s-2) !important; }
+.ps-h { margin-top: 13px !important; font-weight: 600; }
+.ps-paper mark { color: inherit; background: linear-gradient(#ffe14a, #ffe14a) no-repeat 0 60% / 0% 88%; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: ps-mark 620ms 260ms var(--ease-io) forwards; }
+@keyframes ps-mark { to { background-size: 100% 88%; } }
+.ps-pile i { height: 1080px; background: #14130f; }
+.ps-pile i:nth-child(1) { transform: rotate(-2.6deg) translate(-10px, 10px); background: #0d0c0a; }
+.ps-pile i:nth-child(2) { transform: rotate(3.1deg) translate(8px, 6px); }
+/* The dark, with a hole of light in it. The stops are (1 + (r/h)^2)^-1.5. */
+.ps-dark { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; }
+.ps-dark::after { content: ""; position: absolute; inset: 0; background: #000; opacity: calc(var(--dim, 0) * 0.55); transition: opacity 700ms var(--ease-io); }
+.ps-light { position: absolute; left: 0; top: 0; width: 4200px; height: 4200px; will-change: transform; background: radial-gradient(circle closest-side, #fffdf8 0, #fff6e4 2.4%, #f0e2c8 4.4%, #cdbb9c 6.4%, #a08e72 8.4%, #786852 10.4%, #574a3a 12.6%, #3f352a 15%, #2c251d 18%, #1e1914 22%, #14110d 28%, #0d0b09 37%, #090806 55%, #060505 100%); }
+.ps-thread { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ps-thread path { fill: none; stroke: var(--acc); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.ps[data-stage="found"][data-outcome="found"] .ps-thread path { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 620ms 520ms var(--ease-io); }
+.ps-card { position: absolute; left: 0; bottom: 104px; width: min(330px, 74%); }
+.ps-card > div { padding: var(--s-5) var(--s-5) var(--s-5); border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--s2); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.9); animation: ps-in 420ms 240ms var(--ease) backwards; }
+@keyframes ps-in { from { opacity: 0; transform: translateY(14px); } }
+.ps-q { margin: 0; font-size: var(--t-base); color: var(--muted); }
+.ps-a { margin: var(--s-2) 0 0; font-size: 26px; line-height: 1.16; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.ps-src { margin: var(--s-3) 0 0; font-size: var(--t-base); color: var(--muted); }
+.ps-busy { display: inline-block; padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--s2); border: 1px solid var(--line-2); }
+.lp-oncode { display: grid; gap: var(--s-8); }
+.lp-oncode .lp-console { max-width: 720px; }
+@media (prefers-color-scheme: light) {
+  .ps { --paper: #ffffff; }
+  .ps-paper { box-shadow: 0 1px 2px rgb(40 34 20 / 0.14), 0 40px 80px -40px rgb(40 34 20 / 0.45); }
+  .ps-pile i { background: #f4f1ea; box-shadow: 0 1px 3px rgb(40 34 20 / 0.16); }
+  .ps-pile i:nth-child(1) { background: #ece8df; }
+  .ps-light { background: radial-gradient(circle closest-side, #ffffff 0, #fffdf6 5%, #f3eee1 10%, #e4ddcc 16%, #d9d1be 26%, #d3cab6 100%); }
+  .ps-dark::after { opacity: calc(var(--dim, 0) * 0.12); }
+  .ps-card > div, .ps-busy { background: #fff; box-shadow: 0 24px 50px -24px rgb(40 34 20 / 0.4); }
+  .ps-thread path { stroke: #c79a00; }
+}
+@media (max-width: 960px) {
+  .lp-hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-8); min-height: 0; }
+  .ps { min-height: 520px; margin: 0 calc(-1 * var(--s-6)); }
+  .ps-paper, .ps-pile i { right: auto; left: 50%; margin-left: -46%; width: 92%; }
+  .ps-paper { padding: 30px 26px 48px; font-size: 13.5px; }
+  .ps-card { left: var(--s-6); bottom: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-paper mark { animation: none; background-size: 100% 88%; }
+  .ps-card > div { animation: none; }
+  .ps-thread path, .ps-dark::after { transition: none !important; }
 }
 .lp-hero-copy { min-width: 0; }
 .lp-h1 {

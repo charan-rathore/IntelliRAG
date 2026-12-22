@@ -1,87 +1,95 @@
 <!doctype html>
 <!--
   Source for how-it-fits.png and how-it-fits-dark.png. Re-render: python3 docs/diagram/render.py
-  Hand-drawn look, matching memoRABLE and Scout: rough.js (MIT, vendor/rough.js), the Virgil font (OFL, from Excalidraw).
-  Logos: Simple Icons (CC0); Gemini from Scout's diagram. Icons: Lucide (ISC). Licences sit beside the files.
-  The picture carries it: pages, scores, a gate, two ways out. Words only name things.
+  A system diagram: every box is a real part of the code, and holds a small picture of the data at that point.
+  Yellow is a question's path to an answer. Red dashes are what happens when something is missing or fails.
+  Font: Familjen Grotesk (OFL). Logos: Simple Icons (CC0). Licences sit beside the files.
 -->
 <html lang="en"><head><meta charset="utf-8"><title>IntelliRAG: how it fits together</title>
 <style>
-@font-face{font-family:Virgil;src:url("fonts/Virgil.woff2") format("woff2")}
+@font-face{font-family:FG;src:url("../../web/public/fonts/FamiljenGrotesk-Variable.woff") format("woff");font-weight:400 700}
 *{margin:0;padding:0;box-sizing:border-box}
-#diagram{--bg:#fff;--ink:#1e1e1e;--dim:#a3a3a0;position:relative;width:2400px;height:1180px;background:var(--bg);color:var(--ink);font-family:Virgil,cursive;overflow:hidden}
-.dark #diagram{--bg:#000;--ink:#ececea;--dim:#5b5b5e}
-svg#s{position:absolute;inset:0}
-.t{position:absolute;white-space:nowrap;transform:translateX(-50%);line-height:1.2}
-.i{position:absolute;transform:translate(-50%,-50%);object-fit:contain}
-.dark .i.inv{filter:invert(.93)}
-</style></head><body><div id="diagram"><svg id="s" width="2400" height="1180"></svg></div>
-<script src="vendor/rough.js"></script>
+#d{--bg:#fff;--box:#fff;--in:#f4f4f2;--line:#d3d3ce;--ink:#131313;--mute:#6a6a66;--soft:#c9c9c4;--y:#ffd92e;--yl:#c79a00;--r:#cf3a2b;--eng:#faf8ee;
+ position:relative;width:2600px;height:1480px;background:var(--bg);color:var(--ink);font-family:FG,sans-serif}
+.dark #d{--bg:#000;--box:#0e0e10;--in:#19191c;--line:#34343a;--ink:#f2f2f4;--mute:#9d9da6;--soft:#4b4b53;--y:#f3e15a;--yl:#f3e15a;--r:#ff7a6d;--eng:#0b0a05}
+svg{position:absolute;inset:0;font-family:FG,sans-serif}
+</style></head><body><div id="d"><svg id="s" width="2600" height="1480" viewBox="0 0 2600 1480"></svg></div>
 <script>
-const dark=new URLSearchParams(location.search).has('dark'); if(dark)document.documentElement.classList.add('dark');
-const svg=document.getElementById('s'),rc=rough.svg(svg),D=document.getElementById('diagram');
-const INK=dark?'#ececea':'#1e1e1e',BG=dark?'#000':'#fff',DIM=dark?'#5b5b5e':'#a3a3a0',YEL=dark?'#f3e15a':'#ffe45c',RED=dark?'#ff7b72':'#d0392b';
-const tint=(l,d)=>dark?d:l;
-let seed=7; const o=x=>({roughness:1.1,bowing:1.1,stroke:INK,strokeWidth:3.2,fillStyle:'solid',seed:seed++,...x});
-const add=n=>{svg.appendChild(n);return n};
-const rect=(x,y,w,h,x2)=>add(rc.rectangle(x,y,w,h,o(x2)));
-const line=(p,x2)=>add(rc.linearPath(p,o(x2)));
-const curve=(p,x2)=>add(rc.curve(p,o({roughness:.7,...x2})));
-function head(a,b,c=INK){const t=Math.atan2(b[1]-a[1],b[0]-a[0]),l=24;line([[b[0]-l*Math.cos(t-.45),b[1]-l*Math.sin(t-.45)],b,[b[0]-l*Math.cos(t+.45),b[1]-l*Math.sin(t+.45)]],{stroke:c,roughness:.5})}
-function arrow(p,x2={}){curve(p,x2);head(p[p.length-2],p[p.length-1],x2.stroke)}
-function text(x,y,s,size=40,color){const d=document.createElement('div');d.className='t';d.style.cssText=`left:${x}px;top:${y}px;font-size:${size}px;${color?`color:${color}`:''}`;d.textContent=s;D.appendChild(d)}
-function img(x,y,f,h,inv){const d=new Image();d.src=f;d.className='i'+(inv?' inv':'');d.style.cssText=`left:${x}px;top:${y}px;height:${h}px;width:${h}px`;D.appendChild(d)}
-const logo=(x,y,f,h=64)=>img(x,y,`logos/${f}.svg`,h,['github','vercel','modelcontextprotocol','ollama'].includes(f)), icon=(x,y,f,h=64)=>img(x,y,`icons/${f}.svg`,h,true);
-/** A sheet of paper: its lines, some of them marked. */
-function sheet(x,y,w,h,{lines=8,marked=[],fill=BG,fold=true,color=DIM}={}){
-  const f=fold?34:0; add(rc.polygon([[x,y],[x+w-f,y],[x+w,y+f],[x+w,y+h],[x,y+h]],o({fill})));
-  if(fold)line([[x+w-f,y],[x+w-f,y+f],[x+w,y+f]]);
-  const gap=(h-60)/lines,len=[.72,.55,.78,.4,.68,.76,.5,.62,.7,.45];
-  for(let i=0;i<lines;i++){const ly=y+42+i*gap,lw=(w-44)*len[i%10]/.78*(i===0&&fold?.75:1);
-    if(marked.includes(i))rect(x+18,ly-13,Math.min(w-36,lw+10),26,{fill:YEL,stroke:'none',roughness:1.6});
-    line([[x+24,ly],[x+22+Math.min(w-46,lw),ly]],{stroke:marked.includes(i)?'#1e1e1e':color,strokeWidth:marked.includes(i)?4:3.4,roughness:.8})}}
+if(new URLSearchParams(location.search).has('dark'))document.documentElement.classList.add('dark');
+const S=document.getElementById('s'),dark=document.documentElement.classList.contains('dark');let out='';
+const v=n=>`var(--${n})`;
+const R=(x,y,w,h,{f='box',s='line',r=18,sw=2.5,d=''}={})=>out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f==='none'?'none':v(f)}" stroke="${s==='none'?'none':v(s)}" stroke-width="${sw}" ${d?`stroke-dasharray="${d}"`:''}/>`;
+const T=(x,y,t,{z=30,c='ink',w=500,a='start'}={})=>out+=`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${v(c)}" text-anchor="${a}" letter-spacing="${z>28?-.4:0}">${t}</text>`;
+const L=(x1,y1,x2,y2,c='soft',w=7)=>out+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${v(c)}" stroke-width="${w}" stroke-linecap="round"/>`;
+const I=(x,y,f,z,inv)=>out+=`<image href="logos/${f}.svg" x="${x}" y="${y}" width="${z}" height="${z}" ${inv&&dark?'style="filter:invert(.95)"':''}/>`;
+/** A wire with square turns and an arrowhead. */
+function W(p,{c='mute',w=4,d=''}={}){let s=`M${p[0]}`;for(let i=1;i<p.length;i++){const [x,y]=p[i],n=p[i+1],q=p[i-1];if(n){const r=18,dx=Math.sign(x-q[0]),dy=Math.sign(y-q[1]),ex=Math.sign(n[0]-x),ey=Math.sign(n[1]-y);s+=`L${x-dx*r} ${y-dy*r}Q${x} ${y} ${x+ex*r} ${y+ey*r}`}else s+=`L${x} ${y}`}
+ const [bx,by]=p[p.length-1],[ax,ay]=p[p.length-2],t=Math.atan2(by-ay,bx-ax)*180/Math.PI;
+ out+=`<path d="${s}" fill="none" stroke="${v(c)}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/><path d="M-17 -10L0 0L-17 10" transform="translate(${bx} ${by}) rotate(${t})" fill="none" stroke="${v(c)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`}
+/** A part of the system: number, name, one line on what it is. */
+function N(x,y,w,h,n,t,sub,o={}){R(x,y,w,h,o);let tx=x+24;if(n){out+=`<circle cx="${x+42}" cy="${y+42}" r="20" fill="${v('y')}"/><text x="${x+42}" y="${y+50}" font-size="24" font-weight="700" fill="#131313" text-anchor="middle">${n}</text>`;tx=x+74}
+ T(tx,y+52,t,{z:32,w:650});if(sub)T(x+24,y+h-26,sub,{z:23,c:'mute'})}
 
-// who asks
-add(rc.circle(170,330,170,o({fill:tint('#ffc9de','#5a2440')}))); icon(170,330,'user-round',92); text(170,430,'you');
-add(rc.circle(170,640,170,o({fill:tint('#e9e3ff','#33285c')}))); logo(170,640,'claude',88); text(170,740,'your agent');
-logo(300,535,'modelcontextprotocol',54);
-// the question
-arrow([[270,340],[330,370],[392,420]]); arrow([[268,630],[330,590],[392,545]]);
-add(rc.path('M410 400 h150 q22 0 22 22 v110 q0 22 -22 22 h-88 l-44 44 l4 -44 h-22 q-22 0 -22 -22 v-110 q0 -22 22 -22 z',o({fill:tint('#bfe0ff','#173a5c')}))); text(485,410,'?',110);
+I(60,44,'../mark',72);T(150,95,'How a question gets its answer',{z:50,w:650});
 
-// the source
-arrow([[600,478],[660,470],[716,470]]);
-sheet(772,300,230,320); sheet(750,322,230,320); sheet(728,344,230,320,{lines:9});
-add(rc.circle(940,640,96,o({fill:tint('#bfe0ff','#173a5c')})));line([[974,674],[1012,712]],{strokeWidth:10,roughness:.6}); text(850,720,'search');
-logo(850,150,'github',96); arrow([[850,212],[852,244],[852,284]]); text(1000,128,'pinned',34); text(1000,166,'commit',34);
+/* the engine's frame first, so wires cross over it */
+R(740,540,1050,536,{f:'eng',s:'yl',r:26,sw:3});T(772,586,'One engine. The same code runs the website, your agent and the tests.',{z:24,c:'yl'});
 
-// the scores and the gate
-arrow([[1024,480],[1070,474],[1118,474]]);
-const S=[.92,.88,.5,.44,.33,.25],gx=1310; S.forEach((v,i)=>{const y=334+i*54,w=v*300;rect(1140,y,w,32,{fill:v>.6?YEL:tint('#dededb','#38383c'),stroke:v>.6?INK:DIM,strokeWidth:2.6})});
-line([[gx,296],[gx,680]],{strokeWidth:6,roughness:.6}); add(rc.circle(gx,250,92,o({fill:YEL}))); img(gx,250,'icons/shield-check.svg',54); text(gx,130,'evidence gate',46); text(1290,720,'score');
+/* ── once per source ─────────────────────────────── */
+T(60,196,'Once per source',{z:26,c:'mute'});
+N(60,220,270,250,'','Your source','repo, contract, manual');I(98,298,'github',84,true);
+R(222,296,72,90,{f:'in',r:8});[316,334,352,370].forEach((y,i)=>L(236,y,[278,268,278,258][i],y,'soft',5));
+N(400,220,290,250,'','Cut it up','at headings and functions');
+[0,1,2].forEach(i=>{R(436+i*76,300,62,88,{f:'in',r:8});[320,338,356].forEach((y,j)=>L(448+i*76,y,[484,476,482][j]+i*76,y,'soft',5));});
+N(770,220,300,250,'','Index','Postgres on Neon');I(1000,238,'postgresql',50);
+[['boiler','6'],['cat','5'],['deposit','2']].forEach(([w,p],i)=>{const y=304+i*36;T(798,y+18,w,{z:23});L(890,y+11,968,y+11,'soft',3);T(984,y+18,'§'+p,{z:23,c:'mute'})});
+W([[330,345],[392,345]]);W([[690,345],[762,345]]);W([[920,470],[920,612]]);
 
-// something passed
-arrow([[1432,350],[1520,300],[1650,296]],{strokeWidth:4});
-text(1540,196,'passed',36);
-sheet(1690,150,330,290,{lines:6,marked:[1,4],fold:false}); 
-[[1,214],[2,337]].forEach(([n,y])=>{rect(2034,y-6,50,46,{fill:YEL});text(2059,y-4,String(n),34,'#1e1e1e')});
-text(1855,456,'every line cited');
-// an optional model writes
-add(rc.path('M2150 190 q0 -40 44 -40 h130 q44 0 44 40 v150 q0 40 -44 40 h-130 q-44 0 -44 -40 z',o({strokeLineDash:[14,11],fill:tint('#f3eeff','#1e1735')})));
-logo(2212,226,'openrouter',56); logo(2306,226,'gemini',56); logo(2259,308,'ollama',60); text(2256,398,'optional model',32);
-arrow([[2142,262],[2122,266],[2098,268]],{strokeLineDash:[12,10]});
+/* ── who asks ────────────────────────────────────── */
+T(60,576,'Every question',{z:26,c:'mute'});
+N(60,612,270,190,'','You','');T(84,770,'“Can I have a cat?”',{z:26});
+N(60,852,270,190,'','Your agent','');I(240,872,'claude',58);T(84,1010,'while it writes code',{z:23,c:'mute'});
+N(400,612,290,190,1,'Web API','seen it before? cached');
+N(400,852,290,190,1,'MCP server','runs on your machine');I(628,934,'modelcontextprotocol',44,true);
+W([[330,707],[392,707]],{c:'yl',w:6});W([[330,947],[392,947]],{c:'yl',w:6});
+W([[690,707],[762,707]],{c:'yl',w:6});W([[690,947],[724,947],[724,780],[762,780]],{c:'yl',w:6});
 
-// nothing passed
-arrow([[1330,672],[1420,780],[1650,760]],{stroke:RED,strokeWidth:4,strokeLineDash:[16,12]});
-text(1470,800,'nothing passed',36,RED);
-sheet(1690,620,330,270,{lines:5,fold:false,color:tint('#e3e3e0','#2c2c30')}); line([[1790,692],[1920,818]],{stroke:RED,strokeWidth:9}); line([[1920,692],[1790,818]],{stroke:RED,strokeWidth:9});
-text(1855,906,'a plain no');
+/* ── the engine ──────────────────────────────────── */
+N(770,612,300,430,2,'Search','by word, and by meaning');
+/* two result lists, merged */
+[[796,'words'],[934,'meaning']].forEach(([x,t],k)=>{T(x,722,t,{z:21,c:'mute'});[0,1,2].forEach(i=>R(x,738+i*36,110,26,{f:(k?i===1:i===0)?'y':'in',s:'none',r:7}))});
+W([[851,852],[851,884],[898,884],[898,904]],{w:3});W([[989,852],[989,884],[942,884],[942,904]],{w:3});
+[0,1].forEach(i=>R(846,918+i*32,150,22,{f:i?'in':'y',s:'none',r:7}));
+N(1115,612,300,430,3,'Rank','best evidence first');
+[.95,.86,.42,.36,.24,.17].forEach((b,i)=>R(1140,722+i*44,240*b,28,{f:b>.6?'y':'in',s:'none',r:7}));
+N(1460,612,300,430,4,'Gate','is this enough to answer?');
+[.95,.86,.42,.36,.24,.17].forEach((b,i)=>R(1486,722+i*44,240*b,28,{f:b>.6?'y':'in',s:'none',r:7}));
+L(1640,706,1640,984,'ink',5);T(1652,972,'pass',{z:22,c:'mute'});
+W([[1070,827],[1107,827]],{c:'yl',w:6});W([[1415,827],[1452,827]],{c:'yl',w:6});
 
-// underneath: what remembers, and what keeps it honest
-line([[90,985],[2310,985]],{stroke:DIM,strokeLineDash:[4,16],strokeWidth:2.6,disableMultiStroke:true});
-logo(728,1078,'postgresql',74); logo(818,1078,'neon',60); text(975,1052,'remembers',38);
-arrow([[772,1026],[790,880],[830,790]],{stroke:DIM,strokeWidth:2.6});
-icon(1290,1078,'flask-conical',74); text(1500,1052,'tested every push',38);
-arrow([[1290,1026],[1284,900],[1288,790]],{stroke:DIM,strokeWidth:2.6});
-img(150,110,'mark.svg',112); text(378,76,'IntelliRAG',60);
+/* ── answer ──────────────────────────────────────── */
+N(1860,612,300,430,5,'Write','from those lines only');
+[0,1,2,3].forEach(i=>L(1890,740+i*40,[2110,2060,2120,2010][i],740+i*40,'soft',8));[[2126,722],[2030,842]].forEach(([x,y],i)=>{});
+[[2076,764],[2026,844]].forEach(([x,y],i)=>{R(x,y,34,32,{f:'y',s:'none',r:7});out+=`<text x="${x+17}" y="${y+24}" font-size="21" font-weight="700" fill="#131313" text-anchor="middle">${i+1}</text>`});
+N(1860,300,300,170,'','Any model','optional');I(1884,372,'openrouter',46);I(1950,372,'gemini',46);I(2016,372,'ollama',46,true);
+W([[2010,470],[2010,604]]);
+N(2230,612,310,430,6,'Answer','streams as it is written',{s:'yl',sw:4});
+T(2256,730,'Yes, one cat.',{z:36,w:650});
+R(2256,768,258,168,{f:'in',r:10});L(2278,798,2470,798,'soft',6);R(2270,816,226,34,{f:'y',s:'none',r:5});out+=`<path d="M2280 833H2482" stroke="#131313" stroke-width="5" stroke-linecap="round"/>`;[872,898].forEach((y,i)=>L(2278,y,[2486,2420][i],y,'soft',6));
+W([[1760,827],[1852,827]],{c:'yl',w:6});W([[2160,827],[2222,827]],{c:'yl',w:6});
+
+/* ── when things go wrong, and what it learns ────── */
+const F={c:'r',w:4,d:'13 10'};
+N(1460,1190,300,196,'','Say no','no model is called',{s:'r'});T(1484,1288,'“It never mentions',{z:25});T(1484,1320,'parking.”',{z:25});
+W([[1610,1042],[1610,1182]],F);T(1626,1136,'nothing passes',{z:23,c:'r'});
+N(1860,1190,300,196,'','Quote it instead','still cited',{s:'r'});[0,1].forEach(i=>{R(1886,1266+i*30,[210,170][i],20,{f:'y',s:'none',r:6})});
+W([[2010,1042],[2010,1182]],F);T(2026,1136,'model fails',{z:23,c:'r'});W([[2160,1285],[2330,1285],[2330,1050]],F);
+N(1115,1190,300,196,'','Ratings','help the next search');out+=`<g fill="none" stroke="${v('ink')}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M1150 1292l14 14 28-34"/><path d="M1224 1274l28 28m0-28l-28 28"/></g>`;
+W([[2440,1042],[2440,1430],[1265,1430],[1265,1394]]);T(2424,1418,'was it right?',{z:23,c:'mute',a:'end'});W([[1265,1190],[1265,1050]]);
+N(770,1190,300,196,'','Evals','replayed on every push');out+=`<path d="M800 1316l44-22 40 12 46-40 44 14 40-34" fill="none" stroke="${v('yl')}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+W([[920,1190],[920,1084]]);
+W([[60,1262],[150,1262]],{c:'yl',w:6});T(172,1270,'a question becoming an answer',{z:24,c:'mute'});
+W([[60,1310],[150,1310]],F);T(172,1318,'something is missing, or fails',{z:24,c:'mute'});
+W([[60,1358],[150,1358]]);T(172,1366,'everything else',{z:24,c:'mute'});
+S.innerHTML=out;
 </script></body></html>

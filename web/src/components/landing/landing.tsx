@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
-import { EvidenceDesk, type Stage } from "./evidence-desk";
-import { EvidenceField } from "./evidence-field";
-import { DESK_RUNS } from "./desk-data";
+import { EvidenceDesk } from "./evidence-desk";
+import { Hero } from "./hero";
 import { Evals } from "./evals";
 import { HowItWorks } from "./how-it-works";
 import { IssueTrail } from "./issue-trail";
@@ -17,13 +16,13 @@ import {
 } from "./landing-data";
 
 /**
- * The public front door. One headline, one input that is the product, then
- * the work in the order a developer meets it: a real bug report followed to
- * its fix, how an answer earns its citations, what we tried and dropped, the
- * measurements, how to wire it into an agent, and an honest FAQ. Every number
- * is generated from the product or from the runs in eval/, never typed in.
- * Dark by default; follows a light system setting (landing.css). The hero's
- * evidence desk (evidence-desk.tsx) replays real retrieval on the demo README.
+ * The public front door. The hero (hero.tsx) explains the product with no
+ * background needed: ask a rental agreement a question, see the line. Then
+ * the same thing on code, and the work in the order a developer meets it: a
+ * real bug report followed to its fix, how an answer earns its citations, what
+ * we tried and dropped, the measurements, how to wire it into an agent, and an
+ * honest FAQ. Every number is generated from the product or from the runs in
+ * eval/, never typed in. Dark by default; follows a light system setting.
  */
 export function Landing() {
   return (
@@ -31,6 +30,7 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
+        <OnCode />
         <IssueTrail />
         <Run />
         <Tried />
@@ -52,6 +52,7 @@ function Nav() {
           <Wordmark />
         </a>
         <div className="lp-nav-links">
+          <a href="#code">On code</a>
           <a href="#issue">Fix an issue</a>
           <a href="#run">How it works</a>
           <a href="#evals">Evals</a>
@@ -79,40 +80,33 @@ const MODES = [
 
 /** The console's visible label: the one thing a first visit should do. */
 const LABELS: Record<(typeof MODES)[number]["id"], string> = {
-  ask: "Ask about your documents",
+  ask: "Ask the p-queue README",
   search: "Search the code",
   issue: "Paste a bug report",
 };
 
-function Hero() {
+/** The same thing for engineers: real retrieval on a code README, with the scores showing. */
+function OnCode() {
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("ask");
   const [value, setValue] = useState("");
   // The placeholder is whatever the desk just answered or refused, so the
   // example beside the box is one click from being the visitor's own question.
   const [example, setExample] = useState<string>(HERO_PROMPTS[1]);
-  const [scene, setScene] = useState<{ stage: Stage; run: (typeof DESK_RUNS)[number] }>({ stage: "answer", run: DESK_RUNS[0]! });
-  const [typing, setTyping] = useState(false);
   const hint = MODES.find((m) => m.id === mode)?.hint;
-
   return (
-    <section className="lp-hero" aria-labelledby="lp-title">
-      <EvidenceField scene={scene} typing={typing} />
-      <div className="lp-hero-copy">
-        <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
-          Answers you can check, line by line.
-        </h1>
-        <p className="lp-lede lp-rise" style={{ animationDelay: "120ms" }}>
-          Point IntelliRAG at a repo or a document. Each sentence of the answer links to the line that proves it. When
-          the source doesn't say, you get a plain no.
-        </p>
+    <section id="code" className="lp-section" aria-labelledby="lp-code">
+      <SectionHead
+        id="lp-code"
+        title="Same thing, on your codebase"
+        lede="Point it at a repo. It scores every passage, drops the weak ones, and only the ones left may be quoted."
+      />
+      <div className="lp-oncode">
+        <EvidenceDesk onQuestion={setExample} />
         <form
-          className="lp-console lp-rise"
-          style={{ animationDelay: "160ms" }}
+          className="lp-console"
           action="/lab"
           method="get"
           role="search"
-          onFocus={() => setTyping(true)}
-          onBlur={(e) => setTyping(e.currentTarget.contains(e.relatedTarget))}
           onSubmit={(e) => {
             // Without JavaScript the form still goes to /lab?q=…; with it, each
             // tab goes where it says (Search code opens the lab's code search).
@@ -168,13 +162,6 @@ function Hero() {
             {hint}. The public demo runs on the pinned p-queue README: no sign-up, no key.
           </p>
         </form>
-        <p className="lp-hero-links lp-rise" style={{ animationDelay: "220ms" }}>
-          <a href="/lab">Open the full lab</a>
-          <a href="#agents">Connect Claude Code, Codex or Hermes</a>
-        </p>
-      </div>
-      <div className="lp-hero-desk lp-rise" style={{ animationDelay: "260ms" }}>
-        <EvidenceDesk onQuestion={setExample} onScene={setScene} />
       </div>
     </section>
   );
@@ -276,7 +263,7 @@ function Agents() {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="lp-code" key={tab}>
+        <pre className="lp-oncode" key={tab}>
           <code>{body}</code>
         </pre>
         <p className="lp-term-foot lp-mono lp-faint">

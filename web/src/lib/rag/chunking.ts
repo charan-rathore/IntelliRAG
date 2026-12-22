@@ -18,6 +18,9 @@ export type ChunkOptions = {
   kind?: ChunkKind;
   language?: string | null;
   filepath?: string | null;
+  /** Cut a short document at its headings (see clausesOf). Off by default: over a
+   *  mixed corpus it cost the conversation eval evidence on 22 December 2026. */
+  clauses?: boolean;
 };
 
 const SEPARATORS = ["\n## ", "\n### ", "\n#### ", "\n\n", "\n", ". ", " "];
@@ -451,5 +454,26 @@ export function chunkDocument(body: string, opts: ChunkOptions = {}): DraftChunk
     }));
   }
 
+  const clauses = opts.clauses ? clausesOf(normalized, chunkSize) : null;
+  if (clauses) return clauses.map((c, ordinal) => ({ ordinal, tokenCount: estimateTokens(c.text), ...c, ...extras }));
   return chunkProse(normalized, chunkSize, overlap, extras);
+}
+
+/**
+ * A short document made of sections (a contract, a policy, a manual page) is
+ * cut at its headings. Packed whole into one passage, every word in it is in
+ * "all" passages, so none looks distinctive and the gate refuses questions the
+ * text plainly answers ("How much is the rent?"). Null when the document is
+ * longer than one passage, has fewer than three sections, or holds a code
+ * fence, where a "## " line may not be a heading.
+ */
+function clausesOf(body: string, chunkSize: number): Array<{ text: string; heading: string | null }> | null {
+  if (estimateTokens(body) > chunkSize * 1.15 || /^ {0,3}(`{3}|~{3})/m.test(body)) return null;
+  const parts = body.split(/\n(?=## )/).map((t) => t.trim()).filter(Boolean);
+  if (parts.filter((t) => t.startsWith("## ")).length < 3) return null;
+  const title = /^#\s+(.+)$/m.exec(parts[0]!)?.[1]?.trim() ?? null;
+  return parts.map((text) => {
+    const own = /^##\s+(.+)$/m.exec(text)?.[1]?.trim() ?? null;
+    return { text, heading: own ? (title ? `${title} > ${own}` : own) : title };
+  });
 }
