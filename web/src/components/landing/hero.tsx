@@ -164,7 +164,7 @@ export function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
       <LineField text={doc} hits={mode !== "bug" && result ? result.view.filter((l) => l.hit).map((l) => l.n) : []} stage={showing} />
-      <h1 id="lp-title" className="lp-h1">Ask your repo.<br /><span className="lp-lit">Get the line that proves it.</span></h1>
+      <h1 id="lp-title" className="lp-h1">Ask your repo.<br />Get the line that proves it.</h1>
       <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
 
       <div

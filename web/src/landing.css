@@ -101,10 +101,6 @@
 .lp-hero { position: relative; padding: 84px var(--s-6) var(--s-11); text-align: center; overflow: hidden; }
 .lp-hero > * { position: relative; z-index: 1; }
 .lp-h1 { margin: 0; font-size: clamp(34px, 4.7vw, 66px); line-height: 1.08; letter-spacing: -0.035em; font-weight: 500; text-wrap: balance; }
-/* The second line comes into the light, left to right, once. */
-@property --lit { syntax: "<percentage>"; inherits: false; initial-value: 130%; }
-.lp-lit { --lit: 130%; background: linear-gradient(90deg, var(--fg) calc(var(--lit) - 30%), color-mix(in srgb, var(--fg) 26%, transparent) var(--lit)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: lit 1500ms 250ms var(--ease-io) backwards; padding-bottom: 0.12em; }
-@keyframes lit { from { --lit: 0%; } }
 .lp-lede { margin: var(--s-4) auto 0; max-width: 580px; font-size: 18px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
 .lp-hero-cta { margin-top: var(--s-6); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
 .lp-hero-cta .lp-btn { min-height: 46px; padding: 0 var(--s-6); font-size: var(--t-md); }
@@ -186,7 +182,7 @@
   .ask-try { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -6px; padding: 6px 6px 0 14px; } .ask-try > * { flex: none; } .ask-chip { max-width: none; min-height: 42px; }
   .ask-out { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; } .ask-out[data-open] { height: 480px; } .ask-say { padding: 22px 18px; min-height: 200px; } .ask-file { border-width: 1px 0 0; } .ask-a { font-size: 21px; } .ask-file[data-numbers] li:nth-child(-n+2):not([data-hit]) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .lp-lit, .ask-say > div, .ask-file li, .ask-file li::before { animation: none !important; } .ask-out, .ask-say > div, .ask-file ol, .ask-modes > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-say > div, .ask-file li, .ask-file li::before { animation: none !important; } .ask-out, .ask-say > div, .ask-file ol, .ask-modes > i { transition: none; } }
 
 /* Every run, folded away until someone wants to check. */
 .pr > summary { display: flex; align-items: center; justify-content: space-between; min-height: 84px; padding: 0 56px; font-size: 21px; font-weight: 500; letter-spacing: -0.015em; cursor: pointer; list-style: none; transition: background-color var(--d-base); }
