@@ -9,8 +9,8 @@ Each is labelled against the pinned README. 37 are covered, with a phrase from t
 | Right passage reached the answer, p-queue (development) | 16 / 20 | 16 / 20 |
 | The line that settles it was quoted, p-queue | 13 / 20 | 13 / 20 |
 | Said no when it should, p-queue | 0 / 11 | 3 / 11 |
-| Right passage reached the answer, **node-redis (holdout)** | 10 / 17 | 10 / 17 |
-| The line that settles it was quoted, **node-redis** | 9 / 17 | 9 / 17 |
+| Right passage reached the answer, **node-redis (holdout)** | 10 / 17 | 11 / 17 |
+| The line that settles it was quoted, **node-redis** | 9 / 17 | 10 / 17 |
 | Said no when it should, **node-redis** | 5 / 15 | **9 / 15** |
 
 **This is worse than our other evals say, and closer to the truth.** On questions we wrote, 20 of 24 answerable ones were kept. On questions other people wrote, the right line is quoted for 22 of 37.
@@ -23,7 +23,7 @@ Each is labelled against the pinned README. 37 are covered, with a phrase from t
 - Meaning, not words: "how to set expire time" never reaches `EX: 10`. No keyword search will get there. Embeddings might, and that arm hasn't been run yet.
 - Missing things with ordinary names: "One Queue, Multiple workers", "how to set redis get command timeout".
 
-**How far to trust it.** Two libraries, 63 questions, one person's labels. The first run exposed labelling mistakes on p-queue (its FAQ had been missed), fixed before anything in the search changed. The node-redis labels are as first committed. After the holdout run, one general rule was added: adverbs aren't names, because the older refusal set lost "How do I run several commands atomically?". It changed no result here.
+**How far to trust it.** Two libraries, 63 questions, one person's labels. The first run exposed labelling mistakes on p-queue (its FAQ had been missed), fixed before anything in the search changed. The node-redis labels are as first committed. After the holdout run, one general rule was added: adverbs aren't names, because the older refusal set lost "How do I run several commands atomically?". It changed no result here. A later fix for title capitals and contractions, found on eval/plain-search, moved node-redis from 10 to 11 passages and 9 to 10 quotes.
 
 ```sh
 cd web && npx tsx scripts/real-questions-eval.ts          # both

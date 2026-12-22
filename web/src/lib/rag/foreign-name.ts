@@ -10,7 +10,7 @@
  * and is not a typo of a word the source does use ("pipeling"). Measured on
  * real issue titles in eval/real-questions.
  */
-import { isEverydayStem } from "./everyday-words";
+import { askedPart, isEverydayStem } from "./everyday-words";
 import { contentTokens, levenshtein } from "./text";
 
 /** Shop talk that a word list of English misses and that names nothing by itself. */
@@ -20,7 +20,7 @@ const SHOP_TALK = new Set(
 
 export function foreignNames(question: string, vocab: Set<string>): string[] {
   const out: string[] = [];
-  for (const [word] of question.matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
+  for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
     const tokens = contentTokens(word).filter((t) => t.length >= 4 && !/\d/.test(t));
     if (tokens.some((t) => !SHOP_TALK.has(t) && !ordinary(t) && !knows(t, vocab))) out.push(word);
     // "react-native": two everyday words that make a name, and the source has neither.

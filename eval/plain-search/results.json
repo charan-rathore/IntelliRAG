@@ -4,9 +4,9 @@
   "covered": 11,
   "intellirag": {
    "foundRightPassage": 3,
-   "saidNoRightly": 16,
+   "saidNoRightly": 15,
    "stayedSilentWrongly": 4,
-   "showedSomethingWrong": 13
+   "showedSomethingWrong": 14
   },
   "plainSearch": {
    "foundRightPassage": 9,
@@ -19,10 +19,10 @@
   "questions": 46,
   "covered": 23,
   "intellirag": {
-   "foundRightPassage": 9,
-   "saidNoRightly": 12,
-   "stayedSilentWrongly": 5,
-   "showedSomethingWrong": 20
+   "foundRightPassage": 12,
+   "saidNoRightly": 10,
+   "stayedSilentWrongly": 2,
+   "showedSomethingWrong": 22
   },
   "plainSearch": {
    "foundRightPassage": 13,

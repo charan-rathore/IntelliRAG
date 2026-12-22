@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { absentSubject } from "./coverage-pack";
 import { foreignNames } from "./foreign-name";
 import { contentTokens } from "./text";
 
@@ -16,4 +17,11 @@ test("an ordinary word the source happens not to use is not a name", () => {
 });
 test("other forms and typos of the source's own words are not names", () => {
   for (const q of ["how to use pipeling", "How do I unpause it?", "How do I reorder queued promises?"]) assert.deepEqual(names(q), [], q);
+});
+test("a label or a contraction is not what the question is about", () => {
+  const known = new Set(contentTokens("Catch output from the queue. Hide help text. Ignored paths and files are watched."));
+  for (const q of ["The queue doesn't catch any output", "The queue doesn’t catch any output", "Feature Request: Way to hide help text", "Ignored Files And Folders Are Still Watched"])
+    assert.deepEqual([...absentSubject(q, known), ...foreignNames(q, known)], [], q);
+  assert.deepEqual(absentSubject("Feature Request: Support Kubernetes", known), ["Kubernetes"]);
+  assert.deepEqual(absentSubject("How To Watch Files With Kubernetes", known), ["Kubernetes"]);
 });

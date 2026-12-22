@@ -346,11 +346,11 @@
  "node-redis": {
   "split": "holdout",
   "passageFound": [
-   10,
+   11,
    17
   ],
   "lineQuoted": [
-   9,
+   10,
    17
   ],
   "refusedCorrectly": [
@@ -409,9 +409,9 @@
      "UNIX sockets"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2255",
-    "refused": true,
-    "found": false,
-    "quoted": false
+    "refused": false,
+    "found": true,
+    "quoted": true
    },
    {
     "repo": "node-redis",

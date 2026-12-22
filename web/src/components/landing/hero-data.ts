@@ -3,7 +3,7 @@ import type { AskResult, FileLine } from "@/lib/landing-ask";
 
 export type HeroRun = AskResult & { repo: string; file: string; lines: number; issue: number; url: string; question: string; view: FileLine[] };
 /** All 63 real issue titles, scored end to end. 'before' is commit 63ff4a9 with corrected labels. */
-export const REAL_QUESTIONS = { n: 63, right: 34, before: 27 };
+export const REAL_QUESTIONS = { n: 63, right: 35, before: 27 };
 export const HERO_RUNS: HeroRun[] = [
  {
   "repo": "p-queue",
