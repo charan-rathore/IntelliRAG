@@ -1,0 +1,585 @@
+{
+ "about": "Titles of real GitHub issues from two libraries nobody tuned for, word for word. Taken from the 60 most recent closed issues of each on 22 December 2026. `answer` lists phrases from the README that settle the question, or null when the README doesn't cover it. Labelled before the first run. 38 titles were left out because the title alone doesn't say what is being asked.",
+ "sources": {
+  "chokidar": {
+   "file": "fixtures/chokidar.md",
+   "from": "https://github.com/paulmillr/chokidar/blob/612b133c09d688d61a2663cbfdf437893eca6d51/README.md",
+   "license": "MIT"
+  },
+  "commander.js": {
+   "file": "fixtures/commander.md",
+   "from": "https://github.com/tj/commander.js/blob/6d7d1143f1a681dae2116f216cf255212a6208f8/Readme.md",
+   "license": "MIT"
+  }
+ },
+ "questions": [
+  {
+   "repo": "chokidar",
+   "question": "FSWatcher.closeSync()",
+   "answer": [
+    "async and terminal"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1445"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Chokidar v4: when is watch 'ready'?",
+   "answer": [
+    "the initial scan is complete"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1438"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Can't ignore relative paths",
+   "answer": [
+    "Relative strings are resolved against"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1436"
+  },
+  {
+   "repo": "chokidar",
+   "question": "How to ignore ALL except  (.dst, .exp, .jef, .pes, ...) most embroidery file extensions",
+   "answer": [
+    "only watch js files",
+    "only .js files"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1434"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Release pure esm v5 with node v20+ requirement",
+   "answer": [
+    "ESM-only; requires Node.js 20+"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1429"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Files not detected if directory does not exist before watching",
+   "answer": [
+    "a missing path is still watched through its parent"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1422"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Possibility for listening for multiple events at once",
+   "answer": [
+    "for each of the five events above"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1420"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Globbing not working in MSYS2 (MinGW) environment",
+   "answer": [
+    "Globs are not supported",
+    "Globs were removed in v4"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1419"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Question (non-bug): node 12 support in Chokidar 4",
+   "answer": [
+    "requires Node.js 14+"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1390"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Network Drive Issue: initially EISDIR illegal operation, then okay files watched.",
+   "answer": [
+    "Useful for network and other",
+    "Network or otherwise unusual filesystems"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1376"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Inconsistent, and undocumented, behavior when unwatching child directory and watching parent directory",
+   "answer": [
+    "stay ignored until they are"
+   ],
+   "issue": "https://github.com/paulmillr/chokidar/issues/1439"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Feature request event when awaitWriteFinish is waiting",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1444"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Is the 3.6.x line is still supported?",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1428"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Ignored Files and Folders are still watched in WSL",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1418"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Track v4 usage",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1405"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Can I request a code-review on Joplin-desktop?",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1401"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Chokidar cannot rename the command folder name",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1398"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Chokidar chokes on options that are explicitely set to \"undefined\"",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1394"
+  },
+  {
+   "repo": "chokidar",
+   "question": "npm run watch not working with latest macOS",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1393"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Re-watching a path does not honour `ignoreInitial`",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1386"
+  },
+  {
+   "repo": "chokidar",
+   "question": "EBADF error when watching tons of files on macos",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1385"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Chokidar 4.0.1 not responding to add change or unlink events in Bun 1.1.27",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1382"
+  },
+  {
+   "repo": "chokidar",
+   "question": "4.x line: a CI-published 4.0.4 would unblock `chokidar@4` for pnpm `trustPolicy` users",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1488"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Provenance is missing in 4.0.2 & 4.0.3",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1440"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Understand why tests sometimes fail on windows",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1412"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Understand why tests fail in Deno",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1411"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Types issues in v4 ?",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1416"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Chokidar reports a \"change\" event for *all* files when just one file is changed (using Deno)",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1417"
+  },
+  {
+   "repo": "chokidar",
+   "question": "On macOS, adding a file immediately after `ready` event does not trigger `add` event",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1443"
+  },
+  {
+   "repo": "chokidar",
+   "question": "v5: many concurrent watchers cause child_process.fork() EBADF on macOS (regression from v3)",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1452"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Event throttling discards updates",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1455"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Understand why upath is necessary and if it can be replaced",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1415"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Create custom methods to replace Sinon mocks",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1406"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Cannot watch `/var/run` on macOS Sequoia with v4",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1391"
+  },
+  {
+   "repo": "chokidar",
+   "question": "linux + bun + vim + ZZ + second time => missed file change (clean repro included)",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1427"
+  },
+  {
+   "repo": "chokidar",
+   "question": "Replacing watched directory with a file of the same name hangs process",
+   "answer": null,
+   "issue": "https://github.com/paulmillr/chokidar/issues/1464"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Executable subcommand does not preserve end-of-options delimiter before option-like operands",
+   "answer": [
+    "You can use `--` to indicate the end of the options"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2530"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Values which start with a hyphen are being detected as options (yes I have read existing issues)",
+   "answer": [
+    "Options with an expected option-argument are greedy",
+    "will ignore arguments starting with a dash"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2452"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Suggest improving `Option#argParser` documentation example to avoid misleading `parseInt` usage",
+   "answer": [
+    "parseInt takes a string and a radix"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2450"
+  },
+  {
+   "repo": "commander.js",
+   "question": "configureOutput doesn't catch any of output from console.log",
+   "answer": [
+    "you can modify the display of error messages",
+    "writes to stdout and stderr"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2436"
+  },
+  {
+   "repo": "commander.js",
+   "question": "How best to get raw args?",
+   "answer": [
+    "leaving any args not consumed by the program options in the `program.args`"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2424"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Bug: --no-ops Parsed as ops",
+   "answer": [
+    "set the option value to `false` when used"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2413"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Allow short flag of 2/3 characters",
+   "answer": [
+    "you may also have two long options"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2420"
+  },
+  {
+   "repo": "commander.js",
+   "question": "choices method not working. Will not accept accepted values",
+   "answer": [
+    "choices(["
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2399"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Is there a way to do async option parsing?",
+   "answer": [
+    "any of your action handlers are async"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2393"
+  },
+  {
+   "repo": "commander.js",
+   "question": "How can i pass an arg which start with '-'?",
+   "answer": [
+    "Options with an expected option-argument are greedy",
+    "You can use `--` to indicate the end of the options"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2383"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature Request: Mutually Exclusive option",
+   "answer": [
+    "conflicts('port')"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2379"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature Request: Way to hide default help text",
+   "answer": [
+    "Pass `false` to disable the built-in help option",
+    "hideHelp()"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2378"
+  },
+  {
+   "repo": "commander.js",
+   "question": "should a boolean option long name with a leading \"no-\" with default of false be an error?",
+   "answer": [
+    "also makes the option `true` by default"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2377"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Unknown options treated as arguments",
+   "answer": [
+    "To have an unknown option treated as an ordinary command-argument"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2358"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Flags with the same name on subcommands",
+   "answer": [
+    "This lets you use\nan option for a different purpose in subcommands",
+    "To only look for program options before subcommands"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2356"
+  },
+  {
+   "repo": "commander.js",
+   "question": "The default `--version` alias should be lowercased `-v` instead of `-V`",
+   "answer": [
+    "You may change the flags and description by passing additional parameters to the `.version()`"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2355"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature request: option tuple",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2351"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Propagate `helpOption()` configuration to subcommands",
+   "answer": [
+    "copies the inherited settings from the parent command"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2343"
+  },
+  {
+   "repo": "commander.js",
+   "question": "I would like to see an explanation of the parse method added to the documentation.",
+   "answer": [
+    "Call with no parameters to parse `process.argv`"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2340"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Support negative number arguments",
+   "answer": [
+    "Negative numbers are special"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2338"
+  },
+  {
+   "repo": "commander.js",
+   "question": "action method seems to pass a new (undocumented) argument",
+   "answer": [
+    "two additional parameters"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2347"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Version option always treated as an error if exitOverride defined",
+   "answer": [
+    "The default override throws a `CommanderError`"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2495"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Enhance default error handling",
+   "answer": [
+    "You can change the behaviour to show the full help"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2507"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Commander v15 going ESM in May 2026. Prerelease available now.",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2487"
+  },
+  {
+   "repo": "commander.js",
+   "question": "RFC: Plugin api",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2505"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Add a built-in to detect whether a script was executed directly or imported",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2584"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature request: declarative command enablement for configurable CLI distributions",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2613"
+  },
+  {
+   "repo": "commander.js",
+   "question": "AI Policy (work in progress)",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2644"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Support Policy review",
+   "answer": [
+    "receive security updates for 12 months"
+   ],
+   "issue": "https://github.com/tj/commander.js/issues/2455"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Consider npm trusted publishing",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2709"
+  },
+  {
+   "repo": "commander.js",
+   "question": "ReDoS via deprecated RegExp option parser in commander",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2690"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Removed inactive npm maintainers",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2449"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feat: async `exitOverride`",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2446"
+  },
+  {
+   "repo": "commander.js",
+   "question": "feat: Allow multiple options to be passed to `addOption`",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2445"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Tests fail on node v25.2.0",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2451"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Performance optimization opportunities for CLI parsing and startup time",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2434"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Configurable option (camel-)casing",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2423"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature Request: Option to end all descriptions with a . in help output.",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2408"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature Request: Option to capitalize descriptions in help output.",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2407"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature Request: Add argument name to MissingArgumentException",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2386"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Warn users about MINGW64 Windows incompatibility with slash (/) arguments",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2380"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Feature request: flattened help message (for easier LLM integration)",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2371"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Migrate source code to ESM?",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2345"
+  },
+  {
+   "repo": "commander.js",
+   "question": "parseArg should be invoked when value-optional options are provided",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2461"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Unicode option placeholders are not recognized as variadic",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2614"
+  },
+  {
+   "repo": "commander.js",
+   "question": "Question: proper way for cloning a command",
+   "answer": null,
+   "issue": "https://github.com/tj/commander.js/issues/2370"
+  }
+ ]
+}
