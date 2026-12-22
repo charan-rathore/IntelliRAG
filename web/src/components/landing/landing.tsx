@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
@@ -9,11 +9,9 @@ import { Pipeline } from "./pipeline";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
-import { consoleTarget } from "@/lib/landing-intent";
 import {
   CONNECT,
   FAQ,
-  HERO_PROMPTS,
   LINKS,
 } from "./landing-data";
 
@@ -83,97 +81,16 @@ function Nav() {
   );
 }
 
-const MODES = [
-  { id: "ask", label: "Ask", hint: "Answers from the source, or a plain refusal" },
-  { id: "search", label: "Search code", hint: "Ranks passages and functions" },
-  { id: "issue", label: "Bug → file", hint: "Paste an issue, get the files that define it" },
-] as const;
-
-/** The console's visible label: the one thing a first visit should do. */
-const LABELS: Record<(typeof MODES)[number]["id"], string> = {
-  ask: "Ask the p-queue README",
-  search: "Search the code",
-  issue: "Paste a bug report",
-};
-
-/** The same thing for engineers: real retrieval on a code README, with the scores showing. */
 function OnCode() {
-  const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("ask");
-  const [value, setValue] = useState("");
-  // The placeholder is whatever the desk just answered or refused, so the
-  // example beside the box is one click from being the visitor's own question.
-  const [example, setExample] = useState<string>(HERO_PROMPTS[1]);
-  const hint = MODES.find((m) => m.id === mode)?.hint;
   return (
     <section id="code" className="lp-section" aria-labelledby="lp-code">
       <SectionHead
         id="lp-code"
-        title="Same thing, on your codebase"
-        lede="Point it at a repo. It scores every passage, drops the weak ones, and only the ones left may be quoted."
+        title="Watch it choose"
+        lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted."
       />
-      <div className="lp-oncode">
-        <EvidenceDesk onQuestion={setExample} />
-        <form
-          className="lp-console"
-          action="/lab"
-          method="get"
-          role="search"
-          onSubmit={(e) => {
-            // Without JavaScript the form still goes to /lab?q=…; with it, each
-            // tab goes where it says (Search code opens the lab's code search).
-            // An empty box asks the example on show.
-            e.preventDefault();
-            window.location.assign(consoleTarget(mode, value || (mode === "ask" ? example : "")));
-          }}
-        >
-          <div className="lp-console-head">
-            <label htmlFor="lp-q" className="lp-console-label">
-              <span key={mode} className="lp-swap">
-                {LABELS[mode]}
-              </span>
-            </label>
-            <div className="lp-tabs" role="tablist" aria-label="What to do">
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m.id}
-                  className="lp-tab"
-                  onClick={() => setMode(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="lp-console-row">
-            <svg className="lp-console-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M7 4H4v12h3M13 4h3v12h-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <rect x="7.5" y="9" width="5" height="2.4" rx="0.6" fill="var(--acc)" />
-            </svg>
-            <input
-              id="lp-q"
-              name="q"
-              autoComplete="off"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder={mode === "ask" ? example : HERO_PROMPTS[0]}
-              aria-describedby="lp-q-hint"
-              className="lp-console-input"
-            />
-            <button type="submit" className="lp-console-go">
-              <span>Ask</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </button>
-          </div>
-          <p id="lp-q-hint" className="lp-console-hint">
-            {hint}. The public demo runs on the pinned p-queue README: no sign-up, no key.
-          </p>
-        </form>
-      </div>
+      <EvidenceDesk />
+      <a className="lp-link" href="/lab">Try it on this README in the lab</a>
     </section>
   );
 }

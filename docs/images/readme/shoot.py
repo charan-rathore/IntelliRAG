@@ -28,7 +28,7 @@ def save(png, name, width=None, quality=88):
 def film(b):
     page = b.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
     page.goto(URL)
-    page.wait_for_selector('.ps')
+    page.wait_for_selector('.ask')
     page.evaluate("document.fonts.ready")
     cdp = page.context.new_cdp_session(page)
     expired = []
@@ -41,15 +41,15 @@ def film(b):
         while len(expired) == n:
             js("1")
 
-    state = lambda: js('document.querySelector(".ps").dataset.stage+" "+document.querySelector("#hx-q").placeholder')
+    state = lambda: js('document.querySelector(".ask").dataset.stage+" "+document.querySelector("#ask-q").placeholder')
     with tempfile.TemporaryDirectory() as tmp:
-        # The cat, then the parking space it can't answer: from an empty box to the next empty box.
-        while not js('document.querySelector("#hx-q").placeholder === "Can I have a cat?" && document.querySelector(".ps").dataset.stage === "idle"'):
+        # Three real issues of p-queue: two it answers and one it can't, starting on the first answer.
+        while not js('document.querySelector("#ask-q").placeholder === "clear() should reject pending tasks?" && document.querySelector(".ask").dataset.stage === "found"'):
             step(50)
         i, seen = 0, set()
         while i < FPS * 30:
             now = state()
-            if len(seen) > 3 and now.startswith("idle") and "Can I have a cat" in now:
+            if now.startswith("idle H"):  # the next repo's first question
                 break
             seen.add(now)
             shot = cdp.send("Page.captureScreenshot", {"format": "png"})["data"]
@@ -69,8 +69,7 @@ def stills(b):
     for theme in ("dark", "light"):
         page = b.new_page(viewport={"width": 1440, "height": 900}, color_scheme=theme, device_scale_factor=2)
         page.goto(URL)
-        page.wait_for_selector(".ps[data-stage=reading]", timeout=90000)
-        page.wait_for_selector(".ps[data-stage=found]")
+        page.wait_for_selector(".ask", timeout=90000)
         page.wait_for_timeout(2400)
         save(page.screenshot(), f"landing-{theme}.jpg", 2000)
         page.evaluate("document.querySelector('details.pr').open = true")

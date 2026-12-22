@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
       },
     ],
     links: [
-      { rel: "preload", href: "/fonts/FamiljenGrotesk-Variable.woff", as: "font", type: "font/woff", crossOrigin: "anonymous" },
+      { rel: "preload", href: "/fonts/HankenGrotesk-Variable.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: landingCss },
     ],
   }),

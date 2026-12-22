@@ -32,12 +32,12 @@ export function Bento() {
       <div className="bx">
         <Live className="bx-card bx-wide">
           <div className="bx-art bx-sheets" aria-hidden="true">
-            <Sheet i={0} name="Rental agreement" lines={[62, 88, 74, 92, 58, 80, 86, 40]} hit={3} />
-            <Sheet i={1} name="Boiler manual" lines={[48, 80, 92, 66, 84, 76, 90, 54]} hit={5} />
-            <Sheet i={2} name="README.md" lines={[56, 70, 88, 60, 92, 82, 64, 78]} hit={2} />
+            <Sheet i={0} name="readme.md" lines={[62, 88, 74, 92, 58, 80, 86, 40]} hit={3} />
+            <Sheet i={1} name="tmpdir.py" lines={[48, 80, 92, 66, 84, 76, 90, 54]} hit={5} />
+            <Sheet i={2} name="CHANGELOG.md" lines={[56, 70, 88, 60, 92, 82, 64, 78]} hit={2} />
           </div>
           <h3>Every answer shows its line</h3>
-          <p>Click the answer, land on the exact sentence. Works on contracts, manuals and code.</p>
+          <p>Click the answer, land on the exact sentence. Works on docs, code and issues.</p>
         </Live>
         <Live className="bx-card bx-no">
           <div className="bx-art" aria-hidden="true"><span className="bx-big">No.</span></div>
@@ -46,10 +46,10 @@ export function Bento() {
         </Live>
         <Live className="bx-card">
           <div className="bx-art bx-chat" aria-hidden="true">
-            <span>Can I leave early?</span>
-            <b>Yes, with 2 months' notice.</b>
-            <span>Is an email enough?</span>
-            <b>Yes. Email counts as writing.</b>
+            <span>Can I cancel a task?</span>
+            <b>Yes, pass an AbortSignal.</b>
+            <span>Even while it's running?</span>
+            <b>Only if your code listens for it.</b>
           </div>
           <h3>Follow up like a person</h3>
           <p>It remembers what you were talking about.</p>

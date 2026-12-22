@@ -7,9 +7,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * full diagram); the bars are schematic.
  */
 const CASES = [
-  { id: "yes", label: "The answer is in there", q: "Can I have a cat?", end: "answer", say: "Two lines clear the gate. The model may use those, and nothing else." },
-  { id: "no", label: "It isn't", q: "Is there a parking space?", end: "no", say: "Nothing clears the gate, so it stops here. No model is called, so nothing can be made up." },
-  { id: "down", label: "The AI model is down", q: "Can I have a cat?", end: "quote", say: "The evidence was settled before the model ran. So you still get the lines, quoted." },
+  { id: "yes", label: "The answer is in there", q: "clear() should reject pending tasks?", end: "answer", say: "Two lines clear the gate. The model may use those, and nothing else." },
+  { id: "no", label: "It isn't", q: "Support deno", end: "no", say: "Nothing clears the gate, so it stops here. No model is called, so nothing can be made up." },
+  { id: "down", label: "The AI model is down", q: "clear() should reject pending tasks?", end: "quote", say: "The evidence was settled before the model ran. So you still get the lines, quoted." },
 ] as const;
 type Case = (typeof CASES)[number];
 
@@ -96,11 +96,11 @@ export function Pipeline() {
               {[120, 92, 132, 70].map((w, i) => <rect key={i} className="pl-bar" x={18} y={66 + i * 26} width={on(4) && c.id === "yes" ? w : 4} height={8} rx={3} style={{ transitionDelay: `${i * 90}ms` }} />)}
             </Box>
             <Box x={1008} w={172} n={5} title="Answer" sub="every line cited" on={on(5) && c.id === "yes"}>
-              <foreignObject x={16} y={58} width={144} height={60}><p className="pl-a" data-show={(on(5) && c.id === "yes") || undefined}>Yes, one cat.</p></foreignObject>
+              <foreignObject x={16} y={58} width={144} height={60}><p className="pl-a" data-show={(on(5) && c.id === "yes") || undefined}>They never settle.</p></foreignObject>
               {[118, 134, 96].map((w, i) => <rect key={i} className={i === 1 ? "pl-bar" : "pl-bar pl-dim"} data-hot={(i === 1 && on(5) && c.id === "yes") || undefined} x={18} y={116 + i * 18} width={w} height={10} rx={3} />)}
             </Box>
             <Box x={576} y={340} w={230} h={112} title="A plain no" sub="no model is called" on={false} bad={c.id === "no" && on(3)}>
-              <text className="pl-say" x={18} y={64}>“It doesn't say.”</text>
+              <text className="pl-say" x={18} y={64}>“It never mentions deno.”</text>
             </Box>
             <Box x={826} y={340} w={230} h={112} title="The lines, quoted" sub="still cited" on={false} bad={c.id === "down" && on(4)}>
               {[186, 132].map((w, i) => <rect key={i} className="pl-bar" data-hot={(c.id === "down" && on(4)) || undefined} x={18} y={50 + i * 18} width={w} height={11} rx={3} />)}

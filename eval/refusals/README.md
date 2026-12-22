@@ -6,7 +6,7 @@ A README for a queue never mentions retries. "How many times does p-queue retry 
 
 | | Before | After |
 |---|---:|---:|
-| Refused what it should, p-queue (development) | 1 / 12 | 7 / 12 |
+| Refused what it should, p-queue (development) | 1 / 12 | 8 / 12 |
 | Refused what it should, **node-redis (holdout)** | 2 / 12 | **7 / 12** |
 | Kept what it should, p-queue | 11 / 12 | 11 / 12 |
 | Kept what it should, **node-redis (holdout)** | 10 / 12 | **9 / 12** |
@@ -15,7 +15,7 @@ A README for a queue never mentions retries. "How many times does p-queue retry 
 
 **What it cost.** One more answerable holdout question is refused: "Can I store replies locally?", where the README says *cache*. That one is left alone, because fixing it would mean tuning on the holdout. The refusal names the word it couldn't find, so a reader can reword.
 
-**What still gets through.** 10 of 24. Either the action is in the source for another reason (`console.log` for "log to a file") or what's missing is a noun ("maximum memory per task"). Word matching won't fix those.
+**What still gets through.** 9 of 24. Either the action is in the source for another reason (`console.log` for "log to a file") or what's missing is a noun ("maximum memory per task"). Word matching won't fix those.
 
 **A mistake worth recording.** The first version read "Does time *spent* waiting count?" as asking whether something can "spent", and cost the [conversation eval](../conversations/README.md) three follow-up answers (86.4% to 72.7%). That eval's CI check passed anyway, because both of its arms got worse together. It now has a fixed floor too.
 

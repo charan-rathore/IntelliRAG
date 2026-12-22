@@ -28,14 +28,14 @@
 <picture>
   <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" srcset="docs/images/readme/landing-dark.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/landing-dark.jpg">
-  <img alt="The IntelliRAG landing page. Someone asks a rental agreement whether they can have a cat. A bar reads down the page, one sentence is highlighted in yellow, and the answer beside it says: Yes, one cat. Clause 5, Pets. Asked about parking, it says the agreement doesn't say." src="docs/images/readme/landing-light.jpg">
+  <img alt="The IntelliRAG landing page. A box asks the p-queue README a real GitHub issue title: clear() should reject pending tasks? A commit graph flows into the box, one lane lights up, and line 353 of the README is highlighted as the answer. Asked to support deno, it says the README never mentions deno." src="docs/images/readme/landing-light.jpg">
 </picture>
 
 ## Who it's for, and the problem
 
 **You need an answer you can trust from docs you didn't write.** A chat model gives you one either way, and wrong answers usually arrive *with* sources attached. In a 2026 audit of two commercial RAG products, 98% and 100% of their wrong answers came with citations ([arXiv:2608.26385](https://arxiv.org/abs/2608.26385)). The retriever finds something on the topic and the model fills the gap.
 
-**IntelliRAG decides whether the evidence exists before any model runs.** Every passage gets a calibrated score, and only passages that clear an evidence gate may be cited. If none clear it, you get a refusal and no citations. You can check it on the landing page: type any question about the sample rental agreement, and the product's own search and gate answer it in your browser, with no model and no key.
+**IntelliRAG decides whether the evidence exists before any model runs.** Every passage gets a calibrated score, and only passages that clear an evidence gate may be cited. If none clear it, you get a refusal and no citations. You can check it on the landing page: ask p-queue or node-redis anything, or drop in a file of your own. The product's own search and gate answer in your browser, with no model and no key.
 
 **Your coding agent can use the same check.** Claude Code, Codex or Hermes can call IntelliRAG over MCP before quoting docs in a PR or a reply, and get passages or a refusal back.
 
@@ -57,7 +57,7 @@ Give Issue Scout a repo. It finds open issues you could fix, pulls the error, ve
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/results-dark.jpg">
-  <img alt="45% right file first on 170 real bug reports, against 35% for text match. 86% of follow-up questions with everything they need, against 64% without memory. 58% of 24 trick questions refused, against 0% for plain search." src="docs/images/readme/results-light.jpg">
+  <img alt="45% right file first on 170 real bug reports, against 35% for text match. 86% of follow-up questions with everything they need, against 64% without memory. 54% of 63 questions strangers asked on GitHub answered or refused correctly, against 43% before the new gate." src="docs/images/readme/results-light.jpg">
 </picture>
 
 Every comparison runs a baseline and IntelliRAG on **the same questions**. The gain carries a 95% interval (paired bootstrap over questions, 2,000 resamples, following [Miller, *Adding Error Bars to Evals*](https://arxiv.org/abs/2411.00640)), and each square is one question: yellow got better, red got worse, grey didn't move. No model runs in any of these; they measure whether the right evidence reached the answer.
@@ -69,18 +69,19 @@ Every comparison runs a baseline and IntelliRAG on **the same questions**. The g
 
 | What was measured | n | Baseline → IntelliRAG | Gain, 95% interval | Better / worse / same | Kept honest by |
 | --- | ---: | --- | --- | --- | --- |
+| [Questions strangers asked on GitHub](eval/real-questions/README.md), p-queue and node-redis issue titles word for word | 63 | 27 → **34 right** | +11.1 pts [+3.2, +19.0] | 7 / 0 / 56 | **Checked on every push**. Right means it quoted the line that settles the issue, or said no when the README doesn't cover it. Our hardest set, and the lowest score |
 | [Right file ranked first](eval/github-issues/README.md), real GitHub issues (SWE-bench Lite) | 170 | 35.3% → **45.3%** | +10.0 pts [+4.7, +15.3] | 21 / 4 / 145 | Lift tuned on sympy only; these four repos never used for tuning |
 | Right file in the top 5 | 170 | 60.6% → **65.9%** | +5.3 pts [+1.8, +9.4] | 11 / 2 / 157 | same |
 | [Required evidence that reached the answer](eval/repo-support/README.md), 3 unrelated docs competing | 15 | 63.3% → **83.3%** | +20.0 pts [0, +40.0] | 3 / 0 / 12 | Project-written questions, seen in development: exploratory |
 | Same, README alone | 15 | 73.3% → 73.3% | no change | 0 / 0 / 15 | Reported because it's a tie |
 | [Follow-up questions with complete evidence](eval/conversations/README.md) | 22 | 63.6% → **86.4%** | +22.7 pts [0, +45.5] | 6 / 1 / 15 | **Checked on every push**: session intent may never lose to the turn-only baseline |
 | [Code search, nDCG@10](eval/code-search/README.md), CoSQA dev | 313 | 42.86 → **46.42** | +3.6 [+0.3, +6.8] | 92 / 56 / 165 | **Checked on every push**: the lead over BM25 must stay ≥ 2.00 |
-| [Trick questions refused](eval/refusals/README.md), written with the source's own words | 24 | 0 → **14 of 24** | Wilson interval 39%–76% | 14 / 0 / 10 | **Checked on every push**. Half the set is a holdout README. The gate also wrongly refuses 4 of 24 answerable ones |
+| [Trick questions refused](eval/refusals/README.md), written with the source's own words | 24 | 0 → **15 of 24** | Wilson interval 43%–79% | 15 / 0 / 9 | **Checked on every push**. Half the set is a holdout README. The gate also wrongly refuses 4 of 24 answerable ones |
 | Off-topic questions refused | 5 | 0 → **5 of 5** | Wilson interval 57%–100% | 5 / 0 / 0 | Includes a prompt injection; plain BM25 can't refuse |
 
 Read the intervals as well as the gains. The two small sets (15 and 22 questions) can't rule out zero gain yet. Code search improves on average while 56 of its 313 queries get worse. These numbers come straight from the committed runs in [`eval/`](eval/): `web/scripts/landing-evals.ts` computes them, and `landing-evals.test.ts` fails if the landing page and the runs ever disagree.
 
-**What runs on every push** ([Web RAG quality](.github/workflows/web-quality.yml)): type check and production build, about 600 retrieval and storage tests, the conversation, learning and refusal evals with `--check` (clean and with distractors), and CoSQA with `--check`. The [MCP workflow](.github/workflows/mcp.yml) runs the packaged server over stdio. Retrieval takes about 0.1 ms for keywords, 4 ms to rerank and 0.4 ms to pack on a laptop CPU, before network, database or model.
+**What runs on every push** ([Web RAG quality](.github/workflows/web-quality.yml)): type check and production build, about 600 retrieval and storage tests, the conversation, learning, refusal and real-question evals with `--check` (clean and with distractors), and CoSQA with `--check`. The [MCP workflow](.github/workflows/mcp.yml) runs the packaged server over stdio. Retrieval takes about 0.1 ms for keywords, 4 ms to rerank and 0.4 ms to pack on a laptop CPU, before network, database or model.
 
 **What didn't work is published too**, so nobody repeats it: the opt-in coverage packer (+1 question on the clean README, −10 points with distractors), case memory on real issues (−6.5 points first-file, −1.8 after sleep), BM25 parameter grids on CoSQA, chunk sizes 384/256/192, and on BEIR two fusion schemes that fix FiQA but cost NFCorpus. The eval READMEs and [#235](https://github.com/charan-rathore/IntelliRAG/pull/235) have the numbers.
 
@@ -99,7 +100,7 @@ The public demo has no model key, so the answer above is the cited passages them
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/how-it-fits-dark.png">
-  <img alt="System diagram. Once per source: a repo, contract or manual is cut at headings and functions and indexed in Postgres. Every question arrives from you through the web API or from your agent through the MCP server, and goes through one engine: search, rank, gate. If enough evidence passes, any model writes the answer from those lines only. If nothing passes, it says no and no model is called. If the model fails, the lines are quoted instead. Ratings help the next search, and evals replay on every push." src="docs/diagram/how-it-fits.png">
+  <img alt="System diagram. Once per source: a repo, its docs and issues are cut by section and by function and indexed in Postgres. Every question arrives from you through the web API or from your agent through the MCP server, and goes through one engine: search, rank, gate. If enough evidence passes, any model writes the answer from those lines only. If nothing passes, it says no and no model is called. If the model fails, the lines are quoted instead. Ratings help the next search, and evals replay on every push." src="docs/diagram/how-it-fits.png">
 </picture>
 
 The gate comes before the model: a question with no evidence never reaches one. If the model fails after that, you still get the cited passages. The pipeline stage by stage is in [docs/DESIGN.md](docs/DESIGN.md); the diagram's source is [`docs/diagram/how-it-fits.html`](docs/diagram/how-it-fits.html).
@@ -139,7 +140,7 @@ Questions that borrow the source's own words are harder. p-queue has no retry fe
 
 <img src="docs/images/readme/refusal-phone.jpg" width="360" alt="The lab on a phone refusing &quot;How many times does p-queue retry a failed task by default?&quot; It says the source never mentions retry, and suggests asking with a different word.">
 
-This catches 14 of the 24 such questions we wrote. "Does p-queue log completed tasks to a file?" still gets through, because the README does say `console.log`. [`eval/refusals`](eval/refusals/README.md) lists every miss.
+This catches 15 of the 24 such questions we wrote. "Does p-queue log completed tasks to a file?" still gets through, because the README does say `console.log`. [`eval/refusals`](eval/refusals/README.md) lists every miss.
 
 ## What it doesn't do yet
 
