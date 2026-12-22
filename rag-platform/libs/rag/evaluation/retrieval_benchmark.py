@@ -37,6 +37,7 @@ class RetrievalEvalResult:
     top_k: int
     retrieved_ids: List[str] = field(default_factory=list)
     latency_ms: float = 0.0
+    best_precision_at_k: float = 1.0
 
 
 @dataclass
@@ -54,6 +55,7 @@ class RetrievalBenchmarkResult:
     avg_latency_ms: float
     per_query: List[RetrievalEvalResult] = field(default_factory=list)
     timestamp: datetime = field(default_factory=datetime.now)
+    best_precision_at_k: float = 1.0
 
     def to_summary(self) -> str:
         lines = [
@@ -96,6 +98,11 @@ def precision_at_k(retrieved_ids: List[str], relevant: Set[str], k: int) -> floa
         return 0.0
     hits = sum(1 for cid in retrieved_ids[:k] if cid in relevant)
     return hits / k
+
+
+def best_precision_at_k(relevant: Set[str], k: int) -> float:
+    """Precision@k of a perfect retriever: every relevant chunk, and k slots to fill."""
+    return min(len(relevant), k) / k if k else 0.0
 
 
 def mrr(retrieved_ids: List[str], relevant: Set[str]) -> float:
@@ -203,6 +210,7 @@ class RetrievalBenchmark:
                     top_k=top_k,
                     retrieved_ids=retrieved_ids,
                     latency_ms=result.latency_ms,
+                    best_precision_at_k=best_precision_at_k(relevant, top_k),
                 )
             )
 
@@ -218,6 +226,7 @@ class RetrievalBenchmark:
             avg_ndcg_at_k=sum(r.ndcg_at_k for r in per_query) / n,
             avg_latency_ms=sum(r.latency_ms for r in per_query) / n,
             per_query=per_query,
+            best_precision_at_k=sum(r.best_precision_at_k for r in per_query) / n,
         )
 
     def compare_retrievers(
