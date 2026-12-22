@@ -33,6 +33,7 @@
   --dot-hi: #f3e15a;
   --dot-fg: rgb(237 237 240 / 0.9);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --panel-lit: #1f1e1d;
   /* One scale each for type, radius and space. Every size in this file is
    * one of these; add a step here before adding a literal below. */
   --sans: "Familjen Grotesk", var(--font-sans, "Geist", system-ui, sans-serif);
@@ -73,6 +74,7 @@
     --dot-hi: #c9a400;
     --dot-fg: rgb(11 11 12 / 0.85);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    --panel-lit: #ffffff;
     color-scheme: light;
   }
 }
@@ -118,6 +120,15 @@
 .lp-hero {
   position: relative; max-width: 1320px; margin: 0 auto; padding: var(--s-10) var(--s-6) var(--s-10);
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-9); align-items: center;
+}
+.lp-hero > :not(.lp-field) { position: relative; z-index: 1; }
+/* The desk and its lamp (evidence-field.tsx): full width, running up under the
+ * nav. Hidden until its first frame, so a browser without WebGL2 keeps --bg. */
+.lp-field { position: absolute; z-index: 0; left: 50%; top: -74px; width: 100vw; height: calc(100% + 74px); margin-left: -50vw; opacity: 0; pointer-events: none; transition: opacity 600ms ease-out; }
+.lp-field[data-on] { opacity: 1; }
+/* The panels catch the lamp too. evidence-field.tsx sets where it hangs. */
+.lp-field[data-on] ~ * .lp-console, .lp-field[data-on] ~ * .dk-card {
+  background-image: radial-gradient(circle var(--lamp-r, 600px) at var(--lamp, 50% 50%), color-mix(in srgb, var(--panel-lit) var(--lamp-p, 80%), transparent), transparent);
 }
 .lp-hero-copy { min-width: 0; }
 .lp-h1 {
@@ -202,7 +213,7 @@
 @media (prefers-color-scheme: light) { .dk { --map-ink: rgb(11 11 12 / 0.24); --map-head: rgb(11 11 12 / 0.6); --map-lit: #0b0b0c; --map-kept: #9a7700; --thread: #b38a00; } }
 .dk-map { padding-top: var(--s-2); }
 .dk-map-label { margin: 0 0 var(--s-3); font: 500 var(--t-xs)/1.3 var(--mono); color: var(--muted); }
-.dk-map-label span { display: block; color: var(--faint); font-family: var(--sans); }
+.dk-map-label span { display: block; color: var(--muted); font-family: var(--sans); }
 .dk-map-canvas { display: block; }
 .dk-threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
 .dk-threads path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: dk-draw 700ms var(--ease) 200ms forwards; }
@@ -221,6 +232,11 @@
 .dk-tab[aria-selected="true"] { background: var(--s3); color: var(--fg); box-shadow: var(--shadow); }
 
 .dk-q { margin: var(--s-4) 0 0; min-height: 3em; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.015em; line-height: 1.4; text-wrap: pretty; }
+.dk-stack { display: grid; }
+.dk-stack > * { grid-area: 1 / 1; min-width: 0; }
+.dk-sizer { visibility: hidden; pointer-events: none; }
+.dk-sizer .dk-why { height: 1.5em !important; margin-top: 2px !important; }
+.dk-sizer * { animation: none !important; transition: none !important; }
 .dk-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--fg); animation: dk-blink 900ms steps(1) infinite; }
 @keyframes dk-blink { 50% { opacity: 0; } }
 

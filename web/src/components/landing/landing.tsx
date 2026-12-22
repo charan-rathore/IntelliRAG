@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
-import { EvidenceDesk } from "./evidence-desk";
+import { EvidenceDesk, type Stage } from "./evidence-desk";
+import { EvidenceField } from "./evidence-field";
+import { DESK_RUNS } from "./desk-data";
 import { Evals } from "./evals";
 import { HowItWorks } from "./how-it-works";
 import { consoleTarget } from "@/lib/landing-intent";
@@ -87,10 +89,13 @@ function Hero() {
   // The placeholder is whatever the desk just answered or refused, so the
   // example beside the box is one click from being the visitor's own question.
   const [example, setExample] = useState<string>(HERO_PROMPTS[1]);
+  const [scene, setScene] = useState<{ stage: Stage; run: (typeof DESK_RUNS)[number] }>({ stage: "answer", run: DESK_RUNS[0]! });
+  const [typing, setTyping] = useState(false);
   const hint = MODES.find((m) => m.id === mode)?.hint;
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
+      <EvidenceField scene={scene} typing={typing} />
       <div className="lp-hero-copy">
         <h1 id="lp-title" className="lp-h1 lp-rise" style={{ animationDelay: "60ms" }}>
           Answers you can check, line by line.
@@ -105,6 +110,8 @@ function Hero() {
           action="/lab"
           method="get"
           role="search"
+          onFocus={() => setTyping(true)}
+          onBlur={(e) => setTyping(e.currentTarget.contains(e.relatedTarget))}
           onSubmit={(e) => {
             // Without JavaScript the form still goes to /lab?q=…; with it, each
             // tab goes where it says (Search code opens the lab's code search).
@@ -166,7 +173,7 @@ function Hero() {
         </p>
       </div>
       <div className="lp-hero-desk lp-rise" style={{ animationDelay: "260ms" }}>
-        <EvidenceDesk onQuestion={setExample} />
+        <EvidenceDesk onQuestion={setExample} onScene={setScene} />
       </div>
     </section>
   );

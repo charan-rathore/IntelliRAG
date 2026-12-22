@@ -289,7 +289,14 @@ export function Ranking({ run, rowsRef }: { run: DeskRun; rowsRef?: React.RefObj
   );
 }
 
-export function EvidenceDesk({ onQuestion }: { onQuestion?: (q: string) => void }) {
+export function EvidenceDesk({
+  onQuestion,
+  onScene,
+}: {
+  onQuestion?: (q: string) => void;
+  /** Told about each stage as it starts, so the lamp can follow (evidence-field.tsx). */
+  onScene?: (scene: { stage: Stage; run: DeskRun }) => void;
+}) {
   const root = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const { run, runIndex, stage, typed, pick, setHeld } = useDeskLoop(root, DESK_RUNS, reduced);
@@ -301,6 +308,10 @@ export function EvidenceDesk({ onQuestion }: { onQuestion?: (q: string) => void 
   useEffect(() => {
     if (stage === "answer") onQuestion?.(run.question);
   }, [stage, run, onQuestion]);
+
+  useEffect(() => {
+    onScene?.({ stage, run });
+  }, [stage, run, onScene]);
 
   // Threads run from each kept passage in the map to its row on the desk.
   useLayoutEffect(() => {
@@ -383,14 +394,26 @@ export function EvidenceDesk({ onQuestion }: { onQuestion?: (q: string) => void 
           </div>
         </div>
 
-        <p className="dk-q" aria-hidden="true">
-          {run.question.slice(0, typed)}
-          {stage === "ask" && <span className="dk-caret" />}
-        </p>
-
-        <Ranking run={run} rowsRef={rows} />
-
-        <div aria-hidden="true">{at(stage, "answer") && <Answer key={run.id} run={run} />}</div>
+        {/* Every run is laid out here, unseen, in the same grid cell as the
+            one playing. The card is always as tall as its tallest finished
+            state, so the replay never moves the page under a reader. */}
+        <div className="dk-stack" aria-hidden="true">
+          {DESK_RUNS.map((r) => (
+            <div key={r.id} className="dk-sizer">
+              <p className="dk-q">{r.question}</p>
+              <Ranking run={r} />
+              <Answer run={r} />
+            </div>
+          ))}
+          <div className="dk-live">
+            <p className="dk-q">
+              {run.question.slice(0, typed)}
+              {stage === "ask" && <span className="dk-caret" />}
+            </p>
+            <Ranking run={run} rowsRef={rows} />
+            {at(stage, "answer") && <Answer key={run.id} run={run} />}
+          </div>
+        </div>
 
         {/* What a screen reader gets: the finished run, in words. */}
         <figcaption className="dk-sr">
