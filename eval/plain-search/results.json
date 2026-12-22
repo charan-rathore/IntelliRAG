@@ -1,0 +1,34 @@
+{
+ "chokidar": {
+  "questions": 36,
+  "covered": 11,
+  "intellirag": {
+   "foundRightPassage": 3,
+   "saidNoRightly": 16,
+   "stayedSilentWrongly": 4,
+   "showedSomethingWrong": 13
+  },
+  "plainSearch": {
+   "foundRightPassage": 9,
+   "saidNoRightly": 0,
+   "stayedSilentWrongly": 0,
+   "showedSomethingWrong": 27
+  }
+ },
+ "commander.js": {
+  "questions": 46,
+  "covered": 23,
+  "intellirag": {
+   "foundRightPassage": 9,
+   "saidNoRightly": 12,
+   "stayedSilentWrongly": 5,
+   "showedSomethingWrong": 20
+  },
+  "plainSearch": {
+   "foundRightPassage": 13,
+   "saidNoRightly": 1,
+   "stayedSilentWrongly": 0,
+   "showedSomethingWrong": 32
+  }
+ }
+}
