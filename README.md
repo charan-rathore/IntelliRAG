@@ -52,7 +52,7 @@ Give it a repo and it finds open issues you could fix, points at the file to ope
   <img alt="45% right file first on 170 real bug reports, against 35% for text match. 86% of follow-up questions with everything they need, against 64% without memory. 54% of 63 questions strangers asked on GitHub answered or refused correctly, against 43% before the new gate." src="docs/images/readme/results-light.jpg">
 </picture>
 
-Every number compares IntelliRAG with a baseline on the same questions, and the main ones are checked on every push. On two libraries nobody tuned for, it says no correctly 25 times out of 48, where plain search manages 1. Plain search still finds the right passage more often, 22 times against 15, and that is what we're fixing next.
+Every number compares IntelliRAG with a baseline on the same questions, and the main ones are checked on every push. Asked 48 real questions the docs don't cover, it said no to 25. Plain search said no to 1. Being that careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many.
 
 [Every result, including the ones we lost, and what it can't do yet](eval/README.md).
 

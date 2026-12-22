@@ -3,7 +3,7 @@
 | Folder | What it asks |
 |---|---|
 | [`real-questions`](real-questions/README.md) | Can it answer what strangers asked on GitHub, or say no? |
-| [`plain-search`](plain-search/README.md) | Is it better than plain full-text search on libraries nobody tuned for? |
+| [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |
 | [`refusals`](refusals/README.md) | Does it refuse a question written with the source's own words? |
 | [`conversations`](conversations/README.md) | Does a follow-up question keep its meaning? |
