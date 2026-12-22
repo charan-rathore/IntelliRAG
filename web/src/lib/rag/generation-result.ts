@@ -15,7 +15,7 @@ export class GenerationError extends Error {
     super(messages[reason]);
   }
 }
-export type Completion = { text: string; stopReason?: string | null; usage?: Record<string, unknown> };
+export type Completion = { text: string; stopReason?: string | null; usage?: Record<string, unknown>; /** The model the provider says answered. */ served?: string };
 export function validateCompletion(result: Completion): string {
   const stop = result.stopReason?.toLowerCase();
   if (stop === "length" || stop === "max_tokens" || stop === "max_output_tokens") {
@@ -29,11 +29,29 @@ export function validateCompletion(result: Completion): string {
   if (!result.text.trim()) throw new GenerationError("empty_output", result.usage);
   return result.text.trim();
 }
+const bare = (model: string) => model.replace(/^(?:models|[\w.-]+)\//, "").toLowerCase();
+/** The same model, or a dated or numbered release of it ("x-pro" and "x-pro-002", never "x-pro" and "x-pro-lite"). */
+export function sameModel(asked: string, served: string): boolean {
+  const a = bare(asked), b = bare(served);
+  return a === b || (b.startsWith(a) && /^[-:@](?:\d{2,}(?:-\d{2}){0,2}|latest|(?:preview|exp)(?:-\d[\d-]*)?)$/.test(b.slice(a.length)));
+}
+/**
+ * What to store as the model behind an answer: the name we asked for, and the
+ * name that came back when it differs. A provider can still report the wrong
+ * name, so this catches an open swap, not a hidden one.
+ */
+export function recordedModel(asked: string, served: Iterable<string>): string {
+  const others = [...new Set(served)].filter((m) => bare(m) !== bare(asked));
+  if (!others.length) return asked;
+  return `${asked} (${others.every((m) => sameModel(asked, m)) ? "served as" : "answered by"} ${others.join(", ")})`;
+}
 export function decodeCompletion(value: unknown, provider: "google" | "openai", streaming = false): Completion {
   if (!value || typeof value !== "object") throw new GenerationError("invalid_response");
   const body = value as Record<string, unknown>;
   const usage = (provider === "google" ? body.usageMetadata : body.usage) as Record<string, unknown> | undefined;
   if (body.error) throw new GenerationError("invalid_response", usage);
+  const named = provider === "google" ? body.modelVersion : body.model;
+  const served = typeof named === "string" && named ? named.slice(0, 120) : undefined;
   const answerText = (text: unknown): string => {
     if (text == null) return "";
     if (typeof text !== "string") throw new GenerationError("invalid_response", usage);
@@ -43,14 +61,14 @@ export function decodeCompletion(value: unknown, provider: "google" | "openai", 
     const candidates = body.candidates as Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> | undefined;
     const feedback = body.promptFeedback as { blockReason?: string } | undefined;
     if (feedback?.blockReason) throw new GenerationError("content_filtered", usage);
-    return { text: candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => answerText(p.text)).join("") ?? "", stopReason: candidates?.[0]?.finishReason, usage };
+    return { text: candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => answerText(p.text)).join("") ?? "", stopReason: candidates?.[0]?.finishReason, usage, served };
   }
   const choices = body.choices as Array<{ error?: unknown; finish_reason?: string | null; delta?: { content?: string | null }; message?: { content?: string } }> | undefined;
   if (choices?.[0]?.error) throw new GenerationError("invalid_response", usage);
-  return { text: answerText(streaming ? choices?.[0]?.delta?.content ?? choices?.[0]?.message?.content : choices?.[0]?.message?.content), stopReason: choices?.[0]?.finish_reason, usage };
+  return { text: answerText(streaming ? choices?.[0]?.delta?.content ?? choices?.[0]?.message?.content : choices?.[0]?.message?.content), stopReason: choices?.[0]?.finish_reason, usage, served };
 }
 /** SSE framing handles split chunks, CRLF and an unterminated final event. */
-export async function readGenerationStream(body: ReadableStream<Uint8Array>, provider: "google" | "openai", onToken: (text: string) => void): Promise<string> {
+export async function readGenerationStream(body: ReadableStream<Uint8Array>, provider: "google" | "openai", onToken: (text: string) => void, onServed?: (model: string) => void): Promise<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let buffer = "";
@@ -71,6 +89,7 @@ export async function readGenerationStream(body: ReadableStream<Uint8Array>, pro
     try { parsed = JSON.parse(data); } catch { throw new GenerationError("invalid_response", result.usage); }
     const next = decodeCompletion(parsed, provider, true);
     if (next.usage) result.usage = next.usage;
+    if (next.served && next.served !== result.served) onServed?.((result.served = next.served));
     // A terminal finish reason ends the answer. Text after it is a corrupted
     // completion, not more answer: reject instead of appending it to the
     // saved answer or emitting it as a token. Empty/usage-only trailers
