@@ -311,6 +311,13 @@ export function classifyEvidence(opts: {
 export const INSUFFICIENT_ANSWER =
   "Not in the indexed corpus. I only answer from indexed sources in grounded mode, and retrieval did not find supporting evidence.";
 
+/** A refusal a reader can act on: which word is missing, and what to try. */
+export function refusalAnswer(absent: string[]): string {
+  if (!absent.length) return INSUFFICIENT_ANSWER;
+  const words = absent.map((w) => `“${w}”`).join(" or ");
+  return `Not in the indexed corpus. The source never mentions ${words}, which is what you asked about. If it might use a different word, ask with that one.`;
+}
+
 export function negativeAnswer(title: string, probe: string) {
   return `I could not find explicit support for “${probe}” in the retrieved passages from ${title}. This does not establish that it is absent from the entire source. [Source 1]`;
 }

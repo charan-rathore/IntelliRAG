@@ -236,6 +236,34 @@ export function buildDesk(source: string, specs: DeskSpec[]): { runs: DeskRun[];
   return { runs, map, index };
 }
 
+/** A printed row: its text, and the [start, length] of any cited words in it. */
+export type PageRow = [text: string, mark?: [number, number]];
+
+/**
+ * The part of the README around the cited lines, wrapped to a page's width, for
+ * the hero's background (evidence-field.tsx). The marks are the desk's quotes.
+ */
+export function buildPage(source: string, specs: DeskSpec[], width = 58): PageRow[] {
+  const from = source.indexOf("#### .addAll("), to = source.indexOf("#### .clear()");
+  const quotes = specs.flatMap((s) => s.answer ?? []).map((a) => a.quote);
+  const rows: PageRow[] = [];
+  for (const raw of source.slice(from, to).split("\n")) {
+    if (/^\s*```/.test(raw)) continue;
+    const line = raw.replace(/\t/g, "  ").replace(/`/g, "").trimEnd();
+    const spans = quotes.map((q) => [line.indexOf(q), q.length] as const).filter(([at]) => at >= 0);
+    let at = 0;
+    do {
+      let end = Math.min(line.length, at + width);
+      if (end < line.length) { const cut = line.lastIndexOf(" ", end); if (cut > at) end = cut; }
+      const span = spans.map(([a, n]) => [Math.max(a, at), Math.min(a + n, end)] as const).find(([a, b]) => b > a);
+      const text = line.slice(at, end);
+      rows.push(span ? [text, [span[0] - at, span[1] - span[0]]] : [text]);
+      at = line[end] === " " ? end + 1 : end;
+    } while (at < line.length);
+  }
+  return rows;
+}
+
 /**
  * The two runs the desk plays: one the README answers, one it refuses. Both
  * questions come from the hero's prompts and the repo-support eval.

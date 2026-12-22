@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { DESK_RUNS, DOC_MAP, PASSAGES } from "../components/landing/desk-data";
-import { buildDesk, DESK_SPECS, sectionOf, shortWhy } from "./landing-desk";
+import { DESK_RUNS, DOC_MAP, PAGE, PASSAGES } from "../components/landing/desk-data";
+import { buildDesk, buildPage, DESK_SPECS, sectionOf, shortWhy } from "./landing-desk";
 
 const source = readFileSync(resolve(import.meta.dirname, "../../../eval/repo-support/fixtures/p-queue.md"), "utf8");
 
@@ -12,6 +12,12 @@ test("the desk shows what the product's retrieval does today (rerun scripts/land
   assert.deepEqual(DESK_RUNS, runs);
   assert.deepEqual(DOC_MAP, map);
   assert.deepEqual(PASSAGES, index);
+});
+
+test("the background prints the README's own words, and marks exactly the cited ones", () => {
+  assert.deepEqual(PAGE, buildPage(source, DESK_SPECS));
+  const marked = PAGE.flatMap(([text, m]) => (m ? [text.slice(m[0], m[0] + m[1]).trim()] : [])).join(" ");
+  assert.equal(marked, DESK_RUNS.flatMap((r) => r.answer.map((a) => a.quote)).join(" "));
 });
 
 test("one run is answered with citations from kept passages and one is refused with none", () => {

@@ -43,3 +43,10 @@ test("five refusals out of five is an interval, not a certainty", () => {
   assert.equal(r.interval, "wilson");
   assert.ok(r.stats.ci[0] < 0.6);
 });
+
+test("the wrong refusals the page admits to are the ones in the run", () => {
+  const run = readEvalInputs(resolve(import.meta.dirname, "../../../eval")).refusals;
+  const kept = Object.values(run).flatMap((s) => s.results).filter((r) => r.answerable);
+  const row = EVALS.find((e) => e.id === "refusals-hard")!;
+  assert.ok(row.method.includes(`Of ${kept.length} answerable`) && row.method.includes(`wrongly refuses ${kept.filter((r) => r.refused).length}.`));
+});

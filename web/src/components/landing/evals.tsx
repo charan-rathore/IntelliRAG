@@ -10,7 +10,7 @@ import { GATES, LINKS } from "./landing-data";
  * one square per question so a regression can't hide inside an average.
  */
 /** One row per kind of question; the rest stay a click away, with the tie named. */
-const FIRST = new Set(["issues-top1", "follow-ups", "code-search", "refusals"]);
+const FIRST = new Set(["issues-top1", "follow-ups", "code-search", "refusals-hard"]);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const pts = (x: number, unit: EvalRow["unit"]) => {
   const v = (x * 100).toFixed(1);
@@ -143,7 +143,7 @@ export function Evals() {
         {EVALS.filter((r) => FIRST.has(r.id)).map((r, i) => <Row key={r.id} r={r} i={i} />)}
       </ol>
       <details className="ev-more">
-        <summary>Three smaller runs, including a tie</summary>
+        <summary>Four smaller runs, including a tie</summary>
         <ol className="ev-rows is-in">
           {EVALS.filter((r) => !FIRST.has(r.id)).map((r, i) => <Row key={r.id} r={r} i={i} />)}
         </ol>
@@ -151,7 +151,7 @@ export function Evals() {
       <div className="ev-foot">
         <p className="lp-small">
           Intervals are paired bootstraps over questions (2,000 resamples), following Miller,{" "}
-          <a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a>. The refusal row uses a Wilson interval,
+          <a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a>. The refusal rows use a Wilson interval,
           because plain BM25 has no way to refuse. Small sets get wide intervals, and the page shows them as they are.
         </p>
         <div className="ev-push">

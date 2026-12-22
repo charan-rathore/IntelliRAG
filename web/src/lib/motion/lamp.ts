@@ -23,6 +23,9 @@ export type LampScene = {
   card: Rect;
   /** The document map, when the layout shows it. */
   map: Rect | null;
+  /** The clear band under the panels where the source can be read, and where the cited words sit in it. */
+  band: Rect;
+  found: { x: number; y: number };
   /** Where the kept passages sit, best first, in the same space as the rects. */
   kept: Array<{ x: number; y: number }>;
 };
@@ -34,26 +37,24 @@ const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 export function lampTarget(s: LampScene): Lamp {
   const question = { ...centre(s.console), height: 400, power: 1 };
   if (s.typing || s.stage === "ask") return question;
-  const card = centre(s.card);
-  // No map on narrow screens: the desk's card is where the work shows.
-  if (!s.map) return s.refused && s.stage !== "search" ? { ...card, height: 640, power: 0.6 } : { ...card, height: 400, power: 1 };
-  const doc = centre(s.map);
   if (s.stage === "search") {
-    // The map lights column by column; the lamp crosses with it, reading
-    // down and back up the page as it goes.
+    // It reads: across the source from one side to the other, dipping line to line.
     const u = clamp01(s.elapsed / SWEEP_SECONDS);
-    return { x: lerp(s.map.x, s.map.x + s.map.w, u), y: doc.y - Math.cos(u * Math.PI * 2) * s.map.h * 0.28, height: 210, power: 1.1 };
+    return { x: lerp(s.band.x, s.band.x + s.band.w, u), y: s.band.y + s.band.h * (0.45 - 0.3 * Math.cos(u * Math.PI * 4)), height: 230, power: 1.35 };
   }
-  if (s.refused || !s.kept.length) return { ...doc, height: s.stage === "gate" ? 420 : 660, power: s.stage === "gate" ? 0.75 : 0.55 };
+  // Nothing passed: it lifts and dims, because there is nothing to point at.
+  if (s.refused || (!s.kept.length && s.map)) {
+    const over = centre(s.map ?? s.card);
+    return { ...over, height: s.stage === "gate" ? 420 : 660, power: s.stage === "gate" ? 0.75 : 0.55 };
+  }
   // Passages can sit pages apart, and halfway between them is nothing. So the
-  // lamp drops onto each one in rank order and rests on the last.
-  if (s.stage === "gate") {
+  // lamp drops onto each one in rank order.
+  if (s.stage === "gate" && s.map) {
     const i = Math.min(s.kept.length - 1, Math.max(0, Math.floor(s.elapsed / VISIT_SECONDS)));
     return { ...s.kept[i]!, height: 120, power: 1.25 };
   }
-  const k = s.kept[0]!;
-  // The answer: one pool that holds the evidence and the words it supports.
-  return { x: lerp(k.x, card.x, 0.55), y: lerp(k.y, card.y, 0.6), height: 330, power: 1.1 };
+  // The answer: it rests on the words the answer cites.
+  return { ...s.found, height: 270, power: 1.3 };
 }
 
 /**

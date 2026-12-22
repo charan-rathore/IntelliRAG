@@ -12,7 +12,7 @@ import { loadChunksByIds } from "./store.server";
 import { EMPTY_EDITS, type GraphEdits, type GraphTrace } from "./graphify/edits";
 import { citedSourceSlugs } from "./graphify/story";
 import { EXAMPLE_QUESTIONS } from "./corpus";
-import { INSUFFICIENT_ANSWER, negativeAnswer } from "./evidence";
+import { negativeAnswer, refusalAnswer } from "./evidence";
 import { embedQuery, GeminiError, generationModelLabel, streamGenerate } from "./gemini.server";
 import { LOCAL_EMBED_MODEL, localEmbed, localEmbeddingsAvailable, selectedEmbedModel } from "./local-embed.server";
 import { bumpCacheHit, experienceLog, findCachedAnswer, saveQueryResult, vectorGraphLookup, rememberRetrievedVectors } from "./graphify/persist.server";
@@ -392,7 +392,7 @@ export async function runQueryStream(
 
 
   if (evidenceKind === "insufficient" || retrieved.chunks.length === 0) {
-    const answer = INSUFFICIENT_ANSWER;
+    const answer = refusalAnswer(retrieved.absentTerms);
     emit({ type: "token", text: answer });
     const latencies = {
       embed: embedMs,

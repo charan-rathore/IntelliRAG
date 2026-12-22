@@ -2,38 +2,38 @@ import { useEffect, useMemo, useRef } from "react";
 import type { DeskRun } from "@/lib/landing-desk";
 import { layoutMap, passageAnchor } from "@/lib/motion/doc-map";
 import { lampTarget, springTo, SWEEP_SECONDS, VISIT_SECONDS, type Lamp, type Rect } from "@/lib/motion/lamp";
-import { DOC_MAP } from "./desk-data";
+import { DOC_MAP, PAGE } from "./desk-data";
 import { MAP, type Stage } from "./evidence-desk";
 
 /**
- * The hero's background: a desk under one lamp. It carries no pattern of its
- * own; the lamp moves only when the product's attention does (lamp.ts), and
- * the document, the question box and the card cast the shadows that lamp
- * would give them. The light is worked out, not painted:
+ * The hero's background: the source, in the dark. It's the demo README's real
+ * text (desk-data.ts, PAGE), printed across the hero and invisible until light
+ * reaches it. One lamp does the finding. It goes where the product's attention
+ * goes (lamp.ts); move over the page and it's yours to read with. Lines it has
+ * passed keep a fading glow. When passages clear the gate, the words the answer
+ * cites light up in highlighter, and stay lit with the lamp gone.
  *
- * - brightness follows a point source above a flat surface, cos/r²;
- * - a shadow is the ray from each point to the lamp meeting a raised panel,
- *   and its edge softens with the panel's height, as a real lamp's does;
- * - paper grain is lit from the lamp's side, so it shows most at low angles.
+ * The light is worked out, not painted: brightness is a point source above a
+ * flat surface, cos/r², and the panels block it, with an edge that softens
+ * with their height. In the dark theme unlit means black, not grey.
  *
- * It draws only while the lamp is moving. Without WebGL2, or if the context is
+ * It draws only while something moves. Without WebGL2, or if the context is
  * lost, the canvas stays hidden and the page keeps its plain background. With
- * reduced motion the lamp is placed once and holds still.
+ * reduced motion the lamp is placed once, holds still and ignores the pointer.
  */
 const MAX_BOXES = 3;
+/** Lamp positions remembered for the afterglow, how often one is kept, and how long it lasts. */
+const TRAIL = 14, TRAIL_EVERY = 70, TRAIL_LIFE = 1900;
 const VERT = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uSize; uniform float uScale; uniform vec4 uLamp; // x, y, height, power
 uniform vec4 uBox[${MAX_BOXES}]; uniform vec2 uLift[${MAX_BOXES}]; // lift px, corner radius
-uniform vec4 uPaper; uniform vec3 uBg; uniform float uDark;
+uniform vec3 uTrail[${TRAIL}]; uniform float uFound;               // where the lamp has been; 0..1 the cited words lit
+uniform vec4 uPaper, uQuiet; uniform vec3 uBg; uniform float uDark; uniform sampler2D uInk;
 out vec4 o;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-// Long fibres one way, short ones the other: what paper looks like close up.
-float fibre(vec2 p){return noise(p*vec2(.9,.16))*.5+noise(p*vec2(.2,.8)+40.)*.3+noise(p*1.4)*.2;}
 float sdBox(vec2 p,vec4 b,float r){vec2 h=b.zw*.5;vec2 q=abs(p-b.xy-h)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float shadow(vec2 p,vec4 b,vec2 l){
  if(b.z<=0.)return 0.;
@@ -47,16 +47,69 @@ void main(){
  float s=0.; for(int i=0;i<${MAX_BOXES};i++) s=max(s,shadow(p,uBox[i],uLift[i])*(i==0?.7:1.));
  float paper=uPaper.z>0.?1.-smoothstep(-.6,.6,sdBox(p,uPaper,3.)):0.;
  s*=1.-paper;                                             // the sheet does not shade itself
- float g=fibre(p),k=1.2;
- vec2 n=vec2(fibre(p+vec2(k,0))-g,fibre(p+vec2(0,k))-g);
- float graze=dot(n,normalize(vec3(d,H)).xy);
- float lit=e*(1.-s*.8)*(1.+graze*(paper>.5?1.5:.5));
- vec3 warm=vec3(1.,.965,.9), c;
- if(uDark>.5) c=uBg+warm*(lit*mix(.15,.27,paper)+paper*.014);
- else c=uBg*(1.-vec3(.088,.094,.108)*(1.-clamp(lit,0.,1.))-s*e*vec3(.085,.088,.092))-paper*vec3(.006,.008,.014);
- float edge=smoothstep(0.,64.,uSize.y-p.y);              // meets the next section without a seam
+ float lit=e*(1.-s*.92);
+ float glow=0.; for(int i=0;i<${TRAIL};i++){vec2 g=uTrail[i].xy-p; glow=max(glow,uTrail[i].z*exp(-dot(g,g)/26000.));}
+ vec2 page=texture(uInk,p/uSize).rg;                      // r: letters, g: the cited words' highlighter
+ float quiet=smoothstep(4.,34.,sdBox(p,uQuiet,24.));      // the desk stays clear
+ float edge=smoothstep(0.,70.,uSize.y-p.y);               // meets the next section without a seam
+ float k=page.r*(1.-paper)*quiet, mark=page.g*(1.-paper)*quiet*uFound;
+ vec3 warm=vec3(1.,.965,.89), yellow=vec3(.953,.878,.345), c;
+ if(uDark>.5){
+  c=uBg+warm*(k*(lit*lit*.75+lit*.2+glow*.34)+paper*lit*.17+lit*lit*.035);
+  c=mix(c,yellow*(.16+.1*lit)+k*yellow*.95,mark);
+ }else{
+  c=uBg*(1.-vec3(.05,.053,.06)*(1.-clamp(lit,0.,1.))-s*e*vec3(.085,.088,.092));
+  c=mix(c,yellow,mark*.85);
+  c-=k*mix(.03+lit*lit*.42+glow*.12,.8,mark)*vec3(1.,1.,.97)+paper*vec3(.006,.008,.014);
+ }
  c=mix(uBg,c,edge)+(hash(gl_FragCoord.xy)-.5)/255.;       // dither, so the falloff never bands
  o=vec4(c,1.);}`;
+
+const PITCH = 19, COLUMN = 452;
+/** Columns are centred on the hero, and the cited lines go in the middle one. */
+const grid = (w: number) => {
+  const cols = Math.ceil(w / COLUMN) + 1, focus = Math.floor(cols / 2);
+  // Narrow screens hold one column: start it at the edge so its lines are whole.
+  const left = w < COLUMN * 2 ? 20 - focus * COLUMN : w / 2 - (cols * COLUMN) / 2 + 12;
+  return { cols, focus, left };
+};
+/** The middle of the cited lines. */
+const foundAt = (w: number, band: number) => {
+  const { focus, left } = grid(w);
+  return { x: Math.min(w / 2, left + focus * COLUMN + 200) , y: band + 62 };
+};
+
+/**
+ * Prints the README across the hero as columns of one continuous text. Which
+ * line starts where is free, so the cited lines are placed where they can be
+ * seen: in the clear band under the panels.
+ */
+function printPage(w: number, h: number, scale: number, band: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
+  const ctx = c.getContext("2d")!;
+  ctx.scale(scale, scale);
+  ctx.globalCompositeOperation = "lighter"; // letters in red and highlighter in green share the canvas
+  ctx.font = `12.5px "Geist Mono", ui-monospace, Menlo, monospace`;
+  ctx.letterSpacing = "0.01px"; // turns ligatures off, so "####" stays four marks
+  ctx.textBaseline = "middle";
+  const em = ctx.measureText("0").width;
+  const rows = Math.ceil(h / PITCH), { cols, focus, left } = grid(w);
+  const first = PAGE.findIndex(([, m]) => m) - Math.floor(band / PITCH) - focus * rows;
+  for (let i = 0; i < rows * cols; i++) {
+    const n = (((first + i) % PAGE.length) + PAGE.length) % PAGE.length;
+    const [text, mark] = PAGE[n]!;
+    const col = Math.floor(i / rows), x = left + col * COLUMN, y = (i % rows) * PITCH + PITCH / 2;
+    if (mark && col === focus) {
+      ctx.fillStyle = "#0f0";
+      ctx.fillRect(x + mark[0] * em - 3, y - PITCH / 2 + 1, mark[1] * em + 6, PITCH - 2);
+    }
+    ctx.fillStyle = "#f00";
+    ctx.fillText(text, x, y);
+  }
+  return c;
+}
 
 function program(gl: WebGL2RenderingContext): WebGLProgram | null {
   const p = gl.createProgram();
@@ -102,10 +155,17 @@ export function EvidenceField({ scene, typing }: { scene: { stage: Stage; run: D
     gl.useProgram(prog);
     gl.bindVertexArray(gl.createVertexArray());
     const u = (name: string) => gl.getUniformLocation(prog, name);
-    const loc = { size: u("uSize"), scale: u("uScale"), lamp: u("uLamp"), box: u("uBox"), lift: u("uLift"), paper: u("uPaper"), bg: u("uBg"), dark: u("uDark") };
+    const loc = { size: u("uSize"), scale: u("uScale"), lamp: u("uLamp"), box: u("uBox"), lift: u("uLift"), paper: u("uPaper"), quiet: u("uQuiet"), trail: u("uTrail"), found: u("uFound"), bg: u("uBg"), dark: u("uDark") };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const light = window.matchMedia("(prefers-color-scheme: light)");
     const panels = { console: hero.querySelector<HTMLElement>(".lp-console"), card: hero.querySelector<HTMLElement>(".dk-card") };
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    let printed = "";
+    /** The visitor's hand on the lamp: where, and until when. */
+    let hand = { x: 0, y: 0, until: 0 };
+    const trail: Array<{ x: number; y: number; at: number }> = [];
+    let found = 0;
     let lamp: Lamp | null = null;
     const vel = { x: 0, y: 0, height: 0, power: 0 };
     let raf = 0, last = 0, seen = true, lost = false;
@@ -127,10 +187,16 @@ export function EvidenceField({ scene, typing }: { scene: { stage: Stage; run: D
         const a = passageAnchor(layout, p.chunk);
         return a ? [{ x: map.x + a.x - MAP.colWidth / 2, y: map.y + a.y }] : [];
       }) : [];
-      const to = lampTarget({ stage: sc.stage, refused: sc.run.outcome === "refused", typing: ty && !still, elapsed, console: box, card, map, kept });
+      // The source reads as text around the desk, not in the slivers between its panels.
+      const foot = Math.max(box.y + box.h, card.y + card.h), title = rect(".lp-h1") ?? box;
+      const top = Math.min(title.y, card.y), side = Math.min(title.x, box.x);
+      const desk = { x: side, y: top, w: Math.max(card.x + card.w, box.x + box.w) - side, h: foot - top };
+      const band = foot + 44;
+      const to = lampTarget({ band: { x: 0, y: band, w: o.width, h: Math.max(60, o.height - band - 60) }, found: foundAt(o.width, band), stage: sc.stage, refused: sc.run.outcome === "refused", typing: ty && !still, elapsed, console: box, card, map, kept });
+      if (hand.until > now && !still && !ty) Object.assign(to, { x: hand.x - o.left, y: hand.y - o.top, height: 190, power: 1.35 });
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
-      let moving = !ty && ((sc.stage === "search" && elapsed < SWEEP_SECONDS) || (sc.stage === "gate" && elapsed < VISIT_SECONDS * kept.length));
+      let moving = hand.until > now || (!ty && ((sc.stage === "search" && elapsed < SWEEP_SECONDS) || (sc.stage === "gate" && elapsed < VISIT_SECONDS * kept.length)));
       if (!lamp || still) { lamp = to; moving = false; }
       else {
         const next = { ...lamp };
@@ -143,9 +209,28 @@ export function EvidenceField({ scene, typing }: { scene: { stage: Stage; run: D
         }
         lamp = next;
       }
-      const scale = Math.min(1.5, window.devicePixelRatio || 1);
+      if (still) trail.length = 0;
+      else if (!trail.length || now - trail[0]!.at > TRAIL_EVERY) { trail.unshift({ x: lamp.x, y: lamp.y, at: now }); trail.length = Math.min(trail.length, TRAIL); }
+      // The cited words light once the lamp has visited what the gate kept.
+      const lit = sc.run.outcome === "cited" && (sc.stage === "answer" || (sc.stage === "gate" && elapsed > VISIT_SECONDS)) && !ty ? 1 : 0;
+      found = still ? lit : found + Math.sign(lit - found) * Math.min(Math.abs(lit - found), dt / 0.5);
+      if (found !== lit || (!still && trail.some((t) => Math.hypot(t.x - lamp!.x, t.y - lamp!.y) > 4 && now - t.at < TRAIL_LIFE))) moving = true;
+      const scale = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.round(o.width * scale), h = Math.round(o.height * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+      const key = `${w}x${h}:${Math.round(band / PITCH)}`;
+      if (printed !== key) {
+        printed = key;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, printPage(o.width, o.height, scale, band));
+      }
+      // On a phone only the band is wide enough for whole lines.
+      if (o.width < COLUMN * 2) gl.uniform4f(loc.quiet, -60, -60, o.width + 120, foot + 60);
+      else gl.uniform4f(loc.quiet, desk.x, desk.y, desk.w, desk.h);
+      gl.uniform3fv(loc.trail, Array.from({ length: TRAIL }, (_, i) => {
+        const t = trail[i];
+        return t ? [t.x, t.y, Math.max(0, 1 - (now - t.at) / TRAIL_LIFE)] : [0, 0, 0];
+      }).flat());
+      gl.uniform1f(loc.found, found * found * (3 - 2 * found));
       const paper = map ? { x: map.x - 12, y: map.y - 12, w: map.w + 24, h: map.h + 24 } : null;
       const none = { x: 0, y: 0, w: 0, h: 0 };
       gl.uniform2f(loc.size, o.width, o.height);
@@ -170,6 +255,12 @@ export function EvidenceField({ scene, typing }: { scene: { stage: Stage; run: D
     };
     const start = () => { if (!raf) raf = requestAnimationFrame(frame); };
     wake.current = start;
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || motion.matches) return;
+      hand = { x: e.clientX, y: e.clientY, until: performance.now() + 1800 };
+      start();
+    };
+    hero.addEventListener("pointermove", onPointer, { passive: true });
     const onLost = (e: Event) => { e.preventDefault(); lost = true; delete canvas.dataset.on; };
     canvas.addEventListener("webglcontextlost", onLost);
     motion.addEventListener("change", start);
@@ -179,11 +270,12 @@ export function EvidenceField({ scene, typing }: { scene: { stage: Stage; run: D
     const ro = new ResizeObserver(start);
     ro.observe(hero);
     for (const el of hero.querySelectorAll(".dk-card, .lp-console")) ro.observe(el);
-    void document.fonts?.ready.then(start);
+    void document.fonts?.ready.then(() => { printed = ""; start(); });
     start();
     return () => {
       cancelAnimationFrame(raf);
       wake.current = () => {};
+      hero.removeEventListener("pointermove", onPointer);
       canvas.removeEventListener("webglcontextlost", onLost);
       motion.removeEventListener("change", start);
       light.removeEventListener("change", start);

@@ -224,6 +224,8 @@ export type RetrieveResult = {
   contextTokens: number;
   evidence: EvidenceKind;
   evidenceNote: string;
+  /** Words the question is about that the source never uses. The refusal names them. */
+  absentTerms: string[];
   evidenceGate: EvidenceGate;
   probe?: string;
   dense: DenseDiagnostics;
@@ -611,6 +613,7 @@ export function retrieveFromRows(opts: {
     contextTokens: gatedPacked.reduce((n, c) => n + c.tokenCount, 0),
     evidence: evidence.kind,
     evidenceNote: evidence.note,
+    absentTerms: unnamed,
     evidenceGate,
     probe: evidence.probe,
     dense: denseDiag,

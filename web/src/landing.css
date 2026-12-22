@@ -14,12 +14,12 @@
  * (#7a5c00, 6.6) because yellow on white fails. */
 
 .lp {
-  --bg: #08080a;
-  --s1: #0e0e11;
-  --s2: #16161a;
-  --s3: #1d1d22;
-  --line: #222228;
-  --line-2: #2e2e36;
+  --bg: #000000;
+  --s1: #0a0a0b;
+  --s2: #131315;
+  --s3: #1c1c1f;
+  --line: #1d1d20;
+  --line-2: #2c2c30;
   --fg: #ededf0;
   --muted: #a6a6b0;
   --faint: #7f7f8a;
@@ -33,7 +33,7 @@
   --dot-hi: #f3e15a;
   --dot-fg: rgb(237 237 240 / 0.9);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-  --panel-lit: #1f1e1d;
+  --panel-lit: #191816;
   /* One scale each for type, radius and space. Every size in this file is
    * one of these; add a step here before adding a literal below. */
   --sans: "Familjen Grotesk", var(--font-sans, "Geist", system-ui, sans-serif);
@@ -118,7 +118,7 @@
 
 /* Hero */
 .lp-hero {
-  position: relative; max-width: 1320px; margin: 0 auto; padding: var(--s-10) var(--s-6) var(--s-10);
+  position: relative; max-width: 1320px; margin: 0 auto; padding: var(--s-10) var(--s-6) 232px;
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-9); align-items: center;
 }
 .lp-hero > :not(.lp-field) { position: relative; z-index: 1; }

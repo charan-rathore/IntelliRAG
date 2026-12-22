@@ -1,6 +1,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { absentActions, askedActions } from "./asked-action";
+import { refusalAnswer } from "./evidence";
 import { contentTokens } from "./text";
 
 const vocab = new Set(contentTokens("Pause the queue. A failed task rejects. Clear removes waiting tasks. Timeout per task."));
@@ -21,4 +22,9 @@ it("a word that can't be a base-form verb is not the action", () => {
   // These two cost the conversation eval three follow-up answers.
   assert.deepEqual(absentActions("Does time spent waiting in the queue count?", vocab), []);
   assert.deepEqual(absentActions("Will new ones start while I wait?", vocab), []);
+});
+
+it("the refusal names the missing word", () => {
+  assert.match(refusalAnswer(["retry"]), /^Not in the indexed corpus\. The source never mentions “retry”/);
+  assert.doesNotMatch(refusalAnswer([]), /never mentions/);
 });
