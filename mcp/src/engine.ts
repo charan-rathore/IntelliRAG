@@ -102,7 +102,7 @@ export function ask(corpus: Corpus, question: string, sessionId?: string): Answe
   const r = run(corpus, searched, 5);
   let passages = r.chunks.map(toPassage);
   let refused = r.evidence === "insufficient" || passages.length === 0;
-  let reason = refused ? "Nothing in this corpus passed the support gate for this question." : r.evidenceNote || "Supported passages, strongest first.";
+  let reason = refused ? (r.absentTerms.length ? `${r.evidenceNote} If the source may use another word, ask with that one.` : "Nothing in this corpus passed the support gate for this question.") : r.evidenceNote || "Supported passages, strongest first.";
   if (!refused && plan && mustRefuse(plan, passages.map((p) => `${p.heading ?? ""}\n${p.text}`))) {
     refused = true;
     reason = `The conversation found passages, but none mention what this question asks (${plan.own.join(", ")}).`;
