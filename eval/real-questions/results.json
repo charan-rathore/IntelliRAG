@@ -1,0 +1,685 @@
+{
+ "p-queue": {
+  "split": "dev",
+  "passageFound": [
+   16,
+   20
+  ],
+  "lineQuoted": [
+   13,
+   20
+  ],
+  "refusedCorrectly": [
+   0,
+   11
+  ],
+  "results": [
+   {
+    "repo": "p-queue",
+    "question": "signal option does not reject when task is aborted while queued",
+    "answer": [
+     "it will be removed from the queue",
+     "When aborted, a queued task is removed"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/241",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "clear() should reject pending tasks?",
+    "answer": [
+     "never settle"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/239",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "`idle` never fires when queue never receives tasks",
+    "answer": [
+     "If no tasks are ever added, it never fires"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/237",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Consider \"strict\" argument for sliding window rate limit",
+    "answer": [
+     "Whether to use strict mode for rate limiting"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/236",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "awaiting for queue.add makes it non-concurrent and not-a-queue",
+    "answer": [
+     "If you `await` this promise"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/232",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Remove from Pending tasks",
+    "answer": [
+     "for cancellation of the operation",
+     "When aborted, a queued task is removed",
+     "Direct removal methods are not provided"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/227",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Abort signals don't remove tasks from the queue",
+    "answer": [
+     "it will be removed from the queue",
+     "When aborted, a queued task is removed"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/219",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Is it feasible to change priority of a Queued item on the fly",
+    "answer": [
+     "Updates the priority of a promise function by its id"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/208",
+    "refused": false,
+    "found": true,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Default value for priority doesn't get applied",
+    "answer": [
+     "Priority of operation"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/190",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "How do I only add items up until the concurrency limit and then wait until a pending promise is fulfilled?",
+    "answer": [
+     "await queue.onSizeLessThan()",
+     "Use `.onSizeLessThan()` to prevent the queue"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/191",
+    "refused": false,
+    "found": true,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Timeout option question",
+    "answer": [
+     "Per-operation timeout in milliseconds",
+     "The timeout begins when the operation is dequeued",
+     "You can set a timeout for all tasks"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/183",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "How to properly handle exceptions to avoid process exiting?",
+    "answer": [
+     "you must handle those errors from the returned Promise"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/172",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Event handler for 'error'",
+    "answer": [
+     "Emitted if an item throws an error"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/171",
+    "refused": false,
+    "found": true,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Doc request: Why is \"concurrency\" not working as expected?",
+    "answer": [
+     "If you `await` this promise"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/178",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "`.add()` does not check `isPaused`, queue can grow unbounded after `.pause()`",
+    "answer": [
+     "avoid having the queue grow beyond a certain size",
+     "to prevent the queue from growing unbounded"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/253",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Maintenance of last Non-ESM release",
+    "answer": [
+     "no longer provides a CommonJS export"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/164",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Enhancement: add timeoutRemaining to running task info",
+    "answer": [
+     "timeoutRemaining"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/247",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "Clarify the documentation for \"add\"?",
+    "answer": [
+     "Returns a promise that settles when the task completes"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/213",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Item specific concurrency limit",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/223",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Can we change the node version to be compatible with 16 or 18 on last version?",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/221",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "One Queue, Multiple workers",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/211",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Getting queued results back in order PROGRESSIVELY",
+    "answer": [
+     "For progressive results that maintain input order"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/229",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "How can I use jest fake timers when testing code that use p-queue?",
+    "answer": [
+     "Jest fake timers don't work well"
+    ],
+    "issue": "https://github.com/sindresorhus/p-queue/issues/193",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "p-queue",
+    "question": "[Feature request] Get number of tasks before one",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/187",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Feature request: Ability to change interval and intervalCap at runtime",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/177",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Multiple interval/intervalCap constraints?",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/176",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Support deno",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/173",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "can not run on react-native project",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/180",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "AsyncLocalStorage execution context not propagated correctly",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/200",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "[Feature Request] API RateLimit adaptable mode",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/231",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "p-queue",
+    "question": "Use `EventTarget` when targeting Node.js 26",
+    "answer": null,
+    "issue": "https://github.com/sindresorhus/p-queue/issues/162",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   }
+  ]
+ },
+ "node-redis": {
+  "split": "holdout",
+  "passageFound": [
+   10,
+   17
+  ],
+  "lineQuoted": [
+   9,
+   17
+  ],
+  "refusedCorrectly": [
+   5,
+   15
+  ],
+  "results": [
+   {
+    "repo": "node-redis",
+    "question": "how to set expire time",
+    "answer": [
+     "EX: 10"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1000",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to set expiry for Redis cache",
+    "answer": [
+     "EX: 10"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1163",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How auto-pipelining works?",
+    "answer": [
+     "automatically pipeline requests"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2836",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "how to use redis pipeling  explicit",
+    "answer": [
+     "automatically pipeline requests"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/443",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "How To Use UDS（Unix Domain Socket） To  Connect",
+    "answer": [
+     "UNIX sockets"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2255",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Add example script showing how to watch a key, run multiple commands as a transaction and catch any WatchError that occurs.",
+    "answer": [
+     "any of the watched keys change"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2280",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "Add example script showing how to run a command with several modifiers.",
+    "answer": [
+     "Modifiers to commands are specified"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1688",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "Add example script showing how to use the SSCAN iterator to iterate through a set.",
+    "answer": [
+     "sScanIterator"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1697",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to close out a connection?",
+    "answer": [
+     "replaced by `client.close()`"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1663",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to execute some command like \"config get databases\"",
+    "answer": [
+     ".sendCommand()"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/1525",
+    "refused": false,
+    "found": true,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to detect a closed client?",
+    "answer": [
+     "client.isOpen"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2156",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How do I change the database to \"2\"?",
+    "answer": [
+     "/db-number"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/173",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Add example script showing how to connect to a Redis open source cluster.",
+    "answer": [
+     "Clustering Guide"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2281",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "Doubt on how to inform createClient to use -c (cluster) while connecting to redis",
+    "answer": [
+     "Clustering Guide"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/2209",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "How do I apply optional parameters to methods?",
+    "answer": [
+     "Modifiers to commands are specified"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/391",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to get a value to a variable?",
+    "answer": [
+     "const value = await client.get"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/278",
+    "refused": false,
+    "found": true,
+    "quoted": true
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to end redis when there is no more data in queue or all commands are sent and return?",
+    "answer": [
+     "replaced by `client.close()`"
+    ],
+    "issue": "https://github.com/redis/node-redis/issues/332",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to handle read & write operations in different endpoint using Redis Client",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2470",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Unclear how to retrieve vector",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2566",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How we can perform --pipe cli command via the node redis client",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2542",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Amend one of the search examples to show how to use the `LIMIT` clause.",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2604",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "how to use no_ready_check in version 4?",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2686",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to handle Bigint cursor?",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2765",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "how connect to twemproxy",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/487",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "geoRadius - How to?",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2670",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to set notify-keyspace-events ？",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/1464",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How to call OBJECT IDLETIME",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/1272",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "how to set up max_attempts, connect_timeout, retry_strategy, retry_max_delay",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/1903",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "[Question]how to set redis get command timeout",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/789",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "How works enable_offline_queue ?",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/445",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Document how to turn callbacks into promises using bluebird",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/606",
+    "refused": false,
+    "found": false,
+    "quoted": false
+   },
+   {
+    "repo": "node-redis",
+    "question": "Amend existing search example to show how to index and search email addresses",
+    "answer": null,
+    "issue": "https://github.com/redis/node-redis/issues/2025",
+    "refused": true,
+    "found": false,
+    "quoted": false
+   }
+  ]
+ }
+}
