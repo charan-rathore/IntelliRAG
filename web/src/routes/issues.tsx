@@ -99,7 +99,7 @@ function IssueScout() {
         {state.status === 'done' ? <Results result={state.result} /> : null}
       </div>
 
-      <p className="mt-12 border-t border-border pt-5 text-xs leading-relaxed text-muted">How it ranks: issues with an open pull request, an assignee or a claim in the comments drop out. Of the rest, bugs that are reproducible from the report, recent, and close to the languages and work in your merged PRs rank higher (after PFIRec, ASE 2023). File leads come from stack traces, named files and modules first, then file names; on 170 real bugs the right file was first for 24% and in the top five for 35%, so read before you trust. "Seen elsewhere" links are web results for the error message; they're leads to read, not evidence.</p>
+      <p className="mt-12 border-t border-border pt-5 text-xs leading-relaxed text-muted">How it ranks: issues with an open pull request, an assignee or a claim in the comments drop out. Of the rest, bugs that are reproducible from the report, recent, and close to the languages and work in your merged PRs rank higher (after PFIRec, ASE 2023). File leads come from stack traces, the files and modules a report names, and the files that define the names it uses; on 170 real bugs the right file was first for 40% and in the top five for 56%, so read before you trust. "Seen elsewhere" links are web results for the error message; they're leads to read, not evidence.</p>
     </div>
   </main>;
 }
