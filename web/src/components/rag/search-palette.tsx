@@ -113,10 +113,10 @@ export function SearchPalette({ open, onClose, corpus, initialQuery = "" }: { op
             aria-controls="search-results"
             aria-activedescendant={results[active] ? `sr-${active}` : undefined}
             spellCheck={false}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-subtle"
+            className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-fg outline-none placeholder:text-subtle"
           />
           {busy && <span className="size-1.5 animate-pulse rounded-full bg-primary" aria-label="Searching" />}
-          <kbd className="hidden rounded-sm border border-border px-1.5 py-0.5 font-mono text-[11px] text-subtle sm:block">esc</kbd>
+          <kbd className="hidden rounded-sm border border-border px-1.5 py-0.5 font-mono text-[12px] text-subtle sm:block">esc</kbd>
         </div>
 
         {hints.length > 0 && (
@@ -162,9 +162,9 @@ export function SearchPalette({ open, onClose, corpus, initialQuery = "" }: { op
                   <div className="flex min-w-0 items-baseline gap-2">
                     <span className="truncate text-sm font-medium text-fg">{r.symbol ?? r.heading ?? r.title}</span>
                     <span className="truncate font-mono text-xs text-subtle">{r.path ?? r.title}</span>
-                    {r.language && <span className="ml-auto shrink-0 font-mono text-[11px] text-subtle">{r.language}</span>}
+                    {r.language && <span className="ml-auto shrink-0 font-mono text-[12px] text-subtle">{r.language}</span>}
                   </div>
-                  <pre className="mt-1.5 overflow-hidden whitespace-pre-wrap break-words font-mono text-[12.5px] leading-[1.55] text-muted [max-height:6.5em]">
+                  <pre className="mt-1.5 overflow-hidden whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.55] text-muted [max-height:6.5em]">
                     <Highlighted text={r.snippet.text} marks={r.snippet.marks} />
                   </pre>
                 </Link>
@@ -173,7 +173,7 @@ export function SearchPalette({ open, onClose, corpus, initialQuery = "" }: { op
           </ul>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-[11px] text-subtle">
+        <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-[12px] text-subtle">
           <span className="tabular-nums">{summary ?? "Ranks identifiers, names and docstrings; learns from passages you confirm."}</span>
           <span className="hidden items-center gap-1 sm:flex"><CornerDownLeft className="size-3" aria-hidden /> open · ↑↓ move</span>
         </div>

@@ -5,10 +5,13 @@
  * on a file the visitor drops in. Loaded only when someone asks.
  */
 import { rowsFor } from "./landing-desk";
+import { usualAsk, type Quote } from "./readme-asks";
 import { extractiveAnswer } from "./rag/extractive";
+import { otherSubject } from "./rag/foreign-name";
 import { retrieveFromRows, type SearchRow } from "./rag/retrieve-core";
+import { contentTokens } from "./rag/text";
 
-export type Quote = { heading: string | null; text: string };
+export type { Quote } from "./readme-asks";
 export type AskResult = {
   outcome: "found" | "refused";
   /** What settles it, word for word, from the best section only. */
@@ -19,10 +22,15 @@ export type AskResult = {
   sections: number;
 };
 
-let cached: { source: string; rows: SearchRow[] } | null = null;
+/** Badges, link definitions and spacer entities say nothing once they're out of the page. */
+const readable = (t: string) => t.replace(/\[[^\]]+\]:\s*\S+/g, " ").replace(/\[!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/!?\[\s*\]\([^)]*\)/g, " ").replace(/&nbsp;|&emsp;|&ensp;/g, " ").replace(/\s+/g, " ").trim();
 
-export function askDocument(source: string, question: string): AskResult {
-  if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows };
+let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
+
+export function askDocument(source: string, question: string, name?: string): AskResult {
+  if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
+  const usual = usualAsk(source, question, name);
+  if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
     query: question,
     queryVector: null,
@@ -36,14 +44,19 @@ export function askDocument(source: string, question: string): AskResult {
   const sections = cached.rows.length;
   const kept = r.candidates.filter((c) => c.usedInContext);
   if (r.evidence === "insufficient" || !kept.length) return { outcome: "refused", quotes: [], absent: r.absentTerms, sections };
+  // One document and no history of what people meant by a word, so a question about something else can be told apart.
+  const other = otherSubject(question, cached.vocab);
+  if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };
   // One section answers one question here; the runner-up is noise.
   const said = extractiveAnswer(question, kept.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
-  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: m[3]! }));
+  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
   return quotes.length ? { outcome: "found", quotes, absent: [], sections } : { outcome: "refused", quotes: [], absent: [], sections };
 }
 
 export type FileLine = { n: number; text: string; hit?: true };
 const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/^\s*>\s?|[`*_\\]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
 
 /** The file around the quoted lines, numbered as in the repo, so the quote can be seen where it lives. */
 export function windowOn(source: string, quotes: Quote[], size = 13): FileLine[] {
@@ -56,6 +69,12 @@ export function windowOn(source: string, quotes: Quote[], size = 13): FileLine[]
     if (at < 0) at = bare.findIndex(on);
     // A sentence set over several lines is marked on each of them.
     for (; at >= 0 && at < bare.length && bare[at] && (hits.size < 4) && on(bare[at]!); at++) hits.add(at);
+  }
+  // "MIT" is too short to look for inside other lines, and an email or link is quoted without its brackets.
+  if (!hits.size) for (const q of quotes) {
+    const want = bones(q.text), all = lines.map(bones);
+    const at = [(l: string) => l === want, (l: string) => want.length > 11 && (l.includes(want) || (l.length > 11 && want.includes(l)))].map((is) => all.length - 1 - [...all].reverse().findIndex(is)).find((i) => i < all.length);
+    if (want && at !== undefined) hits.add(at);
   }
   const first = hits.size ? Math.min(...hits) : 0;
   const from = Math.max(0, Math.min(lines.length - size, first - 4));

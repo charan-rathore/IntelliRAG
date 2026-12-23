@@ -15,28 +15,25 @@
 
 
 
-/* Dark when the system asks for dark, which is most developer machines.
- * A light system setting keeps the paper theme. */
-@media (prefers-color-scheme: dark) {
+/* Dark for everyone, whatever the system asks for. */
+@media all {
 :root {
-  --color-bg: #0a0a0b;
-  --color-surface: #121214;
-  --color-raised: #1a1a1d;
-  --color-fg: #ededf0;
-  --color-muted: #a8a8b0;
-  --color-subtle: #8a8a93;
-  --color-primary: #6fdc9c;
+  --color-bg: #05070d;
+  --color-surface: #0b0f1a;
+  --color-raised: #1b2338;
+  --color-fg: #eef1f8;
+  --color-muted: #a5aec6;
+  --color-subtle: #95a0bf;
+  --color-primary: #62d69b;
   --color-primary-fg: #0a0a0b;
-  --color-action: #ededf0;
-  --color-action-hover: #ffffff;
-  --color-border: #232327;
-  --color-good: #6fdc9c;
+  --color-action: #f7e15a;
+  --color-action-hover: #fff08a;
+  --color-border: #1f283e;
+  --color-good: #62d69b;
   --color-warn: #f0b44c;
-  --color-bad: #ff7a6b;
-  --color-mark: #f3e15a;
-  --color-ink-line: #3a3a40;
-  --glow-green: rgb(111 220 156 / 0.10);
-  --glow-mark: rgb(243 225 90 / 0.08);
+  --color-bad: #ff7d63;
+  --color-mark: #f7e15a;
+  --color-ink-line: #38456a;
 }
 
 html:root {
@@ -46,25 +43,17 @@ html:root {
 
 :root ::selection { background: var(--color-mark); color: #0a0a0b; }
 
-/* A faint light from the top of the page, so the dark has depth instead of
- * reading as a hole. On the app root (console.tsx), behind everything, no
- * motion. The header turns translucent so the light reaches the top edge. */
-:root .ir-app {
-  background:
-    radial-gradient(900px 420px at 50% -120px, var(--glow-green), transparent 70%),
-    radial-gradient(700px 360px at 85% -80px, var(--glow-mark), transparent 70%),
-    var(--color-bg);
-}
+:root .ir-app { background: var(--color-bg); }
 :root .ir-app > header {
-  background: rgb(10 10 11 / 0.72);
+  background: rgb(5 7 13 / 0.8);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
 }
 
-/* ── Type: one grotesk (Geist) everywhere, the way Linear, Raycast and Vercel
- * do it. Emphasis comes from colour and weight, never a second typeface. */
-:root .ir-serif { font: inherit; color: var(--color-mark); }
-:root .ir-h1 { font-weight: 560; letter-spacing: -0.045em; }
+/* ── Type: the landing's one grotesk, at its weight and tracking. No coloured
+ * word in a headline: yellow is kept for evidence. */
+:root .ir-h1 { font-weight: 500; letter-spacing: -0.035em; }
+:root .ir-h2 { font-weight: 500; }
 
 /* ── Surfaces: borders and a hairline of light at the top edge instead of
  * drop shadows, which disappear on black. */
@@ -75,10 +64,7 @@ html:root {
 }
 :root .ir-scene-stage,
 :root .ir-explorer-panel {
-  background:
-    radial-gradient(110% 90% at 0% 0%, rgb(243 225 90 / 0.10), transparent 55%),
-    radial-gradient(90% 80% at 100% 100%, rgb(111 220 156 / 0.08), transparent 60%),
-    var(--color-surface);
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 :root .ir-scene-q { background: var(--color-raised); box-shadow: none; }
@@ -116,10 +102,8 @@ html:root {
   opacity: 1;
 }
 
-/* Check marks on green chips are dark, like every other mark on colour. */
-:root .ir-facts li::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3 7 10.6l4.6-5.2' fill='none' stroke='%230a0a0b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
+/* Plain facts, each led by a dash of the page's pattern. */
+:root .ir-facts li::before { width: 14px; height: 3px; border-radius: 1px; background: var(--color-ink-line); }
 
 /* Code in answers: a step darker than the card, with an edge. */
 :root .ir-answer code:has(br) {
@@ -128,24 +112,28 @@ html:root {
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
-/* ── The scroll chapter stays the one full-colour block on the page: a sheet
- * of highlighter with dark ink on it. Light tokens are scoped to it, so the
- * product window inside renders as paper. */
-:root .ir-chapter-stage {
-  --color-bg: #ffffff;
-  --color-surface: #f6f6f1;
-  --color-raised: #efeee6;
-  --color-fg: #1c1c19;
-  --color-muted: #55554e;
-  --color-subtle: #6b6b63;
-  --color-primary: #2f6f45;
-  --color-border: #e3e2da;
-  color: var(--color-fg);
-}
-:root .ir-chapter-stage .ir-win { box-shadow: 0 24px 48px -24px rgb(28 28 25 / 0.35); }
-:root .ir-chapter-stage .ir-threads path { stroke: #1c1c19; }
+/* ── The scroll chapter: black like the rest, so the only yellow in it is the
+ * passages that clear the gate. */
+:root .ir-chapter-stage { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
+:root .ir-steps h3, :root .ir-steps p { color: var(--color-subtle); }
+:root .ir-steps li.is-on h3 { color: var(--color-fg); }
+:root .ir-steps li.is-on p { color: var(--color-muted); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) { background: color-mix(in oklab, var(--color-mark) 16%, transparent); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) :is(.ir-rank-label, .ir-rank-tag) { color: var(--color-fg); }
+:root .ir-rank-row:is([data-state="used"], [data-state="cited"]) .ir-rank-dense { background: var(--color-mark); }
+:root .ir-rank-kw { background: #56648c; }
+:root .ir-chapter-q { white-space: nowrap; text-wrap: nowrap; }
+:root .ir-gate span { background: var(--color-surface); }
 
-/* Inputs and the composer: a raised well with a visible focus ring. */
+/* The place to type is the landing's box: a dark panel lifted by its edge. */
+:root .ir-composer {
+  background: #121828;
+  box-shadow: inset 0 0 0 1px #313d5c, inset 0 1px 0 rgb(170 190 255 / 0.14), 0 24px 60px -20px rgb(0 0 0 / 0.9);
+}
+:root .ir-composer:focus-within { box-shadow: inset 0 0 0 1px #6ea0ff, 0 0 0 4px rgb(110 160 255 / 0.16); }
+:root .ir-composer textarea { caret-color: var(--color-mark); }
+
+/* Inputs: a raised well with a visible focus ring. */
 :root input,
 :root textarea { caret-color: var(--color-mark); }
 :root input::placeholder,

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Landing } from "@/components/landing/landing";
 import landingCss from "../landing.css?url";
+import squaresCss from "../squares.css?url";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/")({
     links: [
       { rel: "preload", href: "/fonts/HankenGrotesk-Variable.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: landingCss },
+      { rel: "stylesheet", href: squaresCss },
     ],
   }),
   component: Landing,

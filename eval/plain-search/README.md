@@ -1,6 +1,6 @@
 # IntelliRAG against plain search
 
-82 real GitHub issue titles, word for word, from two libraries nobody tuned for: chokidar and commander.js. The README settles 34 of them. For the other 48 the right answer is no.
+82 real GitHub issue titles, word for word, from two libraries we hadn't looked at before: chokidar and commander.js. The README settles 34 of them. For the other 48 the right answer is no.
 
 Plain search is SQLite's full-text search over the same passages. It shows its top three.
 

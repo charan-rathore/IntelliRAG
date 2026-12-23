@@ -83,7 +83,7 @@ export function WorksWith() {
     <div className="ww">
       <p>Plugs into what you already use</p>
       <ul>
-        {WORKS.map(([id, name]) => <li key={id}><img src={`/logos/${id}.svg`} alt="" width={22} height={22} data-ink={/github|modelcontext|ollama/.test(id) || undefined} />{name}</li>)}
+        {WORKS.map(([id, name]) => <li key={id}><img src={`/logos/${id}.svg`} alt="" width={22} height={22} data-ink={/github|modelcontext|ollama|postgres/.test(id) || undefined} />{name}</li>)}
       </ul>
     </div>
   );

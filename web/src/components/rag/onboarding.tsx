@@ -52,11 +52,11 @@ export function SuggestedQuestions({
     return (
       <div>
         <h2 className="ir-h2 text-fg">{title}</h2>
-        {hint ? <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">{hint}</p> : null}
+        {hint ? <p className="mt-2 max-w-xl text-[16px] leading-relaxed text-muted">{hint}</p> : null}
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {suggestions.slice(0, 6).map((item) => (
             <button key={item.question} type="button" onClick={() => onAsk(item.question)} className="ir-qcard group">
-              <span className="text-[15px] font-medium leading-snug text-fg">{item.question}</span>
+              <span className="text-[16px] font-medium leading-snug text-fg">{item.question}</span>
               <span className="mt-auto flex items-center justify-between gap-3 pt-5 text-[13px] text-subtle">
                 <span>{item.askCount > 0 ? `Asked ${item.askCount} times` : item.source === "predicted" ? "Predicted from the source" : "Popular"}</span>
                 <span className="ir-qcard-go">Ask</span>
@@ -136,8 +136,8 @@ export function WelcomeOnboarding({
     <section className="ir-welcome @container mx-auto flex max-w-6xl flex-col gap-14 pb-10 pt-2 sm:gap-20 sm:pt-6">
       <div className="grid items-center gap-8 @4xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @4xl:gap-12">
         <div>
-          <h1 className="ir-h1 text-fg">Answers that show <span className="ir-serif">their proof.</span></h1>
-          <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.6] text-muted">
+          <h1 className="ir-h1 text-fg">Answers that show their proof.</h1>
+          <p className="mt-5 max-w-[34rem] text-[18px] leading-[1.6] text-muted">
             {customSources
               ? "Point it at a README or paste a doc. Every sentence cites a passage. If the source is silent, it says so."
               : "Ask the p-queue README anything. Every sentence cites a passage. If the README is silent, it says so."}
@@ -168,7 +168,7 @@ export function WelcomeOnboarding({
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="ir-h2 text-fg">What’s inside</h2>
-            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">Each feature plays what it does. Pick one to open it for real.</p>
+            <p className="mt-2 max-w-xl text-[16px] leading-relaxed text-muted">Each feature plays what it does. Pick one to open it for real.</p>
           </div>
           <Button variant="ghost" onClick={onTour}>Take the 1-minute tour</Button>
         </div>

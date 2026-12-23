@@ -63,13 +63,12 @@ function IssueScout() {
   return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
     <div className="mx-auto max-w-4xl">
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Issue Scout navigation">
-        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
+        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">Back to the lab</Link>
         <span className="font-mono text-xs text-muted">INTELLIRAG / ISSUE SCOUT</span>
       </nav>
 
       <header className="mt-10 sm:mt-14">
-        <p className="text-sm font-medium text-primary">For contributors</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.05] tracking-[-0.04em] sm:text-6xl">The issue you should<br /><span className="text-primary">pick up next.</span></h1>
+        <h1 className="mt-4 font-display text-4xl leading-[1.05] tracking-[-0.04em] sm:text-6xl">The issue you should<br />pick up next.</h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted">Give a public repository and your GitHub username. Issue Scout ranks its open issues for what you already write, skips the ones someone has claimed, points at the files to read, and lays out how to reproduce the bug with a failing test before you change anything. When the issue leaves something out, it tells you what to ask for instead of guessing.</p>
       </header>
 
@@ -118,7 +117,7 @@ function Results({ result }: { result: Result }) {
           <summary className="min-h-9 cursor-pointer text-sm font-medium">How to take it on</summary>
           <ol className="mt-3 space-y-4">
             {pick.guide.map((step, n) => <li key={step.title}>
-              <h3 className="flex flex-wrap items-baseline gap-2 text-sm font-medium"><span className="font-mono text-xs text-primary">{n + 1}</span>{step.title}<span className={`font-mono text-[11px] ${step.evidence === 'missing' ? 'text-warn' : 'text-subtle'}`}>{EVIDENCE_LABEL[step.evidence]}</span></h3>
+              <h3 className="flex flex-wrap items-baseline gap-2 text-sm font-medium"><span className="font-mono text-xs text-primary">{n + 1}</span>{step.title}<span className={`font-mono text-[12px] ${step.evidence === 'missing' ? 'text-warn' : 'text-subtle'}`}>{EVIDENCE_LABEL[step.evidence]}</span></h3>
               <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted">{step.detail}</p>
             </li>)}
           </ol>

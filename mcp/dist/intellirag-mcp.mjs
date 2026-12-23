@@ -1707,8 +1707,11 @@ function absentActions(question, vocab) {
 var SHOP_TALK = new Set(
   contentTokens("config configs repo repos readme docs doc github gitlab dev prod app apps api apis sdk cli url urls faq todo impl param params arg args env var vars async sync lib libs util utils util info admin auth db ui ux os id ids json xml html css http https js ts npm yarn pnpm runtime timeout timeouts backend frontend codebase codepath callback callbacks boolean enum regex stdout stderr stdin localhost middleware metadata namespace namespaces refactor autocomplete screenshot changelog workflow workflows eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure")
 );
+var PRODUCTS = "eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure github gitlab";
+var ASKS_ABOUT = new RegExp(`\\b(?:support(?:s|ed|ing)?(?: for)?|compatible with|(?:work|run|deploy)(?:s|ing)? (?:with|on|in|inside|under|to)|(?:connect|integrat)\\w* (?:to|with)) (?:an? |the )?(${PRODUCTS.replaceAll(" ", "|")})\\b`, "gi");
 function foreignNames(question, vocab) {
   const out = [];
+  for (const [, product] of question.matchAll(ASKS_ABOUT)) if (contentTokens(product).every((t) => !knows(t, vocab))) out.push(product);
   for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
     const tokens = contentTokens(word).filter((t) => t.length >= 4 && !/\d/.test(t));
     if (tokens.some((t) => !SHOP_TALK.has(t) && !ordinary(t) && !knows(t, vocab))) out.push(word);

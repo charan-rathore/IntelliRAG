@@ -794,7 +794,7 @@ export function Console({ initial }: { initial: Snapshot }) {
 
       <footer className="relative z-20 shrink-0 border-t border-border bg-bg px-4 py-3 md:px-6">
         <form
-          className="ir-composer mx-auto max-w-4xl rounded-xl border border-border bg-surface p-2.5 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)]"
+          className="ir-composer mx-auto max-w-4xl rounded-xl p-2.5"
           data-tour="tour-composer"
           onSubmit={(e) => {
             e.preventDefault();
@@ -820,7 +820,7 @@ export function Console({ initial }: { initial: Snapshot }) {
             rows={1}
             maxLength={4000}
             placeholder="Type your question…"
-            className="max-h-36 min-h-12 flex-1 resize-none bg-transparent px-3 py-2.5 text-[17px] text-fg outline-none placeholder:text-subtle"
+            className="max-h-36 min-h-12 flex-1 resize-none bg-transparent px-3 py-2.5 text-[18px] text-fg outline-none placeholder:text-subtle"
           />
           <Button type="submit" disabled={busy || !question.trim()} className="ir-composer-go">
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
@@ -1086,7 +1086,7 @@ export function Turn({
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-3 text-sm text-muted hover:text-fg">
                 Full passages, verbatim <span className="text-xs text-subtle group-open:hidden">show</span><span className="hidden text-xs text-subtle group-open:inline">hide</span>
               </summary>
-              <div className="max-h-[420px] overflow-y-auto border-t border-border px-3 py-3 font-mono text-[12.5px] leading-relaxed text-muted" dangerouslySetInnerHTML={{ __html: formatSourceExcerptsHtml((passages ?? "").split(/\n\[Source \d+\]\n*/).filter((t) => t.trim()).map((text, i) => ({ text, title: message.citations?.[i]?.title ?? `Source ${i + 1}` })), message.id).replace(/^<p>Relevant source excerpts<\/p><br>/, "").replace(/<br><br><p>These are retrieved passages[\s\S]*$/, "") }} />
+              <div className="max-h-[420px] overflow-y-auto border-t border-border px-3 py-3 font-mono text-[12px] leading-relaxed text-muted" dangerouslySetInnerHTML={{ __html: formatSourceExcerptsHtml((passages ?? "").split(/\n\[Source \d+\]\n*/).filter((t) => t.trim()).map((text, i) => ({ text, title: message.citations?.[i]?.title ?? `Source ${i + 1}` })), message.id).replace(/^<p>Relevant source excerpts<\/p><br>/, "").replace(/<br><br><p>These are retrieved passages[\s\S]*$/, "") }} />
             </details>
           </div>
         );

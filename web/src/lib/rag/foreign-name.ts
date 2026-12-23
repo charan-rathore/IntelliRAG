@@ -18,8 +18,17 @@ const SHOP_TALK = new Set(
   contentTokens("config configs repo repos readme docs doc github gitlab dev prod app apps api apis sdk cli url urls faq todo impl param params arg args env var vars async sync lib libs util utils util info admin auth db ui ux os id ids json xml html css http https js ts npm yarn pnpm runtime timeout timeouts backend frontend codebase codepath callback callbacks boolean enum regex stdout stderr stdin localhost middleware metadata namespace namespaces refactor autocomplete screenshot changelog workflow workflows eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure"),
 );
 
+/**
+ * Of those, the ones that are products. "Is there a TypeScript example?" only
+ * mentions one. "Does it support kubernetes?" and "does it run on windows?"
+ * ask about it, and a source that never says the word has no answer.
+ */
+const PRODUCTS = "eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure github gitlab";
+const ASKS_ABOUT = new RegExp(`\\b(?:support(?:s|ed|ing)?(?: for)?|compatible with|(?:work|run|deploy)(?:s|ing)? (?:with|on|in|inside|under|to)|(?:connect|integrat)\\w* (?:to|with)) (?:an? |the )?(${PRODUCTS.replaceAll(" ", "|")})\\b`, "gi");
+
 export function foreignNames(question: string, vocab: Set<string>): string[] {
   const out: string[] = [];
+  for (const [, product] of question.matchAll(ASKS_ABOUT)) if (contentTokens(product!).every((t) => !knows(t, vocab))) out.push(product!);
   for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
     const tokens = contentTokens(word).filter((t) => t.length >= 4 && !/\d/.test(t));
     if (tokens.some((t) => !SHOP_TALK.has(t) && !ordinary(t) && !knows(t, vocab))) out.push(word);
@@ -27,6 +36,19 @@ export function foreignNames(question: string, vocab: Set<string>): string[] {
     else if (word.includes("-") && tokens.length > 1 && tokens.every((t) => !SHOP_TALK.has(t) && !knows(t, vocab))) out.push(word);
   }
   return [...new Set(out)];
+}
+
+/**
+ * "Who won the world cup" shares one word with a README that says "real world".
+ * When a question has three or more words that carry meaning and the source
+ * knows only one of them, the one it knows is a coincidence. Returns the last
+ * word it doesn't know, which in English is usually the thing being asked about.
+ */
+export function otherSubject(question: string, vocab: Set<string>): string[] {
+  // "Mutually exclusive option" asks about two things, not three: how something is done isn't a subject.
+  const asked = [...new Set(contentTokens(askedPart(question).replace(/\b\w{4,}ly\b/gi, " ")))].filter((t) => t.length >= 3);
+  const unknown = asked.filter((t) => !SHOP_TALK.has(t) && !knows(t, vocab));
+  return asked.length >= 3 && asked.length - unknown.length <= 1 ? unknown.slice(-1) : [];
 }
 
 /** Everyday English, or an everyday word with a prefix on it ("unpause", "reorder"). */

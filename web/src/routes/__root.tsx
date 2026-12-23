@@ -16,8 +16,7 @@ export const Route = createRootRoute({
         content:
           "Ask a pinned source and inspect the evidence. IntelliRAG offers source-backed extracts in the public demo and generated cited answers only when configured.",
       },
-      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0a0a0b" },
-      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#ffffff" },
+      { name: "theme-color", content: "#05070d" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
