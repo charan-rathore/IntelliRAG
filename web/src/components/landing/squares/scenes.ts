@@ -30,11 +30,14 @@ export const ask: Scene = (s, t) => {
   page(s, x + 1, y + 8, W - 2, n, (i) => k > 3.2 ? (i === hit ? 4.2 : 0.85) : Math.abs(i - at) < 1.2 ? 3.4 : i < at ? 0.9 : 1.6, 4);
   if (k > 3.2) { s.fill(x + 1, y + 8 + hit * 2, W - 2, 1, 4.2); s.say(x + W - 10, y + 8 + hit * 2 - 2, "line 353", "hit", clamp((k - 3.4) / 0.5)); }
 };
-/** A no: every section is checked, nothing lights up, and it says so. */
-export const no: Scene = (s, t) => {
-  const k = t % 8, n = run(2).sections, per = Math.min(12, Math.floor((s.cols - 3) / 4)), rows = Math.ceil(n / per), [x, y] = mid(s, per * 4 - 1, rows * 3 + 4), done = Math.floor(clamp((k - 0.4) / 2.6) * n);
-  if (k < 4) { for (let i = 0; i < n; i++) s.fill(x + (i % per) * 4, y + 4 + Math.floor(i / per) * 3, 3, 2, i === done ? 4 : i < done ? 0.7 : 1.9); s.say(x, y, "Support deno", "fg", clamp(k / 0.5)); s.say(x, y + rows * 3 + 6, `${done} of ${n} sections checked`, "dim"); return; }
-  const tall = 13, a = mid(s, 23, tall + 5); s.big("no.", a[0], a[1], tall, (c, r) => 2.6 + noise(c * 0.3 + t, r * 0.3) * 2); s.say(mid(s, 24, 1)[0], a[1] + tall + 3, "it never mentions deno", "dim", clamp((k - 4.6) / 0.6));
+/** Free: the issues that look open, and the ones left once those with a fix waiting drop out. Counts from eval/issue-finder. */
+export const LOOKED = 72, TAKEN = 30;
+export const free: Scene = (s, t) => {
+  const k = t % 8, per = Math.min(12, Math.floor((s.cols - 3) / 4)), rows = Math.ceil(LOOKED / per), [x, y] = mid(s, per * 4 - 1, rows * 3 + 5), cut = clamp((k - 1.6) / 2.2);
+  const order = Array.from({ length: LOOKED }, (_, i) => i).sort((a, b) => rnd(a * 5.3) - rnd(b * 5.3)), gone = new Set(order.slice(0, Math.round(cut * TAKEN)));
+  for (let i = 0; i < LOOKED; i++) s.fill(x + (i % per) * 4, y + 3 + Math.floor(i / per) * 3, 3, 2, gone.has(i) ? 0.3 : k > 4.2 ? 3.2 + rnd(i) * 1.2 : 1.8);
+  s.say(x, y, `${LOOKED} issues look free`, "fg", clamp(k / 0.8));
+  if (k > 1.6) s.say(x, y + rows * 3 + 4, k > 4.2 ? `${LOOKED - TAKEN} really are` : `${gone.size} have a fix waiting`, k > 4.2 ? "hit" : "dim", k > 4.2 ? clamp((k - 4.2) / 0.5) : 1);
 };
 /** Trace: a repo's files as blocks, narrowed to the one the merged fix changed. */
 export const trace: Scene = (s, t) => {
@@ -63,4 +66,15 @@ export const figure = (value: number): Scene => (s, t) => {
   const up = Math.round(value * (1 - Math.pow(1 - clamp(t / 1.3), 3))), tall = Math.min(15, s.rows - 8), text = `${up}%`;
   s.big(text, 0, 1, tall, (c, r) => 2.5 + noise(c * 0.22 + t * 0.7, r * 0.25 - t * 0.3) * 2.3);
   const w = s.cols, y = tall + 4; for (let c = 0; c < w; c++) s.fill(c, y, 1, 2, (c / w) * 100 < up ? 3.3 : 0);
+};
+/** The mark: brackets open, a passage is read, one line stays lit. The contributions around it are what it's reading. */
+export const mark: Scene = (s, t) => {
+  const k = t % 9, h = Math.min(17, s.rows - 4), w = Math.floor(h * 1.25), open = 1 - Math.pow(1 - clamp(k / 0.9), 3), y = Math.floor((s.rows - h) / 2), cx = s.cols > 60 ? Math.floor(s.cols * 0.76) : Math.floor(s.cols / 2), gap = Math.round((w / 2) * (0.35 + 0.65 * open));
+  for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+    const inside = Math.abs(c - cx) <= gap + 2 && r >= y - 1 && r <= y + h, near = clamp(1 - Math.hypot((c - cx) / (s.cols * 0.42), (r - s.rows / 2) / (s.rows * 0.9))), day = rnd(c * 3.1 + r * 91.7 + Math.floor(t * 0.5 + rnd(c + r * 9.1)) * 5.3);
+    s.set(c, r, inside ? -1 : rnd(c * 13.7 + r * 71.3) > near * 2.4 ? -1 : day * noise(c * 0.14 + t * 0.2, r * 0.2) > 0.42 ? 1 + day * 1.2 : 0);
+  }
+  for (const side of [-1, 1]) { for (let r = 0; r < h; r++) s.set(cx + side * gap, y + r, 4.3); for (let i = 1; i < 4; i++) { s.set(cx + side * (gap - i), y, 4.3); s.set(cx + side * (gap - i), y + h - 1, 4.3); } }
+  const lines = [0.7, 1, 0.55, 0.85, 0.65], from = cx - gap + 4, wide = gap * 2 - 7;
+  lines.forEach((p, i) => { const show = clamp((k - 0.8 - i * 0.18) / 0.35), hit = i === 1 && k > 2.6; s.fill(from, y + 3 + i * Math.floor((h - 5) / 4.4), Math.round(wide * p * (hit ? clamp((k - 2.6) / 0.7) : show)), 1, hit ? 4.9 : 1.2); if (hit) s.fill(from + Math.round(wide * clamp((k - 2.6) / 0.7)), y + 3 + i * Math.floor((h - 5) / 4.4), Math.round(wide * (1 - clamp((k - 2.6) / 0.7))), 1, 1.2); });
 };

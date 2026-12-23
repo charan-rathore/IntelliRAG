@@ -18,22 +18,22 @@
 /* Dark for everyone, whatever the system asks for. */
 @media all {
 :root {
-  --color-bg: #05070d;
-  --color-surface: #0b0f1a;
-  --color-raised: #1b2338;
-  --color-fg: #eef1f8;
-  --color-muted: #a5aec6;
-  --color-subtle: #95a0bf;
-  --color-primary: #62d69b;
+  --color-bg: #000000;
+  --color-surface: #070908;
+  --color-raised: #141916;
+  --color-fg: #f3f6f4;
+  --color-muted: #a3ada6;
+  --color-subtle: #8f9a93;
+  --color-primary: #56d364;
   --color-primary-fg: #0a0a0b;
-  --color-action: #f7e15a;
-  --color-action-hover: #fff08a;
-  --color-border: #1f283e;
-  --color-good: #62d69b;
+  --color-action: #f3f6f4;
+  --color-action-hover: #ffffff;
+  --color-border: #232c27;
+  --color-good: #56d364;
   --color-warn: #f0b44c;
   --color-bad: #ff7d63;
-  --color-mark: #f7e15a;
-  --color-ink-line: #38456a;
+  --color-mark: #7ee787;
+  --color-ink-line: #3a4740;
 }
 
 html:root {
@@ -44,8 +44,10 @@ html:root {
 :root ::selection { background: var(--color-mark); color: #0a0a0b; }
 
 :root .ir-app { background: var(--color-bg); }
+/* The mark on the dark pages: its stroke in the same green as the evidence. */
+:root .irm-hl { fill: #56d364; }
 :root .ir-app > header {
-  background: rgb(5 7 13 / 0.8);
+  background: rgb(0 0 0 / 0.8);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
 }
@@ -127,10 +129,10 @@ html:root {
 
 /* The place to type is the landing's box: a dark panel lifted by its edge. */
 :root .ir-composer {
-  background: #121828;
-  box-shadow: inset 0 0 0 1px #313d5c, inset 0 1px 0 rgb(170 190 255 / 0.14), 0 24px 60px -20px rgb(0 0 0 / 0.9);
+  background: #070908;
+  box-shadow: inset 0 0 0 1px #33403a, inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 60px -20px rgb(0 0 0 / 0.9);
 }
-:root .ir-composer:focus-within { box-shadow: inset 0 0 0 1px #6ea0ff, 0 0 0 4px rgb(110 160 255 / 0.16); }
+:root .ir-composer:focus-within { box-shadow: inset 0 0 0 1px #2ea043, 0 0 0 4px rgb(46 160 67 / 0.2); }
 :root .ir-composer textarea { caret-color: var(--color-mark); }
 
 /* Inputs: a raised well with a visible focus ring. */

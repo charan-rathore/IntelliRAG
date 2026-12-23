@@ -74,3 +74,28 @@ html:has(.lp), body:has(.lp) { background: #000; }
 @media (max-width: 860px) { .lp-hero .lp-h1 { font-size: clamp(25px, 7.4vw, 44px); } .card.cl > div { padding-bottom: 200px; } .lp .cl-field { -webkit-mask: linear-gradient(transparent 52%, #000 70%); mask: linear-gradient(transparent 52%, #000 70%); } }
 .lp-agents > *, .lp-faq > * { min-width: 0; } @media (max-width: 860px) { .lp .lp-agents, .lp .lp-faq { grid-template-columns: minmax(0, 1fr); } }
 .win > .dk, .win > :last-child:has(.dk-rail) { padding-left: 14px; }
+
+/* The margins (spine.tsx): a file on the left, your branch on the right. */
+.lp main > .spine { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.gut, .gut-at { position: absolute; top: 0; right: calc(100% + 14px); margin: 0; width: 44px; font: 400 12px/24px var(--mono); text-align: right; color: #3d4640; font-variant-numeric: tabular-nums; }
+.gut-at { height: 24px; right: calc(100% + 1px); width: 57px; padding-right: 13px; color: #04140a; background: linear-gradient(90deg, transparent, #2ea043 60%); color: #fff; pointer-events: auto; border-radius: 0 3px 3px 0; }
+.tree { position: absolute; top: 0; left: calc(100% + 1px); overflow: visible; fill: none; stroke-width: 2; }
+.tree-main { stroke: #1b231e; } .tree-way { stroke: #1b231e; } .tree-done { stroke: #2ea043; }
+.tree-c rect { fill: #0b100d; stroke: #28332c; transition: fill 260ms, stroke 260ms; } .tree-c text { fill: #55605a; font: 400 12px var(--mono); transition: fill 260ms; }
+.tree-c[data-on] rect { fill: #39d353; stroke: #0b3d1a; } .tree-c[data-on] text { fill: #a3ada6; }
+@media (max-width: 1360px) { .spine { display: none; } } @media (max-width: 1700px) { .tree-c text { display: none; } }
+.lp-hero .hero-field { z-index: 0; }
+
+/* The logo's brackets are the cursor: they close around what's chosen and what you point at. */
+.lp-nav-links { position: relative; } .lp-nav-links a[data-on] { color: var(--fg); } .lp-nav-links a:hover { background: none; }
+.brk { position: absolute; left: 0; top: 50%; height: 26px; margin-top: -13px; opacity: 0; pointer-events: none; transition: transform 420ms var(--ease), width 420ms var(--ease), opacity 200ms; } .brk[data-show] { opacity: 1; }
+.brk::before, .brk::after, .card::before, .card::after { content: ""; position: absolute; width: 6px; border: 2px solid var(--acc); }
+.brk::before, .brk::after { top: 0; bottom: 0; } .brk::before { left: 0; border-right: 0; border-radius: 2px 0 0 2px; } .brk::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
+.ask-modes { position: relative; } .ask-modes > .brk { display: block; height: 24px; margin-top: -12px; width: auto; bottom: auto; left: 0; } .ask-modes > .brk::before { inset: 0 auto 0 0; margin: 0; width: 6px; background: none; } .ask-modes button[aria-selected="true"] { background: none; box-shadow: none; }
+.card { position: relative; transition: background-color 240ms; } .card::before, .card::after { top: 50%; height: 34%; transform: translateY(-50%) scaleY(0.4); opacity: 0; transition: transform 320ms var(--ease), opacity 160ms, height 320ms var(--ease); } .card::before { left: -1px; border-right: 0; border-radius: 3px 0 0 3px; } .card::after { right: -1px; border-left: 0; border-radius: 0 3px 3px 0; }
+@media (hover: hover) { .two .card:hover::before, .two .card:hover::after, .three .card:hover::before, .three .card:hover::after { opacity: 1; transform: translateY(-50%); height: calc(100% - 26px); } }
+.band::before { display: none; }
+.lp .cl-field { -webkit-mask: linear-gradient(90deg, transparent 34%, #000 58%); mask: linear-gradient(90deg, transparent 34%, #000 58%); }
+@media (max-width: 860px) { .lp .cl-field { -webkit-mask: linear-gradient(transparent 50%, #000 66%); mask: linear-gradient(transparent 50%, #000 66%); } .card.cl > div { padding-bottom: 300px; } }
+@media (prefers-reduced-motion: reduce) { .brk, .card::before, .card::after { transition: none; } }
+.lp main > .spine { z-index: 2; } .gut { background: linear-gradient(90deg, transparent, #000 40%); padding-right: 14px; right: 100%; width: 64px; box-sizing: border-box; }

@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { LogoMark } from '@/components/brand/logo-mark';
+import { Wordmark } from '@/components/brand/wordmark';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Reason = { sign: '+' | '-'; text: string };
@@ -10,24 +12,27 @@ type Pick = {
   seenElsewhere: Array<{ title: string; url: string; snippet: string }>;
 };
 type Result = {
-  repo: string; testCommand: string | null; considered: number; notes: string[];
+  repo: string; testCommand: string | null; considered: number; alreadyBeingFixed: number; notes: string[];
   profile: { login: string; languages: string[]; mergedPrCount: number } | null;
   picks: Pick[];
 };
 
 export const Route = createFileRoute('/issues')({
   head: () => ({ meta: [
-    { title: 'Issue Scout: the issue you should pick up next. IntelliRAG' },
-    { name: 'description', content: 'Give a GitHub repository and your username. Get its open issues ranked for you, the files to read, and a reproduce, failing test, fix plan built only from what the issue actually says.' },
+    { title: "Find an open source issue that's really free to fix. IntelliRAG" },
+    { name: 'description', content: 'Name a GitHub project. Get a short list of issues nobody is fixing yet, the files to open, and the steps to a first pull request.' },
   ] }),
   component: IssueScout,
 });
 
+/** Active projects with issues marked for newcomers. */
+const TRY = ['pytest-dev/pytest', 'scikit-learn/scikit-learn', 'kivy/kivy', 'kserve/kserve'];
 const EVIDENCE_LABEL: Record<Step['evidence'], string> = { issue: 'from the issue', repo: 'from the repo', missing: 'not in the issue' };
 
 function IssueScout() {
   const [repo, setRepo] = useState('');
   const [user, setUser] = useState('');
+  const [first, setFirst] = useState(true);
   const [state, setState] = useState<{ status: 'idle' | 'loading' } | { status: 'error'; message: string } | { status: 'done'; result: Result }>({ status: 'idle' });
 
   // /issues?repo=owner/name (the landing's box) runs that search on arrival.
@@ -38,19 +43,20 @@ function IssueScout() {
     const asked = new URL(window.location.href).searchParams.get('repo')?.trim().slice(0, 200);
     if (!asked) return;
     setRepo(asked);
-    void scout(asked, '');
+    void scout(asked, '', true);
   }, []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (repo.trim()) void scout(repo, user);
+    if (repo.trim()) void scout(repo, user, first);
   }
 
-  async function scout(repo: string, user: string) {
+  async function scout(repo: string, user: string, first: boolean) {
     setState({ status: 'loading' });
     try {
       const params = new URLSearchParams({ repo: repo.trim(), limit: '5' });
       if (user.trim()) params.set('user', user.trim());
+      if (first) params.set('first', '1');
       const res = await fetch(`/api/issues?${params}`);
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
@@ -63,13 +69,13 @@ function IssueScout() {
   return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
     <div className="mx-auto max-w-4xl">
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Issue Scout navigation">
-        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">Back to the lab</Link>
-        <span className="font-mono text-xs text-muted">INTELLIRAG / ISSUE SCOUT</span>
+        <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 font-medium"><LogoMark className="size-7" /><Wordmark /></Link>
+        <Link to="/lab" className="inline-flex min-h-11 items-center text-muted hover:text-fg">Ask a repo instead</Link>
       </nav>
 
       <header className="mt-10 sm:mt-14">
-        <h1 className="mt-4 font-display text-4xl leading-[1.05] tracking-[-0.04em] sm:text-6xl">The issue you should<br />pick up next.</h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted">Give a public repository and your GitHub username. Issue Scout ranks its open issues for what you already write, skips the ones someone has claimed, points at the files to read, and lays out how to reproduce the bug with a failing test before you change anything. When the issue leaves something out, it tells you what to ask for instead of guessing.</p>
+        <h1 className="font-display text-4xl font-medium leading-[1.05] tracking-[-0.04em] sm:text-6xl">Find an issue that's<br />really free to fix.</h1>
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted">Name a project you'd like to help. You get a short list of issues, the files to open, and the steps to a first pull request. Anything someone is already fixing is left out: on 16 popular projects, that was 30 of the 72 issues that looked free.</p>
       </header>
 
       <form onSubmit={submit} className="mt-8 grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end sm:p-5">
@@ -82,14 +88,18 @@ function IssueScout() {
         <button type="submit" disabled={state.status === 'loading'} className="min-h-11 rounded-md bg-action px-5 text-sm font-medium text-primary-fg transition-colors hover:bg-action-hover disabled:opacity-60">
           {state.status === 'loading' ? 'Reading issues…' : 'Find my issue'}
         </button>
+        <label className="flex min-h-11 items-center gap-3 text-sm text-muted sm:col-span-3"><input type="checkbox" checked={first} onChange={e => setFirst(e.target.checked)} className="size-4 accent-[#2ea043]" />This is one of my first contributions, so put beginner issues first</label>
       </form>
+      <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">Try
+        {TRY.map(r => <button key={r} type="button" onClick={() => { setRepo(r); void scout(r, user, first); }} className="min-h-9 rounded-full border border-border px-3 font-mono text-xs text-fg hover:border-ink-line">{r}</button>)}
+      </p>
 
       <div aria-live="polite" className="mt-8">
         {state.status === 'error' ? <p role="alert" className="rounded-lg border border-bad/40 bg-raised p-4 text-sm text-bad">{state.message}</p> : null}
         {state.status === 'done' ? <Results result={state.result} /> : null}
       </div>
 
-      <p className="mt-12 border-t border-border pt-5 text-xs leading-relaxed text-muted">How it ranks: issues that are bugs, reproducible from the report, unclaimed, recent, and close to the languages and work in your merged PRs rank higher (after PFIRec, ASE 2023). File leads come from stack traces and named paths first, then file names. "Seen elsewhere" links are web results for the error message; they're leads to read, not evidence.</p>
+      <p className="mt-12 border-t border-border pt-5 text-xs leading-relaxed text-muted">How it ranks: issues with an open pull request, an assignee or a claim in the comments drop out. Of the rest, bugs that are reproducible from the report, recent, and close to the languages and work in your merged PRs rank higher (after PFIRec, ASE 2023). File leads come from stack traces, named files and modules first, then file names; on 170 real bugs the right file was first for 24% and in the top five for 35%, so read before you trust. "Seen elsewhere" links are web results for the error message; they're leads to read, not evidence.</p>
     </div>
   </main>;
 }
@@ -99,6 +109,7 @@ function Results({ result }: { result: Result }) {
     <p className="text-sm text-muted">
       Read {result.considered} open issues in <span className="font-mono text-fg">{result.repo}</span>
       {result.profile ? <> for <span className="font-mono text-fg">{result.profile.login}</span> ({result.profile.languages.join(', ') || 'no public languages'}, {result.profile.mergedPrCount} merged PRs)</> : null}.
+      {result.alreadyBeingFixed ? <> Left out <span className="text-fg">{result.alreadyBeingFixed}</span> that already have a pull request open.</> : null}
       {result.testCommand ? <> Tests run with <code className="font-mono text-fg">{result.testCommand}</code>.</> : null}
     </p>
     {result.notes.map(n => <p key={n} className="mt-2 text-sm text-warn">{n}</p>)}
