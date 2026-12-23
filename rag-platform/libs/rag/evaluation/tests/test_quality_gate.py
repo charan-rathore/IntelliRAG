@@ -71,3 +71,45 @@ def test_the_mean_is_enforced_at_any_sample_size():
     check = next(c for c in result.checks if c.metric == "citation_precision")
     assert check.p10_enforced is False
     assert any("citation_precision" in failure for failure in result.failures)
+
+
+def test_a_perfect_run_passes_when_the_dataset_caps_the_score():
+    # Five slots, one or two relevant chunks: a perfect retriever scores 0.30.
+    # The nightly failed on exactly this number.
+    result = QualityGate().evaluate(
+        metrics={"retrieval_precision": 0.30},
+        best_possible={"retrieval_precision": 0.30},
+        check_deltas=False,
+    )
+
+    assert result.verdict == GateVerdict.PASS
+    assert result.checks[0].value == 0.30, "the raw score is still what gets reported"
+    assert "best possible=0.300" in result.to_summary()
+
+
+def test_a_poor_run_still_fails_when_the_dataset_caps_the_score():
+    result = QualityGate().evaluate(
+        metrics={"retrieval_precision": 0.10},
+        best_possible={"retrieval_precision": 0.30},
+        check_deltas=False,
+    )
+
+    assert result.verdict == GateVerdict.FAIL
+    assert "raw 0.1000 of a possible 0.3000" in result.failures[0]
+
+
+def test_a_cap_is_ignored_where_it_makes_no_sense():
+    gate = QualityGate()
+    lower_is_better = gate.evaluate(
+        metrics={"hallucination_rate": 0.8},
+        best_possible={"hallucination_rate": 0.9},
+        check_deltas=False,
+    )
+    zero = gate.evaluate(
+        metrics={"retrieval_precision": 0.0},
+        best_possible={"retrieval_precision": 0.0},
+        check_deltas=False,
+    )
+
+    assert lower_is_better.verdict == GateVerdict.FAIL
+    assert zero.verdict == GateVerdict.FAIL
