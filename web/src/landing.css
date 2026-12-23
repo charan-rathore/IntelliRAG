@@ -84,14 +84,6 @@
 
 /* A still strip of a file seen from far away, for the score bars. */
 .lp { --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='27' fill='%23fff'%3E%3Crect x='0' y='0' width='8' height='3'/%3E%3Crect x='12' y='0' width='6' height='3'/%3E%3Crect x='22' y='0' width='10' height='3'/%3E%3Crect x='36' y='0' width='18' height='3'/%3E%3Crect x='58' y='0' width='4' height='3'/%3E%3Crect x='66' y='0' width='4' height='3'/%3E%3Crect x='74' y='0' width='22' height='3'/%3E%3Crect x='100' y='0' width='14' height='3'/%3E%3Crect x='118' y='0' width='4' height='3'/%3E%3Crect x='126' y='0' width='8' height='3'/%3E%3Crect x='138' y='0' width='14' height='3'/%3E%3Crect x='156' y='0' width='4' height='3'/%3E%3Crect x='164' y='0' width='14' height='3'/%3E%3Crect x='182' y='0' width='6' height='3'/%3E%3Crect x='192' y='0' width='4' height='3'/%3E%3Crect x='200' y='0' width='4' height='3'/%3E%3Crect x='208' y='0' width='10' height='3'/%3E%3Crect x='222' y='0' width='10' height='3'/%3E%3Crect x='236' y='0' width='4' height='3'/%3E%3Crect x='244' y='0' width='6' height='3'/%3E%3Crect x='254' y='0' width='4' height='3'/%3E%3Crect x='262' y='0' width='14' height='3'/%3E%3Crect x='280' y='0' width='10' height='3'/%3E%3Crect x='294' y='0' width='4' height='3'/%3E%3Crect x='302' y='0' width='22' height='3'/%3E%3Crect x='328' y='0' width='14' height='3'/%3E%3Crect x='346' y='0' width='4' height='3'/%3E%3Crect x='354' y='0' width='6' height='3'/%3E%3Crect x='364' y='0' width='18' height='3'/%3E%3Crect x='386' y='0' width='18' height='3'/%3E%3Crect x='0' y='9' width='4' height='3'/%3E%3Crect x='8' y='9' width='14' height='3'/%3E%3Crect x='26' y='9' width='14' height='3'/%3E%3Crect x='44' y='9' width='10' height='3'/%3E%3Crect x='58' y='9' width='4' height='3'/%3E%3Crect x='66' y='9' width='6' height='3'/%3E%3Crect x='76' y='9' width='4' height='3'/%3E%3Crect x='84' y='9' width='14' height='3'/%3E%3Crect x='102' y='9' width='22' height='3'/%3E%3Crect x='128' y='9' width='6' height='3'/%3E%3Crect x='138' y='9' width='8' height='3'/%3E%3Crect x='150' y='9' width='10' height='3'/%3E%3Crect x='164' y='9' width='6' height='3'/%3E%3Crect x='174' y='9' width='14' height='3'/%3E%3Crect x='192' y='9' width='4' height='3'/%3E%3Crect x='200' y='9' width='14' height='3'/%3E%3Crect x='218' y='9' width='8' height='3'/%3E%3Crect x='230' y='9' width='14' height='3'/%3E%3Crect x='248' y='9' width='22' height='3'/%3E%3Crect x='274' y='9' width='18' height='3'/%3E%3Crect x='296' y='9' width='6' height='3'/%3E%3Crect x='306' y='9' width='4' height='3'/%3E%3Crect x='314' y='9' width='14' height='3'/%3E%3Crect x='332' y='9' width='14' height='3'/%3E%3Crect x='350' y='9' width='18' height='3'/%3E%3Crect x='372' y='9' width='6' height='3'/%3E%3Crect x='382' y='9' width='8' height='3'/%3E%3Crect x='394' y='9' width='4' height='3'/%3E%3Crect x='402' y='9' width='14' height='3'/%3E%3Crect x='0' y='18' width='18' height='3'/%3E%3Crect x='22' y='18' width='4' height='3'/%3E%3Crect x='30' y='18' width='14' height='3'/%3E%3Crect x='48' y='18' width='4' height='3'/%3E%3Crect x='56' y='18' width='14' height='3'/%3E%3Crect x='74' y='18' width='6' height='3'/%3E%3Crect x='84' y='18' width='10' height='3'/%3E%3Crect x='98' y='18' width='18' height='3'/%3E%3Crect x='120' y='18' width='14' height='3'/%3E%3Crect x='138' y='18' width='10' height='3'/%3E%3Crect x='152' y='18' width='22' height='3'/%3E%3Crect x='178' y='18' width='8' height='3'/%3E%3Crect x='190' y='18' width='10' height='3'/%3E%3Crect x='204' y='18' width='14' height='3'/%3E%3Crect x='222' y='18' width='10' height='3'/%3E%3Crect x='236' y='18' width='8' height='3'/%3E%3Crect x='248' y='18' width='8' height='3'/%3E%3Crect x='260' y='18' width='6' height='3'/%3E%3Crect x='270' y='18' width='22' height='3'/%3E%3Crect x='296' y='18' width='6' height='3'/%3E%3Crect x='306' y='18' width='18' height='3'/%3E%3Crect x='328' y='18' width='22' height='3'/%3E%3Crect x='354' y='18' width='6' height='3'/%3E%3Crect x='364' y='18' width='4' height='3'/%3E%3Crect x='372' y='18' width='14' height='3'/%3E%3Crect x='390' y='18' width='8' height='3'/%3E%3Crect x='402' y='18' width='14' height='3'/%3E%3C/svg%3E"); }
-/* The hall (file-hall.tsx): two walls of the repo's own files, in perspective. */
-.fh { position: fixed !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; perspective: 1000px; perspective-origin: 50% 46%;
-  -webkit-mask: linear-gradient(90deg, #000 6%, transparent calc(9% + 17% * var(--open, 1)), transparent calc(91% - 17% * var(--open, 1)), #000 94%); mask: linear-gradient(90deg, #000 6%, transparent calc(9% + 17% * var(--open, 1)), transparent calc(91% - 17% * var(--open, 1)), #000 94%); }
-.fh-hall { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(calc(var(--px, 0) * 5deg)) rotateX(calc(var(--py, 0) * -3deg)); }
-.fh-wall { position: absolute; top: 50%; width: 760px; height: 1180px; margin-top: -590px; overflow: hidden; background: #080b14; border: 1px solid #1a2133; opacity: calc(0.62 + 0.38 * var(--open, 1)); }
-.fh-wall canvas { display: block; width: 760px; will-change: transform; }
-.fh-l { right: calc(100% - 14% - 20% * var(--open, 1)); transform-origin: 100% 50%; transform: rotateY(56deg); }
-.fh-r { left: calc(100% - 14% - 20% * var(--open, 1)); transform-origin: 0 50%; transform: rotateY(-56deg); }
 /* GitHub's mark, from their own file, in the colour of the words beside it. */
 .gh { display: inline-block; flex: none; width: 1.15em; height: 1.15em; background: currentColor; -webkit-mask: url("/logos/github.svg") center / contain no-repeat; mask: url("/logos/github.svg") center / contain no-repeat; }
 .lp-nav-cta .gh, .lp-foot-gh .gh { width: 21px; height: 21px; } .lp-foot-gh { color: var(--muted); } .lp-foot-gh:hover { color: var(--fg); }
@@ -107,7 +99,7 @@
 .lp-hero-cta .lp-btn { min-height: 46px; padding: 0 var(--s-6); font-size: var(--t-md); }
 
 /* The box: a dark panel lifted off the page by its edge and its shadow. */
-.lp { --box: #0b0f1a; --box-line: #28324b; --box-2: #1a2133; --file: #080b14; --hit: rgb(243 225 90 / 0.17); --ink: #eef1f8; --ink-2: #a5aec6; }
+.lp { --box: #12100f; --box-line: #38322d; --box-2: #26211d; --file: #0d0b0a; --hit: rgb(243 225 90 / 0.17); --ink: #eef1f8; --ink-2: #a5aec6; }
 .ask { max-width: 960px; margin: 40px auto 0; text-align: left; border-radius: var(--r-lg); background: var(--box); box-shadow: 0 0 0 1px var(--box-line), inset 0 1px 0 rgb(170 190 255 / 0.12), 0 40px 90px -10px rgb(0 0 0 / 0.9); isolation: isolate; }
 .ask form { padding: 8px; }
 
@@ -119,7 +111,7 @@
 .ask-modes button:hover { color: var(--muted); } .ask-modes button[aria-selected="true"] { color: var(--fg); }
 .ask-modes svg, .ask-file svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 
-.ask-sheet { border-radius: var(--r-md); background: var(--s2); color: var(--ink); box-shadow: inset 0 0 0 1px #313d5c, inset 0 1px 0 rgb(170 190 255 / 0.14); transition: box-shadow var(--d-base); } .ask-sheet:focus-within { box-shadow: inset 0 0 0 1px var(--code), 0 0 0 4px rgb(110 160 255 / 0.16); }
+.ask-sheet { border-radius: var(--r-md); background: var(--s2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 1px 0 rgb(170 190 255 / 0.14); transition: box-shadow var(--d-base); } .ask-sheet:focus-within { box-shadow: inset 0 0 0 1px var(--code), 0 0 0 4px rgb(110 160 255 / 0.16); }
 .ask-sheet label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ask-sheet input { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; caret-color: var(--ink); } .ask-sheet input:focus-visible { outline: none; }
 .ask-sheet ::selection { background: #f7e15a; }
@@ -127,7 +119,7 @@
 .ask-lens { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; }
 .ask-row input { flex: 1; height: 100%; font-size: var(--t-2xl); letter-spacing: -0.022em; }
 .ask-row input::placeholder { color: var(--faint); opacity: 1; }
-.ask-row kbd { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #38446a; border-radius: var(--r-sm); color: var(--ink-2); font: 500 var(--t-sm)/1 var(--mono); } .ask-row:focus-within kbd { visibility: hidden; }
+.ask-row kbd { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line-2); border-radius: var(--r-sm); color: var(--ink-2); font: 500 var(--t-sm)/1 var(--mono); } .ask-row:focus-within kbd { visibility: hidden; }
 .ask-clear { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); cursor: pointer; } .ask-clear:hover { background: var(--s3); color: var(--ink); }
 .ask-clear svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .ask-go { flex: none; display: flex; align-items: center; gap: 9px; height: 54px; padding: 0 20px 0 22px; border: 0; border-radius: var(--r-md); background: var(--acc); color: #14130a; font: inherit; font-size: var(--t-md); font-weight: 500; cursor: pointer; transition: background-color var(--d-fast), transform 120ms var(--ease); }
@@ -693,3 +685,36 @@
 .ev-more > summary { padding: var(--s-5) 0; min-height: 44px; cursor: pointer; color: var(--muted); }
 .ev-more > summary:hover { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .it *, .it-thread path { animation: none !important; transition: none !important; stroke-dashoffset: 0; } }
+
+/* The desk (room/): the file you ask, printed, under one lamp. */
+.lp-hero > .desk { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(60% 70% at 72% 45%, #2b221b 0, #0b0b0d 70%); }
+.desk canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 500ms ease-out; }
+.desk canvas[data-on] { opacity: 1; }
+
+/* Words and question on the left, the lit page on the right. */
+@media (min-width: 1000px) {
+  .lp-hero { min-height: max(700px, min(920px, 100svh - 64px)); padding: var(--s-6) max(var(--s-6), calc(50vw - 620px)) var(--s-9); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; }
+  .lp-hero .lp-h1 { font-size: clamp(40px, 3.7vw, 54px); }
+  .lp-lede { margin-left: 0; max-width: 470px; }
+  .ask { width: min(540px, 40vw); margin: var(--s-6) 0 0; background: none; box-shadow: none; }
+  .ask form { padding: 0; }
+  .ask-sheet { background: rgb(18 17 17 / 0.72); box-shadow: inset 0 0 0 1px rgb(255 236 205 / 0.16), 0 18px 40px rgb(0 0 0 / 0.4); backdrop-filter: blur(18px); }
+  .ask-row { height: 68px; padding: 0 8px 0 18px; } .ask-row input { font-size: var(--t-xl); } .ask-go { height: 52px; }
+  .ask-in #ask-note { white-space: nowrap; }
+  .ask-modes { grid-template-columns: repeat(3, auto); gap: var(--s-6); } .ask-modes > i { display: none; }
+  .ask-out { grid-template-columns: 1fr; border-radius: 0; } .ask-out[data-open] { height: 168px; } .ask-out .ask-file { display: none; }
+  .ask-say { padding: var(--s-4) 0 0; background: none; }
+}
+/* The room's own blacks: warm, not blue. */
+.lp { --bg: #0a0908; --s1: #12100f; --s2: #1a1715; --s3: #24201d; --line: #26221f; --line-2: #38322d; --muted: #b5aca1; --faint: #978e84; }
+/* On a phone the words come first, and the page they came from sits under them. */
+@media (max-width: 999px) {
+  .lp-hero { display: flex; flex-direction: column; padding: 44px var(--s-4) 0; text-align: left; }
+  .lp-hero > .desk { position: relative; inset: auto; order: 9; height: 400px; margin: var(--s-4) calc(var(--s-4) * -1) 0; }
+  .lp-hero .lp-h1 { font-size: clamp(30px, 8.2vw, 48px); } .lp-lede { margin-left: 0; }
+  .ask { width: 100%; margin: var(--s-6) 0 0; background: none; box-shadow: none; } .ask form { padding: 0; }
+  .ask-modes { gap: var(--s-4); grid-template-columns: repeat(3, auto); justify-content: start; } .ask-modes > i { display: none; }
+  .ask-out { grid-template-columns: 1fr; grid-template-rows: auto; border-radius: 0; } .ask-out[data-open] { height: 190px; } .ask-out .ask-file { display: none; }
+  .ask-say { padding: var(--s-4) 0 0; min-height: 0; background: none; }
+  .ask-try { margin: 0; padding-left: 0; }
+}
