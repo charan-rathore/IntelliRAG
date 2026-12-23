@@ -9,6 +9,7 @@ import {
   buildGuide,
   FRIENDLY_LABEL,
   issuesFixedBy,
+  leadsFromCode,
   locateFiles,
   rankIssues,
   type ContributorProfile,
@@ -16,6 +17,7 @@ import {
   type FileLead,
   type ScoutIssue,
 } from "./issue-scout";
+import { repoDefinitions } from "./repo-definitions.server";
 import { tavilyCallsPerRun, tavilyKey, tavilySearch, type WebHit } from "./tavily.server";
 
 /** Pages of 100, newest activity first. GitHub lists issues and pull requests together, so one read finds both. */
@@ -262,6 +264,9 @@ export async function scoutRepository(input: {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
+  const code = ranked.length ? await repoDefinitions(owner, repo, branch) : null;
+  if (ranked.length && !code) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
+
   const runEnv = input.env ?? process.env;
   const key = tavilyKey(runEnv);
   // One run spends at most this many Tavily searches; a failed search is
@@ -272,7 +277,7 @@ export async function scoutRepository(input: {
   const webFailures: string[] = [];
   const picks = await Promise.all(
     ranked.map(async (s) => {
-      const leads = locateFiles(s.issue, files);
+      const named = locateFiles(s.issue, files), leads = code ? leadsFromCode(s.issue, named, code) : named;
       let seenElsewhere: WebHit[] = [];
       const error = s.features.repro.errors.find((e) => !/^Traceback/.test(e));
       if (key && error && s.pickable) {

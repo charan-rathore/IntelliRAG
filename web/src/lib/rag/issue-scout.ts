@@ -23,6 +23,7 @@
  */
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
+import { devEntities, type DefinitionIndex } from "./dev-entities";
 
 // ---------- inputs ----------
 
@@ -440,6 +441,32 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   }
   byModule(used);
   return [...leads.values()].slice(0, limit);
+}
+
+const WEIGHT: Record<FileLead["strength"], number> = { trace: 3, named: 2.5, symbol: 1.5, lexical: 0.8 };
+/**
+ * The leads again, now that the code has been read: a file that defines a name
+ * the report uses moves up, more so for a name in the title and for one few
+ * files define. A name defined in many files says nothing.
+ */
+export function leadsFromCode(issue: Pick<ScoutIssue, "title" | "body">, leads: FileLead[], code: Pick<DefinitionIndex, "definedIn">, limit = 5): FileLead[] {
+  const found = new Map(leads.map((lead, i) => [lead.path, { lead, score: WEIGHT[lead.strength] - i * 0.05, defines: [] as string[] }]));
+  for (const name of devEntities(`${issue.title}\n${issue.body ?? ""}`).symbols) {
+    const at = code.definedIn(name);
+    if (!at.length || at.length > 6) continue;
+    for (const path of at) {
+      const f = found.get(path) ?? { lead: { path, why: "", strength: "symbol" as const }, score: 0, defines: [] };
+      f.score += (issue.title.includes(name) ? 2 : 1) / at.length;
+      f.defines.push(name);
+      found.set(path, f);
+    }
+  }
+  return [...found.values()].sort((a, b) => b.score - a.score).slice(0, limit).map(({ lead, defines }) => {
+    if (!defines.length) return lead;
+    const names = defines.slice(0, 3).map((n) => `\`${n}\``).join(", ");
+    const says = `it defines ${names}, which the issue mentions`;
+    return lead.strength === "lexical" || !lead.why ? { ...lead, strength: "symbol", why: says } : { ...lead, why: `${lead.why}; ${says}` };
+  });
 }
 
 /** Files a fix is written in. Layouts, icons, fixtures and lock files share words with a title but are never where the bug is. */
