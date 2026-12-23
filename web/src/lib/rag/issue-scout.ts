@@ -103,7 +103,8 @@ const ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\
  */
 export function isProgramOutput(block: string): boolean {
   return (
-    /^Traceback \(most recent call last\)/m.test(block) ||
+    /^(?:\w+\s+)?Traceback \(most recent call last\)/m.test(block) || // IPython puts the error's name first
+    /^Sub-process traceback:|^<ipython-input-|^-+> \d+ /im.test(block) ||
     /^E\s{2,}\S/m.test(block) ||
     /\bthread '.*' panicked at\b/.test(block) ||
     /^\s+at (?:.+ \()?(?:\S+:\d+:\d+|<anonymous>|node:)/m.test(block) ||
@@ -165,6 +166,9 @@ export function extractRepro(rawBody: string | null): Repro {
 
 const BUG_LABEL = /\b(bug|defect|regression|crash|error|broken)\b/i;
 export const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|easy|starter|contributions? welcome|up[ -]for[ -]grabs/i;
+/** Set aside for someone new. "Help wanted" isn't: it often marks the hard ones nobody has got to. */
+const BEGINNER_LABEL = /good[ -]first[ -]issue|first[ -]timers?|beginner|newcomer|\beasy\b|starter/i;
+const HARD_LABEL = /\b(?:hard|expert|advanced|complex|difficult)\b/i;
 const BLOCKED_LABEL = /\b(wontfix|won't fix|invalid|duplicate|question|discussion|needs[ -]design|blocked|on[ -]hold|stale)\b/i;
 const CLAIM = /\b(i(?:'d| would) like to (?:work on|take|pick)|can i (?:work on|take|pick)|i(?:'ll| will) (?:work on|take|pick) (?:this|it)|assign (?:this|it) to me|i'?m working on (?:this|it))\b/i;
 const LINKED_FIX = /\b(?:fixed|closed|resolved|addressed) (?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
@@ -260,8 +264,13 @@ export function rankIssues(
     }
     if (f.friendlyLabel) {
       // Someone new gains most from an issue the maintainers set aside for them.
-      score += (newcomer ? 1.6 : 0.8) * (1 - experience);
-      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.` });
+      const beginner = issue.labels.some((l) => BEGINNER_LABEL.test(l));
+      score += (newcomer && beginner ? 1.6 : 0.8) * (1 - experience);
+      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => BEGINNER_LABEL.test(l)) ?? issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.` });
+    }
+    if (newcomer && issue.labels.some((l) => HARD_LABEL.test(l))) {
+      score -= 2;
+      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.` });
     }
     score += 1.2 * f.reproQuality;
     if (f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it." });
@@ -287,7 +296,8 @@ export function rankIssues(
     // Freshness: a recent report is likely still real; a long-idle one may be dead.
     if (f.idleDays <= 30) score += 0.4;
     else if (f.idleDays > 365) {
-      score -= 0.6;
+      // A report nobody has touched in years is often fixed or no longer wanted, which someone new can't tell.
+      score -= newcomer ? 1.8 : 0.6;
       reasons.push({ sign: "-", text: `No activity for ${f.idleDays} days; check it still reproduces on main.` });
     }
     // Some discussion means maintainers care; a long thread means it's contested.
@@ -374,7 +384,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   }
   for (const m of text.matchAll(/`([\w@./-]+\.[a-z]{1,5})`|\b((?:[\w-]+\/)+[\w.-]+\.[a-z]{1,5})\b/gi)) {
     const hit = resolveToRepo(m[1] ?? m[2]!, files);
-    if (hit) add({ path: hit, why: `the issue names it (\`${m[1] ?? m[2]}\`)`, strength: "named" });
+    if (hit) add({ path: hit, why: `the issue names it`, strength: "named" });
   }
   // A bare file name in the prose ("the bug is in fu.py"), when only one file has it.
   for (const m of text.matchAll(/(?<![\w/\\.-])([\w-]+\.(?:py|pyx|[cm]?[jt]sx?|vue|svelte|rb|go|rs|java|kt|php|cs|swift|c|cc|cpp|h))\b(?![\w/(])/g)) {
@@ -409,7 +419,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   }
   if (leads.size < limit) {
     const index = new BM25Index(
-      files.filter((f) => !isTestPath(f) && (isCodePath(f) || /\.(?:mdx?|rst|adoc)$/i.test(f))).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
+      files.filter((f) => !isTestPath(f) && !/(^|\/)test[_-][^/]*$/i.test(f) && (isCodePath(f) || /\.(?:mdx?|rst|adoc)$/i.test(f))).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
     );
     // BM25 orders the candidates; a lead needs a title word in the file's own
     // name (not just its directory), because absolute BM25 scores shift with
@@ -506,7 +516,7 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
         : primary && isCodePath(primary.path)
           ? `Add a test next to \`${primary.path}\` (no existing test file matches it by name) that does what the reproduction does`
           : "Add a test that does what the reproduction does") +
-      (r.expected ? `, and asserts the expected behaviour: ${r.expected.slice(0, 160)}` : ", and asserts the correct behaviour") +
+      (r.expected ? `, and asserts the expected behaviour: ${r.expected.slice(0, 160).replace(/[.\s]+$/, "")}` : ", and asserts the correct behaviour") +
       ". Run it and watch it fail for the same reason the issue describes. A test that fails for a different reason doesn't count.",
     evidence: testFile || (primary && isCodePath(primary.path)) ? "repo" : "missing",
   });
