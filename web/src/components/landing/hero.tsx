@@ -4,7 +4,7 @@ import { consoleTarget } from "@/lib/landing-intent";
 import { PINNED, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
-import { LineField } from "./line-field";
+import { FileHall } from "./file-hall";
 
 export type AskStage = "idle" | "reading" | "found" | "refused";
 type Shown = { question: string; repo: string; file: string; lines: number; ms: number | null; issue?: { n: number; url: string }; view: FileLine[] } & AskResult;
@@ -163,7 +163,7 @@ export function Hero() {
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <LineField text={doc} hits={mode !== "bug" && result ? result.view.filter((l) => l.hit).map((l) => l.n) : []} stage={showing} />
+      <FileHall text={doc} name={mode === "own" ? own?.name ?? "file" : result?.file?.split("/").pop() ?? "readme.md"} hits={mode !== "bug" && result ? result.view.filter((l) => l.hit).map((l) => l.n) : []} stage={showing} asked={HERO_RUNS.filter((r) => mode !== "repo" || full(r.repo) === repo).map((r) => ({ n: r.issue, title: r.question }))} />
       <h1 id="lp-title" className="lp-h1">Ask your repo.<br />Get the line that proves it.</h1>
       <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
 

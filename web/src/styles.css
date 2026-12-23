@@ -644,6 +644,5 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 /* The lab's composer is the page's one primary action, the landing's question
  * box again: a visible label and a larger input. Empty, its Ask button reads
  * as waiting, not broken: no 40% fade, just a quieter fill. */
-.ir-composer:focus-within { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22); }
 .ir-composer-go:disabled { opacity: 1; background: var(--color-raised); color: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); }
 
