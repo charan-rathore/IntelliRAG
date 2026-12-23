@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AskRouteImport } from './routes/ask'
+import { Route as FirstContributionRouteImport } from './routes/first-contribution'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
@@ -26,6 +28,16 @@ import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AskRoute = AskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirstContributionRoute = FirstContributionRouteImport.update({
+  id: '/first-contribution',
+  path: '/first-contribution',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssuesRoute = IssuesRouteImport.update({
@@ -91,6 +103,8 @@ const SourcesSlugRoute = SourcesSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/walkthrough': typeof WalkthroughRoute
@@ -106,6 +120,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/walkthrough': typeof WalkthroughRoute
@@ -122,6 +138,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/walkthrough': typeof WalkthroughRoute
@@ -139,6 +157,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ask'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
     | '/walkthrough'
@@ -154,6 +174,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ask'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
     | '/walkthrough'
@@ -169,6 +191,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ask'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
     | '/walkthrough'
@@ -185,6 +209,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AskRoute: typeof AskRoute
+  FirstContributionRoute: typeof FirstContributionRoute
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
   WalkthroughRoute: typeof WalkthroughRoute
@@ -206,6 +232,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ask': {
+      id: '/ask'
+      path: '/ask'
+      fullPath: '/ask'
+      preLoaderRoute: typeof AskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/first-contribution': {
+      id: '/first-contribution'
+      path: '/first-contribution'
+      fullPath: '/first-contribution'
+      preLoaderRoute: typeof FirstContributionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issues': {
@@ -297,6 +337,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AskRoute: AskRoute,
+  FirstContributionRoute: FirstContributionRoute,
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
   WalkthroughRoute: WalkthroughRoute,

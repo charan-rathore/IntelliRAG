@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { handleIssuesRequest } from "@/lib/rag/issue-scout.server";
+import { handleIssuesRequest, handleLeadsRequest } from "@/lib/rag/issue-scout.server";
 
 /**
  * GET /api/issues?repo=owner/name&user=login&limit=5
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/api/issues")({
   server: {
     handlers: {
       GET: ({ request }) => handleIssuesRequest(request),
+      POST: ({ request }) => handleLeadsRequest(request),
     },
   },
 });

@@ -3,10 +3,12 @@
  * the visitor's browser and is searched there; the server isn't involved.
  */
 export const PINNED: Record<string, string> = { "sindresorhus/p-queue": "p-queue", "redis/node-redis": "node-redis" };
+/** The commit a pinned README was copied at, where it's known. */
+export const PINNED_AT: Record<string, string> = { "sindresorhus/p-queue": "180ab9e25cd10b6f548767d7176076b50d25e188" };
 
 /** "https://github.com/vitejs/vite/issues", "github.com/vitejs/vite" or "vitejs/vite" → "vitejs/vite". */
 export function repoFrom(text: string): string | null {
-  const t = text.trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/^\/+|[?#].*$/g, "");
+  const t = text.trim().replace(/^(?:git\+)?(?:(?:https?|ssh|git):\/\/)?(?:git@)?(?:www\.)?github\.com[/:]/i, "").replace(/^\/+|[?#].*$/g, "");
   const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:\/|$)/.exec(t);
   const name = m?.[2]!.replace(/\.git$/, "");
   return m && name && !/^\.+$/.test(name) ? `${m[1]}/${name}` : null;

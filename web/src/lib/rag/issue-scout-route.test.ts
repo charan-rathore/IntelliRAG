@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleIssuesRequest } from "./issue-scout.server";
+import { handleIssuesRequest, handleLeadsRequest } from "./issue-scout.server";
 
 type Call = { path: string };
 const realFetch = globalThis.fetch;
@@ -135,4 +135,55 @@ test("an issue whose comments couldn't be fetched is left out, not treated as ha
   assert.equal(response.status, 200, JSON.stringify(body));
   assert.deepEqual(body.picks.map((p: { number: number }) => p.number).sort(), [1, 3]);
   assert.ok(body.notes.some((n: string) => /Couldn't read the comments/.test(n)));
+});
+
+const raw = (number: number, more: object = {}) => ({ number, title: `Crash ${number}`, body: "Steps to reproduce:\n1. run it\n\nTypeError: x is not a function", html_url: `https://github.com/o/r/issues/${number}`, labels: [], comments: 0, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-20T00:00:00Z", assignees: [], user: { login: "a" }, state: "open", ...more });
+const project = (name: string, issues: () => Response) => ({
+  [`/repos/o/${name}`]: () => json({ private: false, visibility: "public", default_branch: "main" }),
+  [`/repos/o/${name}/issues`]: issues, [`/repos/o/${name}/languages`]: () => json({ Python: 1 }), [`/repos/o/${name}/git/trees`]: () => json({ tree: [] }),
+});
+const ask = (q: string) => handleIssuesRequest(new Request(`https://intellirag.example/api/issues?${q}`), {});
+
+test("a link to one issue answers about that issue, even when it's closed", async () => {
+  stubGithub({ ...project("one", () => json([raw(1), raw(2)])), "/repos/o/one/issues/9": () => json(raw(9, { state: "closed" })) });
+  const body = await (await ask("repo=https://github.com/o/one/issues/9")).json();
+  assert.deepEqual(body.picks.map((p: { number: number }) => p.number), [9]);
+  assert.match(body.notes.join(" "), /#9 is already closed/);
+});
+
+test("a link to a pull request says so and ranks the project's issues", async () => {
+  stubGithub({ ...project("pr", () => json([raw(1)])), "/repos/o/pr/issues/7": () => json(raw(7, { pull_request: {} })) });
+  const body = await (await ask("repo=o/pr/issues/7")).json();
+  assert.deepEqual(body.picks.map((p: { number: number }) => p.number), [1]);
+  assert.match(body.notes.join(" "), /#7 is a pull request/);
+});
+
+test("an archived project says nobody can merge there", async () => {
+  stubGithub({ ...project("old", () => json([raw(1)])), "/repos/o/old": () => json({ private: false, visibility: "public", default_branch: "main", archived: true }) });
+  assert.match((await (await ask("repo=o/old")).json()).notes.join(" "), /archived/);
+});
+
+test("a recent answer is reused, and served late when GitHub stops answering", async (t) => {
+  const calls = stubGithub(project("busy", () => json([raw(1)])));
+  await ask("repo=o/busy"); const spent = calls.length;
+  await ask("repo=O/Busy"); assert.equal(calls.length, spent, "asked GitHub again within minutes");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 3 * 3_600_000 });
+  stubGithub({ "/repos/o/busy": () => json({ message: "API rate limit exceeded" }, 403) });
+  const late = await (await ask("repo=o/busy")).json();
+  assert.equal(late.picks.length, 1); assert.match(late.notes[0], /3 hours ago/);
+  const never = await ask("repo=o/unseen"); assert.equal(never.status, 404);
+});
+
+test("the limit is named, so the page can carry on from the visitor's own allowance", async () => {
+  stubGithub({ "/repos/o/limited": () => json({ message: "API rate limit exceeded" }, 403) });
+  const res = await ask("repo=o/limited");
+  assert.equal(res.status, 502); assert.equal((await res.json()).code, "rate_limited");
+});
+
+test("asking which files refuses anything that isn't a short list of issues", async () => {
+  const post = (body: string) => handleLeadsRequest(new Request("https://intellirag.example/api/issues", { method: "POST", body }));
+  stubGithub({});
+  for (const bad of ["", "{", "{}", JSON.stringify({ repo: "o/r", branch: "main", asks: Array(11).fill({}) }), JSON.stringify({ repo: "../x", branch: "main", asks: [] }), "x".repeat(400_001)]) assert.equal((await post(bad)).status, 400, bad.slice(0, 40));
+  const ok = await post(JSON.stringify({ repo: "o/r", branch: "main", asks: [{ title: "t", body: null, named: [null, { path: 3 }] }] }));
+  assert.equal(ok.status, 200); assert.equal((await ok.json()).leads, null);
 });

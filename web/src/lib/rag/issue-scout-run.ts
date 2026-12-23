@@ -1,0 +1,357 @@
+/**
+ * Fetches what Issue Scout ranks: a repository's open issues, its language mix
+ * and file tree, and (optionally) a contributor's public profile. All of it is
+ * public GitHub data. Runs on the server, or in the visitor's browser when the
+ * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
+ * here may need Node.
+ */
+import { repoFrom } from "../landing-repo";
+import { GithubApiError, githubApi } from "./github";
+import {
+  type ScoredIssue,
+  buildGuide,
+  FRIENDLY_LABEL,
+  issuesFixedBy,
+  locateFiles,
+  rankIssues,
+  type ContributorProfile,
+  type GuideStep,
+  type FileLead,
+  type ScoutIssue,
+} from "./issue-scout";
+
+export type WebHit = { title: string; url: string; snippet: string };
+/** What needs a server: the project's code, and the web. */
+export type ScoutHelp = {
+  /** Better leads for these issues, from the code itself. Null when it can't be read. */
+  fromCode: (owner: string, repo: string, branch: string, asks: CodeAsk[]) => Promise<FileLead[][] | null>;
+  search?: { calls: number; run: (query: string) => Promise<WebHit[]> };
+};
+export type CodeAsk = { title: string; body: string | null; named: FileLead[] };
+
+/** Pages of 100, newest activity first. GitHub lists issues and pull requests together, so one read finds both. */
+const PAGES = 3;
+const COMMENT_FETCH = 8;
+const MAX_TREE_FILES = 20_000;
+
+type RawIssue = {
+  number: number;
+  title: string;
+  body: string | null;
+  html_url: string;
+  labels: Array<string | { name?: string }>;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  assignees?: Array<{ login: string }>;
+  user?: { login: string };
+  pull_request?: unknown;
+  state?: string;
+};
+
+const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98})$/;
+
+/** A repository, however it was copied; with an issue number when the link was to one. */
+export function parseRepoInput(input: string): { owner: string; repo: string; issue?: number } | null {
+  const name = repoFrom(input);
+  if (!name) return null;
+  const [owner, repo] = name.split("/") as [string, string], issue = /\/issues\/(\d{1,9})(?:\D|$)/.exec(input)?.[1];
+  return { owner, repo, ...(issue ? { issue: Number(issue) } : {}) };
+}
+
+export function toScoutIssue(raw: RawIssue): ScoutIssue {
+  return {
+    number: raw.number,
+    title: raw.title,
+    body: raw.body,
+    url: raw.html_url,
+    labels: raw.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
+    comments: raw.comments,
+    createdAt: raw.created_at,
+    updatedAt: raw.updated_at,
+    assignees: (raw.assignees ?? []).map((a) => a.login),
+    author: raw.user?.login ?? "",
+  };
+}
+
+/** The usual test command, from which build files exist. Null when unclear. */
+export function guessTestCommand(files: string[], packageJson: { scripts?: Record<string, string> } | null): string | null {
+  const has = (f: string) => files.includes(f);
+  if (packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test)) {
+    return has("pnpm-lock.yaml") ? "pnpm test" : has("yarn.lock") ? "yarn test" : "npm test";
+  }
+  if (has("Cargo.toml")) return "cargo test";
+  if (has("go.mod")) return "go test ./...";
+  if (has("pyproject.toml") || has("setup.py") || has("pytest.ini") || has("tox.ini")) {
+    return files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null;
+  }
+  if (has("pom.xml")) return "mvn test";
+  if (has("build.gradle") || has("build.gradle.kts")) return "./gradlew test";
+  if (has("Gemfile") && files.some((f) => f.startsWith("spec/"))) return "bundle exec rspec";
+  return null;
+}
+
+export async function fetchProfile(login: string, token?: string): Promise<ContributorProfile> {
+  if (!NAME.test(login)) throw new Error("Not a valid GitHub username.");
+  const [repos, merged] = await Promise.all([
+    githubApi<Array<{ language: string | null; fork: boolean; pushed_at: string }>>(
+      `/users/${login}/repos?per_page=100&sort=pushed`,
+      token,
+    ),
+    githubApi<{ total_count: number; items: Array<{ title: string; repository_url: string }> }>(
+      `/search/issues?q=${encodeURIComponent(`author:${login} is:pr is:merged`)}&per_page=50&sort=updated`,
+      token,
+    ),
+  ]);
+  // Recent work weighs more: a repo pushed this year counts fully, older ones fade.
+  const languages: Record<string, number> = {};
+  const now = Date.now();
+  for (const r of repos) {
+    if (!r.language) continue;
+    const ageYears = (now - Date.parse(r.pushed_at)) / (365 * 86_400_000);
+    languages[r.language] = (languages[r.language] ?? 0) + Math.max(0.2, 1 - ageYears / 3);
+  }
+  return {
+    login,
+    languages,
+    mergedPrTitles: merged.items.map((i) => i.title),
+    mergedPrCount: merged.total_count,
+  };
+}
+
+/**
+ * What's open: the recently active issues, every issue the maintainers marked
+ * for newcomers (often too quiet to be in the first pages), and the pull
+ * requests, which say which of those issues are already being fixed.
+ */
+async function readOpen(owner: string, repo: string, token: string | undefined, notes: string[]): Promise<RawIssue[]> {
+  const base = `/repos/${owner}/${repo}`, found = new Map<number, RawIssue>();
+  const add = (list: RawIssue[]) => { for (const i of list) if (!found.has(i.number)) found.set(i.number, i); };
+  for (let page = 1; page <= PAGES; page += 1) {
+    const list = await githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=100&sort=updated&page=${page}`, token).catch((e) => { if (page === 1) throw e; return null; });
+    if (!list) { notes.push("GitHub stopped answering part way, so only the most recently active issues were read."); break; }
+    add(list);
+    if (list.length < 100) return [...found.values()];
+  }
+  const [labels, prs] = await Promise.all([
+    githubApi<Array<{ name: string }>>(`${base}/labels?per_page=100`, token).catch(() => []),
+    githubApi<RawIssue[]>(`${base}/pulls?state=open&per_page=100&sort=created&direction=desc`, token).catch(() => []),
+  ]);
+  add(prs.map((p) => ({ ...p, pull_request: {} })));
+  const friendly = labels.map((l) => l.name).filter((n) => FRIENDLY_LABEL.test(n)).slice(0, 3);
+  for (const list of await Promise.all(friendly.map((l) => githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=50&sort=updated&labels=${encodeURIComponent(l)}`, token).catch(() => [])))) add(list);
+  return [...found.values()];
+}
+
+export type ScoutResult = {
+  repo: string;
+  defaultBranch: string;
+  testCommand: string | null;
+  profile: { login: string; languages: string[]; mergedPrCount: number } | null;
+  considered: number;
+  /** Open issues left out of the running because a pull request for them is already open. */
+  alreadyBeingFixed: number;
+  picks: Array<{
+    number: number;
+    title: string;
+    url: string;
+    labels: string[];
+    score: number;
+    pickable: boolean;
+    reasons: Array<{ sign: "+" | "-"; text: string }>;
+    leads: FileLead[];
+    guide: GuideStep[];
+    missing: string[];
+    /** Web results for the issue's error message. Not evidence; leads to read. */
+    seenElsewhere: WebHit[];
+  }>;
+  notes: string[];
+};
+
+export async function scoutRepository(input: {
+  repo: string;
+  user?: string | null;
+  first?: boolean;
+  limit?: number;
+  token?: string;
+}, help: ScoutHelp): Promise<ScoutResult> {
+  const target = parseRepoInput(input.repo);
+  if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
+  const { owner, repo, issue: asked } = target;
+  const token = input.token;
+  const notes: string[] = [];
+  const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+
+  // A deployment token may be able to read private repositories. Issue titles, bodies and comment threads from one
+  // must never leave through an unauthenticated route, so the repository is checked before anything is read from it.
+  // A private repository answers as if it did not exist, which is also what GitHub does for a token without access.
+  const visibility = await githubApi<{ private?: boolean; visibility?: string; default_branch?: string; archived?: boolean; has_issues?: boolean; full_name?: string }>(
+    `/repos/${owner}/${repo}`,
+    token,
+  ).catch((error) => {
+    // A rate limit is reported as one; anything else (missing, private to this token) as not found.
+    if (error instanceof GithubApiError && (error.status === 403 || error.status === 429)) throw error;
+    return null;
+  });
+  // Fail closed: only an explicit "private: false" (and no non-public visibility) counts as public.
+  const isPublic =
+    visibility !== null &&
+    visibility.private === false &&
+    (visibility.visibility === undefined || visibility.visibility === "public");
+  if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
+
+  const branch = visibility.default_branch ?? "main";
+  if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
+  else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
+  const [rawIssues, repoLanguages, tree] = await Promise.all([
+    readOpen(owner, repo, token, notes),
+    githubApi<Record<string, number>>(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
+    githubApi<{ tree: Array<{ path: string; type: string }>; truncated?: boolean }>(
+      `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+      token,
+    ).catch(() => ({ tree: [], truncated: true })),
+  ]);
+  const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
+  if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
+
+  let packageJson: { scripts?: Record<string, string> } | null = null;
+  if (files.includes("package.json")) {
+    packageJson = await githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token)
+      .then((r) => (r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null))
+      .catch(() => null);
+  }
+  const testCommand = guessTestCommand(files, packageJson);
+
+  // One issue was asked about: it may be too quiet, or closed, to be in what was read.
+  let one: RawIssue | null = null;
+  if (asked) {
+    one = rawIssues.find((i) => i.number === asked) ?? (await githubApi<RawIssue>(`/repos/${owner}/${repo}/issues/${asked}`, token).catch(() => null));
+    if (!one) notes.push(`Couldn't read issue #${asked}, so here are the project's best open issues instead.`);
+    else if (one.pull_request) { notes.push(`#${asked} is a pull request, so here are the project's open issues instead.`); one = null; }
+    else {
+      if (one.state === "closed") notes.push(`#${asked} is already closed.`);
+      if (!rawIssues.includes(one)) rawIssues.push(one);
+    }
+  }
+
+  let profile: ContributorProfile | null = null;
+  if (input.user) {
+    try {
+      profile = await fetchProfile(input.user.trim(), token);
+    } catch {
+      notes.push(`Couldn't read ${input.user}'s public profile, so the ranking isn't personalised.`);
+    }
+  }
+
+  const fixes = new Map<number, { number: number; url: string; count: number }>();
+  for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesFixedBy(pr)) {
+    if (n === pr.number) continue;
+    const was = fixes.get(n), newest = !was || pr.number > was.number ? pr : { number: was.number, html_url: was.url };
+    fixes.set(n, { number: newest.number, url: newest.html_url, count: (was?.count ?? 0) + 1 });
+  }
+  const issues = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue).map((i) => ({ ...i, openFix: fixes.get(i.number) }));
+  const spoken = issues.filter((i) => i.openFix).length;
+  // First pass without comments, then read the threads of the front-runners to
+  // catch "I'm working on this" and "fixed by #123", and rank again.
+  const first = rankIssues(issues, profile, repoLanguages, undefined, input.first);
+  // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
+  // issue can't pass as open because GitHub hiccuped.
+  const unreadable = new Set<number>();
+  const readComments = async (s: ScoredIssue) => {
+    const comments = await githubApi<Array<{ body?: string }>>(
+      `/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=30`,
+      token,
+    ).catch(() => null);
+    if (comments) s.issue.commentBodies = comments.map((c) => c.body ?? "");
+    else unreadable.add(s.issue.number);
+  };
+  const isUnread = (s: ScoredIssue) =>
+    s.issue.comments > 0 && s.issue.commentBodies === undefined;
+  const front = first.slice(0, one ? 0 : COMMENT_FETCH).filter((s) => s.issue.comments > 0);
+  await Promise.all(front.map(readComments));
+  // Whatever a pick is ranked on has to have been read: a second ranking can promote an issue whose thread was never
+  // fetched, so read the threads of the picks it selects and rank again until the returned picks are all checked.
+  // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
+  const rank = () => { const all = rankIssues(issues, profile, repoLanguages, undefined, input.first); return one ? all.filter((s) => s.issue.number === one.number) : all; };
+  let ranked = rank();
+  for (;;) {
+    const unchecked = ranked
+      .filter((s) => !unreadable.has(s.issue.number))
+      .slice(0, limit)
+      .filter(isUnread);
+    if (!unchecked.length) break;
+    await Promise.all(unchecked.map((s) => readComments(s)));
+    ranked = rank();
+  }
+  // Nothing is returned on a thread that was never read.
+  ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
+  if (unreadable.size) {
+    notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
+  }
+
+  const named = ranked.map((s) => locateFiles(s.issue, files));
+  const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: named[i]! }))) : null;
+  if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
+
+  // One run spends a fixed number of web searches; a failed search is
+  // reported, so an outage is never shown as "nothing found elsewhere".
+  const webBudget = help.search?.calls ?? 0;
+  let webCalls = 0;
+  let webSkipped = 0;
+  const webFailures: string[] = [];
+  const picks = await Promise.all(
+    ranked.map(async (s, i) => {
+      const leads = better?.[i] ?? named[i]!;
+      let seenElsewhere: WebHit[] = [];
+      const error = s.features.repro.errors.find((e) => !/^Traceback/.test(e));
+      if (help.search && error && s.pickable) {
+        if (webCalls >= webBudget) {
+          webSkipped += 1;
+        } else {
+          webCalls += 1;
+          seenElsewhere = await help.search.run(`"${error.slice(0, 160)}" ${repo}`).catch((e: unknown) => {
+            webFailures.push(e instanceof Error ? e.message : "Web search failed.");
+            return [];
+          });
+        }
+      }
+      return {
+        number: s.issue.number,
+        title: s.issue.title,
+        url: s.issue.url,
+        labels: s.issue.labels,
+        score: s.score,
+        pickable: s.pickable,
+        reasons: s.reasons,
+        leads,
+        guide: buildGuide(s, leads, files, testCommand),
+        missing: s.features.repro.missing,
+        seenElsewhere,
+      };
+    }),
+  );
+
+  if (webFailures.length) {
+    notes.push(`Web search failed for ${webFailures.length} pick(s) (${[...new Set(webFailures)].join(" ")}), so "seen elsewhere" is empty there because the search did not run, not because nothing was found.`);
+  }
+  if (webSkipped) {
+    notes.push(`Web search is capped at ${webBudget} call(s) per run; ${webSkipped} pick(s) were not searched.`);
+  }
+
+  return {
+    repo: `${owner}/${repo}`,
+    defaultBranch: branch,
+    testCommand,
+    profile: profile
+      ? {
+          login: profile.login,
+          languages: Object.entries(profile.languages).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l]) => l),
+          mergedPrCount: profile.mergedPrCount,
+        }
+      : null,
+    considered: issues.length,
+    alreadyBeingFixed: spoken,
+    picks,
+    notes,
+  };
+}

@@ -3,15 +3,15 @@ import { TRAIL } from "../issue-data";
 import { Cells, type Scene } from "./cells";
 import { ask, free, LOOKED, ship, TAKEN, trace } from "./scenes";
 
-/** A section's opening, on the page's rails: title left, one way onward right. */
+/** A section's opening, on the page's rails: title left, the words and one way onward right. */
 export function Band({ id, title, lede, more }: { id: string; title: ReactNode; lede?: ReactNode; more?: { href: string; label: string } }) {
   return (
     <header className="band">
+      <h2 id={id} className="lp-h2">{title}</h2>
       <div>
-        <h2 id={id} className="lp-h2">{title}</h2>
         {lede && <p className="lp-sub">{lede}</p>}
+        {more && <a className="lp-btn lp-btn-line" href={more.href}>{more.label}</a>}
       </div>
-      {more && <a className="lp-btn lp-btn-line" href={more.href}>{more.label}</a>}
     </header>
   );
 }
@@ -28,9 +28,9 @@ export function Win({ title, children }: { title: string; children: ReactNode })
 
 const STEPS: Array<{ title: string; says: string; href: string; go: string; scene: Scene; still: number }> = [
   { title: "Pick an issue", says: `${TAKEN} of ${LOOKED} issues that looked free already had someone's fix waiting. Those are left out, and beginner issues come first.`, href: "/issues", go: "Find one", scene: free, still: 7 },
-  { title: "Understand the repo", says: "Ask in plain words. You get the sentence that answers, and the line it's on.", href: "/lab", go: "Ask a repo", scene: ask, still: 6 },
+  { title: "Understand the repo", says: "Ask in plain words. You get the sentence that answers, and the line it's on.", href: "/ask", go: "Ask a repo", scene: ask, still: 6 },
   { title: "Find the bug", says: `Here, ${TRAIL.filesSearched} files became a short list, with the reason for each. Open the first one.`, href: "#issue", go: "Follow a real one", scene: trace, still: 6 },
-  { title: "Ship the fix", says: "Start from a test that fails, make it pass, and send your pull request with the evidence attached.", href: "#issue", go: "See the steps", scene: ship, still: 7 },
+  { title: "Ship the fix", says: "Start from a test that fails, make it pass, and send your pull request with the evidence attached.", href: "/first-contribution", go: "See the steps", scene: ship, still: 7 },
 ];
 
 /** The whole job, in the order you'd do it. */

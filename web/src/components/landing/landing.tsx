@@ -2,11 +2,12 @@ import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
+import { SiteBar } from "@/components/site-bar";
 import { Hero } from "./hero";
 import { Evals } from "./evals";
 import { WorksWith } from "./bento";
 import { Band, Journey, Win } from "./squares/blocks";
-import { Brackets, Spine, useReading } from "./squares/spine";
+import { Spine } from "./squares/spine";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
@@ -28,7 +29,7 @@ import {
 export function Landing() {
   return (
     <div className="lp">
-      <Nav />
+      <SiteBar at="home" action={<a className="bar-go" href="/ask">Ask your repo</a>} />
       <main>
         <Spine />
         <Hero />
@@ -48,35 +49,6 @@ export function Landing() {
       </main>
       <Footer />
     </div>
-  );
-}
-
-const NAV = [["journey", "What it does"], ["code", "How it works"], ["issue", "Fix an issue"], ["results", "Evals"], ["agents", "Agents"], ["faq", "FAQ"]] as const;
-const NAV_IDS = NAV.map(([id]) => id);
-
-function Nav() {
-  const at = useReading(NAV_IDS as unknown as string[]);
-  return (
-    <header className="lp-nav-wrap">
-      <nav className="lp-nav" aria-label="Primary">
-        <a href="/" className="lp-brand" aria-label="IntelliRAG home">
-          <LogoMark className="lp-brand-mark" />
-          <Wordmark />
-        </a>
-        <div className="lp-nav-links">
-          <Brackets watch={at} />
-          {NAV.map(([id, label]) => <a key={id} href={`#${id}`} data-on={at === id || undefined} aria-current={at === id ? "location" : undefined}>{label}</a>)}
-        </div>
-        <div className="lp-nav-cta">
-          <a className="lp-btn lp-btn-quiet" href={LINKS.repo} aria-label="IntelliRAG on GitHub">
-            <i className="gh" aria-hidden="true" />
-          </a>
-          <a className="lp-btn lp-btn-solid" href="/lab">
-            Open the lab
-          </a>
-        </div>
-      </nav>
-    </header>
   );
 }
 
@@ -206,8 +178,10 @@ function Footer() {
         </div>
         <nav aria-label="Product">
           <p className="lp-foot-h">Product</p>
+          <a href="/ask">Ask a repo</a>
+          <a href="/issues">Find an issue</a>
+          <a href="/first-contribution">First pull request</a>
           <a href="/lab">The lab</a>
-          <a href="/issues">Bug → file</a>
           <a href="/walkthrough">Walkthrough</a>
         </nav>
         <nav aria-label="Developers">
