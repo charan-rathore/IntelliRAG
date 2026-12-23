@@ -64,3 +64,14 @@ export const figure = (value: number): Scene => (s, t) => {
   s.big(text, 0, 1, tall, (c, r) => 2.5 + noise(c * 0.22 + t * 0.7, r * 0.25 - t * 0.3) * 2.3);
   const w = s.cols, y = tall + 4; for (let c = 0; c < w; c++) s.fill(c, y, 1, 2, (c / w) * 100 < up ? 3.3 : 0);
 };
+/** The mark: brackets open, a passage is read, one line stays lit. The contributions around it are what it's reading. */
+export const mark: Scene = (s, t) => {
+  const k = t % 9, h = Math.min(17, s.rows - 4), w = Math.floor(h * 1.25), open = 1 - Math.pow(1 - clamp(k / 0.9), 3), y = Math.floor((s.rows - h) / 2), cx = s.cols > 60 ? Math.floor(s.cols * 0.76) : Math.floor(s.cols / 2), gap = Math.round((w / 2) * (0.35 + 0.65 * open));
+  for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+    const inside = Math.abs(c - cx) <= gap + 2 && r >= y - 1 && r <= y + h, near = clamp(1 - Math.hypot((c - cx) / (s.cols * 0.42), (r - s.rows / 2) / (s.rows * 0.9))), day = rnd(c * 3.1 + r * 91.7 + Math.floor(t * 0.5 + rnd(c + r * 9.1)) * 5.3);
+    s.set(c, r, inside ? -1 : rnd(c * 13.7 + r * 71.3) > near * 2.4 ? -1 : day * noise(c * 0.14 + t * 0.2, r * 0.2) > 0.42 ? 1 + day * 1.2 : 0);
+  }
+  for (const side of [-1, 1]) { for (let r = 0; r < h; r++) s.set(cx + side * gap, y + r, 4.3); for (let i = 1; i < 4; i++) { s.set(cx + side * (gap - i), y, 4.3); s.set(cx + side * (gap - i), y + h - 1, 4.3); } }
+  const lines = [0.7, 1, 0.55, 0.85, 0.65], from = cx - gap + 4, wide = gap * 2 - 7;
+  lines.forEach((p, i) => { const show = clamp((k - 0.8 - i * 0.18) / 0.35), hit = i === 1 && k > 2.6; s.fill(from, y + 3 + i * Math.floor((h - 5) / 4.4), Math.round(wide * p * (hit ? clamp((k - 2.6) / 0.7) : show)), 1, hit ? 4.9 : 1.2); if (hit) s.fill(from + Math.round(wide * clamp((k - 2.6) / 0.7)), y + 3 + i * Math.floor((h - 5) / 4.4), Math.round(wide * (1 - clamp((k - 2.6) / 0.7))), 1, 1.2); });
+};

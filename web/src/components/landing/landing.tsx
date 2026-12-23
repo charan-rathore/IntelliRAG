@@ -6,6 +6,7 @@ import { Hero } from "./hero";
 import { Evals } from "./evals";
 import { WorksWith } from "./bento";
 import { Band, Journey, Win } from "./squares/blocks";
+import { Brackets, Spine, useReading } from "./squares/spine";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
@@ -29,6 +30,7 @@ export function Landing() {
     <div className="lp">
       <Nav />
       <main>
+        <Spine />
         <Hero />
         <WorksWith />
         <Journey />
@@ -49,7 +51,11 @@ export function Landing() {
   );
 }
 
+const NAV = [["journey", "What it does"], ["code", "How it works"], ["issue", "Fix an issue"], ["results", "Evals"], ["agents", "Agents"], ["faq", "FAQ"]] as const;
+const NAV_IDS = NAV.map(([id]) => id);
+
 function Nav() {
+  const at = useReading(NAV_IDS as unknown as string[]);
   return (
     <header className="lp-nav-wrap">
       <nav className="lp-nav" aria-label="Primary">
@@ -58,12 +64,8 @@ function Nav() {
           <Wordmark />
         </a>
         <div className="lp-nav-links">
-          <a href="#journey">What it does</a>
-          <a href="#code">How it works</a>
-          <a href="#issue">Fix an issue</a>
-          <a href="#results">Evals</a>
-          <a href="#agents">Agents</a>
-          <a href="#faq">FAQ</a>
+          <Brackets watch={at} />
+          {NAV.map(([id, label]) => <a key={id} href={`#${id}`} data-on={at === id || undefined} aria-current={at === id ? "location" : undefined}>{label}</a>)}
         </div>
         <div className="lp-nav-cta">
           <a className="lp-btn lp-btn-quiet" href={LINKS.repo} aria-label="IntelliRAG on GitHub">

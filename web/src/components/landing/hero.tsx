@@ -6,6 +6,7 @@ import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
 import { Cells } from "./squares/cells";
 import { field } from "./squares/scenes";
+import { Brackets } from "./squares/spine";
 
 export type AskStage = "idle" | "reading" | "found" | "refused";
 type Shown = { question: string; repo: string; file: string; lines: number; ms: number | null; issue?: { n: number; url: string }; view: FileLine[] } & AskResult;
@@ -178,9 +179,9 @@ export function Hero() {
         <form ref={form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="ask-modes" role="tablist" aria-label="What do you want to do?" style={{ ["--at" as string]: MODES.findIndex((m) => m.id === mode) }}>
-            <i aria-hidden="true" />
+            <Brackets watch={mode} />
             {MODES.map((m) => (
-              <button key={m.id} type="button" role="tab" aria-selected={m.id === mode} onClick={() => switchTo(m.id)}>
+              <button key={m.id} type="button" role="tab" aria-selected={m.id === mode} data-on={m.id === mode || undefined} onClick={() => switchTo(m.id)}>
                 {m.icon ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d={m.icon} /></svg> : <GitHubMark />}{m.label}
               </button>
             ))}

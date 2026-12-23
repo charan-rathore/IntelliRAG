@@ -1,6 +1,6 @@
 import { Band } from "./squares/blocks";
 import { Cells } from "./squares/cells";
-import { field, figure } from "./squares/scenes";
+import { figure, mark } from "./squares/scenes";
 import { EVALS } from "./evals-data";
 import { REAL_QUESTIONS } from "./hero-data";
 
@@ -14,7 +14,6 @@ const STATS = [
 const pct = (x: number) => Math.round(x * 100);
 
 const FIGURES = STATS.map(({ row: r }) => figure(pct(r.stats.ours)));
-const DAWN = field(0.05);
 
 export function Proof() {
   return (
@@ -35,9 +34,9 @@ export function Proof() {
 
 export function Closing() {
   return (
-    <section className="in cl-in" aria-labelledby="lp-end">
+    <section id="end" className="in cl-in" aria-labelledby="lp-end">
       <div className="card cl"><div>
-        <Cells size={15} scene={DAWN} className="cl-field" />
+        <Cells size={13} scene={mark} still={4} className="cl-field" />
         <h2 id="lp-end" className="lp-h2">Point it at your repo.<br />Ask it something hard.</h2>
         <p className="lp-sub">Free and open source. Runs without an API key.</p>
         <div className="lp-hero-cta">
