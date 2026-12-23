@@ -258,11 +258,14 @@ export async function scoutRepository(input: {
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
   const readComments = async (s: ScoredIssue) => {
-    const comments = await githubApi<Array<{ body?: string }>>(
+    const comments = await githubApi<Array<{ body?: string; author_association?: string }>>(
       `/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=30`,
       token,
     ).catch(() => null);
-    if (comments) s.issue.commentBodies = comments.map((c) => c.body ?? "");
+    if (comments) {
+      s.issue.commentBodies = comments.map((c) => c.body ?? "");
+      s.issue.byMaintainer = comments.map((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association ?? ""));
+    }
     else unreadable.add(s.issue.number);
   };
   const isUnread = (s: ScoredIssue) =>

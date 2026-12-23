@@ -819,7 +819,7 @@ No resolved imports in or out. Entry points (routes, scripts, workers) are expec
 - `web/src/lib/rag/issue-scout-run.ts` (in 3 / out 3) — `WebHit`, `ScoutHelp`, `CodeAsk`, `parseRepoInput`, `toScoutIssue`, `guessTestCommand`, `fetchProfile`, `ScoutResult`
 - `web/src/lib/rag/issue-scout.browser.ts` (in 1 / out 2) — `scoutHere`, `projectsNamed`
 - `web/src/lib/rag/issue-scout.server.ts` (in 4 / out 5) — `scoutRepository`, `handleLeadsRequest`, `handleIssuesRequest`
-- `web/src/lib/rag/issue-scout.ts` (in 8 / out 3) — `ScoutIssue`, `issuesFixedBy`, `ContributorProfile`, `Repro`, `isProgramOutput`, `extractRepro`, `FRIENDLY_LABEL`, `IssueFeatures`
+- `web/src/lib/rag/issue-scout.ts` (in 8 / out 3) — `ScoutIssue`, `issuesFixedBy`, `ContributorProfile`, `Repro`, `isProgramOutput`, `extractRepro`, `FRIENDLY_LABEL`, `shippedFix`
 - `web/src/lib/rag/jev-decision.ts` (in 3 / out 1) — `JevVerdict`, `JevOutcome`, `jevSecondOpinion`, `JevShadowRecord`, `calibrateThreshold`
 - `web/src/lib/rag/keys.server.ts` (in 11 / out 4) — `hydrateKeysFromRequest`, `labKeySetCookieHeaders`, `writeLabKeyCookies`, `classifyKey`, `getLabKeys`, `keyStatus`, `setMemoryKeys`, `resolveRuntime`
 - `web/src/lib/rag/local-embed.server.ts` (in 7 / out 2) — `LOCAL_EMBED_MODEL`, `LOCAL_EMBED_QUERY_PREFIX`, `LOCAL_EMBED_REVISION`, `LocalEmbedIntegrityPlan`, `localEmbedIntegrityPlan`, `FetchBytes`, `ensureVerifiedModelFiles`, `resolveLocalEmbedEnabled`

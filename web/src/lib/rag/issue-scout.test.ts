@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
+import { shippedFix,
   buildGuide,
   extractRepro,
   isTestPath,
@@ -102,6 +102,43 @@ describe("issueFeatures", () => {
     const blocked = issueFeatures(issue({ labels: ["needs design"] }), NOW);
     assert.equal(blocked.blocked, true);
     assert.equal(issueFeatures(issue({}), NOW).claimed, false);
+  });
+});
+
+describe("shippedFix", () => {
+  const says = (...c: Array<[string, boolean]>) => shippedFix({ commentBodies: c.map(([b]) => b), byMaintainer: c.map(([, m]) => m) });
+  /** Shapes taken from real threads: fsspec/gcsfs, tronweb3, nauthilus, reolink-cli, ONLYOFFICE, acme.sh, PowerToys. */
+  it("sees that a maintainer says the fix has shipped", () => {
+    for (const said of [
+      "The chunk alignment fix (rounding non-final chunks) was added in #894 (for #886)\nand shipped in example 2026.6.0 through 2026.10.1 and main.",
+      "Thanks for the report. The issues described here have been fixed in v1.3.5.",
+      "This was fixed in #520 and first released in v4.3.0.",
+      "Fixed in 3f2a9bc.",
+      "Please upgrade to 0.24.3 and rerun the same search. Leaving this open until you confirm.",
+      "This is fixed in the images 10.0.5-1: the proxy now treats wss as https.",
+      "It's fixed in the dev branch, please try it.",
+      "Could you try the 0.103 preview and let us know whether it works?",
+    ]) assert.ok(says([said, true]), said);
+  });
+  it("isn't fooled by the look-alikes", () => {
+    for (const said of [
+      "The failing test was added in #4410 (commit 1a2b3c4). Could you take a look?",
+      "This will be fixed in 2.4.0.",
+      "This isn't fixed in 2.3.1 yet.",
+      "I can reproduce this on 3.12.1 and on main.",
+      "Happy to review a fix. It started in 1.8.0.",
+      "```\nfixed in 1.2.3\n```\nIs this from your changelog?",
+    ]) assert.equal(says([said, true]), null, said);
+    assert.equal(says(["I fixed this in 2.1.0 by adding a middleware to my config", false]), null, "a user's workaround");
+  });
+  it("believes the person who came back and said it still happens", () => {
+    assert.equal(says(["Fixed in v2.0.1, please upgrade.", true], ["Upgraded, still happening on 2.0.1 for me.", false]), null);
+    assert.ok(says(["Still seeing this.", false], ["Fixed in v2.0.1, please upgrade.", true]));
+  });
+  it("keeps it out of the picks and quotes the maintainer", () => {
+    const [s] = rankIssues([issue({ comments: 1, commentBodies: ["Fixed in v2.0.1. Could you confirm?"], byMaintainer: [true] })], null, {}, NOW);
+    assert.equal(s!.pickable, false);
+    assert.match(s!.reasons.map((r) => r.text).join(" "), /already fixed: “Fixed in v2\.0\.1\.”/);
   });
 });
 

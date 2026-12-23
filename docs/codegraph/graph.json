@@ -6610,7 +6610,7 @@
   {
    "id": "web/src/lib/rag/issue-scout-run.ts",
    "layer": "web/src/lib/rag",
-   "loc": 358,
+   "loc": 361,
    "test": false,
    "exports": [
     "WebHit",
@@ -6663,7 +6663,7 @@
   {
    "id": "web/src/lib/rag/issue-scout.test.ts",
    "layer": "web/src/lib/rag",
-   "loc": 310,
+   "loc": 347,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -6672,7 +6672,7 @@
   {
    "id": "web/src/lib/rag/issue-scout.ts",
    "layer": "web/src/lib/rag",
-   "loc": 568,
+   "loc": 608,
    "test": false,
    "exports": [
     "ScoutIssue",
@@ -6682,6 +6682,7 @@
     "isProgramOutput",
     "extractRepro",
     "FRIENDLY_LABEL",
+    "shippedFix",
     "IssueFeatures",
     "issueFeatures",
     "ScoredIssue",

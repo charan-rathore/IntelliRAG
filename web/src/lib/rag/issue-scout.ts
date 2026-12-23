@@ -40,6 +40,8 @@ export type ScoutIssue = {
   author: string;
   /** Comment bodies, when fetched; used to spot claims and linked fixes. */
   commentBodies?: string[];
+  /** Which of those were written by someone who can merge here. Same length as `commentBodies`. */
+  byMaintainer?: boolean[];
   /** The newest open pull request that says it fixes this issue, and how many do. */
   openFix?: { number: number; url: string; count: number };
 };
@@ -174,6 +176,38 @@ const BLOCKED_LABEL = /\b(wontfix|won't fix|invalid|duplicate|question|discussio
 const CLAIM = /\b(i(?:'d| would) like to (?:work on|take|pick)|can i (?:work on|take|pick)|i(?:'ll| will) (?:work on|take|pick) (?:this|it)|assign (?:this|it) to me|i'?m working on (?:this|it))\b/i;
 const LINKED_FIX = /\b(?:fixed|closed|resolved|addressed) (?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
 
+/**
+ * "The fix was added in #894 and shipped in 2026.6.0. Could you test?" The issue
+ * stays open until the reporter answers, so it looks free when the work is done.
+ * Written from what maintainers of seven projects actually wrote, with the
+ * look-alikes kept out: a test that "was added in" a commit, a user who "fixed
+ * this by" changing their config, a fix that "will be in" a later version.
+ */
+const VERSION = String.raw`\bv?\d+\.\d+(?:\.\d+)*(?:[-.]?(?:rc|beta|alpha|dev|preview|post)?[-.]?\d+)?\b`;
+const SHIPPED = new RegExp([
+  String.raw`\b(?:fix(?:ed)?|resolved|addressed)\b[^\n]{0,90}?\b(?:in|with|since|on|to)\b[^\n]{0,50}?(?:${VERSION}|\b(?:main|master|dev(?:elop)?)\b)`,
+  String.raw`\b(?:released|shipped|landed|available) (?:in|with|since) [^\n]{0,30}?${VERSION}`,
+  String.raw`\b(?:fixed|resolved) (?:in|by|with) (?:commit )?(?:https:\/\/github\.com\/\S+\/commit\/)?[0-9a-f]{7,40}\b`,
+  String.raw`\b(?:please )?(?:upgrade|update) to [^\n]{0,40}?${VERSION}`,
+  String.raw`\b(?:could|can|would) you (?:please )?(?:test|try|retest|re-test|check|confirm|verify)\b[^\n]{0,60}?${VERSION}`,
+].join("|"), "i");
+const NOT_YET = /\b(?:not|never|cannot|will|would|plan(?:ned|ning)?|hope(?:fully)?|should we|once|when|until|if)\b|n't\b/i;
+const STILL_BROKEN = /\bstill (?:happen|occur|fail|see|get|broke|reproduc|an issue|the same|not (?:fixed|working))|\b(?:does(?:n't| not)|did(?:n't| not)) (?:fix|help|solve)|\breopen/i;
+
+/** The maintainer's sentence saying this is already fixed, unless someone came back later to say it isn't. */
+export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintainer">): string | null {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
+    if (STILL_BROKEN.test(body)) return null;
+    if (!issue.byMaintainer?.[i]) continue;
+    // A wrapped line isn't the end of a sentence; a full stop inside 2026.6.0 isn't either.
+    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
+    if (said) return said.trim().replace(/\s+/g, " ").slice(0, 160);
+  }
+  return null;
+}
+
 /** "I have a fix and can open a PR". A ticked box counts; an unticked one in a template doesn't. */
 const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
 const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
@@ -184,6 +218,8 @@ export type IssueFeatures = {
   blocked: boolean;
   claimed: boolean;
   likelyHasFix: boolean;
+  /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
+  shipped: string | null;
   /** The reporter says they have a fix, or will send one. */
   reporterOffers: boolean;
   ageDays: number;
@@ -206,6 +242,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     claimed: issue.assignees.length > 0 || CLAIM.test(comments),
     reporterOffers: offersFix(issue.body),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
+    shipped: shippedFix(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day)),
     repro,
@@ -321,6 +358,9 @@ export function rankIssues(
     if (issue.openFix) {
       pickable = false;
       reasons.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
+    } else if (f.shipped) {
+      pickable = false;
+      reasons.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.` });
     } else if (f.likelyHasFix) {
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
