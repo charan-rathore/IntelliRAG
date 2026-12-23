@@ -1,6 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildGuide, extractRepro, isTestPath, issueFeatures, locateFiles, rankIssues, suggestTestFile, type ScoutIssue } from "./issue-scout.ts";
+import {
+  buildGuide,
+  extractRepro,
+  isTestPath,
+  issueFeatures,
+  locateFiles,
+  rankIssues,
+  suggestTestFile,
+  type ScoutIssue,
+  issuesFixedBy,
+  isCodePath,
+} from "./issue-scout.ts";
 
 const NOW = new Date("2026-12-16T00:00:00Z");
 
@@ -233,5 +244,46 @@ describe("a report with a traceback and a separate recipe", () => {
   it("puts the source file before the page that documents it", () => {
     const leads = locateFiles({ title: "tmpdir creation fails", body: null }, ["doc/en/tmpdir.rst", "src/_pytest/tmpdir.py"]);
     assert.deepEqual(leads.map((l) => l.path), ["src/_pytest/tmpdir.py", "doc/en/tmpdir.rst"]);
+  });
+});
+
+describe("issues someone is already fixing", () => {
+  it("reads the issues a pull request is for, not the ones it mentions", () => {
+    assert.deepEqual(issuesFixedBy({ title: "Headers equality", body: "Fixes #3899. Similar in spirit to #12." }), [3899]);
+    assert.deepEqual(issuesFixedBy({ title: "Fix lookups and equality (#3898, #3899)", body: null }), [3898, 3899]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "closes https://github.com/pytest-dev/pytest/issues/15180" }), [15180]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "This fixes issue #7 and #8" }), [7, 8]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "<!-- Fixes #1234 -->\nSee the comment in issue #55" }), []);
+  });
+
+  const issue = (over: object) => ({ number: 1, title: "parse crashes on empty input", body: "", url: "u", labels: ["bug"], comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", ...over });
+  const now = new Date("2026-12-23T00:00:00Z");
+
+  it("takes an issue with an open pull request out of the running, and says which", () => {
+    const [free, taken] = rankIssues([issue({ number: 2, openFix: { number: 9, url: "p", count: 3 } }), issue({ number: 3 })], null, {}, now);
+    assert.equal(free!.issue.number, 3);
+    assert.equal(taken!.pickable, false);
+    assert.match(taken!.reasons.map((r) => r.text).join(" "), /3 pull requests are already open for it, the newest #9/);
+  });
+
+  it("warns when the reporter offers the fix, but not over an unticked box in a template", () => {
+    const said = (body: string) => rankIssues([issue({ body })], null, {}, now)[0]!.reasons.some((r) => /ask in the thread/.test(r.text));
+    assert.equal(said("I have a fix with a test and can open a PR."), true);
+    assert.equal(said("- [x] I'm willing to submit a PR"), true);
+    assert.equal(said("- [ ] I'm willing to submit a PR"), false);
+  });
+
+  it("puts an issue set aside for newcomers first for someone new", () => {
+    const set = [issue({ number: 5 }), issue({ number: 6, labels: ["good first issue"] })];
+    const first = (merged: number) => rankIssues(set, { login: "x", languages: {}, mergedPrTitles: [], mergedPrCount: merged }, {}, now)[0]!.issue.number;
+    assert.equal(first(0), 6);
+    assert.equal(first(40), 5);
+  });
+
+  it("never sends anyone to a layout file, or tells them to test next to one", () => {
+    const files = ["examples/keyboard/numeric.json", "kivy/uix/settings.py", "kivy/uix/slider.py"];
+    const report = issue({ title: "Can't set numeric settings value below 0.0001" });
+    assert.deepEqual(locateFiles(report, files).map((l) => l.path), ["kivy/uix/settings.py"]);
+    assert.equal(isCodePath("kivy/data/keyboards/en_US.json"), false);
   });
 });

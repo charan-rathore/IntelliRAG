@@ -30,11 +30,14 @@ export const ask: Scene = (s, t) => {
   page(s, x + 1, y + 8, W - 2, n, (i) => k > 3.2 ? (i === hit ? 4.2 : 0.85) : Math.abs(i - at) < 1.2 ? 3.4 : i < at ? 0.9 : 1.6, 4);
   if (k > 3.2) { s.fill(x + 1, y + 8 + hit * 2, W - 2, 1, 4.2); s.say(x + W - 10, y + 8 + hit * 2 - 2, "line 353", "hit", clamp((k - 3.4) / 0.5)); }
 };
-/** A no: every section is checked, nothing lights up, and it says so. */
-export const no: Scene = (s, t) => {
-  const k = t % 8, n = run(2).sections, per = Math.min(12, Math.floor((s.cols - 3) / 4)), rows = Math.ceil(n / per), [x, y] = mid(s, per * 4 - 1, rows * 3 + 4), done = Math.floor(clamp((k - 0.4) / 2.6) * n);
-  if (k < 4) { for (let i = 0; i < n; i++) s.fill(x + (i % per) * 4, y + 4 + Math.floor(i / per) * 3, 3, 2, i === done ? 4 : i < done ? 0.7 : 1.9); s.say(x, y, "Support deno", "fg", clamp(k / 0.5)); s.say(x, y + rows * 3 + 6, `${done} of ${n} sections checked`, "dim"); return; }
-  const tall = 13, a = mid(s, 23, tall + 5); s.big("no.", a[0], a[1], tall, (c, r) => 2.6 + noise(c * 0.3 + t, r * 0.3) * 2); s.say(mid(s, 24, 1)[0], a[1] + tall + 3, "it never mentions deno", "dim", clamp((k - 4.6) / 0.6));
+/** Free: the issues that look open, and the ones left once those with a fix waiting drop out. Counts from eval/issue-finder. */
+export const LOOKED = 72, TAKEN = 30;
+export const free: Scene = (s, t) => {
+  const k = t % 8, per = Math.min(12, Math.floor((s.cols - 3) / 4)), rows = Math.ceil(LOOKED / per), [x, y] = mid(s, per * 4 - 1, rows * 3 + 5), cut = clamp((k - 1.6) / 2.2);
+  const order = Array.from({ length: LOOKED }, (_, i) => i).sort((a, b) => rnd(a * 5.3) - rnd(b * 5.3)), gone = new Set(order.slice(0, Math.round(cut * TAKEN)));
+  for (let i = 0; i < LOOKED; i++) s.fill(x + (i % per) * 4, y + 3 + Math.floor(i / per) * 3, 3, 2, gone.has(i) ? 0.3 : k > 4.2 ? 3.2 + rnd(i) * 1.2 : 1.8);
+  s.say(x, y, `${LOOKED} issues look free`, "fg", clamp(k / 0.8));
+  if (k > 1.6) s.say(x, y + rows * 3 + 4, k > 4.2 ? `${LOOKED - TAKEN} really are` : `${gone.size} have a fix waiting`, k > 4.2 ? "hit" : "dim", k > 4.2 ? clamp((k - 4.2) / 0.5) : 1);
 };
 /** Trace: a repo's files as blocks, narrowed to the one the merged fix changed. */
 export const trace: Scene = (s, t) => {

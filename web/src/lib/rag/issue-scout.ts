@@ -39,7 +39,23 @@ export type ScoutIssue = {
   author: string;
   /** Comment bodies, when fetched; used to spot claims and linked fixes. */
   commentBodies?: string[];
+  /** The newest open pull request that says it fixes this issue, and how many do. */
+  openFix?: { number: number; url: string; count: number };
 };
+
+const FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|refs?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+/**
+ * The issues an open pull request is for, by what its title and description
+ * say. A bare "#123" is only a mention; it counts in the title, where people
+ * put the issue they are fixing.
+ */
+export function issuesFixedBy(pr: { title: string; body: string | null }): number[] {
+  const found = new Set<number>();
+  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  for (const m of `${pr.title}\n${body}`.matchAll(FIXES)) for (const n of m[1]!.matchAll(/(?:\/|#)(\d+)/g)) found.add(Number(n[1]));
+  for (const n of pr.title.matchAll(/#(\d+)/g)) found.add(Number(n[1]));
+  return [...found];
+}
 
 export type ContributorProfile = {
   login: string;
@@ -148,10 +164,14 @@ export function extractRepro(rawBody: string | null): Repro {
 // ---------- issue features ----------
 
 const BUG_LABEL = /\b(bug|defect|regression|crash|error|broken)\b/i;
-const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|easy|starter|contributions? welcome|up[ -]for[ -]grabs/i;
+export const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|easy|starter|contributions? welcome|up[ -]for[ -]grabs/i;
 const BLOCKED_LABEL = /\b(wontfix|won't fix|invalid|duplicate|question|discussion|needs[ -]design|blocked|on[ -]hold|stale)\b/i;
 const CLAIM = /\b(i(?:'d| would) like to (?:work on|take|pick)|can i (?:work on|take|pick)|i(?:'ll| will) (?:work on|take|pick) (?:this|it)|assign (?:this|it) to me|i'?m working on (?:this|it))\b/i;
 const LINKED_FIX = /\b(?:fixed|closed|resolved|addressed) (?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
+
+/** "I have a fix and can open a PR". A ticked box counts; an unticked one in a template doesn't. */
+const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
+const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
 
 export type IssueFeatures = {
   isBug: boolean;
@@ -159,6 +179,8 @@ export type IssueFeatures = {
   blocked: boolean;
   claimed: boolean;
   likelyHasFix: boolean;
+  /** The reporter says they have a fix, or will send one. */
+  reporterOffers: boolean;
   ageDays: number;
   idleDays: number;
   repro: Repro;
@@ -177,6 +199,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     friendlyLabel: FRIENDLY_LABEL.test(labels),
     blocked: BLOCKED_LABEL.test(labels),
     claimed: issue.assignees.length > 0 || CLAIM.test(comments),
+    reporterOffers: offersFix(issue.body),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day)),
@@ -212,6 +235,8 @@ export function rankIssues(
   profile: ContributorProfile | null,
   repoLanguages: Record<string, number>,
   now = new Date(),
+  /** Someone's first contribution: issues set aside for newcomers come first. */
+  first = false,
 ): ScoredIssue[] {
   const personLang = normalise(profile?.languages ?? {});
   const repoLang = normalise(repoLanguages);
@@ -221,6 +246,7 @@ export function rankIssues(
   // Topic fit: BM25 of each issue against everything the person has shipped.
   const history = profile?.mergedPrTitles ?? [];
   const historyIndex = history.length ? new BM25Index(history.map((t, i) => ({ id: String(i), text: t }))) : null;
+  const newcomer = first || (profile !== null && profile.mergedPrCount < 3);
   const experience = Math.min(1, (profile?.mergedPrCount ?? 0) / 20);
 
   const scored = issues.map((issue): ScoredIssue => {
@@ -233,7 +259,8 @@ export function rankIssues(
       reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix." });
     }
     if (f.friendlyLabel) {
-      score += 0.8 * (1 - experience);
+      // Someone new gains most from an issue the maintainers set aside for them.
+      score += (newcomer ? 1.6 : 0.8) * (1 - experience);
       reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.` });
     }
     score += 1.2 * f.reproQuality;
@@ -270,12 +297,20 @@ export function rankIssues(
       reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.` });
     }
 
+    if (f.reporterOffers && !issue.openFix) {
+      score -= 0.8;
+      reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start." });
+    }
+
     let pickable = true;
     if (f.claimed) {
       pickable = false;
       reasons.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : "Someone in the thread said they're working on it." });
     }
-    if (f.likelyHasFix) {
+    if (issue.openFix) {
+      pickable = false;
+      reasons.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
+    } else if (f.likelyHasFix) {
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
     }
@@ -313,6 +348,14 @@ function resolveToRepo(candidate: string, files: string[]): string | null {
   return null;
 }
 
+function moduleFile(path: string, files: string[]): string | null {
+  const known = fileSet(files);
+  for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
+  return null;
+}
+const sets = new WeakMap<string[], Set<string>>();
+const fileSet = (files: string[]) => { let s = sets.get(files); if (!s) sets.set(files, (s = new Set(files))); return s; };
+
 export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: string[], limit = 5): FileLead[] {
   const text = `${issue.title}\n${issue.body ?? ""}`;
   const leads = new Map<string, FileLead>();
@@ -321,7 +364,10 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   };
 
   for (const re of TRACE_PATH) {
-    for (const m of text.matchAll(re)) {
+    const frames = [...text.matchAll(re)];
+    // Python prints the frame that failed last; JavaScript prints it first.
+    if (re === TRACE_PATH[0]) frames.reverse();
+    for (const m of frames) {
       const hit = resolveToRepo(m[1]!, files);
       if (hit) add({ path: hit, why: `appears in the stack trace (${m[0].slice(0, 80)})`, strength: "trace" });
     }
@@ -330,6 +376,27 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
     const hit = resolveToRepo(m[1] ?? m[2]!, files);
     if (hit) add({ path: hit, why: `the issue names it (\`${m[1] ?? m[2]}\`)`, strength: "named" });
   }
+  // A bare file name in the prose ("the bug is in fu.py"), when only one file has it.
+  for (const m of text.matchAll(/(?<![\w/\\.-])([\w-]+\.(?:py|pyx|[cm]?[jt]sx?|vue|svelte|rb|go|rs|java|kt|php|cs|swift|c|cc|cpp|h))\b(?![\w/(])/g)) {
+    const hit = resolveToRepo(m[1]!, files);
+    if (hit && !isTestPath(hit)) add({ path: hit, why: `the issue names it (\`${m[1]}\`)`, strength: "named" });
+  }
+  // Module paths, the way Python reports name code: `django.db.models.query.QuerySet`
+  // is django/db/models/query.py. An import line or a package only says how the
+  // reporter uses the code, so those wait until everything else has had its say.
+  const spoken = new Map<string, string>(), used = new Map<string, string>();
+  for (const line of text.split("\n")) for (const m of line.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
+    const parts = m[1]!.split(".");
+    for (let take = parts.length; take >= 2; take -= 1) {
+      const hit = moduleFile(parts.slice(0, take).join("/"), files);
+      if (!hit) continue;
+      const into = /^\W*(?:from|import)\s/.test(line) || hit.endsWith("__init__.py") ? used : spoken;
+      if (!into.has(hit)) into.set(hit, m[1]!);
+      break;
+    }
+  }
+  const byModule = (from: Map<string, string>) => { for (const [path, name] of [...from].slice(0, 3)) add({ path, why: `the issue names the module \`${name}\``, strength: "named" }); };
+  byModule(spoken);
   // Symbols in backticks (`useQuery`, `Client.close`) → files whose basename matches.
   for (const m of text.matchAll(/`([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)?)\(?\)?`/g)) {
     const sym = m[1]!.split(".").pop()!.toLowerCase();
@@ -342,7 +409,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   }
   if (leads.size < limit) {
     const index = new BM25Index(
-      files.filter((f) => !isTestPath(f)).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
+      files.filter((f) => !isTestPath(f) && (isCodePath(f) || /\.(?:mdx?|rst|adoc)$/i.test(f))).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
     );
     // BM25 orders the candidates; a lead needs a title word in the file's own
     // name (not just its directory), because absolute BM25 scores shift with
@@ -350,7 +417,8 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
     // A bug is fixed in code, so a page about the feature comes after the file
     // that implements it, however similar the names.
     const titleTerms = new Set(contentTokens(issue.title));
-    const hits = index.search([...titleTerms].join(" "), limit * 3);
+    // The title goes in as written: search() stems it itself, and stemming twice loses words ("settings" → "setting" → "sett").
+    const hits = index.search(issue.title, limit * 3);
     for (const hit of [...hits.filter((h) => !isDocPath(h.id)), ...hits.filter((h) => isDocPath(h.id))]) {
       const base = hit.id.split("/").pop()!.replace(/\.\w+$/, "");
       const baseTerms = contentTokens(base.replace(/[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
@@ -360,7 +428,13 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
       if (leads.size >= limit) break;
     }
   }
+  byModule(used);
   return [...leads.values()].slice(0, limit);
+}
+
+/** Files a fix is written in. Layouts, icons, fixtures and lock files share words with a title but are never where the bug is. */
+export function isCodePath(path: string): boolean {
+  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
 }
 
 export function isDocPath(path: string): boolean {
@@ -429,12 +503,12 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     detail:
       (testFile
         ? `Add a test to \`${testFile}\` that does what the reproduction does`
-        : primary
+        : primary && isCodePath(primary.path)
           ? `Add a test next to \`${primary.path}\` (no existing test file matches it by name) that does what the reproduction does`
           : "Add a test that does what the reproduction does") +
       (r.expected ? `, and asserts the expected behaviour: ${r.expected.slice(0, 160)}` : ", and asserts the correct behaviour") +
       ". Run it and watch it fail for the same reason the issue describes. A test that fails for a different reason doesn't count.",
-    evidence: testFile ? "repo" : primary ? "repo" : "missing",
+    evidence: testFile || (primary && isCodePath(primary.path)) ? "repo" : "missing",
   });
 
   steps.push(

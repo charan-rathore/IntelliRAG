@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 const ROW = 24;
 /** The commits on the way down: a section, and what you'd have done by then. */
 const LOG: Array<[section: string, message: string]> = [
-  ["journey", "ask the first question"], ["code", "check the evidence"], ["issue", "find the bug"], ["results", "run the tests"], ["agents", "bring your agent"], ["faq", "answer the review"],
+  ["journey", "pick an issue"], ["code", "check the evidence"], ["issue", "find the bug"], ["results", "run the tests"], ["agents", "bring your agent"], ["faq", "answer the review"],
 ];
 type Shape = { h: number; at: Array<{ y: number; label: string }>; out: number; back: number };
 
 /**
  * The margins of the page. On the left it is a file, so every line has a number
  * and the one you're reading lights up: click it for a link to that line. On the
- * right it is your branch: it leaves main at the first question, takes a commit
+ * right it is your branch: it leaves main at the first issue, takes a commit
  * at every section, and merges at the end. Both are drawn once; scrolling moves
  * one mark and one dash offset.
  */

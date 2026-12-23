@@ -7,6 +7,8 @@ import { GithubApiError, githubApi, resolveDefaultBranch } from "./github";
 import {
   type ScoredIssue,
   buildGuide,
+  FRIENDLY_LABEL,
+  issuesFixedBy,
   locateFiles,
   rankIssues,
   type ContributorProfile,
@@ -16,7 +18,8 @@ import {
 } from "./issue-scout";
 import { tavilyCallsPerRun, tavilyKey, tavilySearch, type WebHit } from "./tavily.server";
 
-const MAX_ISSUES = 60;
+/** Pages of 100, newest activity first. GitHub lists issues and pull requests together, so one read finds both. */
+const PAGES = 3;
 const COMMENT_FETCH = 8;
 const MAX_TREE_FILES = 20_000;
 
@@ -103,12 +106,38 @@ export async function fetchProfile(login: string, token?: string): Promise<Contr
   };
 }
 
+/**
+ * What's open: the recently active issues, every issue the maintainers marked
+ * for newcomers (often too quiet to be in the first pages), and the pull
+ * requests, which say which of those issues are already being fixed.
+ */
+async function readOpen(owner: string, repo: string, token: string | undefined, notes: string[]): Promise<RawIssue[]> {
+  const base = `/repos/${owner}/${repo}`, found = new Map<number, RawIssue>();
+  const add = (list: RawIssue[]) => { for (const i of list) if (!found.has(i.number)) found.set(i.number, i); };
+  for (let page = 1; page <= PAGES; page += 1) {
+    const list = await githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=100&sort=updated&page=${page}`, token).catch((e) => { if (page === 1) throw e; return null; });
+    if (!list) { notes.push("GitHub stopped answering part way, so only the most recently active issues were read."); break; }
+    add(list);
+    if (list.length < 100) return [...found.values()];
+  }
+  const [labels, prs] = await Promise.all([
+    githubApi<Array<{ name: string }>>(`${base}/labels?per_page=100`, token).catch(() => []),
+    githubApi<RawIssue[]>(`${base}/pulls?state=open&per_page=100&sort=created&direction=desc`, token).catch(() => []),
+  ]);
+  add(prs.map((p) => ({ ...p, pull_request: {} })));
+  const friendly = labels.map((l) => l.name).filter((n) => FRIENDLY_LABEL.test(n)).slice(0, 3);
+  for (const list of await Promise.all(friendly.map((l) => githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=50&sort=updated&labels=${encodeURIComponent(l)}`, token).catch(() => [])))) add(list);
+  return [...found.values()];
+}
+
 export type ScoutResult = {
   repo: string;
   defaultBranch: string;
   testCommand: string | null;
   profile: { login: string; languages: string[]; mergedPrCount: number } | null;
   considered: number;
+  /** Open issues left out of the running because a pull request for them is already open. */
+  alreadyBeingFixed: number;
   picks: Array<{
     number: number;
     title: string;
@@ -129,6 +158,7 @@ export type ScoutResult = {
 export async function scoutRepository(input: {
   repo: string;
   user?: string | null;
+  first?: boolean;
   limit?: number;
   token?: string;
   env?: Record<string, string | undefined>;
@@ -160,7 +190,7 @@ export async function scoutRepository(input: {
 
   const branch = await resolveDefaultBranch(owner, repo, token);
   const [rawIssues, repoLanguages, tree] = await Promise.all([
-    githubApi<RawIssue[]>(`/repos/${owner}/${repo}/issues?state=open&per_page=${MAX_ISSUES}&sort=updated`, token),
+    readOpen(owner, repo, token, notes),
     githubApi<Record<string, number>>(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
     githubApi<{ tree: Array<{ path: string; type: string }>; truncated?: boolean }>(
       `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -187,10 +217,17 @@ export async function scoutRepository(input: {
     }
   }
 
-  const issues = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue);
+  const fixes = new Map<number, { number: number; url: string; count: number }>();
+  for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesFixedBy(pr)) {
+    if (n === pr.number) continue;
+    const was = fixes.get(n), newest = !was || pr.number > was.number ? pr : { number: was.number, html_url: was.url };
+    fixes.set(n, { number: newest.number, url: newest.html_url, count: (was?.count ?? 0) + 1 });
+  }
+  const issues = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue).map((i) => ({ ...i, openFix: fixes.get(i.number) }));
+  const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
-  const first = rankIssues(issues, profile, repoLanguages);
+  const first = rankIssues(issues, profile, repoLanguages, undefined, input.first);
   // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
@@ -209,7 +246,7 @@ export async function scoutRepository(input: {
   // Whatever a pick is ranked on has to have been read: a second ranking can promote an issue whose thread was never
   // fetched, so read the threads of the picks it selects and rank again until the returned picks are all checked.
   // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
-  let ranked = rankIssues(issues, profile, repoLanguages);
+  let ranked = rankIssues(issues, profile, repoLanguages, undefined, input.first);
   for (;;) {
     const unchecked = ranked
       .filter((s) => !unreadable.has(s.issue.number))
@@ -217,7 +254,7 @@ export async function scoutRepository(input: {
       .filter(isUnread);
     if (!unchecked.length) break;
     await Promise.all(unchecked.map((s) => readComments(s)));
-    ranked = rankIssues(issues, profile, repoLanguages);
+    ranked = rankIssues(issues, profile, repoLanguages, undefined, input.first);
   }
   // Nothing is returned on a thread that was never read.
   ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
@@ -284,6 +321,7 @@ export async function scoutRepository(input: {
         }
       : null,
     considered: issues.length,
+    alreadyBeingFixed: spoken,
     picks,
     notes,
   };
@@ -313,6 +351,7 @@ export async function handleIssuesRequest(
     const result = await scoutRepository({
       repo,
       user,
+      first: params.get("first") === "1",
       limit,
       token: env.GITHUB_TOKEN?.trim() || undefined,
       env,
