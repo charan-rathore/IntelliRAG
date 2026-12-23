@@ -4,7 +4,8 @@ import { consoleTarget } from "@/lib/landing-intent";
 import { PINNED, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
-import { FileHall } from "./file-hall";
+import { Cells } from "./squares/cells";
+import { field } from "./squares/scenes";
 
 export type AskStage = "idle" | "reading" | "found" | "refused";
 type Shown = { question: string; repo: string; file: string; lines: number; ms: number | null; issue?: { n: number; url: string }; view: FileLine[] } & AskResult;
@@ -20,6 +21,7 @@ const short = (repo: string) => PINNED[repo.toLowerCase()] ?? repo;
 const full = (name: string) => REPOS.find((r) => PINNED[r] === name) ?? name;
 /** GitHub's own mark (public/logos/github.svg), in the colour of the text beside it. */
 const GitHubMark = () => <i className="gh" aria-hidden="true" />;
+const HILLS = field(0.42);
 const READ_MS = 900, HOLD_MS = 5600, TYPE_MS = 38;
 const shown = (r: HeroRun): Shown => ({ ...r, repo: full(r.repo), ms: null, issue: { n: r.issue, url: r.url } });
 const bare = (s: string) => s.replace(/\*\*|`|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -51,7 +53,6 @@ export function Hero() {
   const [own, setOwn] = useState<{ name: string; text: string } | null>(null);
   const [over, setOver] = useState(false);
   const [where, setWhere] = useState<string>(REPOS[0]!);
-  const [doc, setDoc] = useState<string | null>(null);
   const [trouble, setTrouble] = useState("");
   const [playing, setPlaying] = useState(false);
   const [turn, setTurn] = useState(0);
@@ -61,13 +62,6 @@ export function Hero() {
   const theirs = useRef(false), ticket = useRef(0);
   const takeOver = useCallback(() => { theirs.current = true; setTouched(true); setPlaying(false); }, []);
 
-  // The file behind the box: whatever is being searched right now.
-  useEffect(() => {
-    if (mode === "own") return setDoc(own?.text ?? null);
-    let off = false;
-    readmeOf(repo).then((d) => { if (!off && d) setDoc(d.text); }, () => {});
-    return () => { off = true; };
-  }, [mode, own, repo]);
   useEffect(() => {
     if (calm()) return;
     const id = window.setTimeout(() => { if (!theirs.current) setPlaying(true); }, 3200);
@@ -130,7 +124,7 @@ export function Hero() {
     if (ticket.current !== mine) return;
     setStage("idle");
     if (!d) return setTrouble(`Couldn't read a README at github.com/${to}. Is it public?`);
-    setRepo(to); setDoc(d.text);
+    setRepo(to);
     const first = HERO_RUNS.find((r) => full(r.repo) === to);
     if (first) { setValue(first.question); settle(shown(first)); } else input.current?.focus();
   };
@@ -163,9 +157,17 @@ export function Hero() {
 
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <FileHall text={doc} name={mode === "own" ? own?.name ?? "file" : result?.file?.split("/").pop() ?? "readme.md"} hits={mode !== "bug" && result ? result.view.filter((l) => l.hit).map((l) => l.n) : []} stage={showing} asked={HERO_RUNS.filter((r) => mode !== "repo" || full(r.repo) === repo).map((r) => ({ n: r.issue, title: r.question }))} />
-      <h1 id="lp-title" className="lp-h1">Ask your repo.<br />Get the line that proves it.</h1>
-      <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
+      <Cells size={15} scene={HILLS} className="hero-field" />
+      <div className="hero-head">
+        <h1 id="lp-title" className="lp-h1">Ask your repo.<br />Get the line that proves it.</h1>
+        <div>
+          <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
+          <div className="lp-hero-cta">
+            <a className="lp-btn lp-btn-solid" href="/lab">Use it on your repo</a>
+            <a className="lp-btn lp-btn-ghost" href="#journey">See the whole job</a>
+          </div>
+        </div>
+      </div>
 
       <div
         ref={card} className="ask" data-stage={stage} data-mode={mode} data-over={over || undefined}
@@ -174,6 +176,7 @@ export function Hero() {
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}
       >
         <form ref={form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="ask-modes" role="tablist" aria-label="What do you want to do?" style={{ ["--at" as string]: MODES.findIndex((m) => m.id === mode) }}>
             <i aria-hidden="true" />
             {MODES.map((m) => (

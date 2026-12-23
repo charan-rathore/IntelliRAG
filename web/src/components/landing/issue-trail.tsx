@@ -1,3 +1,4 @@
+import { Band, Win } from "./squares/blocks";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Piece, TrailStep } from "@/lib/landing-issue";
 import { TRAIL } from "./issue-data";
@@ -126,13 +127,9 @@ export function IssueTrail() {
   };
 
   return (
-    <section id="issue" className="lp-section lp-wide" aria-labelledby="lp-issue">
-      <div className="it-head">
-        <h2 id="lp-issue" className="lp-h2">From a stranger's bug report to your pull request.</h2>
-        <p className="lp-sub">
-          This is a real pytest report from 2021. IntelliRAG's Issue Scout read it as it was filed, and marks the words it used at each step.
-        </p>
-      </div>
+    <section id="issue" aria-labelledby="lp-issue">
+      <Band id="lp-issue" title={<>From a stranger's bug report<br />to your pull request.</>} lede="A real pytest report from 2021, read as it was filed. The marked words are the ones each step used." more={{ href: "/issues", label: "Trace your own" }} />
+      <div className="in"><Win title={`pytest-dev/pytest #${TRAIL.number}`}>
       <div ref={root} className="it" data-step={step}>
         <article className="it-report" aria-label={`pytest issue ${TRAIL.number}`}>
           <header>
@@ -164,6 +161,7 @@ export function IssueTrail() {
           </form>
         </div>
       </div>
+      </Win></div>
     </section>
   );
 }

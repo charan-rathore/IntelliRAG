@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
 import { Hero } from "./hero";
 import { Evals } from "./evals";
-import { Bento, WorksWith } from "./bento";
-import { Pipeline } from "./pipeline";
+import { WorksWith } from "./bento";
+import { Band, Journey, Win } from "./squares/blocks";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
@@ -30,21 +30,18 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <div className="lp-frame">
-          <WorksWith />
-          <Bento />
-          <Pipeline />
-          <OnCode />
-          <IssueTrail />
-          <Proof />
-          <details className="pr">
-            <summary>See every run, and the ideas that lost</summary>
-            <Evals />
-            <Tried />
-          </details>
-          <Agents />
-          <Faq />
-        </div>
+        <WorksWith />
+        <Journey />
+        <OnCode />
+        <IssueTrail />
+        <Proof />
+        <details className="pr">
+          <summary>See every run, and the ideas that lost</summary>
+          <Evals />
+          <Tried />
+        </details>
+        <Agents />
+        <Faq />
         <Closing />
       </main>
       <Footer />
@@ -61,8 +58,8 @@ function Nav() {
           <Wordmark />
         </a>
         <div className="lp-nav-links">
-          <a href="#run">How it works</a>
-          <a href="#code">On code</a>
+          <a href="#journey">What it does</a>
+          <a href="#code">How it works</a>
           <a href="#issue">Fix an issue</a>
           <a href="#results">Evals</a>
           <a href="#agents">Agents</a>
@@ -83,26 +80,10 @@ function Nav() {
 
 function OnCode() {
   return (
-    <section id="code" className="lp-section" aria-labelledby="lp-code">
-      <SectionHead
-        id="lp-code"
-        title="Watch it choose"
-        lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted."
-      />
-      <EvidenceDesk />
-      <a className="lp-link" href="/lab">Try it on this README in the lab</a>
+    <section id="code" aria-labelledby="lp-code">
+      <Band id="lp-code" title="Watch it choose." lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted." more={{ href: "/lab", label: "Try it in the lab" }} />
+      <div className="in"><Win title="p-queue / readme.md"><EvidenceDesk /></Win></div>
     </section>
-  );
-}
-
-function SectionHead({ id, title, lede }: { id: string; title: string; lede?: ReactNode }) {
-  return (
-    <div className="lp-head">
-      <h2 id={id} className="lp-h2">
-        {title}
-      </h2>
-      {lede && <p className="lp-sub">{lede}</p>}
-    </div>
   );
 }
 
@@ -127,7 +108,7 @@ function Agents() {
     }
   };
   return (
-    <section id="agents" className="lp-section lp-agents" aria-labelledby="lp-agents">
+    <section id="agents" className="in lp-agents" aria-labelledby="lp-agents">
       <div className="lp-agents-copy">
         <h2 id="lp-agents" className="lp-h2">
           Give your agent a source check.
@@ -144,8 +125,9 @@ function Agents() {
           ))}
         </ul>
       </div>
-      <div className="lp-window lp-term">
-        <div className="lp-window-bar">
+      <div className="win lp-term">
+        <div className="win-bar">
+          <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="lp-tabs lp-tabs-flat" role="tablist" aria-label="Agent">
             {AGENT_TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="lp-tab" onClick={() => setTab(t.id)}>
@@ -175,7 +157,7 @@ function Faq() {
   const groups = Object.keys(FAQ);
   const [group, setGroup] = useState(groups[0]);
   return (
-    <section id="faq" className="lp-section lp-faq" aria-labelledby="lp-faq">
+    <section id="faq" className="in lp-faq" aria-labelledby="lp-faq">
       <div className="lp-faq-head">
         <h2 id="lp-faq" className="lp-h2">
           Frequently asked questions
