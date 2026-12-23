@@ -11,6 +11,7 @@ import {
   type ScoutIssue,
   issuesFixedBy,
   isCodePath,
+  isProgramOutput,
 } from "./issue-scout.ts";
 
 const NOW = new Date("2026-12-16T00:00:00Z");
@@ -285,5 +286,24 @@ describe("issues someone is already fixing", () => {
     const report = issue({ title: "Can't set numeric settings value below 0.0001" });
     assert.deepEqual(locateFiles(report, files).map((l) => l.path), ["kivy/uix/settings.py"]);
     assert.equal(isCodePath("kivy/data/keyboards/en_US.json"), false);
+  });
+});
+
+describe("what someone new is offered first", () => {
+  const now = new Date("2026-12-23T00:00:00Z");
+  const issue = (number: number, labels: string[], updatedAt = "2026-12-20T00:00:00Z") => ({ number, title: "parse crashes", body: "", url: "u", labels, comments: 0, createdAt: "2020-01-01T00:00:00Z", updatedAt, assignees: [], author: "a" });
+  const order = (first: boolean, ...set: ReturnType<typeof issue>[]) => rankIssues(set, null, {}, now, first).map((s) => s.issue.number);
+
+  it("prefers a recent bug to an easy one nobody has touched in three years", () => {
+    assert.deepEqual(order(true, issue(1, ["easy", "bug"], "2023-11-01T00:00:00Z"), issue(2, ["bug"])), [2, 1]);
+    assert.deepEqual(order(true, issue(1, ["easy", "bug"]), issue(2, ["bug"])), [1, 2]);
+  });
+  it("doesn't start them on one labelled hard, though it stays open to others", () => {
+    assert.deepEqual(order(true, issue(1, ["bug", "help wanted", "Hard"]), issue(2, ["bug"])), [2, 1]);
+    assert.deepEqual(order(false, issue(1, ["bug", "help wanted", "Hard"]), issue(2, ["bug"])), [1, 2]);
+  });
+  it("knows a notebook's traceback is output, not something to run", () => {
+    assert.equal(isProgramOutput("---------------------------\nAttributeError                            Traceback (most recent call last)\n--> 374         all_columns = X.columns"), true);
+    assert.equal(isProgramOutput("from sklearn import x\nx.fit()"), false);
   });
 });
