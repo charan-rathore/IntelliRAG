@@ -82,14 +82,13 @@
 @media (max-width: 860px) { .lp-nav-links { display: none; } .lp-nav-cta { margin-left: auto; } }
 @media (max-width: 480px) { .lp-nav-cta .lp-btn-quiet { display: none; } }
 
-/* The page's one pattern (line-field.tsx): a dash for every word of a file. The
- * live one sits behind the hero and the closing; --lines is a still strip of it. */
+/* The page's one pattern (line-field.tsx): a dash for every word of a file, live
+ * behind the whole page. --lines is a still strip of it, for the score bars. */
 .lp { --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='27' fill='%23fff'%3E%3Crect x='0' y='0' width='8' height='3'/%3E%3Crect x='12' y='0' width='6' height='3'/%3E%3Crect x='22' y='0' width='10' height='3'/%3E%3Crect x='36' y='0' width='18' height='3'/%3E%3Crect x='58' y='0' width='4' height='3'/%3E%3Crect x='66' y='0' width='4' height='3'/%3E%3Crect x='74' y='0' width='22' height='3'/%3E%3Crect x='100' y='0' width='14' height='3'/%3E%3Crect x='118' y='0' width='4' height='3'/%3E%3Crect x='126' y='0' width='8' height='3'/%3E%3Crect x='138' y='0' width='14' height='3'/%3E%3Crect x='156' y='0' width='4' height='3'/%3E%3Crect x='164' y='0' width='14' height='3'/%3E%3Crect x='182' y='0' width='6' height='3'/%3E%3Crect x='192' y='0' width='4' height='3'/%3E%3Crect x='200' y='0' width='4' height='3'/%3E%3Crect x='208' y='0' width='10' height='3'/%3E%3Crect x='222' y='0' width='10' height='3'/%3E%3Crect x='236' y='0' width='4' height='3'/%3E%3Crect x='244' y='0' width='6' height='3'/%3E%3Crect x='254' y='0' width='4' height='3'/%3E%3Crect x='262' y='0' width='14' height='3'/%3E%3Crect x='280' y='0' width='10' height='3'/%3E%3Crect x='294' y='0' width='4' height='3'/%3E%3Crect x='302' y='0' width='22' height='3'/%3E%3Crect x='328' y='0' width='14' height='3'/%3E%3Crect x='346' y='0' width='4' height='3'/%3E%3Crect x='354' y='0' width='6' height='3'/%3E%3Crect x='364' y='0' width='18' height='3'/%3E%3Crect x='386' y='0' width='18' height='3'/%3E%3Crect x='0' y='9' width='4' height='3'/%3E%3Crect x='8' y='9' width='14' height='3'/%3E%3Crect x='26' y='9' width='14' height='3'/%3E%3Crect x='44' y='9' width='10' height='3'/%3E%3Crect x='58' y='9' width='4' height='3'/%3E%3Crect x='66' y='9' width='6' height='3'/%3E%3Crect x='76' y='9' width='4' height='3'/%3E%3Crect x='84' y='9' width='14' height='3'/%3E%3Crect x='102' y='9' width='22' height='3'/%3E%3Crect x='128' y='9' width='6' height='3'/%3E%3Crect x='138' y='9' width='8' height='3'/%3E%3Crect x='150' y='9' width='10' height='3'/%3E%3Crect x='164' y='9' width='6' height='3'/%3E%3Crect x='174' y='9' width='14' height='3'/%3E%3Crect x='192' y='9' width='4' height='3'/%3E%3Crect x='200' y='9' width='14' height='3'/%3E%3Crect x='218' y='9' width='8' height='3'/%3E%3Crect x='230' y='9' width='14' height='3'/%3E%3Crect x='248' y='9' width='22' height='3'/%3E%3Crect x='274' y='9' width='18' height='3'/%3E%3Crect x='296' y='9' width='6' height='3'/%3E%3Crect x='306' y='9' width='4' height='3'/%3E%3Crect x='314' y='9' width='14' height='3'/%3E%3Crect x='332' y='9' width='14' height='3'/%3E%3Crect x='350' y='9' width='18' height='3'/%3E%3Crect x='372' y='9' width='6' height='3'/%3E%3Crect x='382' y='9' width='8' height='3'/%3E%3Crect x='394' y='9' width='4' height='3'/%3E%3Crect x='402' y='9' width='14' height='3'/%3E%3Crect x='0' y='18' width='18' height='3'/%3E%3Crect x='22' y='18' width='4' height='3'/%3E%3Crect x='30' y='18' width='14' height='3'/%3E%3Crect x='48' y='18' width='4' height='3'/%3E%3Crect x='56' y='18' width='14' height='3'/%3E%3Crect x='74' y='18' width='6' height='3'/%3E%3Crect x='84' y='18' width='10' height='3'/%3E%3Crect x='98' y='18' width='18' height='3'/%3E%3Crect x='120' y='18' width='14' height='3'/%3E%3Crect x='138' y='18' width='10' height='3'/%3E%3Crect x='152' y='18' width='22' height='3'/%3E%3Crect x='178' y='18' width='8' height='3'/%3E%3Crect x='190' y='18' width='10' height='3'/%3E%3Crect x='204' y='18' width='14' height='3'/%3E%3Crect x='222' y='18' width='10' height='3'/%3E%3Crect x='236' y='18' width='8' height='3'/%3E%3Crect x='248' y='18' width='8' height='3'/%3E%3Crect x='260' y='18' width='6' height='3'/%3E%3Crect x='270' y='18' width='22' height='3'/%3E%3Crect x='296' y='18' width='6' height='3'/%3E%3Crect x='306' y='18' width='18' height='3'/%3E%3Crect x='328' y='18' width='22' height='3'/%3E%3Crect x='354' y='18' width='6' height='3'/%3E%3Crect x='364' y='18' width='4' height='3'/%3E%3Crect x='372' y='18' width='14' height='3'/%3E%3Crect x='390' y='18' width='8' height='3'/%3E%3Crect x='402' y='18' width='14' height='3'/%3E%3C/svg%3E"); }
-.lf { position: absolute !important; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0 !important;
-  -webkit-mask: linear-gradient(transparent, #000 110px, #000 calc(100% - 160px), transparent), linear-gradient(90deg, #000 12%, rgb(0 0 0 / 0.1) 25%, rgb(0 0 0 / 0.1) 75%, #000 88%); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 110px, #000 calc(100% - 160px), transparent), linear-gradient(90deg, #000 12%, rgb(0 0 0 / 0.1) 25%, rgb(0 0 0 / 0.1) 75%, #000 88%); mask-composite: intersect; }
+.lf { position: fixed !important; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0 !important; }
 /* GitHub's mark, from their own file, in the colour of the words beside it. */
 .gh { display: inline-block; flex: none; width: 1.15em; height: 1.15em; background: currentColor; -webkit-mask: url("/logos/github.svg") center / contain no-repeat; mask: url("/logos/github.svg") center / contain no-repeat; }
-.lp-nav-cta .gh { width: 21px; height: 21px; }
+.lp-nav-cta .gh, .lp-foot-gh .gh { width: 21px; height: 21px; } .lp-foot-gh { color: var(--muted); } .lp-foot-gh:hover { color: var(--fg); }
 .lp-btn-solid { background: var(--fg); color: var(--bg) !important; font-weight: 500; }
 .lp-btn-solid:hover { filter: brightness(0.9); }
 
@@ -104,7 +103,7 @@
 /* The box. A white sheet on a black page: the brightest thing on screen is the
  * place to type. Yellow is kept for one thing, the line that answers. */
 .lp { --box: #0a0a0b; --box-line: rgb(255 255 255 / 0.1); --box-2: rgb(255 255 255 / 0.055); --file: #0e0e10; --hit: rgb(243 225 90 / 0.17); --ink: #0c0c0d; --ink-2: #5f5f66; }
-.ask { max-width: 960px; margin: 40px auto 0; text-align: left; border-radius: var(--r-lg); background: var(--box); box-shadow: 0 0 0 1px var(--box-line), 0 50px 120px 20px #000; isolation: isolate; }
+.ask { max-width: 960px; margin: 40px auto 0; text-align: left; border-radius: var(--r-lg); background: var(--box); box-shadow: 0 0 0 1px var(--box-line), 0 30px 80px #000; isolation: isolate; }
 .ask form { padding: 8px; }
 
 /* What you're asking: three words, and a dash of the page's pattern under yours. */
@@ -170,7 +169,7 @@
 .ask-file ol { isolation: isolate; }
 @media (max-width: 860px) {
   .lp-hero { padding: 56px var(--s-3) var(--s-10); }
-  .lp-lede { font-size: var(--t-md); } .lf { opacity: 0.55; -webkit-mask: linear-gradient(#000, transparent 420px); mask: linear-gradient(#000, transparent 420px); }
+  .lp-lede { font-size: var(--t-md); } .lf { opacity: 0.75; }
   .ask { margin-top: 28px; } .ask form { padding: 6px; }
   .ask-modes { display: grid; grid-template-columns: repeat(3, 1fr); } .ask-modes > i { width: calc(100% / 3); } .ask-modes button { font-size: var(--t-base); gap: 6px; }
   .ask-row { height: 68px; padding: 0 8px 0 16px; gap: 6px; } .ask-row input { font-size: var(--t-lg); } .ask-row kbd, .ask-lens { display: none; } .ask-go { height: 50px; padding: 0 15px; }
@@ -191,11 +190,9 @@
  * where they meet. Everything after the hero hangs on it. */
 .lp-frame { position: relative; max-width: 1240px; margin: 0 auto; }
 .lp-frame > * { position: relative; }
-/* Between two chapters, three lines of the file. */
-.lp-frame > .lp-section::before, .lp-frame > .pf::before { content: ""; display: block; grid-column: 1 / -1; height: 21px; margin: 0 0 88px; background: var(--fg); opacity: 0.2; -webkit-mask: var(--lines) 0 0 repeat-x, linear-gradient(90deg, #000, transparent 72%); -webkit-mask-composite: source-in; mask: var(--lines) 0 0 repeat-x, linear-gradient(90deg, #000, transparent 72%); mask-composite: intersect; }
-.lp-frame .lp-section { max-width: none; padding: 40px 56px 96px; }
+.lp-frame .lp-section { max-width: none; padding: 104px 56px; }
 @media (max-width: 1260px) { .lp-frame { margin: 0 var(--s-3); } }
-@media (max-width: 860px) { .lp-frame { margin: 0 var(--s-2); } .lp-frame .lp-section { padding: 28px var(--s-4) 64px; } .lp-frame > .lp-section::before, .lp-frame > .pf::before { margin-bottom: 56px; } }
+@media (max-width: 860px) { .lp-frame { margin: 0 var(--s-2); } .lp-frame .lp-section { padding: 72px var(--s-4); } }
 .lp-h2 em { font-style: normal; }
 
 /* Works with */
@@ -282,7 +279,7 @@
 .pf li > p:last-child { margin: 0; font-size: var(--t-xl); line-height: 1.35; max-width: 300px; text-wrap: balance; }
 @media (max-width: 860px) { .pf { padding: 64px var(--s-5); } .pf ul { grid-template-columns: 1fr; gap: 56px; margin-top: 48px; } }
 
-.cl { position: relative; padding: 170px var(--s-6) 180px; text-align: center; overflow: hidden; } .cl > *:not(.lf) { position: relative; z-index: 1; } .cl .lp-hero-cta { width: fit-content; margin-inline: auto; }
+.cl { position: relative; padding: 150px var(--s-6) 170px; text-align: center; overflow: hidden; } .cl > * { position: relative; z-index: 1; } .cl .lp-hero-cta { width: fit-content; margin-inline: auto; }
 
 .lp-oncode { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
 .ww img { height: 24px; width: auto; } .ww img[data-ink] { filter: brightness(0) invert(1); }
@@ -607,7 +604,7 @@
 .lp-qa p { margin: 0; padding: 0 var(--s-5) var(--s-5); font-size: var(--t-md); line-height: 1.65; color: var(--muted); }
 
 /* Footer + dotted wordmark */
-.lp-footer { max-width: 1120px; margin: var(--s-12) auto 0; padding: var(--s-9) var(--s-6) 0; border-top: 1px solid var(--line); }
+.lp-footer { max-width: 1120px; margin: 0 auto; padding: var(--s-9) var(--s-6) 0; border-top: 1px solid var(--line); }
 .lp-footer-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: var(--s-7); }
 @media (max-width: 760px) { .lp-footer-grid { grid-template-columns: 1fr 1fr; } }
 .lp-footer-grid .lp-small { margin-top: var(--s-4); max-width: 280px; }

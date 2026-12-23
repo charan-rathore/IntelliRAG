@@ -11,7 +11,7 @@ type Shown = { question: string; repo: string; file: string; lines: number; ms: 
 type Mode = "repo" | "bug" | "own";
 
 const MODES: Array<{ id: Mode; label: string; icon: string | null }> = [
-  { id: "repo", label: "GitHub repo", icon: null },
+  { id: "repo", label: "Any repo", icon: null },
   { id: "bug", label: "Bug report", icon: "M5.500 6.500a2.500 2.500 0 0 1 5 0M5 7h6v3a3 3 0 0 1-6 0zM8 7v6M2.500 8.500H5M11 8.500h2.500M3 13l2.200-1.700M13 13l-2.200-1.700M3.500 4.500 5.300 7M12.500 4.500 10.700 7" },
   { id: "own", label: "Your own file", icon: "M8 10.500V3M5 5.800 8 2.800l3 3M3 10v2.500A1.500 1.500 0 0 0 4.500 14h7a1.500 1.500 0 0 0 1.500-1.500V10" },
 ];

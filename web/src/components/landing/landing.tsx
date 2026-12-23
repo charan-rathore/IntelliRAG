@@ -234,7 +234,7 @@ function Footer() {
         </nav>
         <nav aria-label="Evidence">
           <p className="lp-foot-h">Evidence</p>
-          <a href={LINKS.githubIssues}>GitHub issues eval</a>
+          <a href={LINKS.githubIssues}>Real issues eval</a>
           <a href={LINKS.repoSupport}>Repo support eval</a>
           <a href={LINKS.codeSearch}>CoSQA code search</a>
           <a href={LINKS.ciQuality}>CI runs</a>
@@ -242,7 +242,7 @@ function Footer() {
       </div>
       <div className="lp-footer-base">
         <span>© 2026 IntelliRAG · MIT licence</span>
-        <a href={LINKS.repo}>github.com/charan-rathore/IntelliRAG</a>
+        <a className="lp-foot-gh" href={LINKS.repo} aria-label="IntelliRAG on GitHub"><i className="gh" aria-hidden="true" /></a>
       </div>
     </footer>
   );

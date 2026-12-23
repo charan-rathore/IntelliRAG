@@ -1,8 +1,5 @@
 import { EVALS } from "./evals-data";
 import { REAL_QUESTIONS } from "./hero-data";
-import { useEffect, useState } from "react";
-import { readmeOf } from "@/lib/landing-repo";
-import { LineField } from "./line-field";
 
 const row = (id: string) => EVALS.find((e) => e.id === id)!;
 /** Three results from the runs in eval/, before and after, in words anyone can follow. */
@@ -33,11 +30,8 @@ export function Proof() {
 }
 
 export function Closing() {
-  const [doc, setDoc] = useState<string | null>(null);
-  useEffect(() => { readmeOf("redis/node-redis").then((d) => setDoc(d?.text ?? null), () => {}); }, []);
   return (
     <section className="cl">
-      <LineField text={doc} hits={[]} stage="idle" />
       <h2 className="lp-h1">Point it at your repo.<br />Ask it something hard.</h2>
       <div className="lp-hero-cta">
         <a className="lp-btn lp-btn-solid" href="/lab">Try it on code</a>
