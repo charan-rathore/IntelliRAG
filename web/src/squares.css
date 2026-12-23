@@ -13,9 +13,9 @@
 .band, .ww, .lp main > section::before { --x: calc((100vw - var(--rail)) / 2); }
 .band::after, .lp main > section:not(.lp-hero)::before { content: ""; position: absolute; height: 1px; left: 50%; width: 100vw; margin-left: -50vw; background: var(--line); pointer-events: none; }
 .lp main > section:not(.lp-hero)::before { top: 0; } .band::after { bottom: 0; }
-.band { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-7); padding: 88px 40px 48px; }
+.band { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; align-items: end; gap: var(--s-9); padding: 72px 40px 36px; }
 .band::before { content: ""; position: absolute; left: -3px; right: -3px; bottom: -2px; height: 5px; z-index: 1; background: linear-gradient(var(--line-2), var(--line-2)) 0 0 / 5px 5px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 100% 0 / 5px 5px no-repeat; }
-.band .lp-sub { margin: var(--s-4) 0 0; max-width: 520px; }
+.band .lp-sub { margin: 0; text-wrap: pretty; } .band .lp-btn { margin-top: 18px; }
 .in { padding: 40px; }
 .lp-h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.12; }
 
@@ -35,9 +35,6 @@
 .lp-btn-line { min-height: 36px; padding: 0 16px; border: 1px solid #235c33; color: var(--acc) !important; flex: none; } .lp-btn-line:hover { background: #0b2413; border-color: #2ea043; }
 .lp-btn-solid { background: #f3f6f4; color: #050706 !important; } .lp-btn-solid:hover { background: #fff; filter: none; }
 
-/* The bar at the top floats, on the same frame. */
-.lp-nav-wrap { top: 12px; width: var(--rail); margin: 12px auto 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.lp-nav { max-width: none; height: 60px; margin: 0; padding: 0 10px 0 18px; border-radius: 16px; background: rgb(8 11 9 / 0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--line-2); }
 
 .lp-hero { padding: 76px 40px 72px; text-align: left; overflow: visible; }
 .lp .hero-field { position: absolute; z-index: 0; top: 0; left: 50%; width: 100vw; height: 100%; margin-left: -50vw; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
@@ -59,7 +56,7 @@
 .cl-in { padding-bottom: 72px; padding-top: 72px; } .card.cl { padding: 5px; text-align: left; overflow: visible; } .card.cl > div { position: relative; overflow: hidden; padding: 72px 48px; } .card.cl > div > * { position: relative; z-index: 1; } .lp .cl .cl-field { position: absolute; inset: 0; z-index: 0; } .cl .lp-sub { margin: var(--s-4) 0 var(--s-6); } .cl .lp-hero-cta { margin: 0; }
 .lp-footer { max-width: none; width: var(--rail); padding: 56px 40px 0; border: solid var(--line); border-width: 1px 1px 0; }
 @media (max-width: 860px) {
-  .hero-head, .two, .three { grid-template-columns: minmax(0, 1fr); } .hero-head { gap: var(--s-5); } .lp-hero { padding: 48px 14px; } .in { padding: 14px; } .band { padding: 64px 18px 32px; flex-direction: column; align-items: flex-start; } .pr { margin: 0 14px 28px; }
+  .hero-head, .two, .three { grid-template-columns: minmax(0, 1fr); } .hero-head { gap: var(--s-5); } .lp-hero { padding: 48px 14px; } .in { padding: 14px; } .band { padding: 56px 18px 28px; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .pr { margin: 0 14px 28px; }
   .card > div { padding: 20px; } .screen { height: 280px; margin: 20px -10px -10px; } .lp .lp-agents, .lp .lp-faq { padding: 64px 18px; } .card.cl > div { padding: 48px 24px; } .ask { margin-top: 32px; } .ask-modes { padding-left: 70px; overflow-x: auto; } .ask-modes button { padding: 0 8px; white-space: nowrap; } .ask-modes svg, .ask-modes .gh { display: none; } .lp-footer { padding: 40px 18px 0; } .ww { padding: 24px 18px; }
 }
 html:has(.lp), body:has(.lp) { background: #000; }
@@ -75,19 +72,19 @@ html:has(.lp), body:has(.lp) { background: #000; }
 .lp-agents > *, .lp-faq > * { min-width: 0; } @media (max-width: 860px) { .lp .lp-agents, .lp .lp-faq { grid-template-columns: minmax(0, 1fr); } }
 .win > .dk, .win > :last-child:has(.dk-rail) { padding-left: 14px; }
 
-/* The margins (spine.tsx): a file on the left, your branch on the right. */
-.lp main > .spine { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.gut, .gut-at { position: absolute; top: 0; right: calc(100% + 14px); margin: 0; width: 44px; font: 400 12px/24px var(--mono); text-align: right; color: #3d4640; font-variant-numeric: tabular-nums; }
-.gut-at { height: 24px; right: calc(100% + 1px); width: 57px; padding-right: 13px; color: #04140a; background: linear-gradient(90deg, transparent, #2ea043 60%); color: #fff; pointer-events: auto; border-radius: 0 3px 3px 0; }
-.tree { position: absolute; top: 0; left: calc(100% + 1px); overflow: visible; fill: none; stroke-width: 2; }
-.tree-main { stroke: #1b231e; } .tree-way { stroke: #1b231e; } .tree-done { stroke: #2ea043; }
-.tree-c rect { fill: #0b100d; stroke: #28332c; transition: fill 260ms, stroke 260ms; } .tree-c text { fill: #55605a; font: 400 12px var(--mono); transition: fill 260ms; }
-.tree-c[data-on] rect { fill: #39d353; stroke: #0b3d1a; } .tree-c[data-on] text { fill: #a3ada6; }
-@media (max-width: 1360px) { .spine { display: none; } } @media (max-width: 1700px) { .tree-c text { display: none; } }
+/* The margins (spine.tsx): your branch on the left, your year on the right. */
+.lp main > .spine { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.mg { position: absolute; top: 0; bottom: 0; width: calc((100vw - var(--rail)) / 2); } .mg-l { right: 100%; } .mg-r { left: 100%; }
+.log { position: sticky; top: calc(50vh - 180px); margin-left: auto; width: 100%; } .log svg { position: absolute; right: 0; top: 0; fill: none; stroke: #1b231e; stroke-width: 2; } .log .log-done { stroke: #2ea043; }
+.mg { opacity: 0; visibility: hidden; transition: opacity 500ms, visibility 0s 500ms; } .spine[data-past] .mg { opacity: 1; visibility: visible; transition-delay: 0s; }
+.log a { position: absolute; right: 0; display: flex; align-items: center; justify-content: flex-end; height: 32px; width: 100%; padding-right: calc(44px - var(--x) + 11px); pointer-events: auto; font-size: 13px; color: #6d7871; text-decoration: none; white-space: nowrap; transition: color 200ms; }
+.log a i { position: absolute; right: calc(44px - var(--x) - 6px); width: 12px; height: 12px; border-radius: 3px; background: #0b100d; box-shadow: inset 0 0 0 1.5px #2b362f; transition: background-color 260ms, box-shadow 260ms, transform 260ms var(--ease); }
+.log a[data-done] i { background: #196c2e; box-shadow: none; } .log a[aria-current] { color: var(--fg); } .log a[aria-current] i { background: #39d353; box-shadow: 0 0 0 4px rgb(57 211 83 / 0.18); } .log a:hover { color: var(--fg); } .log a:hover i { transform: scale(1.25); } .log a:focus-visible { outline: 2px solid var(--acc); outline-offset: -4px; border-radius: 6px; }
+.lp .year { position: sticky; top: max(92px, 50vh - 338px); width: 91px; height: min(676px, 100vh - 112px); margin-left: 6px; }
+@media (max-width: 1430px) { .spine { display: none; } } @media (min-width: 1600px) { .lp .year { margin-left: 28px; } }
 .lp-hero .hero-field { z-index: 0; }
 
 /* The logo's brackets are the cursor: they close around what's chosen and what you point at. */
-.lp-nav-links { position: relative; } .lp-nav-links a[data-on] { color: var(--fg); } .lp-nav-links a:hover { background: none; }
 .brk { position: absolute; left: 0; top: 50%; height: 26px; margin-top: -13px; opacity: 0; pointer-events: none; transition: transform 420ms var(--ease), width 420ms var(--ease), opacity 200ms; } .brk[data-show] { opacity: 1; }
 .brk::before, .brk::after, .card::before, .card::after { content: ""; position: absolute; width: 6px; border: 2px solid var(--acc); }
 .brk::before, .brk::after { top: 0; bottom: 0; } .brk::before { left: 0; border-right: 0; border-radius: 2px 0 0 2px; } .brk::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
@@ -96,6 +93,12 @@ html:has(.lp), body:has(.lp) { background: #000; }
 @media (hover: hover) { .two .card:hover::before, .two .card:hover::after, .three .card:hover::before, .three .card:hover::after { opacity: 1; transform: translateY(-50%); height: calc(100% - 26px); } }
 .band::before { display: none; }
 .lp .cl-field { -webkit-mask: linear-gradient(90deg, transparent 34%, #000 58%); mask: linear-gradient(90deg, transparent 34%, #000 58%); }
-@media (max-width: 860px) { .lp .cl-field { -webkit-mask: linear-gradient(transparent 50%, #000 66%); mask: linear-gradient(transparent 50%, #000 66%); } .card.cl > div { padding-bottom: 300px; } }
+@media (max-width: 860px) { .ask-out { grid-template-rows: auto; } .ask-reply { margin-top: 18px; } .lp .cl-field { -webkit-mask: linear-gradient(transparent 50%, #000 66%); mask: linear-gradient(transparent 50%, #000 66%); } .card.cl > div { padding-bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { .brk, .card::before, .card::after { transition: none; } }
-.lp main > .spine { z-index: 2; } .gut { background: linear-gradient(90deg, transparent, #000 40%); padding-right: 14px; right: 100%; width: 64px; box-sizing: border-box; }
+
+/* The answer, ready to paste into the thread it came from. */
+.ask-out { grid-template-rows: 100%; } .ask-say { display: flex; flex-direction: column; } .ask-say > div { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ask-reply { margin-top: auto; border-radius: 8px; background: #070a08; box-shadow: inset 0 0 0 1px var(--line-2); overflow: hidden; }
+.ask-reply > div { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 14px; min-height: 38px; font-size: var(--t-sm); color: var(--faint); border-bottom: 1px solid var(--line); }
+.ask-reply button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--acc); font: inherit; font-weight: 500; cursor: pointer; } .ask-reply button:hover { background: #0b2413; }
+.ask-reply pre { margin: 0; padding: 10px 14px 12px; font: 400 12px/1.55 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 84px; overflow: hidden; -webkit-mask: linear-gradient(#000 60px, transparent 84px); mask: linear-gradient(#000 60px, transparent 84px); }

@@ -1,83 +1,58 @@
 import { useEffect, useRef, useState } from "react";
+import { Cells, type Scene } from "./cells";
 
-const ROW = 24;
-/** The commits on the way down: a section, and what you'd have done by then. */
-const LOG: Array<[section: string, message: string]> = [
-  ["journey", "pick an issue"], ["code", "check the evidence"], ["issue", "find the bug"], ["results", "run the tests"], ["agents", "bring your agent"], ["faq", "answer the review"],
-];
-type Shape = { h: number; at: Array<{ y: number; label: string }>; out: number; back: number };
+/** The page as a branch: it leaves main, takes a commit at every section, and merges at the end. */
+const LOG: Array<[id: string, label: string]> = [["journey", "Path"], ["code", "Evidence"], ["issue", "Real bug"], ["results", "Results"], ["agents", "Agents"], ["faq", "Questions"], ["end", "Merge"]];
+const ROW = 46, A = 38, B = 20;
+const y = (i: number) => 28 + (i + 1) * ROW;
+const LAST = LOG.length - 1;
+const WAY = `M${A} 6C${A} 34 ${B} 30 ${B} ${y(0) - 8}V${y(LAST - 1) + 8}C${B} ${y(LAST) - 22} ${A} ${y(LAST) - 26} ${A} ${y(LAST)}`;
 
-/**
- * The margins of the page. On the left it is a file, so every line has a number
- * and the one you're reading lights up: click it for a link to that line. On the
- * right it is your branch: it leaves main at the first issue, takes a commit
- * at every section, and merges at the end. Both are drawn once; scrolling moves
- * one mark and one dash offset.
- */
+/** A year, seven squares a week, that fills as the page is read. */
+const year = (read: { current: number }): Scene => (s, t) => {
+  const upTo = read.current * s.rows;
+  for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+    const a = Math.sin(r * 12.9 + c * 78.2) * 43758.5, day = a - Math.floor(a), rest = c === 0 || c === s.cols - 1;
+    if (r > upTo) { s.set(c, r, 0); continue; }
+    const busy = day > (rest ? 0.62 : 0.24) ? 1 + Math.floor(day * 2.6) : 0;
+    s.set(c, r, r > upTo - 1 ? 3.4 + Math.sin(t * 3 + c) : busy);
+  }
+};
+
+/** The margins: your branch on the left, your year on the right. */
 export function Spine() {
-  const root = useRef<HTMLDivElement>(null), here = useRef<HTMLAnchorElement>(null), done = useRef<SVGPathElement>(null), nodes = useRef<Array<SVGGElement | null>>([]);
-  const [shape, setShape] = useState<Shape | null>(null);
-
+  const root = useRef<HTMLDivElement>(null), done = useRef<SVGPathElement>(null), read = useRef(0), scene = useRef(year(read));
+  const [on, setOn] = useState(-1);
   useEffect(() => {
-    const main = root.current!.parentElement!;
-    const measure = () => {
-      const top = main.getBoundingClientRect().top, y = (id: string) => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().top - top : 0; };
-      const end = document.getElementById("end");
-      const at = LOG.map(([id, label]) => ({ y: y(id) + 118, label })), back = end ? end.getBoundingClientRect().top - top + 120 : main.offsetHeight - 200;
-      setShape((was) => (was && was.h === main.offsetHeight && was.at[0]!.y === at[0]!.y ? was : { h: main.offsetHeight, at, out: at[0]!.y - 200, back }));
-    };
-    const ro = new ResizeObserver(measure); ro.observe(main); measure();
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!shape) return;
     const main = root.current!.parentElement!, path = done.current!, long = path.getTotalLength();
     path.style.strokeDasharray = `${long}`;
+    const stops = [long * 0.04, ...LOG.map((_, i) => long * (0.04 + (0.96 * (i + 1)) / LOG.length))];
     let raf = 0;
     const move = () => {
-      raf = 0; const read = window.innerHeight * 0.42 - main.getBoundingClientRect().top, line = Math.max(1, Math.min(Math.floor(shape.h / ROW), Math.floor(read / ROW) + 1));
-      const el = here.current!; el.style.transform = `translateY(${(line - 1) * ROW}px)`; el.textContent = String(line); el.href = `#L${line}`;
-      path.style.strokeDashoffset = `${long * (1 - Math.max(0, Math.min(1, (read - shape.out) / (shape.back - shape.out))))}`;
-      nodes.current.forEach((n, i) => n?.toggleAttribute("data-on", read > (shape.at[i]?.y ?? shape.back)));
+      raf = 0;
+      const box = main.getBoundingClientRect(), line = window.innerHeight * 0.45;
+      const tops = [box.top, ...LOG.map(([id]) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity)];
+      let i = 0; while (i < tops.length - 1 && tops[i + 1]! <= line) i++;
+      const span = (tops[i + 1] ?? box.bottom) - tops[i]!, part = Math.max(0, Math.min(1, (line - tops[i]!) / span)), bottom = box.bottom <= window.innerHeight + 40;
+      read.current = bottom ? 1 : Math.max(0, Math.min(1, (line - box.top) / box.height));
+      path.style.strokeDashoffset = `${long - (bottom ? long : stops[i]! + ((stops[i + 1] ?? long) - stops[i]!) * part)}`;
+      setOn(bottom ? LAST : i - 1); root.current!.toggleAttribute("data-past", tops[1]! < window.innerHeight * 0.75);
     };
-    const on = () => { if (!raf) raf = requestAnimationFrame(move); };
-    move(); window.addEventListener("scroll", on, { passive: true });
-    const jump = /^#L(\d+)$/.exec(window.location.hash); if (jump) window.scrollTo(0, main.offsetTop + Number(jump[1]) * ROW - window.innerHeight * 0.42);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", on); };
-  }, [shape]);
-
-  const A = 14, B = 46, turn = 44;
-  const branch = shape ? `M${A} ${shape.out}C${A} ${shape.out + turn} ${B} ${shape.out} ${B} ${shape.out + turn}V${shape.back - turn}C${B} ${shape.back} ${A} ${shape.back - turn} ${A} ${shape.back}` : "";
+    const go = () => { if (!raf) raf = requestAnimationFrame(move); };
+    move(); window.addEventListener("scroll", go, { passive: true }); window.addEventListener("resize", go);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", go); window.removeEventListener("resize", go); };
+  }, []);
   return (
     <div ref={root} className="spine">
-      <pre className="gut" aria-hidden="true">{shape ? Array.from({ length: Math.floor(shape.h / ROW) }, (_, i) => i + 1).join("\n") : ""}</pre>
-      <a ref={here} className="gut-at" href="#L1" aria-label="Link to this line of the page" />
-      {shape && (
-        <svg className="tree" height={shape.h} width={260} aria-hidden="true">
-          <path d={`M${A} 0V${shape.h}`} className="tree-main" />
-          <path d={branch} className="tree-way" />
-          <path ref={done} d={branch} className="tree-done" />
-          {[...shape.at, { y: shape.back, label: "merged into main" }].map((c, i) => {
-            const x = c.y === shape.back ? A : B;
-            return <g key={c.label} ref={(el) => { nodes.current[i] = el; }} className="tree-c"><rect x={x - 7} y={c.y - 7} width={14} height={14} rx={3} /><text x={x === A ? A + 20 : B + 18} y={c.y + 5}>{c.label}</text></g>;
-          })}
-        </svg>
-      )}
+      <div className="mg mg-l">
+        <nav className="log" aria-label="On this page" style={{ height: y(LAST) + 24 }}>
+          <svg width={44} height={y(LAST) + 24} aria-hidden="true"><path d={`M${A} 0V${y(LAST) + 24}`} /><path d={WAY} /><path ref={done} d={WAY} className="log-done" /></svg>
+          {LOG.map(([id, label], i) => <a key={id} href={`#${id}`} style={{ top: y(i) - 16, ["--x" as string]: `${i === LAST ? A : B}px` }} data-done={i <= on || undefined} aria-current={i === on ? "location" : undefined}><span>{label}</span><i aria-hidden="true" /></a>)}
+        </nav>
+      </div>
+      <div className="mg mg-r" aria-hidden="true"><Cells scene={scene.current} size={13} still={0} className="year" /></div>
     </div>
   );
-}
-
-/** Which section is being read, for the nav's brackets. */
-export function useReading(ids: string[]) {
-  const [at, setAt] = useState<string | null>(null), key = ids.join();
-  useEffect(() => {
-    const els = key.split(",").map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(() => { const y = window.innerHeight * 0.42; setAt([...els].reverse().find((e) => { const b = e.getBoundingClientRect(); return b.top <= y && b.bottom > y; })?.id ?? null); }, { rootMargin: "-42% 0px -57% 0px" });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, [key]);
-  return at;
 }
 
 /** The logo's brackets, closing around whichever item is chosen. Goes inside a positioned row whose items carry data-on. */

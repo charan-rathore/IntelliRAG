@@ -1,143 +1,188 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { LogoMark } from '@/components/brand/logo-mark';
-import { Wordmark } from '@/components/brand/wordmark';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { STAGES, useKept } from "@/components/kept-issues";
+import { SiteBar } from "@/components/site-bar";
+import { SiteFoot } from "@/components/site-foot";
+import { repoFrom } from "@/lib/landing-repo";
+import { page } from "@/lib/seo";
+import type { ScoutResult } from "@/lib/rag/issue-scout-run";
 
-type Reason = { sign: '+' | '-'; text: string };
-type Lead = { path: string; why: string; strength: 'named' | 'trace' | 'symbol' | 'lexical' };
-type Step = { title: string; detail: string; evidence: 'issue' | 'repo' | 'missing' };
-type Pick = {
-  number: number; title: string; url: string; labels: string[]; score: number; pickable: boolean;
-  reasons: Reason[]; leads: Lead[]; guide: Step[]; missing: string[];
-  seenElsewhere: Array<{ title: string; url: string; snippet: string }>;
-};
-type Result = {
-  repo: string; testCommand: string | null; considered: number; alreadyBeingFixed: number; notes: string[];
-  profile: { login: string; languages: string[]; mergedPrCount: number } | null;
-  picks: Pick[];
-};
+type Pick = ScoutResult["picks"][number];
+type State = { status: "idle" } | { status: "loading"; what: string } | { status: "error"; message: string } | { status: "names"; asked: string; found: Array<{ repo: string; about: string; stars: number }> } | { status: "done"; result: ScoutResult };
 
-export const Route = createFileRoute('/issues')({
-  head: () => ({ meta: [
-    { title: "Find an open source issue that's really free to fix. IntelliRAG" },
-    { name: 'description', content: 'Name a GitHub project. Get a short list of issues nobody is fixing yet, the files to open, and the steps to a first pull request.' },
-  ] }),
-  component: IssueScout,
+export const Route = createFileRoute("/issues")({
+  head: () => page({
+    path: "/issues",
+    title: "Find a good first issue that's really free to fix | IntelliRAG",
+    description: "Name a GitHub project and get beginner-friendly open source issues nobody is fixing yet, the files to open, and the steps to your first pull request. Free, no sign-in.",
+  }),
+  component: Issues,
 });
 
-/** Active projects with issues marked for newcomers. */
-const TRY = ['pytest-dev/pytest', 'scikit-learn/scikit-learn', 'kivy/kivy', 'kserve/kserve'];
-const EVIDENCE_LABEL: Record<Step['evidence'], string> = { issue: 'from the issue', repo: 'from the repo', missing: 'not in the issue' };
+/** Active projects that take issues on GitHub, to start from. */
+const START = [
+  ["pytest-dev/pytest", "Python", "Testing"], ["scikit-learn/scikit-learn", "Python", "Machine learning"], ["pandas-dev/pandas", "Python", "Data tables"], ["zulip/zulip", "Python", "Team chat"],
+  ["kivy/kivy", "Python", "Apps with touch"], ["processing/p5.js", "JavaScript", "Creative coding"], ["sveltejs/svelte", "JavaScript", "Web framework"], ["vitejs/vite", "TypeScript", "Build tool"],
+  ["oppia/oppia", "TypeScript", "Free lessons"], ["kserve/kserve", "Go", "Serving AI models"], ["rust-lang/rust-clippy", "Rust", "Code checks"], ["checkstyle/checkstyle", "Java", "Code checks"],
+] as const;
+const LANGUAGES = ["All", ...new Set(START.map(([, l]) => l))];
+const FROM: Record<Pick["guide"][number]["evidence"], string> = { issue: "from the issue", repo: "from the repo", missing: "not in the issue" };
 
-function IssueScout() {
-  const [repo, setRepo] = useState('');
-  const [user, setUser] = useState('');
-  const [first, setFirst] = useState(true);
-  const [state, setState] = useState<{ status: 'idle' | 'loading' } | { status: 'error'; message: string } | { status: 'done'; result: Result }>({ status: 'idle' });
+/** Everything a coding agent (or you, next week) needs to pick this up cold. */
+function brief(r: ScoutResult, p: Pick): string {
+  return [
+    `# ${r.repo} #${p.number}: ${p.title}`, p.url, "",
+    p.leads.length ? `## Files to read first\n${p.leads.map((l) => `- ${l.path} (${l.why})`).join("\n")}\n` : "",
+    `## Plan\n${p.guide.map((g, i) => `${i + 1}. ${g.title} [${FROM[g.evidence]}]\n   ${g.detail.replace(/\n/g, "\n   ")}`).join("\n")}\n`,
+    p.missing.length ? `## Not in the report, so ask or find out\n${p.missing.map((m) => `- ${m}`).join("\n")}\n` : "",
+    r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
+    "## Rules\n- Write a test that fails for this bug before changing the code.\n- Make the smallest change that passes it.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
+  ].filter(Boolean).join("\n");
+}
 
-  // /issues?repo=owner/name (the landing's box) runs that search on arrival.
+function Issues() {
+  const [repo, setRepo] = useState(""), [user, setUser] = useState(""), [first, setFirst] = useState(true), [language, setLanguage] = useState("All");
+  const [state, setState] = useState<State>({ status: "idle" });
+  const board = useKept(), ticket = useRef(0), answer = useRef<HTMLDivElement>(null);
+
+  // /issues?repo=owner/name (the landing's box, and "Check again") runs that search on arrival.
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current) return;
     arrived.current = true;
-    const asked = new URL(window.location.href).searchParams.get('repo')?.trim().slice(0, 200);
-    if (!asked) return;
-    setRepo(asked);
-    void scout(asked, '', true);
+    const asked = new URL(window.location.href).searchParams.get("repo")?.trim().slice(0, 200);
+    if (asked) void look(asked, "", true);
   }, []);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (repo.trim()) void scout(repo, user, first);
-  }
-
-  async function scout(repo: string, user: string, first: boolean) {
-    setState({ status: 'loading' });
+  async function look(ask = repo, who = user, beginner = first) {
+    const mine = ++ticket.current, text = ask.trim(), done = (s: State) => { if (ticket.current === mine) setState(s); };
+    if (!text) return;
+    setRepo(text); setState({ status: "loading", what: repoFrom(text) ?? text });
+    if (window.innerWidth < 1000) answer.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     try {
-      const params = new URLSearchParams({ repo: repo.trim(), limit: '5' });
-      if (user.trim()) params.set('user', user.trim());
-      if (first) params.set('first', '1');
-      const res = await fetch(`/api/issues?${params}`);
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-      setState({ status: 'done', result: body as Result });
-    } catch (error) {
-      setState({ status: 'error', message: error instanceof Error ? error.message : 'Something went wrong.' });
-    }
+      if (!repoFrom(text)) {
+        const { projectsNamed } = await import("@/lib/rag/issue-scout.browser"), found = await projectsNamed(text);
+        return done(found.length ? { status: "names", asked: text, found } : { status: "error", message: "Give the project as owner/name, or paste its GitHub link." });
+      }
+      const params = new URLSearchParams({ repo: text, limit: "6" });
+      if (who.trim()) params.set("user", who.trim());
+      if (beginner) params.set("first", "1");
+      const res = await fetch(`/api/issues?${params}`), body = (await res.json()) as ScoutResult & { error?: string; code?: string };
+      if (res.ok) return done({ status: "done", result: body });
+      if (body.code !== "rate_limited") throw new Error(body.error ?? "Something went wrong.");
+      const { scoutHere } = await import("@/lib/rag/issue-scout.browser");
+      done({ status: "done", result: await scoutHere({ repo: text, user: who.trim() || undefined, first: beginner, limit: 6 }) });
+    } catch (e) { done({ status: "error", message: e instanceof Error ? e.message : "Something went wrong." }); }
   }
+  const submit = (e: FormEvent) => { e.preventDefault(); void look(); };
 
-  return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
-    <div className="mx-auto max-w-4xl">
-      <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Issue Scout navigation">
-        <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 font-medium"><LogoMark className="size-7" /><Wordmark /></Link>
-        <Link to="/lab" className="inline-flex min-h-11 items-center text-muted hover:text-fg">Ask a repo instead</Link>
-      </nav>
+  return (
+    <div className="pg">
+      <SiteBar at="issues" action={<a className="bar-go" href="/first-contribution">New to this?</a>} />
+      <main className="pg-in">
+        <header className="pg-head">
+          <h1>Find an issue that's<br />really free to fix.</h1>
+          <p>Name a project. You get issues nobody is working on, the files to open, and the steps to a pull request. On 16 popular projects, 30 of the 72 issues that looked free already had one waiting.</p>
+        </header>
 
-      <header className="mt-10 sm:mt-14">
-        <h1 className="font-display text-4xl font-medium leading-[1.05] tracking-[-0.04em] sm:text-6xl">Find an issue that's<br />really free to fix.</h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted">Name a project you'd like to help. You get a short list of issues, the files to open, and the steps to a first pull request. Anything someone is already fixing is left out: on 16 popular projects, that was 30 of the 72 issues that looked free.</p>
-      </header>
+        <div className="find">
+          <div className="find-side">
+            <form onSubmit={submit} className="mac find-form">
+              <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>Which project?</span></div>
+              <div className="find-fields">
+                <label>Project or issue<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, a link, or react" autoComplete="off" spellCheck={false} /></label>
+                <label>Your GitHub username <em>optional, ranks by what you know</em><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
+                <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
+                <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
+              </div>
+            </form>
+            {board.kept.length > 0 && (
+              <section className="mac kept" aria-label="Issues you kept">
+                <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>What you're working on</span></div>
+                <ul>{board.kept.map((k) => (
+                  <li key={`${k.repo}#${k.number}`}>
+                    <a href={`https://github.com/${k.repo}/issues/${k.number}`} target="_blank" rel="noreferrer">{k.title}</a>
+                    <p>{k.repo} #{k.number}</p>
+                    <div className="kept-row">
+                      <div className="kept-steps" role="group" aria-label={`How far along: ${STAGES[k.stage]}`}>{STAGES.map((s, i) => <button key={s} type="button" title={s} aria-label={s} aria-pressed={i <= k.stage} onClick={() => board.move(k, i)} />)}</div>
+                      <span>{STAGES[k.stage]}</span>
+                      <button type="button" onClick={() => void look(`${k.repo}/issues/${k.number}`, "", first)}>Still free?</button>
+                      <button type="button" aria-label={`Stop tracking #${k.number}`} onClick={() => board.drop(k)}>Remove</button>
+                    </div>
+                  </li>))}</ul>
+              </section>
+            )}
+          </div>
 
-      <form onSubmit={submit} className="mt-8 grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end sm:p-5">
-        <label className="grid gap-1.5 text-sm"><span className="text-muted">Repository</span>
-          <input value={repo} onChange={e => setRepo(e.target.value)} required placeholder="owner/name or github.com URL" className="min-h-11 rounded-md border border-border bg-bg px-3 font-mono text-sm" autoComplete="off" spellCheck={false} />
-        </label>
-        <label className="grid gap-1.5 text-sm"><span className="text-muted">Your GitHub username <span className="text-subtle">(optional)</span></span>
-          <input value={user} onChange={e => setUser(e.target.value)} placeholder="octocat" className="min-h-11 rounded-md border border-border bg-bg px-3 font-mono text-sm" autoComplete="off" spellCheck={false} />
-        </label>
-        <button type="submit" disabled={state.status === 'loading'} className="min-h-11 rounded-md bg-action px-5 text-sm font-medium text-primary-fg transition-colors hover:bg-action-hover disabled:opacity-60">
-          {state.status === 'loading' ? 'Reading issues…' : 'Find my issue'}
-        </button>
-        <label className="flex min-h-11 items-center gap-3 text-sm text-muted sm:col-span-3"><input type="checkbox" checked={first} onChange={e => setFirst(e.target.checked)} className="size-4 accent-[#2ea043]" />This is one of my first contributions, so put beginner issues first</label>
-      </form>
-      <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">Try
-        {TRY.map(r => <button key={r} type="button" onClick={() => { setRepo(r); void scout(r, user, first); }} className="min-h-9 rounded-full border border-border px-3 font-mono text-xs text-fg hover:border-ink-line">{r}</button>)}
-      </p>
+          <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
+            {state.status === "loading" ? <Reading what={state.what} /> : null}
+            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}</p> : null}
+            {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
+            {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} /> : null}
+            {state.status === "idle" || state.status === "error" ? (
+              <section className="start" aria-labelledby="start-h">
+                <div className="start-top"><h2 id="start-h">Or start from one of these</h2><div role="group" aria-label="Language">{LANGUAGES.map((l) => <button key={l} type="button" aria-pressed={l === language} onClick={() => setLanguage(l)}>{l}</button>)}</div></div>
+                <ul>{START.filter(([, l]) => language === "All" || l === language).map(([name, l, about]) => <li key={name}><button type="button" onClick={() => void look(name)}><i className="gh" aria-hidden="true" /><b>{name.split("/")[1]}</b><span>{about}</span><em>{l}</em></button></li>)}</ul>
+              </section>
+            ) : null}
+          </div>
+        </div>
 
-      <div aria-live="polite" className="mt-8">
-        {state.status === 'error' ? <p role="alert" className="rounded-lg border border-bad/40 bg-raised p-4 text-sm text-bad">{state.message}</p> : null}
-        {state.status === 'done' ? <Results result={state.result} /> : null}
-      </div>
-
-      <p className="mt-12 border-t border-border pt-5 text-xs leading-relaxed text-muted">How it ranks: issues with an open pull request, an assignee or a claim in the comments drop out. Of the rest, bugs that are reproducible from the report, recent, and close to the languages and work in your merged PRs rank higher (after PFIRec, ASE 2023). File leads come from stack traces, the files and modules a report names, and the files that define the names it uses; on 170 real bugs the right file was first for 40% and in the top five for 56%, so read before you trust. "Seen elsewhere" links are web results for the error message; they're leads to read, not evidence.</p>
+        <section className="how" aria-labelledby="how-h">
+          <h2 id="how-h">How it decides</h2>
+          <div>
+            <p><b>Free means free.</b> An issue drops out if a pull request for it is open, someone is assigned, or someone claimed it in the comments.</p>
+            <p><b>Good means doable.</b> Bugs you can reproduce from the report, recent ones, and ones close to your past work come first. The method follows PFIRec (ASE 2023).</p>
+            <p><b>Files are leads.</b> On 170 real bugs the right file came first for 40% and in the top five for 56%. Read before you trust.</p>
+          </div>
+        </section>
+      </main>
+      <SiteFoot />
     </div>
-  </main>;
+  );
 }
 
-function Results({ result }: { result: Result }) {
-  return <section>
-    <p className="text-sm text-muted">
-      Read {result.considered} open issues in <span className="font-mono text-fg">{result.repo}</span>
-      {result.profile ? <> for <span className="font-mono text-fg">{result.profile.login}</span> ({result.profile.languages.join(', ') || 'no public languages'}, {result.profile.mergedPrCount} merged PRs)</> : null}.
-      {result.alreadyBeingFixed ? <> Left out <span className="text-fg">{result.alreadyBeingFixed}</span> that already have a pull request open.</> : null}
-      {result.testCommand ? <> Tests run with <code className="font-mono text-fg">{result.testCommand}</code>.</> : null}
-    </p>
-    {result.notes.map(n => <p key={n} className="mt-2 text-sm text-warn">{n}</p>)}
-    {result.picks.length === 0 ? <p className="mt-6 text-sm text-muted">No open issues to rank.</p> : null}
-    <ol className="mt-6 space-y-5">
-      {result.picks.map((pick, i) => <li key={pick.number} className={`rounded-xl border bg-surface p-5 ${pick.pickable ? 'border-border' : 'border-border opacity-70'}`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg leading-snug"><span className="mr-2 font-mono text-sm text-muted">{i + 1}.</span><a href={pick.url} className="underline decoration-ink-line underline-offset-4 hover:decoration-primary" target="_blank" rel="noreferrer">#{pick.number} {pick.title}</a></h2>
-          <span className={`font-mono text-xs ${pick.pickable ? 'text-good' : 'text-bad'}`}>{pick.pickable ? 'open to pick up' : 'not free right now'}</span>
+function Reading({ what }: { what: string }) {
+  return <div className="reading"><p>Reading {what}</p><div aria-hidden="true">{Array.from({ length: 168 }, (_, i) => <i key={i} style={{ animationDelay: `${((i % 28) + Math.floor(i / 28) * 1.7) * 55}ms` }} />)}</div><span>Open issues, open pull requests, then the code. Usually under ten seconds.</span></div>;
+}
+
+function Names({ asked, found, go }: { asked: string; found: Array<{ repo: string; about: string; stars: number }>; go: (r: string) => void }) {
+  return <section className="names"><h2>Which {asked}?</h2><ul>{found.map((f) => <li key={f.repo}><button type="button" onClick={() => go(f.repo)}><b>{f.repo}</b><span>{f.about}</span><em>{f.stars.toLocaleString("en-US")} stars</em></button></li>)}</ul></section>;
+}
+
+function Found({ result, kept }: { result: ScoutResult; kept: ReturnType<typeof useKept> }) {
+  const [at, setAt] = useState(0), [copied, setCopied] = useState(false);
+  const pick = result.picks[at], plan = useRef<HTMLDivElement>(null);
+  const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
+  return (
+    <section className="found" aria-label={`Issues in ${result.repo}`}>
+      <p className="found-sum">Read <b>{result.considered}</b> open issues in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> Left out <b>{result.alreadyBeingFixed}</b> that already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
+      {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
+      {!pick ? <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
+        <div className="mac found-win">
+          <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
+          <div className="found-two" data-one={result.picks.length === 1 || undefined}>
+            {result.picks.length > 1 && <ol>{result.picks.map((p, i) => (
+              <li key={p.number}><button type="button" aria-current={i === at || undefined} onClick={() => { setAt(i); if (window.innerWidth < 1000) plan.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
+                <svg viewBox="0 0 16 16" aria-hidden="true" data-free={p.pickable || undefined}><path d="M8 9.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3" /><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0M1.500 8a6.500 6.500 0 1 0 13 0 6.500 6.500 0 0 0-13 0" /></svg>
+                <span><b>{p.title}</b><em>#{p.number}{p.pickable ? "" : ", not free right now"}{p.labels.length ? `, ${p.labels.slice(0, 2).join(", ")}` : ""}</em></span>
+              </button></li>))}</ol>}
+            <div className="plan" ref={plan} key={pick.number}>
+              <h2><a href={pick.url} target="_blank" rel="noreferrer">{pick.title} <span>#{pick.number}</span></a></h2>
+              <div className="plan-do">
+                {kept.has({ repo: result.repo, number: pick.number }) ? <span className="plan-kept">On your list</span> : <button type="button" className="pg-go" onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>I'll take this one</button>}
+                <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy brief for my agent"}</button>
+              </div>
+              <ul className="plan-why">{pick.reasons.map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
+              {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{l.why}</span></li>)}</ul></>}
+              <h3>Then</h3>
+              <ol className="plan-steps">{pick.guide.map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em><p>{g.detail}</p></li>)}</ol>
+              {result.testCommand && <p className="plan-test">Run the tests with <code>{result.testCommand}</code></p>}
+              {pick.seenElsewhere.length > 0 && <><h3>The same error elsewhere on the web</h3><ul className="plan-files">{pick.seenElsewhere.map((h) => <li key={h.url}><a href={h.url} target="_blank" rel="noreferrer nofollow">{h.title}</a></li>)}</ul></>}
+            </div>
+          </div>
         </div>
-        {pick.labels.length ? <p className="mt-2 flex flex-wrap gap-1.5">{pick.labels.map(l => <span key={l} className="rounded-xs bg-raised px-2 py-0.5 text-xs text-muted">{l}</span>)}</p> : null}
-        <ul className="mt-4 space-y-1.5 text-sm">
-          {pick.reasons.map(r => <li key={r.text} className="flex gap-2"><span aria-hidden className={r.sign === '+' ? 'text-good' : 'text-warn'}>{r.sign === '+' ? '✓' : '!'}</span><span className={r.sign === '+' ? 'text-fg' : 'text-muted'}>{r.text}</span></li>)}
-        </ul>
-        <details className="mt-4 rounded-lg border border-border bg-bg p-4" open={i === 0}>
-          <summary className="min-h-9 cursor-pointer text-sm font-medium">How to take it on</summary>
-          <ol className="mt-3 space-y-4">
-            {pick.guide.map((step, n) => <li key={step.title}>
-              <h3 className="flex flex-wrap items-baseline gap-2 text-sm font-medium"><span className="font-mono text-xs text-primary">{n + 1}</span>{step.title}<span className={`font-mono text-[12px] ${step.evidence === 'missing' ? 'text-warn' : 'text-subtle'}`}>{EVIDENCE_LABEL[step.evidence]}</span></h3>
-              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted">{step.detail}</p>
-            </li>)}
-          </ol>
-          {pick.seenElsewhere.length ? <div className="mt-4 border-t border-border pt-3">
-            <p className="text-xs font-medium text-muted">Seen elsewhere (web results, not evidence)</p>
-            <ul className="mt-2 space-y-1 text-sm">{pick.seenElsewhere.map(h => <li key={h.url}><a className="text-primary underline" href={h.url} target="_blank" rel="noreferrer nofollow">{h.title}</a></li>)}</ul>
-          </div> : null}
-        </details>
-      </li>)}
-    </ol>
-  </section>;
+      )}
+    </section>
+  );
 }

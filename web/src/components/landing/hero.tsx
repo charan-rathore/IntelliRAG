@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import type { AskResult, FileLine } from "@/lib/landing-ask";
-import { consoleTarget } from "@/lib/landing-intent";
-import { PINNED, readmeOf, repoFrom } from "@/lib/landing-repo";
+import { PINNED, PINNED_AT, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
 import { Cells } from "./squares/cells";
@@ -37,6 +36,19 @@ const BUG = {
   path: TRAIL.leads[0]!.path,
   view: TRAIL.fix.hunk.filter((l) => !l.startsWith("+")).map((l, n): FileLine => ({ n, text: l.slice(1), ...(l.startsWith("-") ? { hit: true as const } : {}) })),
 };
+
+/** What you'd say in the thread, with the line it rests on. It links to the exact line where we know which version was read. */
+function reply(r: Shown, own: boolean): string {
+  const quote = r.quotes[0] ? bare(r.quotes[0].text) : "", line = r.view.find((l) => l.hit)?.n;
+  if (r.outcome === "refused") return `I read ${r.file} and couldn't find this covered${r.absent[0] ? ` (no mention of "${r.absent[0]}")` : ""}. Worth adding?`;
+  const where = `${r.file}${line ? `, line ${line}` : ""}`, key = r.repo.toLowerCase(), at = PINNED[key] ? PINNED_AT[key] : "HEAD";
+  return `> ${quote}\n\n${own || !r.repo ? where : `[${where}](https://github.com/${r.repo}/blob/${at ?? "HEAD"}/${r.file}${at && line ? `?plain=1#L${line}` : ""})`}`;
+}
+function Reply({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { setCopied(false); } };
+  return <div className="ask-reply"><div><span>Reply on GitHub with this</span><button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button></div><pre>{text}</pre></div>;
+}
 
 /**
  * One box. Ask any public repo (two come ready, with real questions from their
@@ -145,10 +157,10 @@ export function Hero() {
   const submit = () => {
     if (mode !== "bug") return void ask(value || (playing || !theirs.current ? result?.question ?? typed : ""));
     takeOver();
-    if (value.trim() && value.trim() !== BUG.question) window.location.assign(consoleTarget("issue", value));
+    if (value.trim() && value.trim() !== BUG.question) { if (/github\.com\/[^/\s]+\/[^/\s]+\/issues\/\d+/i.test(value)) window.location.assign(`/issues?${new URLSearchParams({ repo: value.trim() })}`); else setTrouble("Paste the issue's GitHub link, so we know which project's code to look in."); }
     else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest-dev/pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
   };
-  const hint = mode === "bug" ? "Paste an error or a bug report" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
+  const hint = mode === "bug" ? "Paste a GitHub issue link" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
   const busy = stage === "reading";
   // While the replay types its next question, the last answer stays, dimmed: a visitor never lands on an empty box.
   const past = stage === "idle" && result !== null;
@@ -164,7 +176,7 @@ export function Hero() {
         <div>
           <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
           <div className="lp-hero-cta">
-            <a className="lp-btn lp-btn-solid" href="/lab">Use it on your repo</a>
+            <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
             <a className="lp-btn lp-btn-ghost" href="/issues">Find a first issue</a>
           </div>
         </div>
@@ -207,7 +219,7 @@ export function Hero() {
                   onBlur={() => { const to = repoFrom(where); if (to && to !== repo && !trouble) void move(to); else if (!to) setWhere(repo); }} />
                 <datalist id="ask-repos">{REPOS.map((r) => <option key={r} value={r} />)}</datalist>
               </>}
-              <span id="ask-note" role="status" data-bad={trouble ? true : undefined}>{trouble || (mode === "repo" ? "Change this to any public repo" : mode === "bug" ? "Paste the error or the whole issue" : own ? `${own.name}, ${own.text.split("\n").length.toLocaleString("en-US")} lines. It stays in your browser.` : "Markdown or text, up to 1 MB. It stays in your browser.")}</span>
+              <span id="ask-note" role="status" data-bad={trouble ? true : undefined}>{trouble || (mode === "repo" ? "Change this to any public repo" : mode === "bug" ? "We'll read the report, then the project's code" : own ? `${own.name}, ${own.text.split("\n").length.toLocaleString("en-US")} lines. It stays in your browser.` : "Markdown or text, up to 1 MB. It stays in your browser.")}</span>
             </div>
           </div>
           {(questions.length > 0 || mode === "bug") && <div className="ask-try">
@@ -227,12 +239,14 @@ export function Hero() {
                 <p className="ask-a" data-long={bare(result.quotes[0]!.text).length > 130 || undefined}>{bare(result.quotes[0]!.text)}</p>
                 {mode === "bug" ? <p className="ask-src">The first of {TRAIL.filesSearched} files. The fix that was merged changed this line. <a href="#issue">Follow the whole trail</a></p>
                   : <p className="ask-src">Quoted, not written. {result.ms !== null && `${result.lines.toLocaleString("en-US")} lines searched in ${Math.max(1, Math.round(result.ms))} ms.`} {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>}
+                {mode !== "bug" && <Reply text={reply(result, mode === "own")} />}
               </div>
             )}
             {showing === "refused" && result && (
               <div key={result.question}>
                 <p className="ask-a">{result.absent.length ? <>It never mentions <q>{result.absent[0]}</q>.</> : "It doesn't say."}</p>
                 <p className="ask-src">{result.sections > 1 ? `All ${result.sections} sections` : "The whole file"} checked, so you get a no instead of a guess. {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>
+                <Reply text={reply(result, mode === "own")} />
               </div>
             )}
           </div>

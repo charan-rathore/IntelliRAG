@@ -59,7 +59,9 @@ describe("parseRepoInput", () => {
   it("accepts owner/name and github URLs, rejects junk", () => {
     assert.deepEqual(parseRepoInput("o/r"), { owner: "o", repo: "r" });
     assert.deepEqual(parseRepoInput("https://github.com/o/r.git/"), { owner: "o", repo: "r" });
-    assert.deepEqual(parseRepoInput("https://github.com/o/r/issues/5"), { owner: "o", repo: "r" });
+    assert.deepEqual(parseRepoInput("https://github.com/o/r/issues/5"), { owner: "o", repo: "r", issue: 5 });
+    for (const typed of ["github.com/o/r/", "git@github.com:o/r.git", "ssh://git@github.com/o/r", "https://www.github.com/o/r/pulls", "  o/r  "]) assert.deepEqual(parseRepoInput(typed), { owner: "o", repo: "r" }, typed);
+    assert.equal(parseRepoInput("react"), null);
     assert.equal(parseRepoInput("not a repo"), null);
     assert.equal(parseRepoInput("../../etc/passwd"), null);
   });

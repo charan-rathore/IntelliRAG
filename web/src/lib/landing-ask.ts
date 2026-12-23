@@ -18,6 +18,8 @@ export type AskResult = {
   quotes: Quote[];
   /** Words the question is about that the document never uses. */
   absent: string[];
+  /** The other sections that cleared the bar, when a whole set of docs was asked. */
+  near?: Array<{ heading: string | null; text: string }>;
   /** Sections the document was cut into. */
   sections: number;
 };
@@ -27,7 +29,17 @@ const readable = (t: string) => t.replace(/\[[^\]]+\]:\s*\S+/g, " ").replace(/\[
 
 let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
 
-export function askDocument(source: string, question: string, name?: string): AskResult {
+/**
+ * Over a whole set of docs many sections use the right words, and the one
+ * named after them is usually the one that explains. The match still leads.
+ */
+function namedAfter<T extends { heading: string | null; score: number }>(kept: T[], question: string): T[] {
+  const asked = new Set(contentTokens(question));
+  const worth = (c: T) => { const name = new Set(contentTokens((c.heading ?? "").replace(/[._-]/g, " "))); let n = 0; for (const t of asked) if (name.has(t)) n++; return c.score * (1 + (n / Math.max(1, asked.size)) * 0.9 + (n ? (n / name.size) * 0.35 : 0)); };
+  return [...kept].sort((a, b) => worth(b) - worth(a));
+}
+
+export function askDocument(source: string, question: string, name?: string, many = false): AskResult {
   if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
@@ -48,15 +60,17 @@ export function askDocument(source: string, question: string, name?: string): As
   const other = otherSubject(question, cached.vocab);
   if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };
   // One section answers one question here; the runner-up is noise.
-  const said = extractiveAnswer(question, kept.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
+  const best = many ? namedAfter(kept, question) : kept, near = many ? { near: best.slice(1, 5).map((c) => ({ heading: c.heading, text: c.text })) } : {};
+  const said = extractiveAnswer(question, best.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
   const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
-  return quotes.length ? { outcome: "found", quotes, absent: [], sections } : { outcome: "refused", quotes: [], absent: [], sections };
+  return quotes.length ? { outcome: "found", quotes, absent: [], sections, ...near } : { outcome: "refused", quotes: [], absent: [], sections };
 }
 
 export type FileLine = { n: number; text: string; hit?: true };
 const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/^\s*>\s?|[`*_\\]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
+/** Letters and digits only, so a quote is found however it was wrapped or marked up. */
+export const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
 
 /** The file around the quoted lines, numbered as in the repo, so the quote can be seen where it lives. */
 export function windowOn(source: string, quotes: Quote[], size = 13): FileLine[] {
