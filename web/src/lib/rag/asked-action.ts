@@ -101,7 +101,7 @@ export function askedActions(question: string): string[] {
 }
 
 /** Asked-about actions and things that the source has no word for, nor a common synonym. */
-export function absentActions(question: string, vocab: Set<string>): string[] {
+export function absentActions(question: string, vocab: ReadonlySet<string>): string[] {
   const known = (word: string) => {
     const tokens = contentTokens(word);
     return !tokens.length || tokens.some((t) => tokenSetMatches(t, vocab));

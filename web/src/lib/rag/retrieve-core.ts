@@ -1,7 +1,7 @@
 import { cosineSimilarity, parseEmbedding } from "./text";
 import {
   SCORE_SEMANTICS,
-  buildIdf,
+  idfOf,
   corpusVocab,
   expandQueryCues,
   payloadQuery,
@@ -11,6 +11,7 @@ import {
   rrfFuse,
   selectContext,
   selectContextCoverage,
+  type IdF,
 } from "./ranking";
 import { absentActions } from "./asked-action";
 import { foreignNames } from "./foreign-name";
@@ -18,40 +19,52 @@ import { absentSubject, coverageReportOf, coverageTerms, surfaceTerm, type Cover
 import { STRONG_DENSE_SUPPORT, classifyEvidence } from "./evidence";
 import { BM25Index } from "./bm25";
 
-// BM25 index cache. Building the index tokenizes every chunk, so rebuilding
-// it per query made retrieval O(corpus) per question. The index is cached
-// per rows array and scope, keyed by an FNV-1a fingerprint of the scoped
-// chunk ids and content hashes: an array mutated in place, or a different
-// scope, can never be served a stale index.
-const INDEX_CACHE = new WeakMap<SearchRow[], Map<string, { fp: number; index: BM25Index }>>();
-const indexStats = { builds: 0, hits: 0 };
+/**
+ * What a set of passages is worth knowing before any question: its index, how
+ * rare each word is, and which words it has. All three come from splitting the
+ * text into words once. That split is most of the cost of a question, so it is
+ * kept, by content: every request loads its own array of rows, and the same
+ * passages in a new array are still the same passages.
+ */
+type CorpusWords = { index: BM25Index; idf: IdF; vocab: ReadonlySet<string>; chars: number };
+const WORDS = new Map<string, CorpusWords>();
+/** Characters of source text kept indexed, the least recently used dropped first. */
+export const WORDS_CACHE_CHARS = 32_000_000;
+const indexStats = { builds: 0, hits: 0, evictions: 0 };
 export function retrieveIndexStats() {
-  return { ...indexStats };
+  return { ...indexStats, entries: WORDS.size, chars: [...WORDS.values()].reduce((n, w) => n + w.chars, 0) };
 }
-function fingerprint(rows: SearchRow[]): number {
-  let h = 0x811c9dc5;
-  for (const r of rows) {
-    const s = r.chunk.id + (r.chunk.content_hash ?? "") + r.title;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-  }
-  return h >>> 0;
+export function resetIndexCacheForTests() {
+  WORDS.clear();
+  indexStats.builds = indexStats.hits = indexStats.evictions = 0;
 }
-function indexFor(all: SearchRow[], scoped: SearchRow[], scopeKey: string): BM25Index {
-  let byScope = INDEX_CACHE.get(all);
-  if (!byScope) INDEX_CACHE.set(all, (byScope = new Map()));
-  const fp = fingerprint(scoped);
-  const hit = byScope.get(scopeKey);
-  if (hit && hit.fp === fp) {
+/** Ids, titles and content hashes of the passages, in order, as 64 bits plus how many there are. */
+function fingerprint(rows: SearchRow[]): string {
+  let h = 0x811c9dc5, g = 0x9e3779b9;
+  const mix = (s: string) => {
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h = Math.imul(h ^ c, 0x01000193); g = Math.imul(g ^ c, 0x85ebca6b); g ^= g >>> 13; }
+    h = Math.imul(h ^ 0xffff, 0x01000193); g = Math.imul(g ^ 0xffff, 0x85ebca6b);
+  };
+  for (const r of rows) { mix(r.chunk.id); mix(r.title); mix(r.chunk.content_hash || r.chunk.text); mix(String(r.chunk.text.length)); }
+  return `${rows.length}:${(h >>> 0).toString(36)}:${(g >>> 0).toString(36)}`;
+}
+function wordsOf(rows: SearchRow[]): CorpusWords {
+  const key = fingerprint(rows), hit = WORDS.get(key);
+  if (hit) {
     indexStats.hits++;
-    return hit.index;
+    WORDS.delete(key); WORDS.set(key, hit);
+    return hit;
   }
   indexStats.builds++;
-  const index = new BM25Index(scoped.map((r) => ({ id: r.chunk.id, text: `${r.title}\n${r.chunk.text}` })));
-  byScope.set(scopeKey, { fp, index });
-  return index;
+  const index = new BM25Index(rows.map((r) => ({ id: r.chunk.id, text: `${r.title}\n${r.chunk.text}` })));
+  const idf = idfOf(index.frequencies(), index.size);
+  const made: CorpusWords = { index, idf, vocab: new Set(idf.keys()), chars: rows.reduce((n, r) => n + r.title.length + r.chunk.text.length, 0) };
+  // Too big to keep without breaking the limit: use it, don't store it.
+  if (made.chars > WORDS_CACHE_CHARS) return made;
+  WORDS.set(key, made);
+  let kept = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
+  for (const [old, w] of WORDS) { if (kept <= WORDS_CACHE_CHARS) break; WORDS.delete(old); kept -= w.chars; indexStats.evictions++; }
+  return made;
 }
 // Parsed dense vectors. Parsing the text embeddings dominated the scan - about
 // eighty times the cosine it feeds on a 50k-chunk corpus - so the parse is
@@ -307,22 +320,23 @@ export function retrieveFromRows(opts: {
   const recall = experienceCorpus && opts.experience
     ? recallExperience(opts.experience, experienceCorpus, scopedRows.map((r) => ({ chunkId: r.chunk.id, text: r.chunk.text })), query, opts.experiencePolicy)
     : null;
-  const texts = scopedRows.map((r) => `${r.title}\n${r.chunk.text}`);
-  const idf = buildIdf(texts);
+  const words = wordsOf(scopedRows);
   // What the source itself says, for the refusal that a name is never mentioned:
   // learned wordings must not make an absent subject look present.
-  const sourceVocab = corpusVocab(texts);
+  const sourceVocab = words.vocab;
   // Learned wordings are part of how a passage is matched, so their words count
   // as the corpus's words (a question in them isn't filtered out as unknown).
   // They don't change any word's idf: a word only learned wordings use is
   // weighted like the rarest word in the source, and the source's own words
   // keep the weights the source gives them.
-  let vocab = sourceVocab;
+  let vocab: ReadonlySet<string> = sourceVocab, idf = words.idf;
   if (recall?.expansions.size) {
     const learnedText = [...recall.expansions.values()];
     vocab = new Set([...sourceVocab, ...corpusVocab(learnedText)]);
     const rarest = Math.max(0, ...idf.values());
-    for (const t of vocab) if (!idf.has(t)) idf.set(t, rarest);
+    const learnedIdf = new Map(idf);
+    for (const t of vocab) if (!learnedIdf.has(t)) learnedIdf.set(t, rarest);
+    idf = learnedIdf;
   }
   // Demo-tuned cue expansion is scoped to the seed corpus only; corpora the
   // user ingests (GitHub repos, uploads) must compete on their own text.
@@ -386,9 +400,8 @@ export function retrieveFromRows(opts: {
 
   const kwStart = performance.now();
   if (opts.mode !== "dense" || !dense.length) {
-    const index = indexFor(opts.rows, scopedRows, scope.kind === "all" ? "*" : scope.corpusId);
     const lexicalQuery = terms.join(" ") || bm25Query;
-    const hits = index.search(lexicalQuery, retrieveN);
+    const hits = words.index.search(lexicalQuery, retrieveN);
     for (const s of hits) keywordScores.set(s.id, s.score);
     keyword = hits
       .map((s, i) => toRetrieved(s.id, meta, s.score, i + 1, "keyword"))

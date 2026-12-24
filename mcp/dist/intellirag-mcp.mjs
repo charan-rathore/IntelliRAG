@@ -20,6 +20,7 @@ var CONTEXT_ABSOLUTE_FLOOR = 0.24;
 var CONTEXT_SOLO_MARGIN = 1.5;
 
 // web/src/lib/rag/text.ts
+var ASCII_TOKEN = /[a-z0-9]+/g;
 var TOKEN_PATTERN = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
 var QUERY_STOPWORDS = /* @__PURE__ */ new Set([
   "the",
@@ -146,8 +147,8 @@ var GENERIC_OPS_TERMS = new Set(
   ].map(stemToken)
 );
 function tokenize(text) {
-  const prepared = /[\u0080-\uFFFF]/.test(text) ? text.normalize("NFC") : text;
-  return prepared.toLowerCase().match(TOKEN_PATTERN) ?? [];
+  if (!/[\u0080-\uFFFF]/.test(text)) return text.toLowerCase().match(ASCII_TOKEN) ?? [];
+  return text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
 }
 function stemToken(token) {
   if (token.length < 5) return token;
@@ -163,8 +164,16 @@ function stemToken(token) {
   if (token.endsWith("s") && !token.endsWith("ss") && token.length > 4) return token.slice(0, -1);
   return token;
 }
+function contentToken(token) {
+  return token.length > 1 && !QUERY_STOPWORDS.has(token) ? stemToken(token) : null;
+}
 function contentTokens(text) {
-  return tokenize(text).filter((t) => t.length > 1 && !QUERY_STOPWORDS.has(t)).map(stemToken);
+  const out = [];
+  for (const token of tokenize(text)) {
+    const word = contentToken(token);
+    if (word !== null) out.push(word);
+  }
+  return out;
 }
 function bigrams(tokens) {
   const out = [];
@@ -1122,13 +1131,12 @@ var SEED_CORPUS_ID = "seed-lab";
 var SCORE_SEMANTICS = "Dense = raw cosine. Keyword = raw BM25. Hybrid = raw RRF (1/(60+rank)). Rerank = calibrated mix (not a cross-encoder, not confidence). The context gate is calibrated-score floor 0.24 AND 62% of rank-1, not an absolute 0.55 cosine threshold.";
 function buildIdf(corpusTexts) {
   const df = /* @__PURE__ */ new Map();
-  const n = Math.max(1, corpusTexts.length);
-  for (const text of corpusTexts) {
-    const seen = new Set(contentTokens(text));
-    for (const t of seen) df.set(t, (df.get(t) ?? 0) + 1);
-  }
-  const idf = /* @__PURE__ */ new Map();
-  for (const [t, c] of df) {
+  for (const text of corpusTexts) for (const t of new Set(contentTokens(text))) df.set(t, (df.get(t) ?? 0) + 1);
+  return idfOf(df, corpusTexts.length);
+}
+function idfOf(passagesWith, passages) {
+  const n = Math.max(1, passages), idf = /* @__PURE__ */ new Map();
+  for (const [t, c] of passagesWith) {
     const raw = Math.log(1 + (n - c + 0.5) / (c + 0.5));
     idf.set(t, GENERIC_OPS_TERMS.has(t) ? raw * 0.2 : raw);
   }
@@ -1149,9 +1157,8 @@ function termWeight(term, idf) {
   const generic = GENERIC_OPS_TERMS.has(term) ? 0.2 : 1;
   return (idf.get(term) ?? Math.log(8)) * generic;
 }
-function weightedRecall(terms, text, idf) {
+function recallOf(terms, doc, idf) {
   if (!terms.length) return 0;
-  const doc = new Set(contentTokens(text));
   let num = 0;
   let den = 0;
   for (const t of terms) {
@@ -1162,14 +1169,13 @@ function weightedRecall(terms, text, idf) {
   }
   return den === 0 ? 0 : num / den;
 }
-function phraseBoost(query, text) {
+function phraseOf(query, text, words) {
   const q = contentTokens(query);
   const grams = bigrams(q).filter((g) => {
     const [a, b] = g.split(" ");
     return Boolean(a && b && !GENERIC_OPS_TERMS.has(a) && !GENERIC_OPS_TERMS.has(b));
   });
-  const hay = contentTokens(text).join(" ");
-  const hayRaw = text.toLowerCase();
+  const hay = grams.length ? words.join(" ") : "";
   let hits = 0;
   let den = grams.length;
   for (const g of grams) {
@@ -1177,6 +1183,7 @@ function phraseBoost(query, text) {
   }
   const named = query.match(/\bnode\s+[a-z0-9]\b/gi) ?? [];
   den += named.length;
+  const hayRaw = named.length ? text.toLowerCase() : "";
   for (const n of named) {
     if (hayRaw.includes(n.toLowerCase())) hits += 1;
   }
@@ -1264,16 +1271,15 @@ function rrfFuse(dense, keyword, topK) {
 }
 function rerankCalibrated(opts) {
   const bm25Raw = opts.candidates.map((c) => opts.keywordScores.get(c.chunkId) ?? 0);
-  const signals = /* @__PURE__ */ new Map();
+  const signals = /* @__PURE__ */ new Map(), ents = entityTermsInQuery(opts.query);
   const scored = opts.candidates.map((c) => {
     const dense = opts.denseScores.has(c.chunkId) ? opts.denseScores.get(c.chunkId) ?? null : null;
     const bm25 = opts.keywordScores.get(c.chunkId) ?? 0;
-    const idfRecall = weightedRecall(opts.terms, `${c.title}
-${c.heading ?? ""}
-${c.text}`, opts.idf);
-    const titleRecall = weightedRecall(opts.terms, `${c.title} ${c.heading ?? ""}`, opts.idf);
-    const phrase = phraseBoost(opts.query, `${c.title}
-${c.text}`);
+    const title = contentTokens(c.title), text = contentTokens(c.text), titleTok = /* @__PURE__ */ new Set([...title, ...contentTokens(c.heading ?? "")]);
+    const idfRecall = recallOf(opts.terms, /* @__PURE__ */ new Set([...titleTok, ...text]), opts.idf);
+    const titleRecall = recallOf(opts.terms, titleTok, opts.idf);
+    const phrase = phraseOf(opts.query, `${c.title}
+${c.text}`, [...title, ...text]);
     const topical = (c.corpusId ?? SEED_CORPUS_ID) === SEED_CORPUS_ID ? topicalBoost(opts.query, c.title, c.text) : 0;
     let score = Math.min(
       1,
@@ -1285,8 +1291,6 @@ ${c.text}`);
         phrase
       }) + topical
     );
-    const ents = entityTermsInQuery(opts.query);
-    const titleTok = new Set(contentTokens(`${c.title} ${c.heading ?? ""}`));
     if ((c.corpusId ?? SEED_CORPUS_ID) === SEED_CORPUS_ID && ents.some((e) => tokenSetMatches(e, titleTok))) score = Math.min(1, score + 0.12);
     if (opts.preferredSlugs?.includes(c.slug)) score = Math.min(1, score + 0.03);
     const link = opts.codeLinks?.get(c.slug);
@@ -2005,68 +2009,91 @@ ${packedText}`);
 }
 
 // web/src/lib/rag/bm25.ts
-var BM25Index = class {
-  k1 = 1.5;
-  b = 0.75;
+var BM25Index = class _BM25Index {
+  static K1 = 1.5;
+  static B = 0.75;
+  /** Passages given, including empty ones: what document frequency is out of. */
+  size;
   ids = [];
-  texts = [];
-  tfs = [];
-  lengths = [];
-  avgLen = 0;
-  df = /* @__PURE__ */ new Map();
-  postings = /* @__PURE__ */ new Map();
+  /** Per passage: k1 * (1 - b + b * length / average length). */
+  norms;
+  terms = /* @__PURE__ */ new Map();
+  /** Postings of term t are at starts[t] up to starts[t + 1]. */
+  starts;
+  docs;
+  counts;
   constructor(chunks) {
+    this.size = chunks.length;
+    const lengths = [], df = [], lastDoc = [], lastAt = [];
+    const seenTerm = [], seenDoc = [], seenCount = [];
+    const spelled = /* @__PURE__ */ new Map();
+    let total = 0;
     for (const chunk of chunks) {
-      const tokens = contentTokens(chunk.text);
-      if (!tokens.length) continue;
-      const i = this.ids.length;
-      this.ids.push(chunk.id);
-      this.texts.push(chunk.text);
-      this.lengths.push(tokens.length);
-      const tf = /* @__PURE__ */ new Map();
-      for (const t of tokens) tf.set(t, (tf.get(t) ?? 0) + 1);
-      this.tfs.push(tf);
-      for (const term of tf.keys()) {
-        this.df.set(term, (this.df.get(term) ?? 0) + 1);
-        let list = this.postings.get(term);
-        if (!list) this.postings.set(term, list = []);
-        list.push(i);
+      const doc = this.ids.length;
+      let length = 0;
+      for (const token of tokenize(chunk.text)) {
+        let t = spelled.get(token);
+        if (t === void 0) {
+          const word = contentToken(token);
+          t = word === null ? -1 : this.terms.get(word);
+          if (t === void 0) {
+            t = this.terms.size;
+            this.terms.set(word, t);
+            df.push(0);
+            lastDoc.push(-1);
+            lastAt.push(0);
+          }
+          spelled.set(token, t);
+        }
+        if (t < 0) continue;
+        length++;
+        if (lastDoc[t] === doc) {
+          seenCount[lastAt[t]]++;
+          continue;
+        }
+        lastDoc[t] = doc;
+        lastAt[t] = seenTerm.length;
+        df[t]++;
+        seenTerm.push(t);
+        seenDoc.push(doc);
+        seenCount.push(1);
+      }
+      if (length) {
+        this.ids.push(chunk.id);
+        lengths.push(length);
+        total += length;
       }
     }
-    const n = this.ids.length;
-    if (!n) return;
-    this.avgLen = this.lengths.reduce((a, b) => a + b, 0) / n;
+    this.starts = new Uint32Array(df.length + 1);
+    for (let t = 0; t < df.length; t++) this.starts[t + 1] = this.starts[t] + df[t];
+    const next = this.starts.slice();
+    this.docs = new Uint32Array(seenTerm.length);
+    this.counts = new Uint32Array(seenTerm.length);
+    for (let i = 0; i < seenTerm.length; i++) {
+      const at = next[seenTerm[i]]++;
+      this.docs[at] = seenDoc[i];
+      this.counts[at] = seenCount[i];
+    }
+    const average = total / Math.max(1, lengths.length);
+    this.norms = Float64Array.from(lengths, (n) => _BM25Index.K1 * (1 - _BM25Index.B + _BM25Index.B * n / average));
+  }
+  /** Every term with the number of passages it is in, in the order first met. */
+  *frequencies() {
+    for (const [term, t] of this.terms) yield [term, this.starts[t + 1] - this.starts[t]];
   }
   search(query, topK) {
-    const q = contentTokens(query);
-    if (!q.length || !this.ids.length) return [];
-    const candidates = /* @__PURE__ */ new Set();
-    for (const term of q) for (const i of this.postings.get(term) ?? []) candidates.add(i);
-    const scored = [];
-    for (const i of [...candidates].sort((a, b) => a - b)) {
-      const score = this.score(q, this.tfs[i], this.lengths[i]);
-      if (score > 0) scored.push({ i, score });
-    }
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, topK).map(({ i, score }) => ({
-      id: this.ids[i],
-      text: this.texts[i],
-      score
-    }));
-  }
-  score(query, tf, len) {
-    let score = 0;
-    const n = this.ids.length;
-    for (const term of query) {
-      const df = this.df.get(term);
-      if (!df) continue;
-      const freq = tf.get(term) ?? 0;
-      if (!freq) continue;
+    const n = this.ids.length, scores = /* @__PURE__ */ new Map();
+    for (const term of contentTokens(query)) {
+      const t = this.terms.get(term);
+      if (t === void 0) continue;
+      const from = this.starts[t], to = this.starts[t + 1], df = to - from;
       const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
-      const denom = freq + this.k1 * (1 - this.b + this.b * len / this.avgLen);
-      score += idf * (freq * (this.k1 + 1) / denom);
+      for (let i = from; i < to; i++) {
+        const doc = this.docs[i], count = this.counts[i];
+        scores.set(doc, (scores.get(doc) ?? 0) + idf * (count * (_BM25Index.K1 + 1) / (count + this.norms[doc])));
+      }
     }
-    return score;
+    return [...scores].filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, topK).map(([doc, score]) => ({ id: this.ids[doc], score }));
   }
 };
 
@@ -2295,33 +2322,52 @@ function recallExperience(log, corpusId, passages, question, policy = {}) {
 }
 
 // web/src/lib/rag/retrieve-core.ts
-var INDEX_CACHE = /* @__PURE__ */ new WeakMap();
-var indexStats = { builds: 0, hits: 0 };
+var WORDS = /* @__PURE__ */ new Map();
+var WORDS_CACHE_CHARS = 32e6;
+var indexStats = { builds: 0, hits: 0, evictions: 0 };
 function fingerprint2(rows) {
-  let h = 2166136261;
-  for (const r of rows) {
-    const s = r.chunk.id + (r.chunk.content_hash ?? "") + r.title;
+  let h = 2166136261, g = 2654435769;
+  const mix = (s) => {
     for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+      const c = s.charCodeAt(i);
+      h = Math.imul(h ^ c, 16777619);
+      g = Math.imul(g ^ c, 2246822507);
+      g ^= g >>> 13;
     }
+    h = Math.imul(h ^ 65535, 16777619);
+    g = Math.imul(g ^ 65535, 2246822507);
+  };
+  for (const r of rows) {
+    mix(r.chunk.id);
+    mix(r.title);
+    mix(r.chunk.content_hash || r.chunk.text);
+    mix(String(r.chunk.text.length));
   }
-  return h >>> 0;
+  return `${rows.length}:${(h >>> 0).toString(36)}:${(g >>> 0).toString(36)}`;
 }
-function indexFor(all, scoped, scopeKey) {
-  let byScope = INDEX_CACHE.get(all);
-  if (!byScope) INDEX_CACHE.set(all, byScope = /* @__PURE__ */ new Map());
-  const fp = fingerprint2(scoped);
-  const hit = byScope.get(scopeKey);
-  if (hit && hit.fp === fp) {
+function wordsOf(rows) {
+  const key = fingerprint2(rows), hit = WORDS.get(key);
+  if (hit) {
     indexStats.hits++;
-    return hit.index;
+    WORDS.delete(key);
+    WORDS.set(key, hit);
+    return hit;
   }
   indexStats.builds++;
-  const index = new BM25Index(scoped.map((r) => ({ id: r.chunk.id, text: `${r.title}
+  const index = new BM25Index(rows.map((r) => ({ id: r.chunk.id, text: `${r.title}
 ${r.chunk.text}` })));
-  byScope.set(scopeKey, { fp, index });
-  return index;
+  const idf = idfOf(index.frequencies(), index.size);
+  const made = { index, idf, vocab: new Set(idf.keys()), chars: rows.reduce((n, r) => n + r.title.length + r.chunk.text.length, 0) };
+  if (made.chars > WORDS_CACHE_CHARS) return made;
+  WORDS.set(key, made);
+  let kept = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
+  for (const [old, w] of WORDS) {
+    if (kept <= WORDS_CACHE_CHARS) break;
+    WORDS.delete(old);
+    kept -= w.chars;
+    indexStats.evictions++;
+  }
+  return made;
 }
 var DENSE_CACHE = /* @__PURE__ */ new Map();
 var DENSE_CACHE_LIMIT = 2e4;
@@ -2441,16 +2487,16 @@ function retrieveFromRows(opts) {
   const query = payloadQuery(opts.query);
   const experienceCorpus = scope.kind === "corpus" ? scope.corpusId : null;
   const recall = experienceCorpus && opts.experience ? recallExperience(opts.experience, experienceCorpus, scopedRows.map((r) => ({ chunkId: r.chunk.id, text: r.chunk.text })), query, opts.experiencePolicy) : null;
-  const texts = scopedRows.map((r) => `${r.title}
-${r.chunk.text}`);
-  const idf = buildIdf(texts);
-  const sourceVocab = corpusVocab(texts);
-  let vocab = sourceVocab;
+  const words = wordsOf(scopedRows);
+  const sourceVocab = words.vocab;
+  let vocab = sourceVocab, idf = words.idf;
   if (recall?.expansions.size) {
     const learnedText = [...recall.expansions.values()];
     vocab = /* @__PURE__ */ new Set([...sourceVocab, ...corpusVocab(learnedText)]);
     const rarest = Math.max(0, ...idf.values());
-    for (const t of vocab) if (!idf.has(t)) idf.set(t, rarest);
+    const learnedIdf = new Map(idf);
+    for (const t of vocab) if (!learnedIdf.has(t)) learnedIdf.set(t, rarest);
+    idf = learnedIdf;
   }
   const cues = scope.kind === "corpus" && scope.corpusId === SEED_CORPUS_ID ? expandQueryCues(query) : [];
   const terms = [.../* @__PURE__ */ new Set([...queryTerms(query, vocab), ...cues])];
@@ -2498,9 +2544,8 @@ ${r.chunk.text}`);
   const denseMs = performance.now() - denseStart;
   const kwStart = performance.now();
   if (opts.mode !== "dense" || !dense.length) {
-    const index = indexFor(opts.rows, scopedRows, scope.kind === "all" ? "*" : scope.corpusId);
     const lexicalQuery = terms.join(" ") || bm25Query;
-    const hits = index.search(lexicalQuery, retrieveN);
+    const hits = words.index.search(lexicalQuery, retrieveN);
     for (const s of hits) keywordScores.set(s.id, s.score);
     keyword = hits.map((s, i) => toRetrieved(s.id, meta, s.score, i + 1, "keyword")).filter((c) => Boolean(c));
     if (scopedRows.length <= 80) {
@@ -2849,7 +2894,7 @@ function saveExperience(c, log) {
 }
 var STORAGE = { backend: "ephemeral", durable: false, denseAvailable: false, warning: null };
 var idfCache = /* @__PURE__ */ new WeakMap();
-var idfOf = (c) => {
+var idfOf2 = (c) => {
   let v = idfCache.get(c);
   if (!v) idfCache.set(c, v = buildIdf(c.rows.map((r) => `${r.title}
 ${r.chunk.text}`)));
@@ -2896,7 +2941,7 @@ function search(corpus, query, topK = 8) {
 }
 function ask(corpus, question, sessionId) {
   const history = sessionOf(sessionId);
-  const plan = history.length ? planTurn(question, history, idfOf(corpus)) : null;
+  const plan = history.length ? planTurn(question, history, idfOf2(corpus)) : null;
   const searched = plan?.usedContext ? plan.resolved : question;
   const r = run(corpus, searched, 5);
   let passages = r.chunks.map(toPassage);

@@ -26,7 +26,7 @@ const SHOP_TALK = new Set(
 const PRODUCTS = "eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure github gitlab";
 const ASKS_ABOUT = new RegExp(`\\b(?:support(?:s|ed|ing)?(?: for)?|compatible with|(?:work|run|deploy)(?:s|ing)? (?:with|on|in|inside|under|to)|(?:connect|integrat)\\w* (?:to|with)) (?:an? |the )?(${PRODUCTS.replaceAll(" ", "|")})\\b`, "gi");
 
-export function foreignNames(question: string, vocab: Set<string>): string[] {
+export function foreignNames(question: string, vocab: ReadonlySet<string>): string[] {
   const out: string[] = [];
   for (const [, product] of question.matchAll(ASKS_ABOUT)) if (contentTokens(product!).every((t) => !knows(t, vocab))) out.push(product!);
   for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
@@ -44,7 +44,7 @@ export function foreignNames(question: string, vocab: Set<string>): string[] {
  * knows only one of them, the one it knows is a coincidence. Returns the last
  * word it doesn't know, which in English is usually the thing being asked about.
  */
-export function otherSubject(question: string, vocab: Set<string>): string[] {
+export function otherSubject(question: string, vocab: ReadonlySet<string>): string[] {
   // "Mutually exclusive option" asks about two things, not three: how something is done isn't a subject.
   const asked = [...new Set(contentTokens(askedPart(question).replace(/\b\w{4,}ly\b/gi, " ")))].filter((t) => t.length >= 3);
   const unknown = asked.filter((t) => !SHOP_TALK.has(t) && !knows(t, vocab));
@@ -62,7 +62,7 @@ const ordinary = (t: string) => {
  * The word itself, another form of it ("queued" for "queue"), or a typo of it.
  * Sharing a beginning isn't enough: "AsyncLocalStorage" isn't "async".
  */
-function knows(token: string, vocab: Set<string>): boolean {
+function knows(token: string, vocab: ReadonlySet<string>): boolean {
   if (vocab.has(token)) return true;
   const reach = token.length >= 7 ? 2 : token.length >= 5 ? 1 : 0;
   for (const w of vocab) {
