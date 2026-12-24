@@ -74,3 +74,18 @@ test("a usual question the README doesn't answer is refused, not guessed", () =>
   const bare = "# tool\n\nDoes one job well. It is made of small parts and works on any node in the tree.\n";
   for (const q of ["who made this?", "what node version do i need?", "is it free?", "how do i contribute?"]) assert.equal(askDocument(bare, q, "ann/tool").outcome, "refused", q);
 });
+
+test("the homepage and local files reject the same partial versions as repo search", () => {
+  const doc = "# Tool\n\n## Python support\n\nThis tool supports Python 3.13.10 on Windows and Linux.";
+  for (const name of [undefined, "org/tool"]) {
+    for (const v of ["3.1", "3.13.1", "13.10"]) {
+      const answer = askDocument(doc, `Does it support Python ${v}?`, name);
+      assert.equal(answer.outcome, "refused", v);
+      assert.deepEqual(answer.absent, [v]);
+      assert.deepEqual(answer.quotes, []);
+    }
+    for (const v of ["3.13", "3.13.10"]) {
+      assert.equal(askDocument(doc, `Does it support Python ${v}?`, name).outcome, "found");
+    }
+  }
+});
