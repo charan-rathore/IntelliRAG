@@ -139,13 +139,16 @@ pub fn look(
             for m in machine.find_overlapping_iter(&text) {
                 let (from, to) = (m.start(), m.end());
                 let (first, last) = (text[from], text[to - 1]);
-                let joined = |a: u8, b: u8| {
-                    (is_word(a) && is_word(b)) || (first == b'-' && (a == b'-' || b == b'-'))
+                let dashed = words[m.pattern().as_usize()].contains('-');
+                let before = from.checked_sub(1).map(|i| text[i]);
+                let after = text.get(to).copied();
+                // `--dry` is not in `--dry-run` or `---dry`; `max` is not in `maxTasks`.
+                let runs_on = |b: Option<u8>, own: u8| {
+                    b.is_some_and(|b| {
+                        (is_word(b) && (is_word(own) || own == b'-')) || (dashed && b == b'-')
+                    })
                 };
-                if (from > 0 && joined(text[from - 1], first))
-                    || (to < text.len() && joined(text[to], last))
-                    || (first == b'-' && to < text.len() && (is_word(text[to]) || text[to] == b'-'))
-                {
+                if runs_on(before, first) || runs_on(after, last) {
                     continue;
                 }
                 let id = m.pattern().as_usize();

@@ -24,17 +24,18 @@ impl Rule for Flag {
         {
             return None;
         }
-        // Parsers often declare it without the dashes, or as a field.
-        claim(
-            self.name(),
-            piece,
-            vec![
-                flag.to_string(),
-                bare.to_string(),
-                bare.replace('-', "_"),
-                camel(bare),
-            ],
-        )
+        // Parsers often declare it without the dashes: as a string, or as a field.
+        // The word alone proves nothing: "force" is in half the comments ever written.
+        let mut words = vec![
+            flag.to_string(),
+            format!("\"{bare}\""),
+            format!("'{bare}'"),
+            format!("{bare}:"),
+        ];
+        if bare.contains('-') {
+            words.extend([bare.replace('-', "_"), camel(bare)]);
+        }
+        claim(self.name(), piece, words)
     }
     fn judge(&self, claim: &Claim, known: &Known<'_>) -> Verdict {
         match claim
