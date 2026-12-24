@@ -4,7 +4,7 @@
  * same engine the lab runs, and an answer is traced back to its file and line.
  * One GitHub API call for the list of files; the files themselves don't count.
  */
-import { askDocument, bones, type AskResult } from "./landing-ask";
+import { askDocument, bones, missingVersions, type AskResult } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
 import { plainQuestion } from "./rag/plain-question";
 import type { Quote } from "./readme-asks";
@@ -116,20 +116,13 @@ function installOf(lib: Library, question: string): Quote | null {
 
 export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
-  // "Does it support 3.13?" is about 3.13. If no page says it, no page answers it.
-  // Match from the major number. 3.13.10 mentions the 3.13 series,
-  // but neither 3.1 nor 3.13.1 nor the suffix 13.10.
-  const requested = [...question.matchAll(/(?<!\d\.)\bv?(\d+\.\d+(?:\.\d+)?)\b/gi)].map((m) => m[1]!);
-  if (requested.length) {
-    const versions = new Set<string>();
-    for (const match of w.text.matchAll(/\bv?(\d+\.\d+)(?:\.(\d+))?\b/gi)) {
-      versions.add(match[1]!);
-      if (match[2]) versions.add(match[1] + "." + match[2]);
-    }
-    const absent = requested.filter((v) => !versions.has(v));
+  const own = installOf(lib, question);
+  // The install shortcut bypasses askDocument. Check the actual command.
+  if (own) {
+    const absent = missingVersions(own.text, question);
     if (absent.length) return done({ outcome: "refused", quotes: [], absent, path: null, lines: [], also: [] });
   }
-  const own = installOf(lib, question), r: Pick<AskResult, "outcome" | "quotes" | "absent" | "near" | "from"> = own ? { outcome: "found", quotes: [own], absent: [] } : askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
+  const r: Pick<AskResult, "outcome" | "quotes" | "absent" | "near" | "from"> = own ? { outcome: "found", quotes: [own], absent: [] } : askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome: r.outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });
   const file = under(w.starts, first), from = w.starts[file]!, to = w.starts[file + 1] ?? Infinity;
