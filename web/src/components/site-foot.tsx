@@ -4,7 +4,7 @@ export function SiteFoot() {
     <footer className="foot">
       <span>© 2026 IntelliRAG, MIT licence</span>
       <nav aria-label="Footer">
-        <a href="/first-contribution">First pull request</a><a href="/issues">Find an issue</a><a href="/ask">Ask a repo</a>
+        <a href="/first-contribution">First pull request</a><a href="/issues">Find an issue</a><a href="/ask">Ask a repo</a><a href="/check">Check an answer</a>
         <a href="https://github.com/charan-rathore/IntelliRAG">Source code</a>
       </nav>
     </footer>
