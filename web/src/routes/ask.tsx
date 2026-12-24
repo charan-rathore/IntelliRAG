@@ -148,8 +148,9 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
     <article className="said">
       <h2>{answer.question}</h2>
       {answer.outcome === "found" ? <>
-        {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker) )/.test(q) || undefined}>{q}</p>)}
+        {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker|make|just|npx) |pytest|tox|nox)/.test(q) || undefined}>{q}</p>)}
         <p className="said-src">Quoted from {answer.path ? <button type="button" onClick={() => choose(answer.path!, answer.lines[0])}>{answer.path}{answer.lines[0] ? `, line ${answer.lines[0]}` : ""}</button> : "the docs"}</p>
+        {answer.example && <div className="said-code"><div><button type="button" onClick={() => choose(answer.path!, answer.example!.line)}>The docs show it like this</button><button type="button" onClick={() => void copy("code", answer.example!.code)}>{copied === "code" ? "Copied" : "Copy"}</button></div><pre><code>{answer.example.code}</code></pre></div>}
         <div className="said-do">
           <button type="button" className="pg-line" onClick={() => void copy("reply", `> ${quotes.join("\n> ")}\n\n${link ? `[${answer.path}, line ${answer.lines[0]}](${link})` : lib.repo}`)}>{copied === "reply" ? "Copied" : "Copy as a GitHub reply"}</button>
           <button type="button" className="pg-line" onClick={() => void copy("link", window.location.href)}>{copied === "link" ? "Copied" : "Copy link to this answer"}</button>

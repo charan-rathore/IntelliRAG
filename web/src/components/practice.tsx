@@ -2,11 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BUGS, type Bug } from "@/lib/practice/bugs";
 import CODE from "@/lib/practice/code.json";
 import { usePractice } from "@/components/practice-marks";
-import { nextBug, numbered, type Code, type Mark } from "@/lib/practice/rows";
+import { nextBug, numbered, talk, type Code, type Mark } from "@/lib/practice/rows";
 
 const code = CODE as unknown as Record<string, Code>;
 const LEVEL = { 1: "Start here", 2: "Two things at once", 3: "Follow it back" } as const;
-const COMMENT = /^\s*(#|\/\/|\/\*|\*|""")/;
 
 /** Real bugs, shown the day before their fix. You click the line you'd change. */
 export function Practice() {
@@ -38,7 +37,7 @@ export function Practice() {
 
 function One({ bug, mark, fresh, keep, next, go }: { bug: Bug; mark?: Mark; fresh: boolean; keep: (m: Mark | null) => void; next: string | null; go: (id: string) => void }) {
   const [hints, setHints] = useState(0), [tries, setTries] = useState<number[]>([]);
-  const its = code[bug.id]!, lines = useMemo(() => numbered(bug, its), [bug, its]), last = tries.at(-1);
+  const its = code[bug.id]!, lines = useMemo(() => numbered(bug, its), [bug, its]), quietly = useMemo(() => talk(lines), [lines]), last = tries.at(-1);
   const guess = (n: number) => {
     if (bug.at.includes(n)) return keep({ how: "found", hints, tries: tries.length + 1 });
     setTries((all) => [...all.filter((x) => x !== n), n]);
@@ -67,8 +66,9 @@ function One({ bug, mark, fresh, keep, next, go }: { bug: Bug; mark?: Mark; fres
           )}
         </section>
         <div className="prac-code" data-done={mark ? "" : undefined} role="group" aria-label={mark ? "The fix" : "The code before the fix"}>
-          {lines.filter((l) => mark || l.sign !== "+").map((l, i) => {
-            const quiet = !l.text.trim() || COMMENT.test(l.text);
+          {lines.map((l, i) => {
+            if (!mark && l.sign === "+") return null;
+            const quiet = quietly[i]!;
             return mark || quiet || l.n === null
               ? <div key={i} className="ln" data-sign={mark ? l.sign : undefined} data-quiet={quiet || undefined}><i>{l.n ?? ""}</i><code>{l.text || " "}</code></div>
               : <button key={i} type="button" className="ln" data-no={tries.includes(l.n) || undefined} onClick={() => guess(l.n!)} aria-label={`Line ${l.n}: ${l.text.trim()}`}><i>{l.n}</i><code>{l.text}</code></button>;

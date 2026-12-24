@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BUGS } from "./bugs";
 import raw from "./code.json" with { type: "json" };
-import { nextBug, numbered, readMarks, type Code } from "./rows";
+import { nextBug, numbered, readMarks, talk, type Code } from "./rows";
 
 const code = raw as unknown as Record<string, Code>;
 
@@ -13,7 +13,7 @@ test("every bug has its code, and the answer is a line the real fix changed", ()
     assert.equal(before.at(-1)!.n, bug.to, bug.id);
     // One bug's two halves count: the fix swapped two lines, and git shows only one of them moving. Another's fix sits right above.
     const changed = new Set(lines.flatMap((l, i) => (l.sign === "-" || lines[i - 1]?.sign === "+" || lines[i + 1]?.sign === "+" || lines[i - 1]?.sign === "-") && l.n ? [l.n] : []));
-    for (const n of bug.at) assert.ok(changed.has(n), `${bug.id} line ${n} isn't part of the fix`);
+    for (const n of bug.at) assert.ok(changed.has(n) && !talk(lines)[lines.findIndex((l) => l.n === n)], `${bug.id} line ${n} isn't part of the fix`);
     assert.ok(lines.some((l) => l.sign === "+"), bug.id);
     assert.ok(code[bug.id]!.sha.startsWith(bug.sha), bug.id);
   }
@@ -22,8 +22,8 @@ test("every bug has its code, and the answer is a line the real fix changed", ()
 test("notes on wrong guesses point at lines you can click, and never at the answer", () => {
   for (const bug of BUGS) for (const n of Object.keys(bug.near).map(Number)) {
     assert.ok(!bug.at.includes(n), `${bug.id} line ${n}`);
-    const line = numbered(bug, code[bug.id]!).find((l) => l.n === n);
-    assert.ok(line?.text.trim() && !/^\s*(#|\/\/)/.test(line.text), `${bug.id} line ${n} can't be clicked`);
+    const lines = numbered(bug, code[bug.id]!), i = lines.findIndex((l) => l.n === n);
+    assert.ok(i >= 0 && !talk(lines)[i], `${bug.id} line ${n} can't be clicked`);
   }
 });
 

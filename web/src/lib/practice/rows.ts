@@ -10,6 +10,17 @@ export function numbered(bug: Bug, code: Code): Line[] {
   return code.rows.map(([sign, text]) => ({ sign, text, n: sign === "+" ? null : ++n }));
 }
 
+const COMMENT = /^\s*(#|\/\/|\/\*|\*)/;
+/** Lines that say something about the code instead of doing something: blank, a comment, or inside a docstring. */
+export function talk(lines: Line[]): boolean[] {
+  let open = false;
+  return lines.map(({ text }) => {
+    const marks = text.split('"""').length - 1, inside = open;
+    if (marks % 2) open = !open;
+    return inside || marks > 0 || !text.trim() || COMMENT.test(text);
+  });
+}
+
 /** What someone has done with one bug. Kept in their browser and nowhere else. */
 export type Mark = { how: "found" | "shown"; hints: number; tries: number };
 export type Marks = Record<string, Mark>;

@@ -12,7 +12,7 @@ import { contentTokens } from "./rag/text";
 
 export type Doc = { path: string; text: string };
 export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number };
-export type Answer = { question: string; outcome: "found" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; ms: number };
+export type Answer = { question: string; outcome: "found" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
 const DOC = /\.(?:md|mdx|markdown|rst|txt)$|(?:^|\/)(?:README|CONTRIBUTING)$/i;
@@ -114,17 +114,81 @@ function installOf(lib: Library, question: string): Quote | null {
   return best;
 }
 
+const GUIDE = /(?:^|\/)contributing\.(?:md|rst|txt)$|(?:^|\/)contributing$/i;
+const RUNS = /^\s*(?:[-*]\s+|[$>]\s*|\d+\.\s*)?((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|python3? -m|npx|just|make|\.\/)\s*)?(?:pytest|tox|nox|unittest|npm (?:run )?test|npm t|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?:\w+:)?test|mvn (?:clean )?test|dotnet test|rake test|composer test|hatch test|(?<=make |just )tests?)(?![\w./-])[^`#\n]*)/;
+/** "How do I run the tests?" is the first thing a contributor needs, and the answer is a command. */
+function testsOf(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
+  if (!/\brun(?:ning)?\b.*\btests?\b|\btests? (?:suite|locally|command)\b/i.test(question) || contentTokens(question.replace(/\b(?:run|running|tests?|suite|local|locally|command|all|unit|project|repo)\b/gi, "")).length) return null;
+  // The project's own tests, so its contributing and development pages. A testing tool's manual is about yours.
+  const rank = (p: string) => (GUIDE.test(p) ? p.split("/").length : /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|hacking|building|testing|contributing[\w-]*)\.(?:md|rst|txt)$/i.test(p) && !/tutorial|how-?to|guide\//i.test(p) ? 10 + p.split("/").length : /^readme/i.test(p) ? 20 : 99);
+  for (const d of lib.docs.filter((x) => rank(x.path) < 99).sort((a, b) => rank(a.path) - rank(b.path))) {
+    const found: Array<{ cmd: string; line: number; worth: number }> = [];
+    let code = false, heading = "";
+    asMarkdown(d.path, d.text).split("\n").forEach((l, i) => {
+      if (/^\s*(?:```|~~~)/.test(l)) { code = !code; return; }
+      if (!code && /^#{1,6} /.test(l)) heading = l;
+      const inline = code ? [] : [...l.matchAll(/`([^`]+)`/g)].map((m) => m[1]!), cmd = (code || /^(?: {4}|\t|\s*\$ )/.test(l) ? [l] : inline).map((t) => RUNS.exec(t)?.[1]?.trim()).find(Boolean);
+      // The whole suite before one file of it, and the section on testing before a passing mention.
+      if (cmd && cmd.length < 90) found.push({ cmd, line: i + 1, worth: (/test/i.test(heading) ? 4 : 0) + (code ? 1 : 0) - (/::|-k |\btest_\w|\w\/\w[\w/]*\.\w+|<|\[|test_name| -E |\btest [a-z]|\b(?:docs|lint\w*)\b/.test(cmd) ? 3 : 0) - cmd.length / 60 });
+    });
+    const best = found.sort((a, b) => b.worth - a.worth || a.line - b.line)[0];
+    if (best) return { quote: { heading: null, text: best.cmd }, path: d.path, line: best.line };
+  }
+  return null;
+}
+
+/** "How do I contribute?" is a whole guide, so it opens the guide: what to do first, and its sections. */
+function guideOf(lib: Library, question: string): { quote: Quote; path: string; line: number; also: Answer["also"] } | null {
+  if (!/\bcontribut/i.test(question) || contentTokens(question.replace(/\b(?:contribut\w*|start|started|project|repo|help|guide|begin|code|first|pull|request)\b/gi, "")).length) return null;
+  const guide = lib.docs.filter((d) => GUIDE.test(d.path)).sort((a, b) => Math.min(b.text.length, 4000) - Math.min(a.text.length, 4000) || a.path.split("/").length - b.path.split("/").length)[0];
+  if (!guide || guide.text.length < 400) return null;
+  const lines = asMarkdown(guide.path, guide.text).split("\n"), also: Answer["also"] = [], says: Array<{ text: string; line: number }> = [];
+  let code = false, section = "", opening: { text: string; line: number } | undefined;
+  lines.forEach((l, i) => {
+    if (/^\s*(?:```|~~~)/.test(l)) code = !code;
+    if (code) return;
+    if (/^#{1,6} /.test(l)) section = l;
+    const h = /^#{2,3} (.+?)\s*#*$/.exec(l)?.[1];
+    if (h && !/conduct|licen[sc]e|contents|thank|sponsor|contact|maintainer/i.test(h)) also.push({ path: guide.path, line: i + 1, heading: h.replace(/\s*\{#.*\}$/, "") });
+    const todo = /^\s*(?:[-*]\s+|\d+[.)]\s+)?((?:\W{0,2})(?:Fork|Clone|Create|Open|Install|Set up|Make sure|Check|Look|Pick|Find|Start|Read|Search)\b.{12,}?(?<!e\.g|i\.e)[.!:](?=\s|$))/.exec(l.replace(/^\s*#\.\s+/, "- "))?.[1];
+    // Some guides say it inside a paragraph: "To develop locally, fork the repository and clone it".
+    const told = l.split(/(?<=[.!?])\s+(?=[A-Z])/).find((x) => /\b(?:fork|clone)\b.*\brepo|\brepo\w*\b.*\b(?:fork|clone)\b/i.test(x) && x.length < 220);
+    if (!opening && told) opening = { text: told.replace(/^\W+/, ""), line: i + 1 };
+    if (todo && todo.length < 220 && !/release|publish|maintainer/i.test(section + l)) says.push({ text: todo, line: i + 1 });
+  });
+  const first = says.find((x) => /\b(?:fork|clone)\b/i.test(x.text)) ?? opening ?? says[0];
+  return first ? { quote: { heading: null, text: first.text }, path: guide.path, line: first.line, also: also.slice(0, 6) } : null;
+}
+
+/** Someone who asks how wants to see it done. The first listing after the answer, before the next title. */
+export function exampleAfter(text: string, line: number): Answer["example"] {
+  const lines = text.split("\n");
+  for (let i = line; i < Math.min(lines.length, line + 24); i++) {
+    if (/^#{1,6} /.test(lines[i]!)) return undefined;
+    const fence = /^\s*(```|~~~)/.exec(lines[i]!)?.[1];
+    if (!fence) continue;
+    const end = lines.findIndex((l, n) => n > i && l.trim().startsWith(fence)), body = lines.slice(i + 1, end < 0 ? i + 1 : end), pad = Math.min(...body.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+    // A page of code isn't an example of one thing, and it's all there in the file.
+    return body.some((l) => l.trim()) && body.length <= 24 ? { code: body.map((l) => l.slice(pad)).join("\n").trim(), line: i + 2 } : undefined;
+  }
+  return undefined;
+}
+
 export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   // "Does it support 3.13?" is about 3.13. If no page says it, no page answers it.
   const version = (question.match(/\b\d+\.\d+(?:\.\d+)?\b/g) ?? []).filter((v) => !w.text.includes(v));
   if (version.length) return done({ outcome: "refused", quotes: [], absent: version, path: null, lines: [], also: [] });
+  const tests = testsOf(lib, question), guide = tests ? null : guideOf(lib, question), known = tests ?? guide;
+  if (known) return done({ outcome: "found", quotes: [known.quote], absent: [], path: known.path, lines: [known.line], also: guide?.also ?? [] });
   const own = installOf(lib, question), r: Pick<AskResult, "outcome" | "quotes" | "absent" | "near" | "from"> = own ? { outcome: "found", quotes: [own], absent: [] } : askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome: r.outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });
   const file = under(w.starts, first), from = w.starts[file]!, to = w.starts[file + 1] ?? Infinity;
   const also = (r.near ?? []).flatMap((n) => { const l = linesOf(w, n.text)[0]; if (l === undefined) return []; const f = under(w.starts, l); return [{ path: lib.docs[f]!.path, line: l - w.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
-  return done({ outcome: r.outcome, quotes: r.quotes, absent: r.absent, path: lib.docs[file]!.path, lines: [...new Set(hits.flat())].filter((n) => n >= from && n < to).map((n) => n - from + 1).sort((a, b) => a - b), also });
+  const lines = [...new Set(hits.flat())].filter((n) => n >= from && n < to).map((n) => n - from + 1).sort((a, b) => a - b);
+  const example = !own && /\bhow\b|\bexample\b/i.test(question) ? exampleAfter(asMarkdown(lib.docs[file]!.path, lib.docs[file]!.text), hits.find((h) => h.length)!.at(-1)! - from + 1) : undefined;
+  return done({ outcome: r.outcome, quotes: r.quotes, absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(example ? { example } : {}) });
 }
 
 export type Thread = { number: number; title: string; url: string; open: boolean; pull: boolean };

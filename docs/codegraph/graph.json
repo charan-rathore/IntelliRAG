@@ -1,12 +1,25 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 654,
-  "edges": 1562,
-  "tests": 193,
-  "cycles": 6
+  "files": 633,
+  "edges": 1561,
+  "tests": 187,
+  "cycles": 5
  },
  "nodes": [
+  {
+   "id": "crates/proofread/eval/run.py",
+   "layer": "crates/proofread/eval",
+   "loc": 74,
+   "test": false,
+   "exports": [
+    "mark",
+    "referee",
+    "corrupt"
+   ],
+   "fanIn": 0,
+   "fanOut": 0
+  },
   {
    "id": "docs/audit/issue-tests.py",
    "layer": "docs/audit",
@@ -42,13 +55,13 @@
   {
    "id": "docs/images/readme/shoot.py",
    "layer": "docs/images/readme",
-   "loc": 111,
+   "loc": 57,
    "test": false,
    "exports": [
     "save",
-    "film",
-    "stills",
-    "lab"
+    "home",
+    "practice",
+    "check"
    ],
    "fanIn": 0,
    "fanOut": 0
@@ -145,7 +158,7 @@
   {
    "id": "mcp/src/engine.ts",
    "layer": "mcp/src",
-   "loc": 141,
+   "loc": 142,
    "test": false,
    "exports": [
     "Passage",
@@ -157,7 +170,7 @@
     "feedback"
    ],
    "fanIn": 1,
-   "fanOut": 5
+   "fanOut": 6
   },
   {
    "id": "mcp/src/server.ts",
@@ -3053,18 +3066,6 @@
    "fanOut": 0
   },
   {
-   "id": "web/scripts/app-env-plugin.mjs",
-   "layer": "web/scripts",
-   "loc": 35,
-   "test": false,
-   "exports": [
-    "APP_ENV_ROUTE",
-    "appEnvPlugin"
-   ],
-   "fanIn": 2,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/architecture-docs.test.mjs",
    "layer": "web/scripts",
    "loc": 52,
@@ -3161,113 +3162,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 6
-  },
-  {
-   "id": "web/scripts/brand-check.mjs",
-   "layer": "web/scripts",
-   "loc": 228,
-   "test": false,
-   "exports": [
-    "MAX_CARD_BYTES",
-    "OG_PENDING_REL_PATH",
-    "OG_PENDING_MAX_AGE_MS",
-    "siteDeclaresOgTypeGame",
-    "ogPendingActive",
-    "computeBrandWarnings",
-    "parseBrandCheckArgs"
-   ],
-   "fanIn": 2,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/brand-check.test.mjs",
-   "layer": "web/scripts",
-   "loc": 380,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/browser-guard.mjs",
-   "layer": "web/scripts",
-   "loc": 48,
-   "test": false,
-   "exports": [
-    "checkedUrl",
-    "checkedOutputPath"
-   ],
-   "fanIn": 3,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/browser-guard.test.mjs",
-   "layer": "web/scripts",
-   "loc": 53,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/browser-smoke-verdict.mjs",
-   "layer": "web/scripts",
-   "loc": 129,
-   "test": false,
-   "exports": [
-    "normalizeBodyText",
-    "normalizedBodyTextHash",
-    "bodyTextPrefix",
-    "parseSmokeArgs",
-    "derivedPaths",
-    "compareToBaseline",
-    "baselineComparison",
-    "exitCodeFor"
-   ],
-   "fanIn": 2,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/browser-smoke-verdict.test.mjs",
-   "layer": "web/scripts",
-   "loc": 417,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/browser-smoke.mjs",
-   "layer": "web/scripts",
-   "loc": 178,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 4
-  },
-  {
-   "id": "web/scripts/check-auth-invariant.mjs",
-   "layer": "web/scripts",
-   "loc": 110,
-   "test": false,
-   "exports": [
-    "authEnabledFromEnvValue",
-    "compareAuthInvariant",
-    "probeDevAuthEnabled",
-    "authInvariantWarnings",
-    "buildAuthEnabled"
-   ],
-   "fanIn": 2,
-   "fanOut": 2
-  },
-  {
-   "id": "web/scripts/check-auth-invariant.test.mjs",
-   "layer": "web/scripts",
-   "loc": 114,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 2
   },
   {
    "id": "web/scripts/citation-navigation.browser.mjs",
@@ -3404,92 +3298,13 @@
    "fanOut": 1
   },
   {
-   "id": "web/scripts/grok-pwa-plugin.mjs",
+   "id": "web/scripts/index-bench.ts",
    "layer": "web/scripts",
-   "loc": 191,
+   "loc": 35,
    "test": false,
-   "exports": [
-    "GROK_OG_IDENTITY_ID",
-    "renderInstallPage",
-    "grokPwaPlugin",
-    "grokOgIdentity"
-   ],
-   "fanIn": 2,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/grok-pwa-plugin.test.mjs",
-   "layer": "web/scripts",
-   "loc": 511,
-   "test": true,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 2
-  },
-  {
-   "id": "web/scripts/grok-pwa-shared.d.mts",
-   "layer": "web/scripts",
-   "loc": 81,
-   "test": false,
-   "exports": [
-    "OgSite",
-    "GrokHeadContext"
-   ],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/grok-pwa-shared.mjs",
-   "layer": "web/scripts",
-   "loc": 528,
-   "test": false,
-   "exports": [
-    "DEFAULT_APP_NAME",
-    "OG_SERVICE_URL_DEFAULT",
-    "OG_SITE_REL_PATH",
-    "escapeHtml",
-    "appNameFromHost",
-    "publicAppHost",
-    "resolvePublicHost",
-    "isInstallQuery",
-    "isDocumentPath",
-    "acceptsHtml",
-    "stripInstallParams",
-    "renderInstallPageHtml",
-    "renderWebManifest",
-    "grokPwaHeadTags",
-    "GROK_EXTENSIONS_SCRIPT_SRC",
-    "readGrokProjectId",
-    "readXCreator",
-    "readXCreatorId",
-    "grokXCreatorHeadTags",
-    "grokExtensionsHeadTags",
-    "readOgSite",
-    "ogCardPublicPath",
-    "snapshotOgIdentity",
-    "customOgAssetPath",
-    "ogServiceUrl",
-    "titleFromDocument",
-    "resolveOgTitle",
-    "siteHasCustomCard",
-    "resolveOgCardAsset",
-    "grokOgHeadTags",
-    "stripShareMetaTags",
-    "normalizeHeadContext",
-    "injectGrokPwaHead",
-    "createHeadInjector"
-   ],
-   "fanIn": 5,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/grok-pwa-shared.test.mjs",
-   "layer": "web/scripts",
-   "loc": 87,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
+   "fanOut": 3
   },
   {
    "id": "web/scripts/issue-chart.mjs",
@@ -3558,6 +3373,17 @@
    "fanOut": 1
   },
   {
+   "id": "web/scripts/landing-year.ts",
+   "layer": "web/scripts",
+   "loc": 13,
+   "test": false,
+   "exports": [
+    "YEAR"
+   ],
+   "fanIn": 0,
+   "fanOut": 0
+  },
+  {
    "id": "web/scripts/learning-eval.ts",
    "layer": "web/scripts",
    "loc": 127,
@@ -3578,7 +3404,7 @@
   {
    "id": "web/scripts/migrate.mjs",
    "layer": "web/scripts",
-   "loc": 91,
+   "loc": 88,
    "test": false,
    "exports": [],
    "fanIn": 0,
@@ -3587,7 +3413,7 @@
   {
    "id": "web/scripts/migration-plan.mjs",
    "layer": "web/scripts",
-   "loc": 47,
+   "loc": 42,
    "test": false,
    "exports": [
     "migrationName",
@@ -3600,11 +3426,11 @@
   {
    "id": "web/scripts/migration-plan.test.mjs",
    "layer": "web/scripts",
-   "loc": 95,
+   "loc": 28,
    "test": true,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 2
+   "fanOut": 1
   },
   {
    "id": "web/scripts/narrate-walkthrough.mjs",
@@ -3634,40 +3460,13 @@
    "fanOut": 5
   },
   {
-   "id": "web/scripts/preview-thumbnail.mjs",
+   "id": "web/scripts/practice-code.ts",
    "layer": "web/scripts",
-   "loc": 43,
+   "loc": 34,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/scripts/preview.mjs",
-   "layer": "web/scripts",
-   "loc": 344,
-   "test": false,
-   "exports": [
-    "parsePreviewArgs",
-    "parsePid",
-    "parsePgid",
-    "parseListenerInodes",
-    "looksLikePreviewProcess",
-    "previewOwners",
-    "terminatePids",
-    "stopOutcome"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/preview.test.mjs",
-   "layer": "web/scripts",
-   "loc": 258,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
+   "fanOut": 2
   },
   {
    "id": "web/scripts/production-acceptance.mjs",
@@ -3677,6 +3476,15 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 0
+  },
+  {
+   "id": "web/scripts/proofread-agree.ts",
+   "layer": "web/scripts",
+   "loc": 31,
+   "test": false,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
   },
   {
    "id": "web/scripts/rag-database-cleanup.test.mjs",
@@ -3774,6 +3582,17 @@
    "fanOut": 0
   },
   {
+   "id": "web/scripts/reworded-eval.ts",
+   "layer": "web/scripts",
+   "loc": 63,
+   "test": false,
+   "exports": [
+    "REWORDED"
+   ],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
    "id": "web/scripts/semantic-bench.ts",
    "layer": "web/scripts",
    "loc": 383,
@@ -3781,31 +3600,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 7
-  },
-  {
-   "id": "web/scripts/sign-out-plan.mjs",
-   "layer": "web/scripts",
-   "loc": 161,
-   "test": false,
-   "exports": [
-    "PREVIEW_SIGN_OUT_TIMEOUT_MS",
-    "DEPLOYED_SIGN_OUT_TIMEOUT_MS",
-    "signOutTimeoutMs",
-    "settleWithin",
-    "runSignOut",
-    "runPreSignInSignOut"
-   ],
-   "fanIn": 2,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/sign-out-plan.test.mjs",
-   "layer": "web/scripts",
-   "loc": 249,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
   },
   {
    "id": "web/scripts/sim-optimize.ts",
@@ -3898,32 +3692,6 @@
    "fanOut": 0
   },
   {
-   "id": "web/scripts/with-app-env.mjs",
-   "layer": "web/scripts",
-   "loc": 131,
-   "test": false,
-   "exports": [
-    "APP_ENV_REL_PATH",
-    "parseAppEnv",
-    "readAppEnv",
-    "mergeAppEnv",
-    "exitStatusFromChild",
-    "projectRoot",
-    "isMainModule"
-   ],
-   "fanIn": 4,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/with-app-env.test.mjs",
-   "layer": "web/scripts",
-   "loc": 132,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
    "id": "web/scripts/write-atomic.mjs",
    "layer": "web/scripts",
    "loc": 95,
@@ -3942,17 +3710,6 @@
    "loc": 207,
    "test": true,
    "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/server/middleware/grok-pwa.ts",
-   "layer": "web/server/middleware",
-   "loc": 112,
-   "test": false,
-   "exports": [
-    "grokPwaMiddleware"
-   ],
    "fanIn": 0,
    "fanOut": 1
   },
@@ -4079,13 +3836,13 @@
     "REAL_QUESTIONS",
     "HERO_RUNS"
    ],
-   "fanIn": 4,
+   "fanIn": 5,
    "fanOut": 1
   },
   {
    "id": "web/src/components/landing/hero.tsx",
    "layer": "web/src/components/landing",
-   "loc": 266,
+   "loc": 277,
    "test": false,
    "exports": [
     "AskStage",
@@ -4102,13 +3859,13 @@
    "exports": [
     "TRAIL"
    ],
-   "fanIn": 5,
+   "fanIn": 6,
    "fanOut": 1
   },
   {
    "id": "web/src/components/landing/issue-trail.tsx",
    "layer": "web/src/components/landing",
-   "loc": 168,
+   "loc": 169,
    "test": false,
    "exports": [
     "IssueTrail"
@@ -4134,13 +3891,24 @@
   {
    "id": "web/src/components/landing/landing.tsx",
    "layer": "web/src/components/landing",
-   "loc": 208,
+   "loc": 209,
    "test": false,
    "exports": [
     "Landing"
    ],
    "fanIn": 2,
-   "fanOut": 13
+   "fanOut": 15
+  },
+  {
+   "id": "web/src/components/landing/more.tsx",
+   "layer": "web/src/components/landing",
+   "loc": 30,
+   "test": false,
+   "exports": [
+    "More"
+   ],
+   "fanIn": 1,
+   "fanOut": 1
   },
   {
    "id": "web/src/components/landing/proof.tsx",
@@ -4179,7 +3947,7 @@
     "glyphs",
     "Cells"
    ],
-   "fanIn": 5,
+   "fanIn": 8,
    "fanOut": 0
   },
   {
@@ -4197,20 +3965,31 @@
     "figure",
     "mark"
    ],
-   "fanIn": 3,
+   "fanIn": 7,
    "fanOut": 3
   },
   {
    "id": "web/src/components/landing/squares/spine.tsx",
    "layer": "web/src/components/landing",
-   "loc": 69,
+   "loc": 73,
    "test": false,
    "exports": [
     "Spine",
     "Brackets"
    ],
-   "fanIn": 2,
-   "fanOut": 1
+   "fanIn": 3,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/components/landing/tabs.tsx",
+   "layer": "web/src/components/landing",
+   "loc": 59,
+   "test": false,
+   "exports": [
+    "EightTabs"
+   ],
+   "fanIn": 1,
+   "fanOut": 3
   },
   {
    "id": "web/src/components/landing/tried-data.ts",
@@ -4235,15 +4014,37 @@
    "fanOut": 1
   },
   {
-   "id": "web/src/components/preview-host-bridge.tsx",
-   "layer": "web/src/components",
-   "loc": 27,
+   "id": "web/src/components/landing/year-data.ts",
+   "layer": "web/src/components/landing",
+   "loc": 3,
    "test": false,
    "exports": [
-    "PreviewHostBridge"
+    "YEAR"
    ],
    "fanIn": 1,
+   "fanOut": 0
+  },
+  {
+   "id": "web/src/components/practice-marks.ts",
+   "layer": "web/src/components",
+   "loc": 17,
+   "test": false,
+   "exports": [
+    "usePractice"
+   ],
+   "fanIn": 2,
    "fanOut": 1
+  },
+  {
+   "id": "web/src/components/practice.tsx",
+   "layer": "web/src/components",
+   "loc": 107,
+   "test": false,
+   "exports": [
+    "Practice"
+   ],
+   "fanIn": 1,
+   "fanOut": 3
   },
   {
    "id": "web/src/components/rag/answer-feedback.tsx",
@@ -4462,16 +4263,27 @@
    "fanOut": 1
   },
   {
+   "id": "web/src/components/sheet.tsx",
+   "layer": "web/src/components",
+   "loc": 123,
+   "test": false,
+   "exports": [
+    "Sheet"
+   ],
+   "fanIn": 1,
+   "fanOut": 1
+  },
+  {
    "id": "web/src/components/site-bar.tsx",
    "layer": "web/src/components",
-   "loc": 66,
+   "loc": 68,
    "test": false,
    "exports": [
     "SitePage",
     "SiteSwitch",
     "SiteBar"
    ],
-   "fanIn": 4,
+   "fanIn": 6,
    "fanOut": 2
   },
   {
@@ -4482,7 +4294,7 @@
    "exports": [
     "SiteFoot"
    ],
-   "fanIn": 2,
+   "fanIn": 5,
    "fanOut": 0
   },
   {
@@ -4497,87 +4309,9 @@
    "fanOut": 1
   },
   {
-   "id": "web/src/lib/app-data/app-data.test.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 394,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 4
-  },
-  {
-   "id": "web/src/lib/app-data/client.server.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 372,
-   "test": false,
-   "exports": [
-    "CONNECTORS_HOST_STAGING",
-    "CONNECTORS_HOST_PROD",
-    "resolveGateAppDataBase",
-    "getConnectorAccessToken",
-    "failureMemoSize",
-    "callTool"
-   ],
-   "fanIn": 1,
-   "fanOut": 4
-  },
-  {
-   "id": "web/src/lib/app-data/errors.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 57,
-   "test": false,
-   "exports": [
-    "CallToolErrorKind",
-    "CallToolErrorState",
-    "classifyCallToolError"
-   ],
-   "fanIn": 1,
-   "fanOut": 2
-  },
-  {
-   "id": "web/src/lib/app-data/login.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 30,
-   "test": false,
-   "exports": [
-    "isLoginRequired",
-    "redirectToLoginIfRequired"
-   ],
-   "fanIn": 3,
-   "fanOut": 1
-  },
-  {
-   "id": "web/src/lib/app-data/server-only.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 12,
-   "test": false,
-   "exports": [
-    "assertAppDataServerOnly"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/app-data/types.ts",
-   "layer": "web/src/lib/app-data",
-   "loc": 39,
-   "test": false,
-   "exports": [
-    "CONNECTOR_TOKEN_HEADER",
-    "ConnectorType",
-    "ConnectorTypeName",
-    "GoogleDriveTools",
-    "CallToolResult",
-    "CallToolOptions",
-    "ToolArgs"
-   ],
-   "fanIn": 4,
-   "fanOut": 0
-  },
-  {
    "id": "web/src/lib/ask-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 36,
+   "loc": 81,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4586,7 +4320,7 @@
   {
    "id": "web/src/lib/ask-repo.ts",
    "layer": "web/src/lib",
-   "loc": 127,
+   "loc": 202,
    "test": false,
    "exports": [
     "Doc",
@@ -4595,224 +4329,24 @@
     "docsWorthReading",
     "asMarkdown",
     "readRepo",
+    "exampleAfter",
     "askRepo",
     "Thread",
     "askedBefore"
    ],
-   "fanIn": 2,
-   "fanOut": 4
-  },
-  {
-   "id": "web/src/lib/auth/client.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 237,
-   "test": false,
-   "exports": [
-    "authClient",
-    "authEnabled",
-    "getBearerToken",
-    "signIn",
-    "signOut"
-   ],
    "fanIn": 3,
-   "fanOut": 2
+   "fanOut": 5
   },
   {
-   "id": "web/src/lib/auth/email-password.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 11,
+   "id": "web/src/lib/check-example.ts",
+   "layer": "web/src/lib",
+   "loc": 257,
    "test": false,
    "exports": [
-    "emailAndPasswordEnabled"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/gate-identity.server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 179,
-   "test": false,
-   "exports": [
-    "GATE_IDENTITY_HEADER",
-    "GATE_JWKS_PATH",
-    "GateIdentity",
-    "GateJwks",
-    "JwksFetch",
-    "gateIdentityEnabled",
-    "gateKeyResolver",
-    "VerifyGateIdentityTokenOptions",
-    "verifyGateIdentityToken",
-    "resolveGateEndpoints",
-    "GateLinkedAccount",
-    "sessionBoundToGateIdentity",
-    "gateIdentityFromHeaders"
-   ],
-   "fanIn": 3,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/gate-identity.test.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 327,
-   "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/src/lib/auth/gate-session.server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 285,
-   "test": false,
-   "exports": [
-    "GATE_PROVIDER_ID",
-    "gateIdentitySessions"
+    "EXAMPLE"
    ],
    "fanIn": 1,
    "fanOut": 1
-  },
-  {
-   "id": "web/src/lib/auth/gates.tsx",
-   "layer": "web/src/lib/auth",
-   "loc": 90,
-   "test": false,
-   "exports": [
-    "SIGN_IN_PATH",
-    "SignedIn",
-    "SignedOut",
-    "RedirectToSignIn",
-    "UserButton"
-   ],
-   "fanIn": 1,
-   "fanOut": 2
-  },
-  {
-   "id": "web/src/lib/auth/isolation.server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 53,
-   "test": false,
-   "exports": [
-    "CrossSiteRequestError",
-    "assertSameSiteRequest"
-   ],
-   "fanIn": 2,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/middleware.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 48,
-   "test": false,
-   "exports": [
-    "listTodos",
-    "authMiddleware"
-   ],
-   "fanIn": 0,
-   "fanOut": 4
-  },
-  {
-   "id": "web/src/lib/auth/pglite-dialect.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 139,
-   "test": false,
-   "exports": [
-    "pgliteDialect"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/popup.server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 179,
-   "test": false,
-   "exports": [
-    "handleAuthPopupRequest"
-   ],
-   "fanIn": 0,
-   "fanOut": 1
-  },
-  {
-   "id": "web/src/lib/auth/preview.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 33,
-   "test": false,
-   "exports": [
-    "PREVIEW_CLIENT_ID",
-    "PREVIEW_CLIENT_SECRET",
-    "GROK_ISSUER_DEFAULT",
-    "PREVIEW_ALLOWED_HOSTS"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/provider.tsx",
-   "layer": "web/src/lib/auth",
-   "loc": 16,
-   "test": false,
-   "exports": [
-    "AuthProvider"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/providers.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 32,
-   "test": false,
-   "exports": [
-    "GrokProvider",
-    "GROK_PROVIDERS"
-   ],
-   "fanIn": 2,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/lib/auth/server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 269,
-   "test": false,
-   "exports": [
-    "authConfigured",
-    "SESSION_TOKEN_COOKIE",
-    "auth",
-    "readSessionToken"
-   ],
-   "fanIn": 2,
-   "fanOut": 6
-  },
-  {
-   "id": "web/src/lib/auth/use-current-user.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 84,
-   "test": false,
-   "exports": [
-    "AppUser",
-    "DEV_USER",
-    "CurrentUserState",
-    "useCurrentUserState",
-    "useCurrentUser"
-   ],
-   "fanIn": 1,
-   "fanOut": 2
-  },
-  {
-   "id": "web/src/lib/auth/verify.server.ts",
-   "layer": "web/src/lib/auth",
-   "loc": 98,
-   "test": false,
-   "exports": [
-    "DEV_USER_ID",
-    "UnauthorizedError",
-    "VerifiedUser",
-    "getSessionUser",
-    "requireUserId"
-   ],
-   "fanIn": 1,
-   "fanOut": 2
   },
   {
    "id": "web/src/lib/db-boot-failure.test.ts",
@@ -4826,7 +4360,7 @@
   {
    "id": "web/src/lib/db.ts",
    "layer": "web/src/lib",
-   "loc": 577,
+   "loc": 575,
    "test": false,
    "exports": [
     "DbSource",
@@ -4842,7 +4376,7 @@
     "getPglite",
     "ensureDbReady"
    ],
-   "fanIn": 13,
+   "fanIn": 11,
    "fanOut": 2
   },
   {
@@ -4914,17 +4448,19 @@
   {
    "id": "web/src/lib/landing-ask.ts",
    "layer": "web/src/lib",
-   "loc": 97,
+   "loc": 131,
    "test": false,
    "exports": [
     "AskResult",
+    "withInstruction",
+    "aboutIt",
     "askDocument",
     "FileLine",
     "bones",
     "windowOn"
    ],
-   "fanIn": 5,
-   "fanOut": 6
+   "fanIn": 6,
+   "fanOut": 7
   },
   {
    "id": "web/src/lib/landing-desk.test.ts",
@@ -4938,7 +4474,7 @@
   {
    "id": "web/src/lib/landing-desk.ts",
    "layer": "web/src/lib",
-   "loc": 260,
+   "loc": 267,
    "test": false,
    "exports": [
     "DeskPassage",
@@ -4954,7 +4490,7 @@
     "buildDesk",
     "DESK_SPECS"
    ],
-   "fanIn": 9,
+   "fanIn": 10,
    "fanOut": 4
   },
   {
@@ -5047,7 +4583,7 @@
   {
    "id": "web/src/lib/landing-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 11,
+   "loc": 15,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -5056,7 +4592,7 @@
   {
    "id": "web/src/lib/landing-repo.ts",
    "layer": "web/src/lib",
-   "loc": 31,
+   "loc": 40,
    "test": false,
    "exports": [
     "PINNED",
@@ -5064,7 +4600,7 @@
     "repoFrom",
     "readmeOf"
    ],
-   "fanIn": 7,
+   "fanIn": 8,
    "fanOut": 0
   },
   {
@@ -5140,33 +4676,100 @@
    "fanOut": 1
   },
   {
-   "id": "web/src/lib/preview-embedder-origin.ts",
+   "id": "web/src/lib/pages.test.ts",
    "layer": "web/src/lib",
-   "loc": 57,
-   "test": false,
-   "exports": [
-    "isGrokEmbedderOrigin",
-    "isSandboxPreviewGuestHost",
-    "resolveParentEmbedderOrigin"
-   ],
-   "fanIn": 1,
+   "loc": 13,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
    "fanOut": 0
   },
   {
-   "id": "web/src/lib/preview-host-bridge.ts",
-   "layer": "web/src/lib",
-   "loc": 284,
+   "id": "web/src/lib/practice/bugs.ts",
+   "layer": "web/src/lib/practice",
+   "loc": 216,
    "test": false,
    "exports": [
-    "PREVIEW_BRIDGE_CHANNEL",
-    "PREVIEW_BRIDGE_VERSION",
-    "PreviewHostBridgeOptions",
-    "isSafeBridgePath",
-    "installPreviewHostBridge",
-    "collectRoutePathsFromTree"
+    "Bug",
+    "BUGS"
    ],
-   "fanIn": 1,
+   "fanIn": 5,
+   "fanOut": 0
+  },
+  {
+   "id": "web/src/lib/practice/practice.test.ts",
+   "layer": "web/src/lib/practice",
+   "loc": 48,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/practice/rows.ts",
+   "layer": "web/src/lib/practice",
+   "loc": 44,
+   "test": false,
+   "exports": [
+    "Code",
+    "Line",
+    "numbered",
+    "talk",
+    "Mark",
+    "Marks",
+    "readMarks",
+    "nextBug"
+   ],
+   "fanIn": 4,
    "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/proofread.server.test.ts",
+   "layer": "web/src/lib",
+   "loc": 48,
+   "test": true,
+   "exports": [
+    "readRepo"
+   ],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/proofread.server.ts",
+   "layer": "web/src/lib",
+   "loc": 44,
+   "test": false,
+   "exports": [
+    "Checked",
+    "MAX_ANSWER",
+    "handleCheckRequest"
+   ],
+   "fanIn": 4,
+   "fanOut": 3
+  },
+  {
+   "id": "web/src/lib/proofread.test.ts",
+   "layer": "web/src/lib",
+   "loc": 24,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/proofread.ts",
+   "layer": "web/src/lib",
+   "loc": 289,
+   "test": false,
+   "exports": [
+    "Place",
+    "Verdict",
+    "Mark",
+    "pieces",
+    "Proofreader"
+   ],
+   "fanIn": 5,
+   "fanOut": 0
   },
   {
    "id": "web/src/lib/rag/answer-completion.test.ts",
@@ -5262,7 +4865,7 @@
   {
    "id": "web/src/lib/rag/bm25-index-cache.test.ts",
    "layer": "web/src/lib/rag",
-   "loc": 85,
+   "loc": 110,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -5271,12 +4874,12 @@
   {
    "id": "web/src/lib/rag/bm25.ts",
    "layer": "web/src/lib/rag",
-   "loc": 75,
+   "loc": 83,
    "test": false,
    "exports": [
     "BM25Index"
    ],
-   "fanIn": 11,
+   "fanIn": 12,
    "fanOut": 1
   },
   {
@@ -5945,7 +5548,7 @@
   {
    "id": "web/src/lib/rag/extractive.ts",
    "layer": "web/src/lib/rag",
-   "loc": 286,
+   "loc": 299,
    "test": false,
    "exports": [
     "PASSAGES_DIVIDER",
@@ -6002,7 +5605,7 @@
   {
    "id": "web/src/lib/rag/foreign-name.ts",
    "layer": "web/src/lib/rag",
-   "loc": 75,
+   "loc": 77,
    "test": false,
    "exports": [
     "foreignNames",
@@ -6549,7 +6152,7 @@
   {
    "id": "web/src/lib/rag/ingest.server.ts",
    "layer": "web/src/lib/rag",
-   "loc": 688,
+   "loc": 690,
    "test": false,
    "exports": [
     "assertNotPdf",
@@ -6663,7 +6266,7 @@
   {
    "id": "web/src/lib/rag/issue-scout.test.ts",
    "layer": "web/src/lib/rag",
-   "loc": 347,
+   "loc": 351,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -6862,6 +6465,26 @@
    "fanOut": 7
   },
   {
+   "id": "web/src/lib/rag/plain-question.test.ts",
+   "layer": "web/src/lib/rag",
+   "loc": 11,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/rag/plain-question.ts",
+   "layer": "web/src/lib/rag",
+   "loc": 44,
+   "test": false,
+   "exports": [
+    "plainQuestion"
+   ],
+   "fanIn": 4,
+   "fanOut": 0
+  },
+  {
    "id": "web/src/lib/rag/predict-questions.test.ts",
    "layer": "web/src/lib/rag",
    "loc": 58,
@@ -6949,15 +6572,15 @@
   {
    "id": "web/src/lib/rag/ranking.ts",
    "layer": "web/src/lib/rag",
-   "loc": 687,
+   "loc": 691,
    "test": false,
    "exports": [
     "SCORE_SEMANTICS",
     "IdF",
     "buildIdf",
+    "idfOf",
     "queryTerms",
     "corpusVocab",
-    "weightedRecall",
     "phraseBoost",
     "topicalBoost",
     "maxNorm",
@@ -6989,25 +6612,37 @@
    "fanOut": 4
   },
   {
-   "id": "web/src/lib/rag/repo-definitions.server.ts",
+   "id": "web/src/lib/rag/repo-archive.server.ts",
    "layer": "web/src/lib/rag",
-   "loc": 86,
+   "loc": 84,
    "test": false,
    "exports": [
     "tarFiles",
+    "archiveFiles",
+    "ArchiveError"
+   ],
+   "fanIn": 3,
+   "fanOut": 0
+  },
+  {
+   "id": "web/src/lib/rag/repo-definitions.server.ts",
+   "layer": "web/src/lib/rag",
+   "loc": 35,
+   "test": false,
+   "exports": [
     "repoDefinitions"
    ],
    "fanIn": 3,
-   "fanOut": 2
+   "fanOut": 3
   },
   {
    "id": "web/src/lib/rag/repo-definitions.test.ts",
    "layer": "web/src/lib/rag",
-   "loc": 59,
+   "loc": 60,
    "test": true,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 2
+   "fanOut": 3
   },
   {
    "id": "web/src/lib/rag/repo-demo.server.ts",
@@ -7046,10 +6681,12 @@
   {
    "id": "web/src/lib/rag/retrieve-core.ts",
    "layer": "web/src/lib/rag",
-   "loc": 635,
+   "loc": 648,
    "test": false,
    "exports": [
+    "WORDS_CACHE_CHARS",
     "retrieveIndexStats",
+    "resetIndexCacheForTests",
     "DENSE_CACHE_LIMIT",
     "retrieveDenseCacheStats",
     "resetDenseCacheForTests",
@@ -7059,7 +6696,7 @@
     "DEFAULT_CONTEXT_PACKING",
     "retrieveFromRows"
    ],
-   "fanIn": 37,
+   "fanIn": 38,
    "fanOut": 12
   },
   {
@@ -7482,13 +7119,14 @@
   {
    "id": "web/src/lib/rag/text.ts",
    "layer": "web/src/lib/rag",
-   "loc": 308,
+   "loc": 316,
    "test": false,
    "exports": [
     "QUERY_STOPWORDS",
     "GENERIC_OPS_TERMS",
     "tokenize",
     "stemToken",
+    "contentToken",
     "contentTokens",
     "bigrams",
     "levenshtein",
@@ -7629,7 +7267,7 @@
   {
    "id": "web/src/lib/readme-asks.ts",
    "layer": "web/src/lib",
-   "loc": 149,
+   "loc": 153,
    "test": false,
    "exports": [
     "Quote",
@@ -7647,7 +7285,7 @@
     "SITE",
     "page"
    ],
-   "fanIn": 5,
+   "fanIn": 7,
    "fanOut": 0
   },
   {
@@ -7664,7 +7302,7 @@
   {
    "id": "web/src/routeTree.gen.ts",
    "layer": "web/src",
-   "loc": 367,
+   "loc": 430,
    "test": false,
    "exports": [
     "FileRoutesByFullPath",
@@ -7675,7 +7313,7 @@
     "routeTree"
    ],
    "fanIn": 1,
-   "fanOut": 17
+   "fanOut": 20
   },
   {
    "id": "web/src/router.tsx",
@@ -7691,13 +7329,24 @@
   {
    "id": "web/src/routes/__root.tsx",
    "layer": "web/src/routes",
-   "loc": 43,
+   "loc": 38,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 2
+   "fanOut": 0
+  },
+  {
+   "id": "web/src/routes/api/check.ts",
+   "layer": "web/src/routes/api",
+   "loc": 6,
+   "test": false,
+   "exports": [
+    "Route"
+   ],
+   "fanIn": 1,
+   "fanOut": 1
   },
   {
    "id": "web/src/routes/api/eval.ts",
@@ -7790,24 +7439,35 @@
   {
    "id": "web/src/routes/ask.tsx",
    "layer": "web/src/routes",
-   "loc": 159,
+   "loc": 190,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 4
+   "fanOut": 7
+  },
+  {
+   "id": "web/src/routes/check.tsx",
+   "layer": "web/src/routes",
+   "loc": 73,
+   "test": false,
+   "exports": [
+    "Route"
+   ],
+   "fanIn": 1,
+   "fanOut": 7
   },
   {
    "id": "web/src/routes/first-contribution.tsx",
    "layer": "web/src/routes",
-   "loc": 130,
+   "loc": 166,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 4
+   "fanOut": 8
   },
   {
    "id": "web/src/routes/index.tsx",
@@ -7823,13 +7483,13 @@
   {
    "id": "web/src/routes/issues.tsx",
    "layer": "web/src/routes",
-   "loc": 189,
+   "loc": 191,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 7
+   "fanOut": 9
   },
   {
    "id": "web/src/routes/lab.tsx",
@@ -7841,6 +7501,17 @@
    ],
    "fanIn": 1,
    "fanOut": 3
+  },
+  {
+   "id": "web/src/routes/practice.tsx",
+   "layer": "web/src/routes",
+   "loc": 31,
+   "test": false,
+   "exports": [
+    "Route"
+   ],
+   "fanIn": 1,
+   "fanOut": 4
   },
   {
    "id": "web/src/routes/sources.$slug.tsx",
@@ -7867,11 +7538,11 @@
   {
    "id": "web/vite.config.ts",
    "layer": "web",
-   "loc": 184,
+   "loc": 62,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 3
+   "fanOut": 1
   }
  ],
  "edges": [
@@ -7902,6 +7573,10 @@
   {
    "from": "mcp/src/corpus.ts",
    "to": "web/src/lib/rag/types.ts"
+  },
+  {
+   "from": "mcp/src/engine.ts",
+   "to": "web/src/lib/rag/plain-question.ts"
   },
   {
    "from": "mcp/src/engine.ts",
@@ -10468,54 +10143,6 @@
    "to": "web/src/lib/rag/storage.ts"
   },
   {
-   "from": "web/scripts/brand-check.mjs",
-   "to": "web/scripts/grok-pwa-shared.mjs"
-  },
-  {
-   "from": "web/scripts/brand-check.test.mjs",
-   "to": "web/scripts/brand-check.mjs"
-  },
-  {
-   "from": "web/scripts/browser-guard.test.mjs",
-   "to": "web/scripts/browser-guard.mjs"
-  },
-  {
-   "from": "web/scripts/browser-smoke-verdict.test.mjs",
-   "to": "web/scripts/browser-smoke-verdict.mjs"
-  },
-  {
-   "from": "web/scripts/browser-smoke.mjs",
-   "to": "web/scripts/browser-guard.mjs"
-  },
-  {
-   "from": "web/scripts/browser-smoke.mjs",
-   "to": "web/scripts/brand-check.mjs"
-  },
-  {
-   "from": "web/scripts/browser-smoke.mjs",
-   "to": "web/scripts/check-auth-invariant.mjs"
-  },
-  {
-   "from": "web/scripts/browser-smoke.mjs",
-   "to": "web/scripts/browser-smoke-verdict.mjs"
-  },
-  {
-   "from": "web/scripts/check-auth-invariant.mjs",
-   "to": "web/scripts/app-env-plugin.mjs"
-  },
-  {
-   "from": "web/scripts/check-auth-invariant.mjs",
-   "to": "web/scripts/with-app-env.mjs"
-  },
-  {
-   "from": "web/scripts/check-auth-invariant.test.mjs",
-   "to": "web/scripts/check-auth-invariant.mjs"
-  },
-  {
-   "from": "web/scripts/check-auth-invariant.test.mjs",
-   "to": "web/scripts/with-app-env.mjs"
-  },
-  {
    "from": "web/scripts/conversation-eval.ts",
    "to": "web/src/lib/rag/chunking.ts"
   },
@@ -10568,20 +10195,16 @@
    "to": "web/src/lib/rag/graphify/single-flight.mjs"
   },
   {
-   "from": "web/scripts/grok-pwa-plugin.mjs",
-   "to": "web/scripts/grok-pwa-shared.mjs"
+   "from": "web/scripts/index-bench.ts",
+   "to": "web/src/lib/landing-desk.ts"
   },
   {
-   "from": "web/scripts/grok-pwa-plugin.test.mjs",
-   "to": "web/scripts/grok-pwa-shared.mjs"
+   "from": "web/scripts/index-bench.ts",
+   "to": "web/src/lib/rag/bm25.ts"
   },
   {
-   "from": "web/scripts/grok-pwa-plugin.test.mjs",
-   "to": "web/scripts/grok-pwa-plugin.mjs"
-  },
-  {
-   "from": "web/scripts/grok-pwa-shared.test.mjs",
-   "to": "web/scripts/grok-pwa-shared.mjs"
+   "from": "web/scripts/index-bench.ts",
+   "to": "web/src/lib/rag/retrieve-core.ts"
   },
   {
    "from": "web/scripts/jev-shadow-eval.ts",
@@ -10652,10 +10275,6 @@
    "to": "web/scripts/migration-plan.mjs"
   },
   {
-   "from": "web/scripts/migration-plan.test.mjs",
-   "to": "web/scripts/with-app-env.mjs"
-  },
-  {
    "from": "web/scripts/plain-search-eval.ts",
    "to": "web/src/lib/landing-desk.ts"
   },
@@ -10684,12 +10303,16 @@
    "to": "web/src/lib/rag/types.ts"
   },
   {
-   "from": "web/scripts/preview-thumbnail.mjs",
-   "to": "web/scripts/browser-guard.mjs"
+   "from": "web/scripts/practice-code.ts",
+   "to": "web/src/lib/practice/bugs.ts"
   },
   {
-   "from": "web/scripts/preview.test.mjs",
-   "to": "web/scripts/preview.mjs"
+   "from": "web/scripts/practice-code.ts",
+   "to": "web/src/lib/practice/rows.ts"
+  },
+  {
+   "from": "web/scripts/proofread-agree.ts",
+   "to": "web/src/lib/proofread.ts"
   },
   {
    "from": "web/scripts/real-questions-eval.ts",
@@ -10752,6 +10375,14 @@
    "to": "web/scripts/repo-support-eval-context.mjs"
   },
   {
+   "from": "web/scripts/reworded-eval.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/scripts/reworded-eval.ts",
+   "to": "web/src/lib/landing-ask.ts"
+  },
+  {
    "from": "web/scripts/semantic-bench.ts",
    "to": "web/src/lib/rag/bm25.ts"
   },
@@ -10778,10 +10409,6 @@
   {
    "from": "web/scripts/semantic-bench.ts",
    "to": "web/src/lib/rag/types.ts"
-  },
-  {
-   "from": "web/scripts/sign-out-plan.test.mjs",
-   "to": "web/scripts/sign-out-plan.mjs"
   },
   {
    "from": "web/scripts/sim-optimize.ts",
@@ -10876,16 +10503,8 @@
    "to": "web/src/lib/rag/storage.ts"
   },
   {
-   "from": "web/scripts/with-app-env.test.mjs",
-   "to": "web/scripts/with-app-env.mjs"
-  },
-  {
    "from": "web/scripts/write-atomic.test.mjs",
    "to": "web/scripts/write-atomic.mjs"
-  },
-  {
-   "from": "web/server/middleware/grok-pwa.ts",
-   "to": "web/scripts/grok-pwa-shared.mjs"
   },
   {
    "from": "web/src/components/console.tsx",
@@ -11121,6 +10740,14 @@
   },
   {
    "from": "web/src/components/landing/landing.tsx",
+   "to": "web/src/components/landing/more.tsx"
+  },
+  {
+   "from": "web/src/components/landing/landing.tsx",
+   "to": "web/src/components/landing/tabs.tsx"
+  },
+  {
+   "from": "web/src/components/landing/landing.tsx",
    "to": "web/src/components/landing/evals.tsx"
   },
   {
@@ -11150,6 +10777,10 @@
   {
    "from": "web/src/components/landing/landing.tsx",
    "to": "web/src/components/landing/landing-data.ts"
+  },
+  {
+   "from": "web/src/components/landing/more.tsx",
+   "to": "web/src/components/landing/squares/spine.tsx"
   },
   {
    "from": "web/src/components/landing/proof.tsx",
@@ -11197,15 +10828,43 @@
   },
   {
    "from": "web/src/components/landing/squares/spine.tsx",
+   "to": "web/src/components/landing/year-data.ts"
+  },
+  {
+   "from": "web/src/components/landing/squares/spine.tsx",
    "to": "web/src/components/landing/squares/cells.tsx"
+  },
+  {
+   "from": "web/src/components/landing/tabs.tsx",
+   "to": "web/src/components/landing/hero-data.ts"
+  },
+  {
+   "from": "web/src/components/landing/tabs.tsx",
+   "to": "web/src/components/landing/issue-data.ts"
+  },
+  {
+   "from": "web/src/components/landing/tabs.tsx",
+   "to": "web/src/components/landing/squares/scenes.ts"
   },
   {
    "from": "web/src/components/landing/tried.tsx",
    "to": "web/src/components/landing/tried-data.ts"
   },
   {
-   "from": "web/src/components/preview-host-bridge.tsx",
-   "to": "web/src/lib/preview-host-bridge.ts"
+   "from": "web/src/components/practice-marks.ts",
+   "to": "web/src/lib/practice/rows.ts"
+  },
+  {
+   "from": "web/src/components/practice.tsx",
+   "to": "web/src/lib/practice/bugs.ts"
+  },
+  {
+   "from": "web/src/components/practice.tsx",
+   "to": "web/src/components/practice-marks.ts"
+  },
+  {
+   "from": "web/src/components/practice.tsx",
+   "to": "web/src/lib/practice/rows.ts"
   },
   {
    "from": "web/src/components/rag/answer-feedback.tsx",
@@ -11392,6 +11051,10 @@
    "to": "web/src/lib/rag/graph-first.ts"
   },
   {
+   "from": "web/src/components/sheet.tsx",
+   "to": "web/src/lib/proofread.ts"
+  },
+  {
    "from": "web/src/components/site-bar.tsx",
    "to": "web/src/components/brand/logo-mark.tsx"
   },
@@ -11402,50 +11065,6 @@
   {
    "from": "web/src/components/ui/button.tsx",
    "to": "web/src/lib/utils.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/app-data.test.ts",
-   "to": "web/src/lib/app-data/client.server.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/app-data.test.ts",
-   "to": "web/src/lib/app-data/types.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/app-data.test.ts",
-   "to": "web/src/lib/app-data/login.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/app-data.test.ts",
-   "to": "web/src/lib/app-data/errors.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/client.server.ts",
-   "to": "web/src/lib/auth/isolation.server.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/client.server.ts",
-   "to": "web/src/lib/app-data/server-only.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/client.server.ts",
-   "to": "web/src/lib/app-data/types.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/client.server.ts",
-   "to": "web/src/lib/app-data/login.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/errors.ts",
-   "to": "web/src/lib/app-data/types.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/errors.ts",
-   "to": "web/src/lib/app-data/login.ts"
-  },
-  {
-   "from": "web/src/lib/app-data/login.ts",
-   "to": "web/src/lib/app-data/types.ts"
   },
   {
    "from": "web/src/lib/ask-repo.test.ts",
@@ -11461,6 +11080,10 @@
   },
   {
    "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/rag/plain-question.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
    "to": "web/src/lib/readme-asks.ts"
   },
   {
@@ -11468,88 +11091,8 @@
    "to": "web/src/lib/rag/text.ts"
   },
   {
-   "from": "web/src/lib/auth/client.ts",
-   "to": "web/scripts/sign-out-plan.mjs"
-  },
-  {
-   "from": "web/src/lib/auth/client.ts",
-   "to": "web/src/lib/auth/providers.ts"
-  },
-  {
-   "from": "web/src/lib/auth/gate-identity.test.ts",
-   "to": "web/src/lib/auth/gate-identity.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/gate-session.server.ts",
-   "to": "web/src/lib/auth/gate-identity.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/gates.tsx",
-   "to": "web/src/lib/auth/client.ts"
-  },
-  {
-   "from": "web/src/lib/auth/gates.tsx",
-   "to": "web/src/lib/auth/use-current-user.ts"
-  },
-  {
-   "from": "web/src/lib/auth/middleware.ts",
-   "to": "web/src/lib/db.ts"
-  },
-  {
-   "from": "web/src/lib/auth/middleware.ts",
-   "to": "web/src/lib/auth/client.ts"
-  },
-  {
-   "from": "web/src/lib/auth/middleware.ts",
-   "to": "web/src/lib/auth/isolation.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/middleware.ts",
-   "to": "web/src/lib/auth/verify.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/popup.server.ts",
-   "to": "web/src/lib/auth/server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/db.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/auth/email-password.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/auth/gate-session.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/auth/providers.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/auth/pglite-dialect.ts"
-  },
-  {
-   "from": "web/src/lib/auth/server.ts",
-   "to": "web/src/lib/auth/preview.ts"
-  },
-  {
-   "from": "web/src/lib/auth/use-current-user.ts",
-   "to": "web/src/lib/auth/client.ts"
-  },
-  {
-   "from": "web/src/lib/auth/use-current-user.ts",
-   "to": "web/src/lib/auth/gates.tsx"
-  },
-  {
-   "from": "web/src/lib/auth/verify.server.ts",
-   "to": "web/src/lib/auth/gate-identity.server.ts"
-  },
-  {
-   "from": "web/src/lib/auth/verify.server.ts",
-   "to": "web/src/lib/auth/server.ts"
+   "from": "web/src/lib/check-example.ts",
+   "to": "web/src/lib/proofread.server.ts"
   },
   {
    "from": "web/src/lib/db-boot-failure.test.ts",
@@ -11598,6 +11141,10 @@
   {
    "from": "web/src/lib/landing-ask.ts",
    "to": "web/src/lib/rag/foreign-name.ts"
+  },
+  {
+   "from": "web/src/lib/landing-ask.ts",
+   "to": "web/src/lib/rag/plain-question.ts"
   },
   {
    "from": "web/src/lib/landing-ask.ts",
@@ -11692,8 +11239,36 @@
    "to": "web/src/lib/motion/curves.ts"
   },
   {
-   "from": "web/src/lib/preview-host-bridge.ts",
-   "to": "web/src/lib/preview-embedder-origin.ts"
+   "from": "web/src/lib/practice/practice.test.ts",
+   "to": "web/src/lib/practice/bugs.ts"
+  },
+  {
+   "from": "web/src/lib/practice/practice.test.ts",
+   "to": "web/src/lib/practice/rows.ts"
+  },
+  {
+   "from": "web/src/lib/practice/rows.ts",
+   "to": "web/src/lib/practice/bugs.ts"
+  },
+  {
+   "from": "web/src/lib/proofread.server.test.ts",
+   "to": "web/src/lib/proofread.server.ts"
+  },
+  {
+   "from": "web/src/lib/proofread.server.ts",
+   "to": "web/src/lib/proofread.ts"
+  },
+  {
+   "from": "web/src/lib/proofread.server.ts",
+   "to": "web/src/lib/landing-repo.ts"
+  },
+  {
+   "from": "web/src/lib/proofread.server.ts",
+   "to": "web/src/lib/rag/repo-archive.server.ts"
+  },
+  {
+   "from": "web/src/lib/proofread.test.ts",
+   "to": "web/src/lib/proofread.ts"
   },
   {
    "from": "web/src/lib/rag/answer-completion.test.ts",
@@ -13116,6 +12691,10 @@
    "to": "web/src/lib/rag/types.ts"
   },
   {
+   "from": "web/src/lib/rag/plain-question.test.ts",
+   "to": "web/src/lib/rag/plain-question.ts"
+  },
+  {
    "from": "web/src/lib/rag/predict-questions.test.ts",
    "to": "web/src/lib/rag/predict-questions.ts"
   },
@@ -13334,6 +12913,14 @@
   {
    "from": "web/src/lib/rag/repo-definitions.server.ts",
    "to": "web/src/lib/rag/issue-scout.ts"
+  },
+  {
+   "from": "web/src/lib/rag/repo-definitions.server.ts",
+   "to": "web/src/lib/rag/repo-archive.server.ts"
+  },
+  {
+   "from": "web/src/lib/rag/repo-definitions.test.ts",
+   "to": "web/src/lib/rag/repo-archive.server.ts"
   },
   {
    "from": "web/src/lib/rag/repo-definitions.test.ts",
@@ -13837,6 +13424,10 @@
   },
   {
    "from": "web/src/routeTree.gen.ts",
+   "to": "web/src/routes/check.tsx"
+  },
+  {
+   "from": "web/src/routeTree.gen.ts",
    "to": "web/src/routes/first-contribution.tsx"
   },
   {
@@ -13849,7 +13440,15 @@
   },
   {
    "from": "web/src/routeTree.gen.ts",
+   "to": "web/src/routes/practice.tsx"
+  },
+  {
+   "from": "web/src/routeTree.gen.ts",
    "to": "web/src/routes/walkthrough.tsx"
+  },
+  {
+   "from": "web/src/routeTree.gen.ts",
+   "to": "web/src/routes/api/check.ts"
   },
   {
    "from": "web/src/routeTree.gen.ts",
@@ -13900,12 +13499,8 @@
    "to": "web/src/routeTree.gen.ts"
   },
   {
-   "from": "web/src/routes/__root.tsx",
-   "to": "web/src/lib/auth/provider.tsx"
-  },
-  {
-   "from": "web/src/routes/__root.tsx",
-   "to": "web/src/components/preview-host-bridge.tsx"
+   "from": "web/src/routes/api/check.ts",
+   "to": "web/src/lib/proofread.server.ts"
   },
   {
    "from": "web/src/routes/api/eval.ts",
@@ -14025,7 +13620,19 @@
   },
   {
    "from": "web/src/routes/ask.tsx",
+   "to": "web/src/components/landing/squares/cells.tsx"
+  },
+  {
+   "from": "web/src/routes/ask.tsx",
+   "to": "web/src/components/landing/squares/scenes.ts"
+  },
+  {
+   "from": "web/src/routes/ask.tsx",
    "to": "web/src/components/site-bar.tsx"
+  },
+  {
+   "from": "web/src/routes/ask.tsx",
+   "to": "web/src/components/site-foot.tsx"
   },
   {
    "from": "web/src/routes/ask.tsx",
@@ -14040,6 +13647,46 @@
    "to": "web/src/lib/seo.ts"
   },
   {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/components/sheet.tsx"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/components/site-bar.tsx"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/components/site-foot.tsx"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/lib/check-example.ts"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/lib/proofread.ts"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/lib/proofread.server.ts"
+  },
+  {
+   "from": "web/src/routes/check.tsx",
+   "to": "web/src/lib/seo.ts"
+  },
+  {
+   "from": "web/src/routes/first-contribution.tsx",
+   "to": "web/src/components/landing/squares/cells.tsx"
+  },
+  {
+   "from": "web/src/routes/first-contribution.tsx",
+   "to": "web/src/components/landing/squares/scenes.ts"
+  },
+  {
+   "from": "web/src/routes/first-contribution.tsx",
+   "to": "web/src/components/practice-marks.ts"
+  },
+  {
    "from": "web/src/routes/first-contribution.tsx",
    "to": "web/src/components/site-bar.tsx"
   },
@@ -14050,6 +13697,10 @@
   {
    "from": "web/src/routes/first-contribution.tsx",
    "to": "web/src/lib/landing-repo.ts"
+  },
+  {
+   "from": "web/src/routes/first-contribution.tsx",
+   "to": "web/src/lib/practice/bugs.ts"
   },
   {
    "from": "web/src/routes/first-contribution.tsx",
@@ -14066,6 +13717,14 @@
   {
    "from": "web/src/routes/issues.tsx",
    "to": "web/src/components/kept-issues.ts"
+  },
+  {
+   "from": "web/src/routes/issues.tsx",
+   "to": "web/src/components/landing/squares/cells.tsx"
+  },
+  {
+   "from": "web/src/routes/issues.tsx",
+   "to": "web/src/components/landing/squares/scenes.ts"
   },
   {
    "from": "web/src/routes/issues.tsx",
@@ -14104,20 +13763,28 @@
    "to": "web/src/lib/rag/functions.ts"
   },
   {
+   "from": "web/src/routes/practice.tsx",
+   "to": "web/src/components/practice.tsx"
+  },
+  {
+   "from": "web/src/routes/practice.tsx",
+   "to": "web/src/components/site-bar.tsx"
+  },
+  {
+   "from": "web/src/routes/practice.tsx",
+   "to": "web/src/components/site-foot.tsx"
+  },
+  {
+   "from": "web/src/routes/practice.tsx",
+   "to": "web/src/lib/seo.ts"
+  },
+  {
    "from": "web/src/routes/sources.$slug.tsx",
    "to": "web/src/components/rag/source-excerpt-reader.tsx"
   },
   {
    "from": "web/src/routes/sources.$slug.tsx",
    "to": "web/src/lib/rag/functions.ts"
-  },
-  {
-   "from": "web/vite.config.ts",
-   "to": "web/scripts/grok-pwa-plugin.mjs"
-  },
-  {
-   "from": "web/vite.config.ts",
-   "to": "web/scripts/app-env-plugin.mjs"
   },
   {
    "from": "web/vite.config.ts",
@@ -14141,10 +13808,6 @@
   [
    "rag-platform/libs/rag/embeddings/__init__.py",
    "rag-platform/libs/rag/embeddings/retriever.py"
-  ],
-  [
-   "web/src/lib/auth/gates.tsx",
-   "web/src/lib/auth/use-current-user.ts"
   ],
   [
    "web/src/routeTree.gen.ts",
