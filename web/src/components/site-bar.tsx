@@ -2,11 +2,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 
-export type SitePage = "home" | "check" | "ask" | "issues" | "first";
+export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first";
 const PAGES: Array<{ id: SitePage; href: string; label: string; short: string }> = [
   { id: "home", href: "/", label: "What it does", short: "Home" },
-  { id: "check", href: "/check", label: "Check an answer", short: "Check" },
   { id: "ask", href: "/ask", label: "Ask a repo", short: "Ask" },
+  { id: "check", href: "/check", label: "Check an answer", short: "Check" },
+  { id: "practice", href: "/practice", label: "Practice", short: "Practice" },
   { id: "issues", href: "/issues", label: "Find an issue", short: "Issues" },
   { id: "first", href: "/first-contribution", label: "First pull request", short: "First PR" },
 ];

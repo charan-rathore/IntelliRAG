@@ -2,14 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Cells } from "@/components/landing/squares/cells";
 import { ship } from "@/components/landing/squares/scenes";
+import { usePractice } from "@/components/practice-marks";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
+import { BUGS } from "@/lib/practice/bugs";
 import { page, SITE } from "@/lib/seo";
 
 const TITLE = "How to make your first open source contribution (step by step)";
 const ABOUT = "A practical guide to your first open source pull request: pick a project, find an issue nobody is fixing, set it up, write a failing test, open the PR and get it merged. With the exact git commands for your project.";
-const UPDATED = "2026-12-23";
+const PUBLISHED = "2026-12-23", UPDATED = "2026-12-24";
 
 /** The questions people type into a search box, answered in the first sentence. */
 const FAQ: Array<[string, string]> = [
@@ -26,7 +28,7 @@ export const Route = createFileRoute("/first-contribution")({
   head: () => page({
     path: "/first-contribution", title: `${TITLE} | IntelliRAG`, description: ABOUT,
     data: [
-      { "@type": "TechArticle", headline: TITLE, description: ABOUT, dateModified: UPDATED, datePublished: UPDATED, mainEntityOfPage: `${SITE}/first-contribution`, image: `${SITE}/og.jpg`, author: { "@type": "Person", name: "Charan Rathore", url: "https://github.com/charan-rathore" }, publisher: { "@type": "Organization", name: "IntelliRAG", url: SITE } },
+      { "@type": "TechArticle", headline: TITLE, description: ABOUT, dateModified: UPDATED, datePublished: PUBLISHED, mainEntityOfPage: `${SITE}/first-contribution`, image: `${SITE}/og.jpg`, author: { "@type": "Person", name: "Charan Rathore", url: "https://github.com/charan-rathore" }, publisher: { "@type": "Organization", name: "IntelliRAG", url: SITE } },
       { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "IntelliRAG", item: SITE }, { "@type": "ListItem", position: 2, name: "First pull request", item: `${SITE}/first-contribution` }] },
     ],
@@ -44,6 +46,7 @@ function Term({ title, children }: { title: string; children: string }) {
 
 function Guide() {
   const [repo, setRepo] = useState(""), [me, setMe] = useState(""), [done, setDone] = useState<number[]>([]);
+  const { marks } = usePractice(), practised = BUGS.filter((b) => marks[b.id]).length;
   useEffect(() => {
     try { const d = JSON.parse(window.localStorage.getItem(DONE) ?? "[]") as unknown; if (Array.isArray(d)) setDone(d.filter((n): n is number => Number.isInteger(n))); } catch { /* start fresh */ }
     const asked = repoFrom(new URL(window.location.href).searchParams.get("repo") ?? ""); if (asked) setRepo(asked);
@@ -51,7 +54,9 @@ function Guide() {
   const tick = (n: number) => setDone((all) => { const next = all.includes(n) ? all.filter((x) => x !== n) : [...all, n]; try { window.localStorage.setItem(DONE, JSON.stringify(next)); } catch { /* lasts as long as the page */ } return next; });
   const project = repoFrom(repo) ?? "OWNER/PROJECT", name = project.split("/")[1]!, you = /^[A-Za-z0-9-]{1,39}$/.test(me.trim()) ? me.trim() : "YOUR-USERNAME";
 
-  const steps = useMemo((): Array<{ id: string; title: string; body: ReactNode }> => [
+  const steps = useMemo((): Array<{ id: string; title: string; body: ReactNode }> => {
+  const ask = (q: string) => `/ask?${new URLSearchParams({ repo: repoFrom(repo) ?? "pytest-dev/pytest", q })}`;
+  return [
     { id: "pick-a-project", title: "Pick a project you already use", body: <>
       <p>You'll understand the bug faster if you've felt it. Look through what you installed this month: a library, an editor plugin, a command-line tool.</p>
       <p>Then check it's alive. Open its pull requests, choose <b>Closed</b>, and look for ones from strangers merged in the last few weeks. If there are none, your work will sit there too, so pick another.</p>
@@ -69,10 +74,12 @@ function Guide() {
       <p>A fork is your own copy on GitHub. A branch keeps this one change apart from everything else. Press <b>Fork</b> on the project's page, then:</p>
       <Term title="Terminal">{`git clone https://github.com/${you}/${name}.git\ncd ${name}\ngit remote add upstream https://github.com/${project}.git\ngit fetch upstream\ngit switch -c fix-the-bug upstream/HEAD`}</Term>
       <p>Now run the project's own tests before you change anything. If they fail already, you want to know that today, not in review.</p>
+      <p>Don't know how? Ask it: <a href={ask("How do I run the tests?")}>how do I run the tests</a>, <a href={ask("How do I set up a development environment?")}>how do I set it up</a>.</p>
     </> },
     { id: "break-it-first", title: "Break it before you fix it", body: <>
       <p>Follow the report until you see the bug yourself. Then write a small test that fails because of it. That test proves you understood the problem, and later it proves you fixed it.</p>
       <p>Can't reproduce it? Say so in the thread with your version and system. That's a contribution too, and maintainers are grateful for it.</p>
+      <p>Finding the line is a skill, and you can <a href="/practice">practise it on bugs that are already fixed</a>.</p>
     </> },
     { id: "make-it-small", title: "Make the smallest change that works", body: <>
       <p>Fix this bug and nothing else. No renaming, no tidying up, no reformatting the file. A ten-line change gets read today; a four-hundred-line one waits for a free weekend.</p>
@@ -88,7 +95,15 @@ function Guide() {
       <Term title="Terminal">{`git fetch upstream\ngit rebase upstream/HEAD\ngit push --force-with-lease`}</Term>
       <p>Heard nothing for a week? One friendly comment is fine. Then pick your next issue in the same project. The second one is much faster.</p>
     </> },
-  ], [repo, project, name, you]);
+  ]; }, [repo, project, name, you]);
+
+  const path: Array<{ to: string; name: string; what: string; got?: number; of?: number }> = [
+    { to: "/practice", name: "Read broken code", what: "Find the line yourself in twelve real bugs that are already fixed.", got: practised, of: BUGS.length },
+    { to: "#pick-a-project", name: "Get to know one project", what: "Choose it, run it, and ask it where things live.", got: done.filter((n) => n === 0 || n === 3).length, of: 2 },
+    { to: "#find-a-free-issue", name: "Get one fix merged", what: "A free issue, a failing test, a small change.", got: done.filter((n) => n !== 0 && n !== 3).length, of: steps.length - 2 },
+    { to: "#ordinary-issue", name: "Take an ordinary issue", what: "One without the beginner label, in the same project." },
+    { to: "#help-others", name: "Help the next person", what: "Test their fix, answer their question. That's how maintainers start." },
+  ];
 
   return (
     <div className="pg">
@@ -97,10 +112,14 @@ function Guide() {
         <header className="pg-head">
           <div>
             <h1>Your first open source<br />contribution, step by step.</h1>
-            <p>Eight steps from "I'd like to help" to a merged pull request. Fill in your project and every command below is ready to paste.</p>
+            <p>And what to do before and after it. Fill in your project and every command below is ready to paste.</p>
           </div>
           <Cells scene={ship} still={7} className="pg-count" label="A branch leaves main, a failing test goes green, and it merges." />
         </header>
+        <ol className="path" aria-label="From your first line to a regular">{path.map((p) => (
+          <li key={p.name} data-on={p.got ? "" : undefined} data-done={p.of && p.got === p.of ? "" : undefined}>
+            <a href={p.to}>{p.name}</a><p>{p.what}</p>{!!p.got && <em>{p.got} of {p.of}</em>}
+          </li>))}</ol>
         <div className="guide">
           <aside className="guide-side">
             <div className="mac">
@@ -118,6 +137,18 @@ function Guide() {
                 <div className="step-top"><h2>{s.title}</h2><button type="button" aria-pressed={done.includes(i)} onClick={() => tick(i)}>{done.includes(i) ? "Done" : "Mark done"}</button></div>
                 {s.body}
               </li>))}</ol>
+            <section className="after" aria-labelledby="after-h">
+              <h2 id="after-h">After the first one</h2>
+              <p>In a study of 437 projects, newcomers who began with a beginner issue were <a href="https://arxiv.org/abs/2612.19582">less likely to move on to regular work</a> than those who didn't. So make the second one different.</p>
+              <h3 id="ordinary-issue">Take an ordinary issue</h3>
+              <p>Stay in the same project, because you already have it running. This time skip the beginner label and look for a bug report with clear steps to reproduce and a maintainer in the thread. It will take longer. It's also where you learn how the project is put together.</p>
+              <p>Before you change anything, follow the code from what the user did to where it goes wrong, and write that path down. Put it in the pull request. Reviewers love it, and it's the part you'll remember.</p>
+              <h3 id="help-others">Help the next person</h3>
+              <p>You don't need permission to review. Pick an open pull request in an area you've touched, run it, and say what you saw:</p>
+              <Term title="Terminal, with GitHub's gh tool">{`gh pr checkout 1234\n# run the tests, then try what the pull request says it fixes`}</Term>
+              <Term title="A review that helps">{`Tried this on [system, version].\nBefore: [what happened]. After: [what happens now].\nThe tests pass here. I also tried [one case the description doesn't mention] and it [works / does this instead].`}</Term>
+              <p>Do the same with new bug reports: try to reproduce them and post the smallest example you can. Many projects give triage rights to people who keep doing this, and that's often the first step to being a maintainer.</p>
+            </section>
             <section className="gsoc" aria-labelledby="gsoc-h">
               <h2 id="gsoc-h">If you're aiming for Summer of Code 2027</h2>
               <p>Google pays contributors to work on open source with a mentor. You apply to an organisation with a proposal, and mentors remember who already showed up. These are <a href="https://developers.google.com/open-source/gsoc/timeline">Google's published dates</a>:</p>
