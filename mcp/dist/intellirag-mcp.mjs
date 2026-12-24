@@ -918,7 +918,8 @@ function paragraphUnits(text) {
   }
   const out = [];
   for (let i = 0; i < raw.length; i++) {
-    let [a, b] = raw[i];
+    const a = raw[i][0];
+    let b = raw[i][1];
     const fences = () => (text.slice(a, b).match(/^\s*```/gm) ?? []).length;
     const headingOnly = () => /^\s*#{1,6}\s/.test(text.slice(a, b)) && !text.slice(a, b).trim().includes("\n");
     while (i + 1 < raw.length && (fences() % 2 === 1 || headingOnly())) b = raw[++i][1];
@@ -2260,7 +2261,7 @@ var DefinitionIndex = class {
 var MAX_ASKED_PER_PASSAGE = 16;
 var MAX_DREAMS_PER_PASSAGE = 3;
 function trim(asked) {
-  let dreams = asked.filter((a) => a.by === "dream");
+  const dreams = asked.filter((a) => a.by === "dream");
   if (dreams.length > MAX_DREAMS_PER_PASSAGE) {
     const drop = new Set(dreams.slice(0, dreams.length - MAX_DREAMS_PER_PASSAGE));
     asked = asked.filter((a) => !drop.has(a));
