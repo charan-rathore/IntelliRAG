@@ -1,6 +1,8 @@
 // Marks belong to a preceding letter/number. NFC cannot compose many Indic
 // vowel signs, viramas or Arabic marks; dropping them changes word identity.
 // Requiring a base character also keeps orphan marks out of the vocabulary.
+/** The same letters and digits when there are no others, without looking up Unicode properties. */
+const ASCII_TOKEN = /[a-z0-9]+/g;
 const TOKEN_PATTERN = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
 
 export const QUERY_STOPWORDS = new Set([
@@ -140,8 +142,8 @@ export function tokenize(text: string): string[] {
   // a composed-form query never matches it. Same word, same tokens.
   // Pure-ASCII text cannot change under NFC (every combining mark is
   // non-ASCII), so the common case skips the normalization scan.
-  const prepared = /[\u0080-\uFFFF]/.test(text) ? text.normalize("NFC") : text;
-  return prepared.toLowerCase().match(TOKEN_PATTERN) ?? [];
+  if (!/[\u0080-\uFFFF]/.test(text)) return text.toLowerCase().match(ASCII_TOKEN) ?? [];
+  return text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
 }
 
 export function stemToken(token: string): string {
@@ -160,10 +162,15 @@ export function stemToken(token: string): string {
   return token;
 }
 
+/** The word a token counts as, or null when it says nothing about the text. */
+export function contentToken(token: string): string | null {
+  return token.length > 1 && !QUERY_STOPWORDS.has(token) ? stemToken(token) : null;
+}
+
 export function contentTokens(text: string): string[] {
-  return tokenize(text)
-    .filter((t) => t.length > 1 && !QUERY_STOPWORDS.has(t))
-    .map(stemToken);
+  const out: string[] = [];
+  for (const token of tokenize(text)) { const word = contentToken(token); if (word !== null) out.push(word); }
+  return out;
 }
 
 export function bigrams(tokens: string[]): string[] {
@@ -194,7 +201,7 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /** Repair obvious typos against the corpus vocabulary (distance 1, or 2 for long tokens). */
-export function expandTypos(queryTokens: string[], vocab: Set<string>): string[] {
+export function expandTypos(queryTokens: string[], vocab: ReadonlySet<string>): string[] {
   const extra: string[] = [];
   for (const raw of queryTokens) {
     if (vocab.has(raw) || raw.length < 5) continue;
@@ -218,7 +225,7 @@ export function expandTypos(queryTokens: string[], vocab: Set<string>): string[]
   return extra;
 }
 
-export function tokenSetMatches(queryToken: string, doc: Set<string>): boolean {
+export function tokenSetMatches(queryToken: string, doc: ReadonlySet<string>): boolean {
   if (doc.has(queryToken)) return true;
   const stemmed = stemToken(queryToken);
   if (doc.has(stemmed)) return true;

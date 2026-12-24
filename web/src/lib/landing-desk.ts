@@ -122,6 +122,13 @@ export function shortWhy(reason: string | undefined, score = 0): string {
   return "not cited";
 }
 
+/** Tells one passage's text from another's, so an index can be kept for as long as the text is the same. */
+function hashOf(text: string): string {
+  let h = 0x811c9dc5, g = 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); h = Math.imul(h ^ c, 0x01000193); g = Math.imul(g ^ c, 0x85ebca6b); g ^= g >>> 13; }
+  return (h >>> 0).toString(36) + (g >>> 0).toString(36);
+}
+
 export function rowsFor(source: string, opts: { clauses?: boolean; sections?: boolean } = {}) {
   const chunks = chunkDocument(source, { filepath: "readme.md", ...opts });
   const rows: SearchRow[] = chunks.map((c) => ({
@@ -138,7 +145,7 @@ export function rowsFor(source: string, opts: { clauses?: boolean; sections?: bo
       heading: c.heading,
       embedding: null,
       embedding_model: null,
-      content_hash: "",
+      content_hash: hashOf(c.text),
       created_at: "",
       filepath: c.filepath,
       language: c.language,

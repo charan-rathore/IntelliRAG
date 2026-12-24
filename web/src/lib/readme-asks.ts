@@ -75,7 +75,10 @@ function introLine(source: string, question: string, name = ""): Quote | null {
 }
 
 type Line = { text: string; raw: string; heading: string | null; code: boolean; shell: boolean };
+let read: { source: string; lines: Line[] } | null = null;
+/** The last text's lines are kept: people ask one repo several things. */
 const linesOf = (source: string): Line[] => {
+  if (read?.source === source) return read.lines;
   const out: Line[] = [];
   let heading: string | null = null, code = false, shell = false;
   const all = source.split("\n");
@@ -89,6 +92,7 @@ const linesOf = (source: string): Line[] => {
     const text = code ? raw.trim() : raw.replace(/<(https?:[^>]+)>/g, "$1").replace(/<[^>]+>/g, " ").replace(/\[!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/^\s*(?:>|[-*+]\s)\s*/, "").replace(/\*\*|__/g, "").replace(/&copy;/g, "\u00a9").replace(/&\w+;/g, " ").replace(/\s+/g, " ").trim();
     if (text) out.push({ text, raw, heading, code, shell });
   }
+  read = { source, lines: out };
   return out;
 };
 const LICENCE = /\b(?:MIT|ISC|Apache|BSD|[AL]?GPL|MPL|Unlicense|CC0|WTFPL|Blue Oak|public domain)\b/;

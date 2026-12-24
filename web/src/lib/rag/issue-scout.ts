@@ -326,7 +326,7 @@ export function rankIssues(
         const top = hits[0];
         if (top && top.score > 2) {
           score += Math.min(1.2, top.score / 6);
-          reasons.push({ sign: "+", text: `Close to work you've merged before: "${top.text}".` });
+          reasons.push({ sign: "+", text: `Close to work you've merged before: "${history[Number(top.id)]}".` });
         }
       }
     }

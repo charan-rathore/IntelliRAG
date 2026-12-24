@@ -55,3 +55,20 @@ This catches 15 of the 24 such questions we wrote. "Does p-queue log completed t
 - **Answer in prose on the public demo.** There is no model key or semantic search there, and you can't add sources. Both work locally.
 - **Prove it beyond a few datasets.** The repo-support eval is one README with 20 project-written questions that were looked at during development, so treat it as exploratory. The GitHub-issues, CoSQA and BEIR sets are external.
 - **Keep the Python reference's nightly gate green.** `rag-platform/` passes on pull requests, but its nightly quality gate failed on 17 December on tail (P10) floors.
+
+## What a question costs
+
+Measured on the docs of pandas, pytest, uv, Vite, Svelte and Ollama together: 7,309 passages, 12.3M characters, two CPU cores. Each question loads its own rows, as a request does.
+
+| | Before | After |
+| --- | ---: | ---: |
+| First question | 1,772 ms | 479 ms |
+| Every later question, median | 1,747 ms | 14 ms |
+| Building the index | 681 ms | 375 ms |
+| Memory the index holds | 71.5 MB | 12.8 MB |
+
+Before, each question split every passage into words again, four times over. Now that happens once, is kept by content (so a new request with the same passages reuses it), and is dropped oldest first past 32M characters. Postings are flat number arrays instead of a map per passage. 220 answers over 11 repos came out identical before and after.
+
+The same index in Rust built in 149 ms. That would save about 0.2 s, once per corpus, and nothing on the questions after it, so it isn't worth a second toolchain and a copy of the text across the boundary.
+
+`cd web && node --expose-gc --import tsx scripts/index-bench.ts <folder of docs>...`
