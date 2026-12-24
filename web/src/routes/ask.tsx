@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { liftLine } from "@/components/landing/lift";
 import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
@@ -64,6 +65,16 @@ function Ask() {
     const p = new URL(window.location.href).searchParams, from = p.get("repo")?.slice(0, 200); if (from) { setRepo(from); void load(from, p.get("q")?.slice(0, 500) ?? undefined); }
   }, [load]);
 
+  // The file has scrolled to the line by now (Reader's effect runs first), so the line can leave it and land as the answer.
+  const desk = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const said = desk.current?.querySelector<HTMLElement>(".said"), quote = said?.querySelector<HTMLElement>(".said-q") ?? null;
+    if (!said || !quote) return;
+    const entering = said.getAnimations(); entering.forEach((a) => a.finish());
+    if (!liftLine(desk.current!.querySelector(".read li[data-hit]"), quote)) return entering.forEach((a) => { a.currentTime = 0; a.play(); });
+    [...said.children].forEach((el) => { if (el !== quote && el.tagName !== "H2") el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }); });
+  }, [answer]);
+
   const submit = (e: FormEvent) => { e.preventDefault(); if (lib) void ask(question, lib); };
   const choose = (path: string, line = 1) => setOpen({ path, line });
   const known = threads[`${lib?.repo}|${answer?.question}`];
@@ -102,7 +113,7 @@ function Ask() {
   return (
     <div className="pg pg-app">
       <SiteBar at="ask" action={<a className="bar-go" href={lib ? `/issues?repo=${encodeURIComponent(lib.repo)}` : "/issues"}>{lib ? "Fix an issue here" : "Find an issue"}</a>} />
-      <main className="desk" data-open={lib ? true : undefined}>
+      <main ref={desk} className="desk" data-open={lib ? true : undefined}>
         <h1 className="sr-only">Ask any GitHub repo a question</h1>
         {lib && <aside className="side" aria-label="Repository">
           <form className="side-repo" onSubmit={(e) => { e.preventDefault(); void load(repo); }}>

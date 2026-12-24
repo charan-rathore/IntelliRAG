@@ -167,7 +167,7 @@ export function Hero() {
     else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest-dev/pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
   };
   const before = useRef<AskStage>(stage);
-  useLayoutEffect(() => { if (before.current === "reading" && stage === "found" && !calm()) liftLine(card.current!); before.current = stage; }, [stage]);
+  useLayoutEffect(() => { if (before.current === "reading" && stage === "found") liftLine(card.current!.querySelector(".ask-file li[data-hit]"), card.current!.querySelector(".ask-a")); before.current = stage; }, [stage]);
   const hint = mode === "bug" ? "Paste a GitHub issue link" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
   const busy = stage === "reading";
   // While the replay types its next question, the last answer stays, dimmed: a visitor never lands on an empty box.
