@@ -4,7 +4,7 @@
  * same engine the lab runs, and an answer is traced back to its file and line.
  * One GitHub API call for the list of files; the files themselves don't count.
  */
-import { askDocument, bones, SURE } from "./landing-ask";
+import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
 import { plainQuestion } from "./rag/plain-question";
 import { usualAsk, type Quote } from "./readme-asks";
@@ -273,12 +273,17 @@ export function askRepo(lib: Library, asked: string): Answer {
     }
   }
   // "Does it support 3.13?" is about 3.13. If no page says it, no page answers it.
-  const version = (question.match(/\b\d+\.\d+(?:\.\d+)?\b/g) ?? []).filter((v) => !w.text.includes(v));
+  const version = missingVersions(w.text, question);
   if (version.length) return done({ outcome: "refused", quotes: [], absent: version, path: null, lines: [], also: [] });
   const tests = testsOf(lib, question), guide = tests ? null : guideOf(lib, question), known = tests ?? guide;
   if (known) return told(known, guide?.also);
   if (TESTING(question) && lib.project) { const f = testCommand(lib.project); if (f) return fact(f); }
-  const own = installOf(lib, question); if (own) return told(own);
+  const own = installOf(lib, question);
+  if (own) {
+    // The page may name that version somewhere while the command installs another.
+    const absent = missingVersions(own.quote.text, question);
+    return absent.length ? done({ outcome: "refused", quotes: [], absent, path: null, lines: [], also: [] }) : told(own);
+  }
   const r = askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);

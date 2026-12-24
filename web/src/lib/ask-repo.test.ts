@@ -80,3 +80,19 @@ test("setting one thing doesn't answer how to set another", () => {
   assert.equal(askRepo(only(doc), "how do I set a timeout?").outcome, "refused");
   assert.equal(askRepo(only(doc), "how do I set the colour?").outcome, "found");
 });
+
+test("a version must match whole components starting at the major number", () => {
+  const versions = only("# Tool\n\n## Python support\n\nThis tool supports Python 3.13.10 on Windows and Linux.");
+  for (const v of ["3.1", "3.13.1", "13.10", "v3.1"]) {
+    const answer = askRepo(versions, `Does it support Python ${v}?`);
+    assert.equal(answer.outcome, "refused", v);
+    assert.deepEqual(answer.absent, [v.replace(/^v/, "")]);
+    assert.deepEqual(answer.lines, []);
+    assert.deepEqual(answer.quotes, []);
+  }
+  for (const v of ["3.13", "3.13.10"]) {
+    const answer = askRepo(versions, `Does it support Python ${v}?`);
+    assert.equal(answer.outcome, "found", v);
+    assert.deepEqual(answer.lines, [5]);
+  }
+});

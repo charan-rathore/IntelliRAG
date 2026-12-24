@@ -100,12 +100,27 @@ export function aboutIt(question: string): (text: string) => boolean {
   return (text) => { const has = new Set(contentTokens(text)); return thing.some((t) => has.has(t)); };
 }
 
+// Match whole version components from the major number. 3.13.10
+// is part of the 3.13 series, but does not establish 3.1 or 3.13.1.
+export function missingVersions(source: string, question: string): string[] {
+  const requested = [...question.matchAll(/(?<!\d\.)\bv?(\d+\.\d+(?:\.\d+)?)\b/gi)].map((m) => m[1]!);
+  if (!requested.length) return [];
+  const versions = new Set<string>();
+  for (const match of source.matchAll(/\bv?(\d+\.\d+)(?:\.(\d+))?\b/gi)) {
+    versions.add(match[1]!);
+    if (match[2]) versions.add(match[1] + "." + match[2]);
+  }
+  return requested.filter((v) => !versions.has(v));
+}
+
 /** Below this a quote is the closest line, not the answer. */
 export const SURE = 0.4;
 
 export function askDocument(source: string, asked: string, name?: string, many = false): AskResult {
   const question = plainQuestion(asked);
   if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows) }; }
+  const absent = missingVersions(source, question);
+  if (absent.length) return { outcome: "refused", quotes: [], absent, sections: cached.rows.length };
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
