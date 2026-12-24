@@ -1,0 +1,22 @@
+name: Proofread
+on:
+  pull_request:
+    paths: ['crates/**', '*.md', 'docs/DESIGN.md', '.github/workflows/proofread.yml']
+  push:
+    branches: [main]
+    paths: ['crates/**', '*.md', 'docs/DESIGN.md', '.github/workflows/proofread.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: crates/proofread } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      # Our own documents are held to the same standard.
+      - run: cargo run --locked --release -- ../../README.md ../../AGENTS.md ../../docs/DESIGN.md --repo ../..
