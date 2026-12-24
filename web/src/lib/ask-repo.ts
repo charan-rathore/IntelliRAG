@@ -295,7 +295,7 @@ export function askRepo(lib: Library, asked: string): Answer {
 }
 
 const GITHUB = "https://api.github.com/repos/";
-const ask = <T>(path: string) => fetch(GITHUB + path).then(async (r) => (r.ok ? { ok: true as const, body: (await r.json()) as T } : { ok: false as const, status: r.status })).catch(() => ({ ok: false as const, status: 0 }));
+const ask = <T>(path: string) => fetch(GITHUB + path, { signal: AbortSignal.timeout(6000) }).then(async (r) => (r.ok ? { ok: true as const, body: (await r.json()) as T } : { ok: false as const, status: r.status })).catch(() => ({ ok: false as const, status: 0 }));
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export function since(iso: string, now = Date.now()): string {
   const d = Math.max(0, Math.floor((now - Date.parse(iso)) / 864e5)), n = (x: number, unit: string) => `${x} ${unit}${x === 1 ? "" : "s"} ago`;

@@ -35,10 +35,16 @@ function Ask() {
 
   const ask = useCallback(async (text: string, from: Library) => {
     const q = text.trim().slice(0, 500); if (!q) return;
-    const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, a = await fromGitHub(from, askRepo(from, q));
-    if (ticket.current !== mine) return;
+    const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, read = askRepo(from, q);
+    let a = read;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
     try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: from.repo, q })}`); } catch { /* the page still works without its own link */ }
+    if (read.live) {
+      // What the files say is up already. GitHub adds to it when it answers.
+      a = await fromGitHub(from, read);
+      if (ticket.current !== mine) return;
+      setAsked((all) => all.map((x) => (x === read ? a : x)));
+    }
     if (a.outcome !== "found" || a.matched) {
       const key = `${from.repo}|${q}`;
       setThreads((t) => ({ ...t, [key]: "looking" }));
@@ -74,7 +80,7 @@ function Ask() {
     const entering = said.getAnimations(); entering.forEach((a) => a.finish());
     if (!liftLine(desk.current!.querySelector(".read li[data-hit]"), quote)) return entering.forEach((a) => { a.currentTime = 0; a.play(); });
     [...said.children].forEach((el) => { if (el !== quote && el.tagName !== "H2") el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }); });
-  }, [answer]);
+  }, [answer?.question, answer?.path]);
 
   const submit = (e: FormEvent) => { e.preventDefault(); if (lib) void ask(question, lib); };
   const choose = (path: string, line = 1) => setOpen({ path, line });
@@ -173,10 +179,10 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         </div>}
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
-        <p className="said-no">{answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
-        <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>
+        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
+        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
       </>}
-      {(answer.outcome !== "found" || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
+      {((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}
