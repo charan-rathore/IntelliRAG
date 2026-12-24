@@ -1,0 +1,38 @@
+{
+ "facts": {
+  "reported by its maintainer": {
+   "asked": 8,
+   "right": 7,
+   "honestNo": 1,
+   "missed": 0,
+   "wrong": 0
+  },
+  "tuned on": {
+   "asked": 96,
+   "right": 78,
+   "honestNo": 14,
+   "missed": 4,
+   "wrong": 0
+  },
+  "second": {
+   "asked": 88,
+   "right": 67,
+   "honestNo": 15,
+   "missed": 2,
+   "wrong": 4
+  },
+  "third": {
+   "asked": 88,
+   "right": 65,
+   "honestNo": 15,
+   "missed": 6,
+   "wrong": 2
+  }
+ },
+ "strangers": {
+  "asked": 165,
+  "answer": 51,
+  "closest": 70,
+  "no": 44
+ }
+}

@@ -39,7 +39,7 @@ function Ask() {
     if (ticket.current !== mine) return;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
     try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: from.repo, q })}`); } catch { /* the page still works without its own link */ }
-    if (a.outcome !== "found") {
+    if (a.outcome !== "found" || a.matched) {
       const key = `${from.repo}|${q}`;
       setThreads((t) => ({ ...t, [key]: "looking" }));
       const found = await askedBefore(from.repo, q); setThreads((t) => ({ ...t, [key]: found }));
@@ -165,6 +165,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker|make|just|npx) |pytest|tox|nox)/.test(q) || undefined}>{q}</p>)}
         {(answer.path || !answer.note) && <p className="said-src">Quoted from {answer.path ? <button type="button" onClick={() => choose(answer.path!, answer.lines[0])}>{answer.path}{answer.lines[0] ? `, line ${answer.lines[0]}` : ""}</button> : "the docs"}</p>}
         {answer.note && <p className="said-src">{answer.note.replace(/\.$/, "")}. {answer.link && <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a>}</p>}
+        {answer.matched && <p className="said-src">Found by matching your words, so check that it fits.</p>}
         {answer.example && <div className="said-code"><div><button type="button" onClick={() => choose(answer.path!, answer.example!.line)}>The docs show it like this</button><button type="button" onClick={() => void copy("code", answer.example!.code)}>{copied === "code" ? "Copied" : "Copy"}</button></div><pre><code>{answer.example.code}</code></pre></div>}
         {answer.outcome === "found" && <div className="said-do">
           <button type="button" className="pg-line" onClick={() => void copy("reply", `> ${quotes.join("\n> ")}\n\n${link ? `[${answer.path}, line ${answer.lines[0]}](${link})` : lib.repo}`)}>{copied === "reply" ? "Copied" : "Copy as a GitHub reply"}</button>
@@ -175,7 +176,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         <p className="said-no">{answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
         <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>
       </>}
-      {answer.outcome !== "found" && <div className="said-also">
+      {(answer.outcome !== "found" || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}

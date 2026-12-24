@@ -1,9 +1,9 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 633,
-  "edges": 1561,
-  "tests": 187,
+  "files": 637,
+  "edges": 1568,
+  "tests": 188,
   "cycles": 5
  },
  "nodes": [
@@ -3692,6 +3692,15 @@
    "fanOut": 0
   },
   {
+   "id": "web/scripts/wild-repos-eval.ts",
+   "layer": "web/scripts",
+   "loc": 45,
+   "test": false,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
    "id": "web/scripts/write-atomic.mjs",
    "layer": "web/scripts",
    "loc": 95,
@@ -3842,14 +3851,14 @@
   {
    "id": "web/src/components/landing/hero.tsx",
    "layer": "web/src/components/landing",
-   "loc": 277,
+   "loc": 280,
    "test": false,
    "exports": [
     "AskStage",
     "Hero"
    ],
    "fanIn": 1,
-   "fanOut": 7
+   "fanOut": 8
   },
   {
    "id": "web/src/components/landing/issue-data.ts",
@@ -3898,6 +3907,17 @@
    ],
    "fanIn": 2,
    "fanOut": 15
+  },
+  {
+   "id": "web/src/components/landing/lift.ts",
+   "layer": "web/src/components/landing",
+   "loc": 41,
+   "test": false,
+   "exports": [
+    "liftLine"
+   ],
+   "fanIn": 2,
+   "fanOut": 0
   },
   {
    "id": "web/src/components/landing/more.tsx",
@@ -4311,7 +4331,7 @@
   {
    "id": "web/src/lib/ask-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 81,
+   "loc": 83,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4320,7 +4340,7 @@
   {
    "id": "web/src/lib/ask-repo.ts",
    "layer": "web/src/lib",
-   "loc": 202,
+   "loc": 337,
    "test": false,
    "exports": [
     "Doc",
@@ -4328,14 +4348,17 @@
     "Answer",
     "docsWorthReading",
     "asMarkdown",
+    "Unreadable",
     "readRepo",
     "exampleAfter",
     "askRepo",
+    "since",
+    "fromGitHub",
     "Thread",
     "askedBefore"
    ],
-   "fanIn": 3,
-   "fanOut": 5
+   "fanIn": 5,
+   "fanOut": 6
   },
   {
    "id": "web/src/lib/check-example.ts",
@@ -4448,12 +4471,13 @@
   {
    "id": "web/src/lib/landing-ask.ts",
    "layer": "web/src/lib",
-   "loc": 131,
+   "loc": 172,
    "test": false,
    "exports": [
     "AskResult",
     "withInstruction",
     "aboutIt",
+    "SURE",
     "askDocument",
     "FileLine",
     "bones",
@@ -4721,6 +4745,36 @@
     "nextBug"
    ],
    "fanIn": 4,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/project-facts.test.ts",
+   "layer": "web/src/lib",
+   "loc": 122,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/project-facts.ts",
+   "layer": "web/src/lib",
+   "loc": 297,
+   "test": false,
+   "exports": [
+    "File",
+    "Entry",
+    "Project",
+    "Fact",
+    "projectFiles",
+    "languages",
+    "testCommand",
+    "buildCommand",
+    "Asks",
+    "factAsked",
+    "factOf"
+   ],
+   "fanIn": 2,
    "fanOut": 1
   },
   {
@@ -6476,7 +6530,7 @@
   {
    "id": "web/src/lib/rag/plain-question.ts",
    "layer": "web/src/lib/rag",
-   "loc": 44,
+   "loc": 46,
    "test": false,
    "exports": [
     "plainQuestion"
@@ -7267,13 +7321,13 @@
   {
    "id": "web/src/lib/readme-asks.ts",
    "layer": "web/src/lib",
-   "loc": 153,
+   "loc": 156,
    "test": false,
    "exports": [
     "Quote",
     "usualAsk"
    ],
-   "fanIn": 2,
+   "fanIn": 3,
    "fanOut": 1
   },
   {
@@ -7439,13 +7493,13 @@
   {
    "id": "web/src/routes/ask.tsx",
    "layer": "web/src/routes",
-   "loc": 190,
+   "loc": 206,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 7
+   "fanOut": 8
   },
   {
    "id": "web/src/routes/check.tsx",
@@ -10503,6 +10557,10 @@
    "to": "web/src/lib/rag/storage.ts"
   },
   {
+   "from": "web/scripts/wild-repos-eval.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
    "from": "web/scripts/write-atomic.test.mjs",
    "to": "web/scripts/write-atomic.mjs"
   },
@@ -10685,6 +10743,10 @@
   {
    "from": "web/src/components/landing/hero.tsx",
    "to": "web/src/components/landing/issue-data.ts"
+  },
+  {
+   "from": "web/src/components/landing/hero.tsx",
+   "to": "web/src/components/landing/lift.ts"
   },
   {
    "from": "web/src/components/landing/hero.tsx",
@@ -11088,6 +11150,10 @@
   },
   {
    "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/project-facts.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
    "to": "web/src/lib/rag/text.ts"
   },
   {
@@ -11249,6 +11315,18 @@
   {
    "from": "web/src/lib/practice/rows.ts",
    "to": "web/src/lib/practice/bugs.ts"
+  },
+  {
+   "from": "web/src/lib/project-facts.test.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/src/lib/project-facts.test.ts",
+   "to": "web/src/lib/project-facts.ts"
+  },
+  {
+   "from": "web/src/lib/project-facts.ts",
+   "to": "web/src/lib/readme-asks.ts"
   },
   {
    "from": "web/src/lib/proofread.server.test.ts",
@@ -13617,6 +13695,10 @@
   {
    "from": "web/src/routes/api/search.ts",
    "to": "web/src/lib/rag/search.server.ts"
+  },
+  {
+   "from": "web/src/routes/ask.tsx",
+   "to": "web/src/components/landing/lift.ts"
   },
   {
    "from": "web/src/routes/ask.tsx",

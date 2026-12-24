@@ -2,6 +2,7 @@
 
 | Folder | What it asks |
 |---|---|
+| [`wild-repos`](wild-repos/README.md) | Does it get the basics right on 35 repos nobody chose? |
 | [`real-questions`](real-questions/README.md) | Can it answer what strangers asked on GitHub, or say no? |
 | [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |

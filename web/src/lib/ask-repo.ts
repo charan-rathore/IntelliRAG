@@ -13,7 +13,7 @@ import { contentTokens } from "./rag/text";
 
 export type Doc = { path: string; text: string };
 export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
-export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
+export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
 const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONTRIBUTING|INSTALL|BUILDING|HACKING)$/i;
@@ -141,14 +141,16 @@ const GETS = String.raw`(?:python3? -m )?(?:pip3? install|pipx install|npm (?:i|
 function installOf(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
   const names = namesOf(lib);
   if (!/\binstall(?:ed|ing|ation)?\b/i.test(question) || contentTokens(question.replace(new RegExp(names.map(esc).join("|"), "ig"), "")).length > 1) return null;
-  const cmd = new RegExp(`(?:^|[\\s$>`+"`"+`])(?:sudo )?(${GETS}[^`+"`"+`\\n]*?(?:^|[\\s"'@/=:])(?:[\\w]+-)?(?:${names.map(esc).join("|")})(?![\\w])[^`+"`"+`\\n]*)`, "i"), listed = new RegExp(`^\\s*((?:gem|pod)\\s+["'](?:${names.map(esc).join("|")})["'].*|\\.package\\s*\\(.*(?:${names.map(esc).join("|")}).*|(?:implementation|api|compile)\\b.*(?:${names.map(esc).join("|")}).*)$`, "i");
+  const cmd = new RegExp(`(?:^|[\\s$>`+"`"+`])(?:sudo )?(${GETS}[^`+"`"+`\\n]*?(?:^|[\\s"'@/=:])(?:[\\w]+-)?(?:${names.map(esc).join("|")})(?![\\w-]|\\.[A-Za-z])[^`+"`"+`\\n]*)`, "i"), listed = new RegExp(`^\\s*((?:gem|pod)\\s+["'](?:${names.map(esc).join("|")})["'].*|\\.package\\s*\\(.*(?:${names.map(esc).join("|")}).*|(?:implementation|api|compile)\\b.*(?:${names.map(esc).join("|")}).*)$`, "i");
   let best: { quote: Quote; path: string; line: number; worth: number } | null = null;
   lib.docs.forEach((d, i) => {
+    // Old releases and parts nobody ships any more have install pages too.
+    if (/(?:^|\/|[-_])(?:old\w*|legacy|deprecated|decommissioned|archived?|examples?|samples?|recipes)(?:\/|[-_.])/i.test(d.path)) return;
     let code = false, heading = "";
     asMarkdown(d.path, d.text).split("\n").forEach((l, n) => {
       if (/^\s*(?:```|~~~)/.test(l)) { code = !code; return; }
       if (!code && /^#{1,6} /.test(l)) heading = l;
-      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110) return;
+      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110 || /\bskills? add\b|\buninstall\b/i.test(c)) return;
       const inline = !code && !/^(?: {4}|\t|\s*[$>] )/.test(l) && !l.includes("`"); if (inline) return;
       // The README's install section before a page about one plugin of it, and the project before its extras.
       const worth = (i ? 0 : 3) + (/install|get(?:ting)? started|quick|set ?up|usage/i.test(heading) ? 2 : 0) - (/-r |\[|uninstall|<|plugin|\.\.\./i.test(c) ? 2 : 0) - (/upgrad|develop|contribut|test/i.test(heading + d.path) ? 3 : 0) - Math.min(2, i / 20);
@@ -162,7 +164,8 @@ function sectionOn(lib: Library, titled: RegExp, about: RegExp, step?: RegExp): 
   const rank = (p: string) => (/^readme(?:\.|$)/i.test(p) ? 0 : /android|ios|wasm|bela|raspberry|docker/i.test(p) ? 9 : /^(?:install|build(?:ing)?|develop(?:ing|ment)?|hacking|contributing|compil(?:e|ing))\b/i.test(p) ? 1 : /^(?:docs?\/)?readme[-_]linux/i.test(p) ? 2 : /^(?:(?:docs?|src)\/)?(?:install\w*|build\w*|develop\w*|readme[-_](?:mac|win)\w*)\.\w+$/i.test(p) ? 3 : 9);
   let told: { quote: Quote; path: string; line: number } | null = null;
   for (const d of lib.docs.filter((x) => rank(x.path) < 9).sort((a, b) => rank(a.path) - rank(b.path))) {
-    const lines = asMarkdown(d.path, d.text).split("\n"); let code = false, depth = 0;
+    // Titles can also be underlined.
+    const lines = asMarkdown(d.path, d.text).split("\n").map((l, i, all) => (/^[=-]{3,}\s*$/.test(all[i + 1] ?? "") && /^\w.{2,}/.test(l) && !(all[i - 1] ?? "").trim() ? `${all[i + 1]![0] === "=" ? "#" : "##"} ${l}` : l)); let code = false, depth = 0;
     for (const [i, l] of lines.entries()) {
       if (/^\s*(?:```|~~~)/.test(l)) { code = !code; continue; }
       const h = code ? null : /^(#{1,6})\s*(.+?)\s*#*$/.exec(l);
@@ -256,7 +259,9 @@ export function askRepo(lib: Library, asked: string): Answer {
       // The README's own words first. A page about a part of the project may be under something else.
       const said = usualAsk(lib.docs[0]!.text, question, lib.repo)?.[0], lines = said && /^readme/i.test(lib.docs[0]!.path) ? linesOf(w, said.text) : [];
       const f = factOf(lib.project, kind, question);
-      if (said && lines.length && !(f && /^see\b|licen[sc]e file|LICENSE$/i.test(said.text) && !/MIT|Apache|GPL|BSD|MPL|ISC/i.test(said.text))) return told({ quote: said, path: lib.docs[0]!.path, line: lines[0]! + 1 });
+      // "It does not bundle AGPL libraries" names a licence, and it isn't this one. The licence file decides.
+      const family = (t: string) => /\b(MIT|Apache|AGPL|LGPL|GPL|BSD|MPL|ISC|Eclipse|Boost|Unlicense)\b/i.exec(t)?.[1]?.toUpperCase(), odd = !!f && !!said && (/\b(?:does not|doesn't|bundled?|librar(?:y|ies) (?:is|are)|dependenc|third[- ]party)\b/i.test(said.text) || (!!family(said.text) && !!family(f.note ?? "") && family(said.text) !== family(f.note ?? "")));
+      if (said && lines.length && !odd && !(f && /^see\b|licen[sc]e file|LICENSE$/i.test(said.text) && !/MIT|Apache|GPL|BSD|MPL|ISC/i.test(said.text))) return told({ quote: said, path: lib.docs[0]!.path, line: lines[0]! + 1 });
       if (f) return fact(f);
     } else if (kind === "build") {
       const how = sectionOn(lib, /\b(?:build(?:ing)?|compil(?:e|ing|ation))\b(?!.*(?:status|require|prereq|depend|docs|documentation|test|block|an? |your|with \w+$))|from source|^\W*development\W*$/i, /\bbuild|\bcompil|instructions?\b/i, COMPILES);
@@ -286,7 +291,7 @@ export function askRepo(lib: Library, asked: string): Answer {
   const also = (r.near ?? []).flatMap((n) => { const l = linesOf(w, n.text)[0]; if (l === undefined) return []; const f = under(w.starts, l); return [{ path: lib.docs[f]!.path, line: l - w.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
   const lines = [...new Set(hits.flat())].filter((n) => n >= from && n < to).map((n) => n - from + 1).sort((a, b) => a - b);
   const example = outcome === "found" && /\bhow\b|\bexample\b/i.test(question) ? exampleAfter(asMarkdown(lib.docs[file]!.path, lib.docs[file]!.text), hits.find((h) => h.length)!.at(-1)! - from + 1) : undefined;
-  return done({ outcome, quotes: r.quotes, absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(example ? { example } : {}) });
+  return done({ outcome, quotes: r.quotes, absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(outcome === "found" && r.from ? { matched: true as const } : {}), ...(example ? { example } : {}) });
 }
 
 const GITHUB = "https://api.github.com/repos/";

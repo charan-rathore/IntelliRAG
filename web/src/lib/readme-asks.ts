@@ -29,7 +29,7 @@ function installLine(source: string, question: string): Quote | null {
 const squash = (t: string) => t.toLowerCase().replace(/<[^>]+>|[^a-z0-9]/g, "");
 const ABOUT = /^\s*(?:so,? )?(?:what(?:'s|s| is| are)|what (?:does|do|can)|explain|describe|tell me about)\s+(.+?)(?:\s+(?:do|does|about|for|used for|all about))*\s*[?.!]*\s*$/i;
 /** Openings that are credits, notices or signposts rather than what the thing is. */
-const NOT_ABOUT = /^(?:documentation|english|translations?|sponsor|supported by|docs|by|for (?:full |more |the )?(?:documentation|docs|information|details)|(?:social media |cover )?photo|difference between|this is the (?:active |main |development )|read (?:the|this)|see (?:the|also)|visit|table of contents)\b/i;
+const NOT_ABOUT = /^(?:documentation|english|translations?|sponsor|supported by|docs|by|for (?:full |more |the )?(?:documentation|docs|information|details)|(?:social media |cover )?photo|difference between|this is the (?:active |main |development )|read (?:the|this)|see (?:the|also)|visit|table of contents|thank|special thanks|our sponsors)\b/i;
 const ITSELF = /^(?:it|this|that|(?:this|the) (?:repo|repository|project|library|package|tool|app|thing|code|module|framework)|this (?:for|about))$/i;
 /** A README says what it is in its first sentence, under a title that search has nothing to match against. */
 function introLine(source: string, question: string, name = ""): Quote | null {
@@ -43,7 +43,9 @@ function introLine(source: string, question: string, name = ""): Quote | null {
     const text = raw.replace(/<(https?:[^>]+)>/g, "$1").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/\[\s*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/&\w+;/g, " ").replace(/\s+/g, " ").replace(/<!--.*?-->/g, " ").trim();
     // A row of links or badges is navigation, not a sentence.
     const prose = raw.replace(/<a\b.*?<\/a>/gi, " ").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, " ").match(/[a-z]{2,}/gi)?.length ?? 0;
-    if (prose < 3 || NOT_ABOUT.test(text.replace(/^\W+/, ""))) return null;
+    if (prose < 3 || NOT_ABOUT.test(text.replace(/^\W+/, "")) || /^\W*(?:.{0,20}\b)?(?:sponsors?|supporters?|backers)\b.{0,30}$/i.test(text)) return null;
+    // Half a sentence, cut from the middle of a list.
+    if (/^[a-z]/.test(text) && !squash(text).startsWith(squash(name.split("/").pop()!)) && !/\b(?:is|are|provides?|lets?|allows?|makes?|helps?|for|to)\b/.test(text.slice(0, 80))) return null;
     const cut = /^.{25,240}?[.!](?=\s|$)/.exec(text)?.[0] ?? text;
     return cut.replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/\*\*|__/g, "").trim();
   };
@@ -63,6 +65,7 @@ function introLine(source: string, question: string, name = ""): Quote | null {
       const text = skip ? (para = [], null) : said();
       if (text) return about(text) ? { heading: null, text } : null;
       if (h) {
+        if (/sponsor|thank you|supporters/i.test(h[2]!)) { skip = true; continue; }
         if (!title && h[1]!.length <= 2) title = h[2]!.replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1");
         else skip = !/^\W*\[.*\]\(.*\)\W*$/.test(h[2]!) && /install|usage|get(?:ting)? started|quick|contents|sponsor|licen[sc]e|example|features|api|note|breaking|upgrad|migrat|require/i.test(h[2]!);
         if (++seen > 4) return null;

@@ -847,6 +847,8 @@ var FRONT = [
   // A list or quote marker carried along from wherever it was copied.
   /^(?:[-*+>]|\d+[.)])\s+(?=\S+\s)/,
   new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS}))`, "i"),
+  // How issue titles are labelled: "[Q] ...", "[Bug]: ...", "Feature request: ...".
+  /^\[(?:q|question|bug|help|help wanted|support|feature|feature request|feat|docs?|enhancement|rfc|proposal)\]\s*:?\s*(?=\S)/i,
   /^(?:(?:quick|dumb|stupid|silly|noob|newbie|beginner|simple) )?question\s*[:,.]\s*/i,
   /^(?:sorry|apologies|ok(?:ay)?|so|um+|well|just wondering|please)\s*,\s*/i,
   new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS}))`, "i"),

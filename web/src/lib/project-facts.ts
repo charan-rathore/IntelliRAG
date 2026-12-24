@@ -19,7 +19,7 @@ export type Fact = {
   live?: "release" | "pulse";
 };
 
-const NOT_ITS_OWN = /(?:^|\/)(?:node_modules|bower_components|vendor(?:ed)?|(?:3rd|third)[-_]?part(?:y|ies)|external[\w-]*|extern|deps|submodules|subprojects|dist|build|out|target|testdata|fixtures?|__\w+__|tests?|prototypes?|scripts|tools|test[-_]?suite|specs?|examples?|samples?|demos?|benchmarks?|docs?|website|site|templates?)\//i;
+const NOT_ITS_OWN = /(?:^|\/)(?:node_modules|bower_components|vendor(?:ed)?|(?:3rd|third)[-_]?part(?:y|ies)|external[\w-]*|extern|deps|submodules|subprojects|dist|build|out|target|testdata|fixtures?|__\w+__|tests?|prototypes?|scripts|tools|test[-_]?suite|specs?|examples?|samples?|demos?|benchmarks?|docs?|website|site|public|static|templates?)\//i;
 const MANIFEST = /^(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|requirements\.txt|cargo\.toml|go\.mod|cmakelists\.txt|meson\.build|configure\.(?:ac|in)|pom\.xml|build\.gradle(?:\.kts)?|gradle\.properties|composer\.json|gemfile|mix\.exs|package\.swift|vcpkg\.json|conanfile\.(?:txt|py)|directory\.build\.props|global\.json|tox\.ini|makefile|justfile|rakefile|\.nvmrc|\.python-version|rust-toolchain(?:\.toml)?|[\w.-]+\.(?:gemspec|podspec|nimble|cabal|rockspec|csproj|fsproj)|[\w-]*version[\w-]*(?:\.(?:txt|cmake|properties|props|in|json|h))?)$/i;
 const LICENCE_FILE = /^(?:[\w-]*licen[sc]es?|copying|unlicense)(?:[.-][\w-]+)*$/i;
 const CHANGELOG = /^(?:changelog|changes|history|news|release[-_]?notes|releases?)(?:\.(?:md|rst|txt|markdown))?$/i;
@@ -207,7 +207,7 @@ function runtimeOf(p: Project, question: string): Fact | null {
   return null;
 }
 
-const TESTS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|vendor\/bin\/|php|\.\/)\s*)*(?:pytest|tox\b|nox\b|unittest|npm (?:run )?test|npm t\b|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?::?\w+[: ])*(?:test|check)|mvnw? .*\b(?:test|verify)|dotnet test|rake (?:test|spec)|rspec|composer (?:run )?test|phpunit|ctest|meson test|mix test|swift test|xcodebuild .*\btest|busted|bats|make (?:\w+-)?(?:test|check)|just test)(?![\w-]*:)(?:[ \t][^\n]*)?)/;
+const TESTS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|vendor\/bin\/|php|\.\/)\s*)*(?:pytest(?=\s*$|\s+[-."']|\s+\S*[/.:])|tox\b|nox\b|unittest|npm (?:run )?test|npm t\b|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?::?\w+[: ])*(?:test|check)|mvnw? .*\b(?:test|verify)|dotnet test|rake (?:test|spec)|rspec|composer (?:run )?test|phpunit|ctest|meson test|mix test|swift test|xcodebuild .*\btest|busted|bats|make (?:\w+-)?(?:test|check)|just test)(?![\w-]*:)(?:[ \t][^\n]*)?)/;
 const BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make\b(?! (?:test|check|lint)))[^\n]*)/;
 /** A command the project itself runs: a named script, a Makefile target, or a step of its CI. */
 function commandOf(p: Project, what: "test" | "build"): Fact | null {
@@ -221,12 +221,14 @@ function commandOf(p: Project, what: "test" | "build"): Fact | null {
       const n = lines.findIndex((l) => (what === "test" ? /^(?:tests?|check)(?:-unit|-all)?\s*:(?!=)/ : /^(?:build|compile)\s*:(?!=)/).test(l));
       if (n >= 0) found.push({ f, line: n + 1, text: `${/^just/i.test(name) ? "just" : "make"} ${/^[\w-]+/.exec(lines[n]!)![0]}`, worth: 3, note: `The "${/^[\w-]+/.exec(lines[n]!)![0]}" target in ${f.path}` });
     } else if (/\.ya?ml$/i.test(name)) {
+      if (/(?:pages|docs?|website|site)\.ya?ml$/i.test(name)) continue;
       lines.forEach((l, i) => {
+        // A value set for later isn't a step, and one full of CI's own variables can't be pasted into a terminal.
+        if (/^\s*[A-Z][A-Z0-9_]+\s*:/.test(l) || l.includes("${{")) return;
         if (/^\s*(?:-\s*)?(?:name|uses|if|id|key|path|description|on|#)\b\s*:?|^\s*#|\becho\b|apt(?:-get)? |brew |--version|pip3? install|\binstall\b(?!.*(?:test|package))/i.test(l) && !/^\s*-?\s*run:/.test(l)) return;
         if (/\b(?:pip3? install|apt(?:-get)?|brew|npm (?:i|ci|install)|composer install|bundle install)\b/.test(l) && !is.test(l.replace(/^.*?&&/, ""))) return;
         const cmd = is.exec(l.replace(/^\s*-?\s*(?:run:\s*[|>]?-?|script:|-)\s*/, " "))?.[1]?.trim().replace(/["']$/, "");
-        // A step full of CI's own variables can't be pasted into a terminal.
-        if (cmd && cmd.length < 140) found.push({ f, line: i + 1, text: cmd, worth: 2 - (/ (?:-p|--package|--filter|-R) /.test(cmd) ? 1 : 0) - (/\$\{\{|\$[A-Z_{]|\\$|\|\|/.test(cmd) ? 2 : 0) - cmd.length / 90 - +/fuzz|bench|lint|docs|coverage|miri|valgrind/i.test(cmd + f.path), note: "What the project's own CI runs" });
+        if (cmd && cmd.length < 140) found.push({ f, line: i + 1, text: cmd, worth: 2 - (/ (?:-p|--package|--filter|-R) /.test(cmd) ? 1 : 0) - (/^(?:ninja|make)$/.test(cmd) ? 1 : 0) - (/\$[A-Z_{]|\\$|\|\|/.test(cmd) ? 2 : 0) - cmd.length / 90 - +/fuzz|bench|lint|docs|coverage|miri|valgrind/i.test(cmd + f.path), note: "What the project's own CI runs" });
       });
     } else if (what === "test" && /^cargo\.toml$|^go\.mod$|^tox\.ini$|^mix\.exs$|^package\.swift$/i.test(name) && !deep(f.path)) {
       const say = /cargo/i.test(name) ? "cargo test" : /go\.mod/i.test(name) ? "go test ./..." : /tox/i.test(name) ? "tox" : /mix/i.test(name) ? "mix test" : "swift test";
