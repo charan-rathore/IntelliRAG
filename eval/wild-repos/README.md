@@ -33,3 +33,18 @@ The eight: latest version, licence, language, dependencies, build from source, i
 ```sh
 cd web && npx tsx scripts/wild-repos-eval.ts --repos ~/wild --clone --misses
 ```
+
+## Check an answer, on the same repositories
+
+`web/scripts/check-wild-eval.ts` reads true statements out of each repository, changes one detail in each, and asks whether the checker can tell them apart: 3,335 statements on 25 December 2026.
+
+| Statement about | True ones confirmed | False ones caught |
+| --- | --- | --- |
+| a file | 384 of 384 | 382 of 383 |
+| a line in a file | 384 of 384 | 382 of 384 |
+| a function | 384 of 384 | 384 of 384 |
+| which file a function is in | 384 of 384 | 382 of 384 |
+| a command | 15 of 15 | 15 of 15 |
+| a quotation | 115 of 117 | 115 of 117 |
+
+The false ones it lets through get no mark, or point into a minified file it doesn't read. It checks that things exist. It can't tell whether an explanation of them is right.

@@ -1,8 +1,8 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 637,
-  "edges": 1568,
+  "files": 638,
+  "edges": 1569,
   "tests": 188,
   "cycles": 5
  },
@@ -3164,6 +3164,15 @@
    "fanOut": 6
   },
   {
+   "id": "web/scripts/check-wild-eval.ts",
+   "layer": "web/scripts",
+   "loc": 85,
+   "test": false,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
    "id": "web/scripts/citation-navigation.browser.mjs",
    "layer": "web/scripts",
    "loc": 137,
@@ -4331,7 +4340,7 @@
   {
    "id": "web/src/lib/ask-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 83,
+   "loc": 99,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4340,7 +4349,7 @@
   {
    "id": "web/src/lib/ask-repo.ts",
    "layer": "web/src/lib",
-   "loc": 337,
+   "loc": 342,
    "test": false,
    "exports": [
     "Doc",
@@ -4462,7 +4471,7 @@
   {
    "id": "web/src/lib/landing-ask.test.ts",
    "layer": "web/src/lib",
-   "loc": 77,
+   "loc": 92,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4471,12 +4480,13 @@
   {
    "id": "web/src/lib/landing-ask.ts",
    "layer": "web/src/lib",
-   "loc": 172,
+   "loc": 187,
    "test": false,
    "exports": [
     "AskResult",
     "withInstruction",
     "aboutIt",
+    "missingVersions",
     "SURE",
     "askDocument",
     "FileLine",
@@ -4813,7 +4823,7 @@
   {
    "id": "web/src/lib/proofread.ts",
    "layer": "web/src/lib",
-   "loc": 289,
+   "loc": 291,
    "test": false,
    "exports": [
     "Place",
@@ -4822,7 +4832,7 @@
     "pieces",
     "Proofreader"
    ],
-   "fanIn": 5,
+   "fanIn": 6,
    "fanOut": 0
   },
   {
@@ -7493,7 +7503,7 @@
   {
    "id": "web/src/routes/ask.tsx",
    "layer": "web/src/routes",
-   "loc": 206,
+   "loc": 212,
    "test": false,
    "exports": [
     "Route"
@@ -10195,6 +10205,10 @@
   {
    "from": "web/scripts/benchmark-graph-sql.ts",
    "to": "web/src/lib/rag/storage.ts"
+  },
+  {
+   "from": "web/scripts/check-wild-eval.ts",
+   "to": "web/src/lib/proofread.ts"
   },
   {
    "from": "web/scripts/conversation-eval.ts",
