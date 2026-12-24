@@ -54,3 +54,19 @@ test("a licence of three letters still opens its line", () => {
 test("a question about a language the project never mentions is a no, however it's typed", () => {
   for (const q of ["Which Python version do I need?", "which python version do i need?"]) assert.equal(askRepo(only("# Tool\n\n## Versions\n\nYou need the latest version of the tool."), q).outcome, "refused", q);
 });
+
+test("a version must match whole components starting at the major number", () => {
+  const versions = only("# Tool\n\n## Python support\n\nThis tool supports Python 3.13.10 on Windows and Linux.");
+  for (const v of ["3.1", "3.13.1", "13.10", "v3.1"]) {
+    const answer = askRepo(versions, `Does it support Python ${v}?`);
+    assert.equal(answer.outcome, "refused", v);
+    assert.deepEqual(answer.absent, [v.replace(/^v/, "")]);
+    assert.deepEqual(answer.lines, []);
+    assert.deepEqual(answer.quotes, []);
+  }
+  for (const v of ["3.13", "3.13.10"]) {
+    const answer = askRepo(versions, `Does it support Python ${v}?`);
+    assert.equal(answer.outcome, "found", v);
+    assert.deepEqual(answer.lines, [5]);
+  }
+});
