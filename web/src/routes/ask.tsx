@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Cells } from "@/components/landing/squares/cells";
+import { ask as asking } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
+import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
 import { repoFrom } from "@/lib/landing-repo";
 import { page } from "@/lib/seo";
@@ -14,7 +17,12 @@ export const Route = createFileRoute("/ask")({
   component: Ask,
 });
 
-const RECENT = "intellirag.repos", TRY = ["vitejs/vite", "pytest-dev/pytest", "django/channels", "sindresorhus/p-queue"];
+const RECENT = "intellirag.repos";
+/** Real questions, each checked against the repo's docs. The last one has no answer there, and gets told so. */
+const TRY = [
+  ["psf/requests", "How do I set a timeout?"], ["ollama/ollama", "How do I change where models are stored?"], ["pytest-dev/pytest", "How do I skip a test?"], ["sindresorhus/p-queue", "Can I pause the queue?"],
+  ["fastapi/fastapi", "How do I add CORS?"], ["vitejs/vite", "How do I set up a proxy for the dev server?"], ["sveltejs/svelte", "How do I run the tests?"], ["django/channels", "Does it support GraphQL?"],
+] as const;
 const COMMON = ["What does it do?", "How do I install it?", "How do I run the tests?", "How do I contribute?"];
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
 type Loaded = { status: "none" } | { status: "reading"; repo: string; done: number; of: number } | { status: "failed"; repo: string } | { status: "ready"; lib: Library };
@@ -60,6 +68,37 @@ function Ask() {
   const choose = (path: string, line = 1) => setOpen({ path, line });
   const known = threads[`${lib?.repo}|${answer?.question}`];
 
+  if (state.status === "none" || state.status === "failed") return (
+    <div className="pg">
+      <SiteBar at="ask" action={<a className="bar-go" href="/issues">Find an issue</a>} />
+      <main className="pg-in">
+        <header className="pg-head">
+          <div>
+            <h1>Ask a whole repo.<br />Get the line back.</h1>
+            <p>It reads the README, the contributing guide and the docs, then quotes the line that answers you. If they don't say, it tells you.</p>
+          </div>
+          <Cells scene={asking} still={6} className="pg-count" label="A question is typed, the docs are read, and one line stays lit." />
+        </header>
+        <div className="find">
+          <form className="find-form" data-ask onSubmit={(e) => { e.preventDefault(); void load(repo, question || undefined); }}>
+            <div className="find-fields">
+              <label>Public repo<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name or a GitHub link" autoComplete="off" spellCheck={false} /></label>
+              <label><span>Your question <em>optional, or ask once it's open</em></span><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="How do I run the tests?" autoComplete="off" /></label>
+              <button type="submit" className="pg-go">Open repo</button>
+              <p className="find-check">The reading happens in your browser. Nothing is stored on our side.</p>
+            </div>
+          </form>
+          {state.status === "failed" && <p role="alert" className="find-bad">Couldn't read {state.repo || "that"}. Type a public repo as owner/name, or paste its GitHub link.</p>}
+          <section className="start asks" aria-labelledby="asks-h">
+            <div className="start-top"><h2 id="asks-h">Or open one of these questions</h2>{recent.length > 0 && <div role="group" aria-label="Repos you opened before">{recent.slice(0, 4).map((r) => <button key={r} type="button" onClick={() => void load(r)}>{r}</button>)}</div>}</div>
+            <ul>{TRY.map(([r, q]) => <li key={r}><button type="button" onClick={() => void load(r, q)}><i className="gh" aria-hidden="true" /><em>{r.split("/")[1]}</em><b>{q}</b></button></li>)}</ul>
+          </section>
+        </div>
+      </main>
+      <SiteFoot />
+    </div>
+  );
+
   return (
     <div className="pg pg-app">
       <SiteBar at="ask" action={<a className="bar-go" href={lib ? `/issues?repo=${encodeURIComponent(lib.repo)}` : "/issues"}>{lib ? "Fix an issue here" : "Find an issue"}</a>} />
@@ -85,16 +124,7 @@ function Ask() {
             {answer ? <Said key={answer.question} answer={answer} lib={lib} threads={known} choose={choose} next={COMMON.filter((q) => !asked.some((a) => a.question === q)).slice(0, 3)} ask={(q) => void ask(q, lib)} /> : <div className="talk-start"><h2>What do you want to know?</h2><ul>{COMMON.map((q) => <li key={q}><button type="button" onClick={() => void ask(q, lib)}>{q}</button></li>)}</ul></div>}
           </> : state.status === "reading" ? (
             <div className="talk-wait" role="status"><p>Reading {state.repo}</p><div aria-hidden="true">{Array.from({ length: 60 }, (_, i) => <i key={i} data-on={state.of > 0 && i / 60 < state.done / state.of || undefined} />)}</div><span>{state.of ? `${state.done} of ${state.of} docs` : "Finding its docs"}</span></div>
-          ) : (
-            <div className="talk-none">
-              {state.status === "failed" && <p role="alert" className="find-bad">Couldn't read {state.repo || "that"}. Type a public repo as owner/name, or paste its GitHub link.</p>}
-              <h2>Ask a whole repo.</h2>
-              <p>It reads the README, the contributing guide and the docs, then quotes the line that answers you. If they don't say, it tells you and looks through the issues instead.</p>
-              <form className="talk-box" onSubmit={(e) => { e.preventDefault(); void load(repo); }}><i className="gh" aria-hidden="true" /><input aria-label="Repository to open" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/name or a GitHub link" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go">Open repo</button></form>
-              <ul>{[...new Set([...recent, ...TRY])].slice(0, 6).map((r) => <li key={r}><button type="button" onClick={() => void load(r)}>{r}</button></li>)}</ul>
-              <small>Public repos only. The reading happens in your browser; nothing is stored on our side.</small>
-            </div>
-          )}
+          ) : null}
         </section>
 
         {lib && open && <Reader lib={lib} path={open.path} line={open.line} hits={answer?.path === open.path ? answer.lines : []} />}

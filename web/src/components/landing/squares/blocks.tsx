@@ -3,15 +3,15 @@ import { TRAIL } from "../issue-data";
 import { Cells, type Scene } from "./cells";
 import { ask, free, LOOKED, ship, TAKEN, trace } from "./scenes";
 
-/** A section's opening, on the page's rails: title left, the words and one way onward right. */
+/** A section's opening, on the page's rails: the title with its words under it, and one way onward on the right edge. */
 export function Band({ id, title, lede, more }: { id: string; title: ReactNode; lede?: ReactNode; more?: { href: string; label: string } }) {
   return (
     <header className="band">
-      <h2 id={id} className="lp-h2">{title}</h2>
       <div>
+        <h2 id={id} className="lp-h2">{title}</h2>
         {lede && <p className="lp-sub">{lede}</p>}
-        {more && <a className="lp-btn lp-btn-line" href={more.href}>{more.label}</a>}
       </div>
+      {more && <a className="lp-btn lp-btn-line" href={more.href}>{more.label}</a>}
     </header>
   );
 }

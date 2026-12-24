@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Cells } from "@/components/landing/squares/cells";
+import { ship } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -93,8 +95,11 @@ function Guide() {
       <SiteBar at="first" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="pg-head">
-          <h1>Your first open source<br />contribution, step by step.</h1>
-          <p>Eight steps from "I'd like to help" to a merged pull request. Fill in your project and every command below is ready to paste.</p>
+          <div>
+            <h1>Your first open source<br />contribution, step by step.</h1>
+            <p>Eight steps from "I'd like to help" to a merged pull request. Fill in your project and every command below is ready to paste.</p>
+          </div>
+          <Cells scene={ship} still={7} className="pg-count" label="A branch leaves main, a failing test goes green, and it merges." />
         </header>
         <div className="guide">
           <aside className="guide-side">
