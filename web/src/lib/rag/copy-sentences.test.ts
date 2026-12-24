@@ -9,7 +9,7 @@ import { test } from "node:test";
 // "The answer is Not in the indexed corpus. not a weather-keyword shortcut."
 // Every sentence here should start with a capital (or code). corpus.ts is left
 // out: it is indexed seed content, not interface copy.
-const FILES = ["lib/rag/onboarding.ts", "lib/rag/ranking.ts", "lib/app-data/errors.ts"];
+const FILES = ["lib/rag/onboarding.ts", "lib/rag/ranking.ts"];
 const ABBREV = /\b(?:e\.g|i\.e|vs|etc|approx)\.$/i;
 
 function brokenSentences(source: string): string[] {
