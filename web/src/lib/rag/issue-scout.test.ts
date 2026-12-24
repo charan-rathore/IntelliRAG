@@ -120,6 +120,10 @@ describe("shippedFix", () => {
       "Could you try the 0.103 preview and let us know whether it works?",
     ]) assert.ok(says([said, true]), said);
   });
+  it("keeps the version in the quote", () => {
+    const said = "The chunk alignment fix (rounding non-final chunks in `File._upload_chunk`\ndown to multiples of 256 KiB) was added in #894 (for #886) and shipped in\n`example` 2026.6.0 through 2026.10.1 and `main`:";
+    assert.match(says([said, true])!, /2026\.6\.0 through 2026\.10\.1/);
+  });
   it("isn't fooled by the look-alikes", () => {
     for (const said of [
       "The failing test was added in #4410 (commit 1a2b3c4). Could you take a look?",

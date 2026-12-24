@@ -203,7 +203,7 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
     if (!issue.byMaintainer?.[i]) continue;
     // A wrapped line isn't the end of a sentence; a full stop inside 2026.6.0 isn't either.
     const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
-    if (said) return said.trim().replace(/\s+/g, " ").slice(0, 160);
+    if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 280 ? `${quote.slice(0, 279).trimEnd()}…` : quote; }
   }
   return null;
 }
