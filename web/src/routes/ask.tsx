@@ -26,7 +26,7 @@ const TRY = [
 ] as const;
 const COMMON = ["What does it do?", "How do I install it?", "How do I run the tests?", "How do I contribute?"];
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
-type Loaded = { status: "none" } | { status: "reading"; repo: string; done: number; of: number } | { status: "failed"; repo: string } | { status: "ready"; lib: Library };
+type Loaded = { status: "none" } | { status: "reading"; repo: string; done: number; of: number } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library };
 
 function Ask() {
   const [repo, setRepo] = useState(""), [state, setState] = useState<Loaded>({ status: "none" }), [recent, setRecent] = useState<string[]>([]);
@@ -35,10 +35,11 @@ function Ask() {
 
   const ask = useCallback(async (text: string, from: Library) => {
     const q = text.trim().slice(0, 500); if (!q) return;
-    const { askRepo, askedBefore } = await import("@/lib/ask-repo"), a = askRepo(from, q);
+    const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, a = await fromGitHub(from, askRepo(from, q));
+    if (ticket.current !== mine) return;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
     try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: from.repo, q })}`); } catch { /* the page still works without its own link */ }
-    if (a.outcome === "refused") {
+    if (a.outcome !== "found") {
       const key = `${from.repo}|${q}`;
       setThreads((t) => ({ ...t, [key]: "looking" }));
       const found = await askedBefore(from.repo, q); setThreads((t) => ({ ...t, [key]: found }));
@@ -49,9 +50,9 @@ function Ask() {
     const name = repoFrom(text), mine = ++ticket.current;
     if (!name) return setState({ status: "failed", repo: text });
     setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, done: 0, of: 0 });
-    const { readRepo } = await import("@/lib/ask-repo"), got = await readRepo(name, (done, of) => { if (ticket.current === mine) setState({ status: "reading", repo: name, done, of }); }).catch(() => null);
+    const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (done, of) => { if (ticket.current === mine) setState({ status: "reading", repo: name, done, of }); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
     if (ticket.current !== mine) return;
-    if (!got) return setState({ status: "failed", repo: name });
+    if (typeof got === "string") return setState({ status: "failed", repo: name, why: got });
     setState({ status: "ready", lib: got }); setOpen({ path: got.docs[0]!.path, line: 1 });
     setRecent((was) => { const next = [name, ...was.filter((r) => r.toLowerCase() !== name.toLowerCase())].slice(0, 6); try { window.localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* lasts as long as the page */ } return next; });
     try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: name, ...(first ? { q: first } : {}) })}`); } catch { /* as above */ }
@@ -86,7 +87,7 @@ function Ask() {
         <header className="pg-head">
           <div>
             <h1>Ask a whole repo.<br />Get the line back.</h1>
-            <p>It reads the README, the contributing guide and the docs, then quotes the line that answers you. If they don't say, it tells you.</p>
+            <p>It reads the README, the docs and files like package.json, then quotes the line that answers you. If they don't say, it tells you.</p>
           </div>
           <Cells scene={asking} still={6} className="pg-count" label="A question is typed, the docs are read, and one line stays lit." />
         </header>
@@ -99,7 +100,7 @@ function Ask() {
               <p className="find-check">The reading happens in your browser. Nothing is stored on our side.</p>
             </div>
           </form>
-          {state.status === "failed" && <p role="alert" className="find-bad">Couldn't read {state.repo || "that"}. Type a public repo as owner/name, or paste its GitHub link.</p>}
+          {state.status === "failed" && <p role="alert" className="find-bad">{state.why === "missing" ? `GitHub has no public repo called ${state.repo}. Check the spelling. If it's private, it can't be read here.` : state.why === "empty" ? `${state.repo} is there, but it has nothing to read yet.` : state.why === "offline" ? `GitHub didn't answer, so ${state.repo} couldn't be read. Try again in a minute.` : `${state.repo ? `"${state.repo.slice(0, 80)}" isn't a repo. ` : ""}Type a public repo as owner/name, or paste its GitHub link.`}</p>}
           <section className="start asks" aria-labelledby="asks-h">
             <div className="start-top"><h2 id="asks-h">Or open one of these questions</h2>{recent.length > 0 && <div role="group" aria-label="Repos you opened before">{recent.slice(0, 4).map((r) => <button key={r} type="button" onClick={() => void load(r)}>{r}</button>)}</div>}</div>
             <ul>{TRY.map(([r, q]) => <li key={r}><button type="button" onClick={() => void load(r, q)}><i className="gh" aria-hidden="true" /><em>{r.split("/")[1]}</em><b>{q}</b></button></li>)}</ul>
@@ -123,6 +124,7 @@ function Ask() {
           </form>
           <>
             <p className="side-sum">{lib.docs.length} {lib.docs.length === 1 ? "doc" : "docs"} read{lib.left ? `, ${lib.left} more not read` : ""}</p>
+            {lib.limited && <p className="side-sum">GitHub's hourly limit is up, so only the usual files were read. Open it again later for the rest.</p>}
             <Files lib={lib} open={open?.path ?? null} cited={answer?.path ?? null} also={answer?.also.map((a) => a.path) ?? []} choose={choose} />
           </>
           {asked.length > 1 && <div className="side-more"><h2>Asked here</h2><ul>{asked.map((a, i) => <li key={a.question}><button type="button" aria-current={i === at || undefined} data-no={a.outcome === "refused" || undefined} onClick={() => { setAt(i); if (a.path) choose(a.path, a.lines[0]); }}>{a.question}</button></li>)}</ul></div>}
@@ -146,7 +148,7 @@ function Ask() {
 
 /** The docs as GitHub shows a repo: folders, then files. A square lights on the ones the answer came from. */
 function Files({ lib, open, cited, also, choose }: { lib: Library; open: string | null; cited: string | null; also: string[]; choose: (p: string) => void }) {
-  const folders = useMemo(() => { const by = new Map<string, string[]>(); for (const d of lib.docs) { const cut = d.path.lastIndexOf("/"), dir = cut < 0 ? "" : d.path.slice(0, cut); by.set(dir, [...(by.get(dir) ?? []), d.path]); } return [...by].sort(([a], [b]) => a.localeCompare(b)); }, [lib]);
+  const folders = useMemo(() => { const by = new Map<string, string[]>(); for (const d of cited && !lib.docs.some((x) => x.path === cited) ? [...lib.docs, { path: cited }] : lib.docs) { const cut = d.path.lastIndexOf("/"), dir = cut < 0 ? "" : d.path.slice(0, cut); by.set(dir, [...(by.get(dir) ?? []), d.path]); } return [...by].sort(([a], [b]) => a.localeCompare(b)); }, [lib, cited]);
   const file = (p: string) => <li key={p}><button type="button" title={p} aria-current={p === open || undefined} data-cited={p === cited ? "yes" : also.includes(p) ? "also" : undefined} onClick={() => choose(p)}>{p.split("/").pop()}</button></li>;
   return <nav className="files" aria-label="Docs in this repo">{folders.map(([dir, files]) => dir ? <details key={`${dir}${files.includes(cited ?? "") || files.includes(open ?? "")}`} open={folders.length < 5 || files.includes(cited ?? "") || files.includes(open ?? "") || undefined}><summary>{dir}<span>{files.length}</span></summary><ul>{files.map(file)}</ul></details> : <ul key="root">{files.map(file)}</ul>)}</nav>;
 }
@@ -158,31 +160,33 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
   return (
     <article className="said">
       <h2>{answer.question}</h2>
-      {answer.outcome === "found" ? <>
+      {answer.outcome === "close" && <p className="said-src">The docs don't answer this directly. The closest line they have:</p>}
+      {answer.outcome !== "refused" ? <>
         {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker|make|just|npx) |pytest|tox|nox)/.test(q) || undefined}>{q}</p>)}
-        <p className="said-src">Quoted from {answer.path ? <button type="button" onClick={() => choose(answer.path!, answer.lines[0])}>{answer.path}{answer.lines[0] ? `, line ${answer.lines[0]}` : ""}</button> : "the docs"}</p>
+        {(answer.path || !answer.note) && <p className="said-src">Quoted from {answer.path ? <button type="button" onClick={() => choose(answer.path!, answer.lines[0])}>{answer.path}{answer.lines[0] ? `, line ${answer.lines[0]}` : ""}</button> : "the docs"}</p>}
+        {answer.note && <p className="said-src">{answer.note.replace(/\.$/, "")}. {answer.link && <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a>}</p>}
         {answer.example && <div className="said-code"><div><button type="button" onClick={() => choose(answer.path!, answer.example!.line)}>The docs show it like this</button><button type="button" onClick={() => void copy("code", answer.example!.code)}>{copied === "code" ? "Copied" : "Copy"}</button></div><pre><code>{answer.example.code}</code></pre></div>}
-        <div className="said-do">
+        {answer.outcome === "found" && <div className="said-do">
           <button type="button" className="pg-line" onClick={() => void copy("reply", `> ${quotes.join("\n> ")}\n\n${link ? `[${answer.path}, line ${answer.lines[0]}](${link})` : lib.repo}`)}>{copied === "reply" ? "Copied" : "Copy as a GitHub reply"}</button>
           <button type="button" className="pg-line" onClick={() => void copy("link", window.location.href)}>{copied === "link" ? "Copied" : "Copy link to this answer"}</button>
-        </div>
+        </div>}
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
-        <p className="said-no">{answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
-        <p className="said-src">All {lib.docs.length} docs were checked, so you get a no instead of a guess.</p>
-        <div className="said-also">
+        <p className="said-no">{answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
+        <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>
+      </>}
+      {answer.outcome !== "found" && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}
-        </div>
-      </>}
+        </div>}
       {next.length > 0 && <div className="said-next"><h3>Ask next</h3><ul>{next.map((q) => <li key={q}><button type="button" onClick={() => ask(q)}>{q}</button></li>)}</ul></div>}
     </article>
   );
 }
 
 function Reader({ lib, path, line, hits }: { lib: Library; path: string; line: number; hits: number[] }) {
-  const doc = lib.docs.find((d) => d.path === path), list = useRef<HTMLOListElement>(null), rows = useMemo(() => doc?.text.split("\n") ?? [], [doc]), lit = new Set(hits);
+  const doc = lib.docs.find((d) => d.path === path) ?? lib.project?.files.find((d) => d.path === path), list = useRef<HTMLOListElement>(null), rows = useMemo(() => doc?.text.split("\n") ?? [], [doc]), lit = new Set(hits);
   // Long files are drawn around the line that matters; the rest is one press away.
   const [span, setSpan] = useState(600), from = Math.max(0, Math.min(line - 200, rows.length - span)), to = Math.min(rows.length, from + span);
   useEffect(() => { setSpan(600); }, [path]);

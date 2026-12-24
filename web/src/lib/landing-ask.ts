@@ -23,6 +23,8 @@ export type AskResult = {
   near?: Array<{ heading: string | null; text: string }>;
   /** The section the quotes came from, so they can be found there and not at an earlier copy. */
   from?: string;
+  /** How much of what was asked the quote and its section say, 0 to 1. Only for a whole set of docs. */
+  sure?: number;
   /** Sections the document was cut into. */
   sections: number;
 };
@@ -51,7 +53,36 @@ export function withInstruction(source: string, question: string, text: string):
   return text;
 }
 
-let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
+let cached: { source: string; rows: SearchRow[]; vocab: Set<string>; rare: (t: string) => number } | null = null;
+/** The rarer a word is in these docs, the more it says that a section uses it. */
+function rarity(rows: SearchRow[]): (t: string) => number {
+  const seen = new Map<string, number>();
+  for (const r of rows) for (const t of new Set(contentTokens(`${r.chunk.heading ?? ""} ${r.chunk.text}`))) seen.set(t, (seen.get(t) ?? 0) + 1);
+  const score = (n: number) => Math.log(1 + (rows.length - n + 0.5) / (n + 0.5));
+  // In a README of a few sections every word is common. It still counts for something.
+  return (t) => Math.max(score(seen.get(t) ?? 0), score(0) * 0.25);
+}
+/** "Set a timeout" is about the timeout. A section that sets something else doesn't answer it. */
+const DOING = new Set(contentTokens("set get use make do add change run put enable disable configure create start turn give let allow want need find handle work happen"));
+/** Words people put round a question. A section that shares only these is about something else. */
+const ROUND = new Set(contentTokens("feature request question bug issue feat enhancement way ways possible possibility feasible add adding example examples script some any every correct correctly proper properly specific specifically there anyone really actually exactly try trying want need know tell give doubt consider suggest suggestion support supported use used using usage get getting got make making happen happens seem seems handle handling doesn don didn isn cannot poll someone something anything everything thing things like deal reason through while instead because always never still even able via etc explicitly automatically flag flags option options setting settings parameter parameters argument arguments method methods function command commands set sets setting"));
+/** The share of the question a quote settles, each word counting by how rare it is. Measured in eval/wild-repos. */
+function sureOf(question: string, name: string, quotes: Quote[], section: string, rare: (t: string) => number): number {
+  const own = new Set(contentTokens(name.split("/").pop()!.replace(/[-_.]/g, " "))), asked = [...new Set(contentTokens(question))].filter((t) => !own.has(t)), about = asked.filter((t) => !ROUND.has(t));
+  const worth = (t: string) => rare(t) * (ROUND.has(t) ? 0.15 : 1), all = asked.reduce((n, t) => n + worth(t), 0);
+  if (!all) return 1;
+  // The entry for the very thing that was named: "--port", "maxAge", "cJSON_Parse".
+  if (quotes.some((q) => q.heading && /^[^\s]*[-_.()A-Z][^\s]*$/.test(q.heading.replace(/`/g, "")) && question.toLowerCase().includes(q.heading.replace(/`|\(.*$/g, "").toLowerCase()))) return 1;
+  // "Cancel" is answered by "cancellation".
+  const has = (text: string) => { const all = new Set(contentTokens(text)), long = [...all].filter((t) => t.length > 5); return { has: (t: string) => all.has(t) || (t.length > 5 && long.some((l) => l.startsWith(t) || t.startsWith(l))) || (t.length > 3 && (all.has(t.slice(0, -1)) || all.has(`${t}e`))) }; };
+  const said = has(quotes.map((q) => `${q.heading ?? ""} ${q.text}`).join(" ")), near = has(section);
+  const line = asked.reduce((n, t) => n + (said.has(t) ? worth(t) : 0), 0) / all, round = asked.reduce((n, t) => n + (said.has(t) || near.has(t) ? worth(t) : 0), 0) / all;
+  // "How do I compare two objects?" isn't answered by a line about two objects that never compares them.
+  const act = contentTokens(/\b(?:how (?:do|can|could|should|would) (?:i|we|you|one)|how to|(?:can|could) (?:i|we|you)|possible to|way to)\s+(?:\w+ly\s+)?([a-z]+)/i.exec(question)?.[1] ?? "").find((t) => !ROUND.has(t) && !DOING.has(t));
+  // One shared word out of several is how a coincidence looks.
+  const held = (about.length > 1 && about.filter((t) => said.has(t)).length < 2) || (act && !said.has(act) && !near.has(act)) ? 0.6 : 1;
+  return line * held + 0.35 * (round - line * held);
+}
 
 /**
  * Over a whole set of docs many sections use the right words, and the one
@@ -63,17 +94,18 @@ function namedAfter<T extends { heading: string | null; score: number }>(kept: T
   return [...kept].sort((a, b) => worth(b) - worth(a));
 }
 
-/** "Set a timeout" is about the timeout. A section that sets something else doesn't answer it. */
-const DOING = new Set(contentTokens("set get use make do add change run put enable disable configure create start turn give let allow want need find handle work happen"));
 export function aboutIt(question: string): (text: string) => boolean {
   const thing = contentTokens(question).filter((t) => !DOING.has(t));
   if (!thing.length || !contentTokens(question).some((t) => DOING.has(t))) return () => true;
   return (text) => { const has = new Set(contentTokens(text)); return thing.some((t) => has.has(t)); };
 }
 
+/** Below this a quote is the closest line, not the answer. */
+export const SURE = 0.4;
+
 export function askDocument(source: string, asked: string, name?: string, many = false): AskResult {
   const question = plainQuestion(asked);
-  if (cached?.source !== source) cached = { source, rows: rowsFor(titled(source), { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
+  if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows) }; }
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
@@ -93,10 +125,19 @@ export function askDocument(source: string, asked: string, name?: string, many =
   const other = otherSubject(question, cached.vocab);
   if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };
   // One section answers one question here; the runner-up is noise.
-  const best = many ? namedAfter(kept, question) : kept, near = many ? { from: best[0]!.text, near: best.slice(1, 5).map((c) => ({ heading: c.heading, text: c.text })) } : {};
-  const said = extractiveAnswer(question, best.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
-  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+|\[`[^`]+`\]\([^)]*\))`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: (m[1] ?? m[2])?.replace(/\[`?([^\]`]+)`?\]\([^)]*\)/g, "$1") ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
+  const best = many ? namedAfter(kept, question) : kept;
+  const quoted = (c: (typeof kept)[number]) => {
+    const said = extractiveAnswer(question, [c], { maxPoints: 2 }).split("\n---\n")[0]!;
+    return [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+|\[`[^`]+`\]\([^)]*\))`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: (m[1] ?? m[2])?.replace(/\[`?([^\]`]+)`?\]\([^)]*\)/g, "$1") ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
+  };
+  let from = best[0]!, quotes = quoted(from), sure = many ? sureOf(question, name ?? "", quotes, `${from.heading ?? ""} ${from.text}`, cached.rare) : 1;
+  // The best-ranked section may only brush past the question while the next one says it outright.
+  if (many && sure < SURE) for (const c of best.slice(1, 4)) {
+    const q = quoted(c), s = q.length ? sureOf(question, name ?? "", q, `${c.heading ?? ""} ${c.text}`, cached.rare) : 0;
+    if (s >= 0.7 && s > sure + 0.1) { from = c; quotes = q; sure = s; }
+  }
   if (quotes[0]) quotes[0].text = withInstruction(source, question, quotes[0].text);
+  const near = many ? { from: from.text, sure, near: best.filter((c) => c !== from).slice(0, 4).map((c) => ({ heading: c.heading, text: c.text })) } : {};
   return quotes.length ? { outcome: "found", quotes, absent: [], sections, ...near } : { outcome: "refused", quotes: [], absent: [], sections };
 }
 
@@ -104,7 +145,7 @@ export type FileLine = { n: number; text: string; hit?: true };
 const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/^\s*>\s?|[`*_\\]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Letters and digits only, so a quote is found however it was wrapped or marked up. */
-export const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
+export const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<\/?[a-z]\w*(?:\s+[\w:-]+=(?:"[^"]*"|'[^']*'))+\s*\/?>/gi, "").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
 
 /** The file around the quoted lines, numbered as in the repo, so the quote can be seen where it lives. */
 export function windowOn(source: string, quotes: Quote[], size = 13): FileLine[] {

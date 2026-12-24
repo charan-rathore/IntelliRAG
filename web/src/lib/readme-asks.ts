@@ -57,7 +57,7 @@ function introLine(source: string, question: string, name = ""): Quote | null {
     if (code) continue;
     const h = /^(#{1,6})\s+(.+?)\s*#*$/.exec(line) ?? (/^\s*<h1\b[^>]*>(.*?)(?:<\/h1>|$)/i.exec(line)?.[1] ? ["", "#", /^\s*<h1\b[^>]*>(.*?)(?:<\/h1>|$)/i.exec(line)![1]!] : null);
     const under = /^\s*(?:=+|-{3,})\s*$/.test(line) && para.length === 1;
-    const blank = !line.trim() || /^\s*(?:[-*_]\s*){3,}$|^\s*\|/.test(line) || /^\s*\[[^\]]+\]:\s*\S/.test(line) || /^\s*(?:@\w+\s|<\/?t[dhr]\b|<\/?t(?:able|head|body)\b)/i.test(line) || /^\s*<\/?(?:p|div|table|h\d|ul|center|picture|details)\b[^>]*>\s*$/i.test(line) || /^\s*(?:[-*+]|\d+\.)\s+\S/.test(line);
+    const blank = !line.trim() || /^\s*(?:<br\s*\/?>\s*)+$/i.test(line) || /^\s*(?:[-*_]\s*){3,}$|^\s*\|/.test(line) || /^\s*\[[^\]]+\]:\s*\S/.test(line) || /^\s*(?:@\w+\s|<\/?t[dhr]\b|<\/?t(?:able|head|body)\b)/i.test(line) || /^\s*<\/?(?:p|div|table|h\d|ul|center|picture|details)\b[^>]*>\s*$/i.test(line) || /^\s*(?:[-*+]|\d+\.)\s+\S/.test(line);
     if (h || blank || under) {
       if (under) { title ??= para[0]!; para = []; continue; }
       const text = skip ? (para = [], null) : said();
