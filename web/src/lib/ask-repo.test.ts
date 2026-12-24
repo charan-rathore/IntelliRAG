@@ -32,6 +32,8 @@ test("a version or a thing no page mentions is a no", () => {
 });
 test("guides are read before the rest, and release notes, translations and tests are not", () => {
   assert.deepEqual(docsWorthReading(["docs/z.md", "README.md", "CHANGELOG.md", "docs/guide/start.md", "docs/zh/start.md", "tests/a.md", "CONTRIBUTING.md", "doc/en/announce/release-2.0.rst", "src/a.ts", "README.zh-CN.md", "docs/blog/x.md"].map((path) => ({ path }))), ["README.md", "CONTRIBUTING.md", "docs/guide/start.md", "docs/z.md"]);
+  // A C++ project that keeps its libraries in the repo has hundreds of docs that are not its own.
+  assert.deepEqual(docsWorthReading(["3rdParty/wolfssl/README.md", "third-party/fmt/doc/index.md", "extern/zlib/README.md", "vendored/a.md", "doc/auth.md", "docs/external/api.md", "README.md"].map((path) => ({ path }))), ["README.md", "doc/auth.md", "docs/external/api.md"]);
 });
 
 const only = (text: string, path = "README.md"): Library => ({ repo: "a/tool", left: 0, docs: [{ path, text: `${text}\n\n## Other\n\nThe tool reads files from a folder and prints a report.\n` }] });
