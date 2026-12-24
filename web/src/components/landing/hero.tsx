@@ -22,6 +22,8 @@ const full = (name: string) => REPOS.find((r) => PINNED[r] === name) ?? name;
 /** GitHub's own mark (public/logos/github.svg), in the colour of the text beside it. */
 const GitHubMark = () => <i className="gh" aria-hidden="true" />;
 const HILLS = field(0.42);
+/** The whole manual. Each step lights as the box below does it, and pressing one takes you there. */
+const HOW = [{ id: "repo", says: "Name any public repo", to: "ask-repo" }, { id: "ask", says: "Ask it in plain words", to: "ask-q" }, { id: "line", says: "Get the line that answers", to: "ask-go" }];
 const READ_MS = 900, HOLD_MS = 5600, TYPE_MS = 38;
 const shown = (r: HeroRun): Shown => ({ ...r, repo: full(r.repo), ms: null, issue: { n: r.issue, url: r.url } });
 const bare = (s: string) => s.replace(/\*\*|`|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -36,6 +38,9 @@ const BUG = {
   path: TRAIL.leads[0]!.path,
   view: TRAIL.fix.hunk.filter((l) => !l.startsWith("+")).map((l, n): FileLine => ({ n, text: l.slice(1), ...(l.startsWith("-") ? { hit: true as const } : {}) })),
 };
+
+/** The answering line on GitHub, at the version we read when we know it. */
+const lineUrl = (r: Shown) => { const at = PINNED_AT[r.repo.toLowerCase()], line = r.view.find((l) => l.hit)?.n; return `https://github.com/${r.repo}/blob/${at ?? "HEAD"}/${r.file}?plain=1${line ? `#L${line}` : ""}`; };
 
 /** What you'd say in the thread, with the line it rests on. It links to the exact line where we know which version was read. */
 function reply(r: Shown, own: boolean): string {
@@ -166,6 +171,8 @@ export function Hero() {
   const past = stage === "idle" && result !== null;
   const showing = past ? result.outcome : stage;
 
+  const step = stage === "found" || stage === "refused" ? 2 : stage === "reading" || typed || value || mode !== "repo" ? 1 : 0;
+
   const questions = mode === "repo" ? HERO_RUNS.filter((r) => full(r.repo) === repo) : [];
 
   return (
@@ -181,6 +188,10 @@ export function Hero() {
           </div>
         </div>
       </div>
+
+      <ol className="howto" aria-label="How to use it">
+        {HOW.map((h, i) => <li key={h.id} data-on={i === step || undefined} data-done={i < step || undefined}><button type="button" onClick={() => { takeOver(); if (mode !== "repo") switchTo("repo"); requestAnimationFrame(() => { const el = document.getElementById(h.to); el?.focus({ preventScroll: true }); if (i === 2 && !busy) submit(); }); }}><b>{i + 1}</b>{h.says}</button></li>)}
+      </ol>
 
       <div
         ref={card} className="ask" data-stage={stage} data-mode={mode} data-over={over || undefined}
@@ -204,9 +215,9 @@ export function Hero() {
               <label htmlFor="ask-q">{mode === "bug" ? "Bug report" : "Question"}</label>
               <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} onFocus={takeOver} onChange={(e) => setValue(e.target.value)} />
               {value ? <button type="button" className="ask-clear" aria-label="Clear the question" onClick={() => { setValue(""); input.current?.focus(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.500 4.500 7 7m0-7-7 7" /></svg></button> : <kbd aria-hidden="true">/</kbd>}
-              <button type="submit" className="ask-go" aria-busy={busy}>
+              <button type="submit" id="ask-go" className="ask-go" aria-busy={busy}>
                 <span>{mode === "own" && !own ? "Choose file" : mode === "bug" ? "Trace" : "Ask"}</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.500 4.500v4a3 3 0 0 1-3 3h-8M8 8l-3.500 3.500L8 15" /></svg>
               </button>
             </div>
             <div className="ask-in">
@@ -252,7 +263,7 @@ export function Hero() {
           </div>
           {result && (
             <figure className="ask-file" data-numbers={mode !== "bug" || undefined}>
-              <figcaption>{result.repo ? <GitHubMark /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>}{result.repo && <span>{result.repo} / </span>}{result.file}</figcaption>
+              <figcaption>{result.repo ? <GitHubMark /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>}{result.repo && <span>{result.repo} / </span>}{result.file}{mode === "repo" && showing === "found" && <a href={lineUrl(result)}>Open line {result.view.find((l) => l.hit)?.n}</a>}</figcaption>
               <ol key={`${result.question}${stage === "reading"}`}>
                 {result.view.map((l, i) => <li key={l.n} data-hit={(showing === "found" && l.hit) || undefined} data-head={/^#{1,6} /.test(l.text) || undefined} style={{ ["--i" as string]: i }}><b>{l.n}</b><span>{l.text || " "}</span></li>)}
               </ol>

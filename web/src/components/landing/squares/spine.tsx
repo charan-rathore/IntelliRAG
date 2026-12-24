@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState } from "react";
+import { YEAR } from "../year-data";
 import { Cells, type Scene } from "./cells";
 
 /** The page as a branch: it leaves main, takes a commit at every section, and merges at the end. */
-const LOG: Array<[id: string, label: string]> = [["journey", "Path"], ["code", "Evidence"], ["issue", "Real bug"], ["results", "Results"], ["agents", "Agents"], ["faq", "Questions"], ["end", "Merge"]];
+const LOG: Array<[id: string, label: string]> = [["journey", "What it does"], ["compare", "Compared"], ["more", "Inside"], ["end", "Merge"]];
 const ROW = 46, A = 38, B = 20;
 const y = (i: number) => 28 + (i + 1) * ROW;
 const LAST = LOG.length - 1;
 const WAY = `M${A} 6C${A} 34 ${B} 30 ${B} ${y(0) - 8}V${y(LAST - 1) + 8}C${B} ${y(LAST) - 22} ${A} ${y(LAST) - 26} ${A} ${y(LAST)}`;
 
-/** A year, seven squares a week, that fills as the page is read. */
+/** This project's own commits, a day to a square, filling in as the page is read. */
+const WEEKS = Math.ceil(YEAR.days.length / 7), SQ = 13;
 const year = (read: { current: number }): Scene => (s, t) => {
-  const upTo = read.current * s.rows;
+  const upTo = read.current * WEEKS;
   for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
-    const a = Math.sin(r * 12.9 + c * 78.2) * 43758.5, day = a - Math.floor(a), rest = c === 0 || c === s.cols - 1;
-    if (r > upTo) { s.set(c, r, 0); continue; }
-    const busy = day > (rest ? 0.62 : 0.24) ? 1 + Math.floor(day * 2.6) : 0;
-    s.set(c, r, r > upTo - 1 ? 3.4 + Math.sin(t * 3 + c) : busy);
+    const n = YEAR.days[r * 7 + c];
+    if (n === undefined) { s.set(c, r, -1); continue; }
+    s.set(c, r, r > upTo || !n ? 0 : r > upTo - 1 ? 3.4 + Math.sin(t * 3 + c) : n > 12 ? 4 : n > 6 ? 3 : n > 2 ? 2 : 1);
   }
 };
 
-/** The margins: your branch on the left, your year on the right. */
+/** The margins: where you are on the left, how this was built on the right. */
 export function Spine() {
   const root = useRef<HTMLDivElement>(null), done = useRef<SVGPathElement>(null), read = useRef(0), scene = useRef(year(read));
   const [on, setOn] = useState(-1);
@@ -50,7 +51,10 @@ export function Spine() {
           {LOG.map(([id, label], i) => <a key={id} href={`#${id}`} style={{ top: y(i) - 16, ["--x" as string]: `${i === LAST ? A : B}px` }} data-done={i <= on || undefined} aria-current={i === on ? "location" : undefined}><span>{label}</span><i aria-hidden="true" /></a>)}
         </nav>
       </div>
-      <div className="mg mg-r" aria-hidden="true"><Cells scene={scene.current} size={13} still={0} className="year" /></div>
+      <div className="mg mg-r"><a className="year" href="https://github.com/charan-rathore/IntelliRAG/commits/main" style={{ ["--weeks" as string]: WEEKS }}>
+        <Cells scene={scene.current} size={SQ} still={0} />
+        <span><b>{YEAR.commits}</b> commits since {YEAR.since}</span>
+      </a></div>
     </div>
   );
 }

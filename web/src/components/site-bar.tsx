@@ -19,15 +19,18 @@ const REPO = "https://github.com/charan-rathore/IntelliRAG";
  * trailing one, which is what makes it stretch.
  */
 export function SiteSwitch({ at }: { at: SitePage }) {
-  const row = useRef<HTMLElement>(null), pane = useRef<HTMLElement>(null);
+  const row = useRef<HTMLElement>(null), pane = useRef<HTMLElement>(null), lens = useRef<HTMLElement>(null);
   useEffect(() => {
-    const el = row.current!, win = pane.current!;
+    const el = row.current!, wins = [pane.current!, lens.current!];
     let was = -1;
     const to = (a: HTMLElement | null) => {
       if (!a) return;
       const l = a.offsetLeft, r = el.clientWidth - l - a.offsetWidth;
-      win.dataset.dir = l >= was ? "on" : "back"; was = l;
-      win.style.setProperty("--l", `${l}px`); win.style.setProperty("--r", `${r}px`); requestAnimationFrame(() => { win.dataset.ready = ""; });
+      for (const win of wins) {
+        win.dataset.dir = l >= was ? "on" : "back";
+        win.style.setProperty("--l", `${l}px`); win.style.setProperty("--r", `${r}px`); requestAnimationFrame(() => { win.dataset.ready = ""; });
+      }
+      was = l;
     };
     const home = () => to(el.querySelector<HTMLElement>("[aria-current]"));
     const over = (e: Event) => { const a = (e.target as HTMLElement).closest("a"); if (a) to(a); };
@@ -40,6 +43,7 @@ export function SiteSwitch({ at }: { at: SitePage }) {
   return (
     <nav ref={row} className="sw" aria-label="Main">
       <i ref={pane} className="sw-pane" aria-hidden="true" />
+      <i ref={lens} className="sw-lens" aria-hidden="true" />
       {PAGES.map((p) => (
         <a key={p.id} href={p.href} aria-current={p.id === at ? "page" : undefined}>
           <span className="sw-long">{p.label}</span><span className="sw-short">{p.short}</span>
@@ -53,7 +57,7 @@ export function SiteSwitch({ at }: { at: SitePage }) {
 export function SiteBar({ at, action }: { at: SitePage; action?: ReactNode }) {
   return (
     <header className="bar-wrap">
-      <div className="bar">
+      <div className="bar glass">
         <a href="/" className="bar-brand" aria-label="IntelliRAG home"><LogoMark className="bar-mark" /><Wordmark /></a>
         <SiteSwitch at={at} />
         <div className="bar-end">

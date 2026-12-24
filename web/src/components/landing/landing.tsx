@@ -3,7 +3,9 @@ import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
 import { SiteBar } from "@/components/site-bar";
+import { Compare } from "./compare";
 import { Hero } from "./hero";
+import { More } from "./more";
 import { Evals } from "./evals";
 import { WorksWith } from "./bento";
 import { Band, Journey, Win } from "./squares/blocks";
@@ -35,16 +37,14 @@ export function Landing() {
         <Hero />
         <WorksWith />
         <Journey />
-        <OnCode />
-        <IssueTrail />
-        <Proof />
-        <details className="pr">
-          <summary>See every run, and the ideas that lost</summary>
-          <Evals />
-          <Tried />
-        </details>
-        <Agents />
-        <Faq />
+        <Compare />
+        <More items={[
+          { id: "bug", label: "A real bug, traced", body: <IssueTrail /> },
+          { id: "choose", label: "How it chooses", body: <OnCode /> },
+          { id: "scores", label: "How often it's right", body: <><Proof /><details className="pr"><summary>See every run, and the ideas that lost</summary><Evals /><Tried /></details></> },
+          { id: "agent", label: "In your agent", body: <Agents /> },
+          { id: "questions", label: "Questions", body: <Faq /> },
+        ]} />
         <Closing />
       </main>
       <Footer />
