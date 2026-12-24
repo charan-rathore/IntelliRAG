@@ -15,6 +15,7 @@ import { Route as CheckRouteImport } from './routes/check'
 import { Route as FirstContributionRouteImport } from './routes/first-contribution'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiEvalRouteImport } from './routes/api/eval'
@@ -55,6 +56,11 @@ const IssuesRoute = IssuesRouteImport.update({
 const LabRoute = LabRouteImport.update({
   id: '/lab',
   path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeRoute = PracticeRouteImport.update({
+  id: '/practice',
+  path: '/practice',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WalkthroughRoute = WalkthroughRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   FirstContributionRoute: typeof FirstContributionRoute
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
+  PracticeRoute: typeof PracticeRoute
   WalkthroughRoute: typeof WalkthroughRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiEvalRoute: typeof ApiEvalRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/lab'
       fullPath: '/lab'
       preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice': {
+      id: '/practice'
+      path: '/practice'
+      fullPath: '/practice'
+      preLoaderRoute: typeof PracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/walkthrough': {
@@ -382,6 +402,7 @@ const rootRouteChildren: RootRouteChildren = {
   FirstContributionRoute: FirstContributionRoute,
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
+  PracticeRoute: PracticeRoute,
   WalkthroughRoute: WalkthroughRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiEvalRoute: ApiEvalRoute,

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import type { AskResult, FileLine } from "@/lib/landing-ask";
 import { PINNED, PINNED_AT, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
+import { liftLine } from "./lift";
 import { Cells } from "./squares/cells";
 import { field } from "./squares/scenes";
 import { Brackets } from "./squares/spine";
@@ -165,6 +166,8 @@ export function Hero() {
     if (value.trim() && value.trim() !== BUG.question) { if (/github\.com\/[^/\s]+\/[^/\s]+\/issues\/\d+/i.test(value)) window.location.assign(`/issues?${new URLSearchParams({ repo: value.trim() })}`); else setTrouble("Paste the issue's GitHub link, so we know which project's code to look in."); }
     else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest-dev/pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
   };
+  const before = useRef<AskStage>(stage);
+  useLayoutEffect(() => { if (before.current === "reading" && stage === "found") liftLine(card.current!.querySelector(".ask-file li[data-hit]"), card.current!.querySelector(".ask-a")); before.current = stage; }, [stage]);
   const hint = mode === "bug" ? "Paste a GitHub issue link" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
   const busy = stage === "reading";
   // While the replay types its next question, the last answer stays, dimmed: a visitor never lands on an empty box.
@@ -184,7 +187,7 @@ export function Hero() {
           <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
           <div className="lp-hero-cta">
             <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
-            <a className="lp-btn lp-btn-ghost" href="/issues">Find a first issue</a>
+            <a className="lp-btn lp-btn-ghost" href="/first-contribution">New to open source?</a>
           </div>
         </div>
       </div>
@@ -245,7 +248,7 @@ export function Hero() {
           <div className="ask-say" aria-live="polite">
             {busy && <p className="ask-busy">Reading<i /><i /><i /></p>}
             {showing === "found" && result && (
-              <div key={result.question}>
+              <div key={result.question} data-lifted="">
                 {result.quotes[0]?.heading && <p className="ask-where">{bare(result.quotes[0].heading)}</p>}
                 <p className="ask-a" data-long={bare(result.quotes[0]!.text).length > 130 || undefined}>{bare(result.quotes[0]!.text)}</p>
                 {mode === "bug" ? <p className="ask-src">The first of {TRAIL.filesSearched} files. The fix that was merged changed this line. <a href="#issue">Follow the whole trail</a></p>

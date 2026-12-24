@@ -172,7 +172,7 @@ export class Proofreader {
     if (prose) for (const c of this.claims) if (c.rule === "quote") {
       const have = this.quoted.get(c);
       if (have && have.path < path) continue;
-      const want = bones(c.text); let all = "", ends: number[] = [];
+      const want = bones(c.text); const ends: number[] = []; let all = "";
       for (const l of text.split("\n")) { all += bones(l); ends.push(all.length); }
       const i = all.indexOf(want);
       if (i >= 0) this.quoted.set(c, { path, line: ends.findIndex((e) => e > i) + 1 });

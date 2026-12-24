@@ -179,6 +179,7 @@ function Footer() {
         <nav aria-label="Product">
           <p className="lp-foot-h">Product</p>
           <a href="/ask">Ask a repo</a>
+          <a href="/practice">Practice</a>
           <a href="/issues">Find an issue</a>
           <a href="/first-contribution">First pull request</a>
           <a href="/lab">The lab</a>

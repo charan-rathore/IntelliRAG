@@ -55,7 +55,7 @@ it('counts a comment mention as no use at all', () => {
 
 it('every export of the rag library is used outside the file that declares it', () => {
   const self = resolve(fileURLToPath(import.meta.url));
-  const files = ['src', 'scripts', 'server']
+  const files = ['src', 'scripts']
     .flatMap((d) => walk(join(web, d)))
     .filter((f) => resolve(f) !== self);
   const sources = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]));

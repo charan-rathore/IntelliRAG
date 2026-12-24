@@ -134,6 +134,8 @@
 .ask-out[data-past] .ask-say > div, .ask-out[data-past] .ask-file ol { opacity: 0.4; }
 .ask-say { padding: 30px 28px 28px 24px; }
 .ask-say > div { animation: say 480ms var(--ease) backwards; } @keyframes say { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
+/* A found answer arrives as its line (components/landing/lift.ts), so only what surrounds it fades in, once it has landed. */
+.ask-say > [data-lifted] { animation: none; } .ask-say > [data-lifted] > :not(.ask-a) { animation: say 360ms 560ms var(--ease) backwards; }
 .ask-where { margin: 0 0 8px; font-size: var(--t-base); color: var(--muted); }
 .ask-a { margin: 0; font-size: var(--t-2xl); line-height: 1.24; letter-spacing: -0.022em; font-weight: 500; text-wrap: pretty; } .ask-a[data-long] { font-size: var(--t-xl); line-height: 1.34; letter-spacing: -0.015em; }
 .ask-a q { quotes: none; color: var(--acc-text); }
@@ -163,7 +165,7 @@
   .ask-try { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -6px; padding: 6px 6px 0 14px; } .ask-try > * { flex: none; } .ask-chip { max-width: none; min-height: 42px; }
   .ask-out { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; } .ask-out[data-open] { height: 480px; } .ask-say { padding: 22px 18px; min-height: 200px; } .ask-file { border-width: 1px 0 0; } .ask-a { font-size: var(--t-xl); } .ask-file[data-numbers] li:nth-child(-n+2):not([data-hit]) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .ask-say > div, .ask-file li, .ask-file li::before { animation: none !important; } .ask-out, .ask-say > div, .ask-file ol, .ask-modes > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-say > div, .ask-say > [data-lifted] > *, .ask-file li, .ask-file li::before { animation: none !important; } .ask-out, .ask-say > div, .ask-file ol, .ask-modes > i { transition: none; } }
 
 /* Every run, folded away until someone wants to check. */
 .pr > summary { display: flex; align-items: center; justify-content: space-between; min-height: 84px; padding: 0 56px; font-size: var(--t-xl); font-weight: 500; letter-spacing: -0.015em; cursor: pointer; list-style: none; transition: background-color var(--d-base); }

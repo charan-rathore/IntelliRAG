@@ -135,7 +135,7 @@ export function paragraphUnits(text: string): Array<[number, number]> {
   }
   const out: Array<[number, number]> = [];
   for (let i = 0; i < raw.length; i++) {
-    let [a, b] = raw[i]!;
+    const a = raw[i]![0]; let b = raw[i]![1];
     const fences = () => (text.slice(a, b).match(/^\s*```/gm) ?? []).length;
     const headingOnly = () => /^\s*#{1,6}\s/.test(text.slice(a, b)) && !text.slice(a, b).trim().includes("\n");
     while (i + 1 < raw.length && (fences() % 2 === 1 || headingOnly())) b = raw[++i]![1];

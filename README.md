@@ -5,16 +5,16 @@
 <h1 align="center">Intelli<b>RAG</b></h1>
 
 <p align="center">
-  <b>For developers reading a library's docs or a teammate's repo.</b><br>
-  Ask a question and every sentence of the answer points at the line that proves it.<br>
-  When the source doesn't say, you get a plain no instead of a confident guess.
+  <b>Go from reading your first line of a big repo to being someone its maintainers know.</b><br>
+  Practise on real bugs, ask any repo a question and get the line that answers it,<br>
+  and find an issue nobody else is already fixing. No sign-in, no key.
 </p>
 
 <p align="center">
-  <a href="https://intellirag-live-own-track.vercel.app/"><b>Try it</b></a> ·
-  <a href="#run-it">Run it</a> ·
-  <a href="#use-it-from-your-coding-agent">Use it from Claude Code or Codex</a> ·
-  <a href="eval/README.md">What we measure</a>
+  <a href="https://intellirag-live-own-track.vercel.app/"><b>Open it</b></a> ·
+  <a href="https://intellirag-live-own-track.vercel.app/practice">Practise on a real bug</a> ·
+  <a href="https://intellirag-live-own-track.vercel.app/first-contribution">First pull request</a> ·
+  <a href="#use-it-from-your-coding-agent">Use it from Claude Code or Codex</a>
 </p>
 
 <p align="center">
@@ -23,38 +23,41 @@
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" srcset="docs/images/readme/landing-dark.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/landing-dark.jpg">
-  <img alt="The IntelliRAG landing page. A box asks the p-queue README a real GitHub issue title: clear() should reject pending tasks? A commit graph flows into the box, one lane lights up, and line 353 of the README is highlighted as the answer. Asked to support deno, it says the README never mentions deno." src="docs/images/readme/landing-light.jpg">
-</picture>
+<a href="https://intellirag-live-own-track.vercel.app/"><img alt="Asked 'hey, how do I cancel a task? thanks!', IntelliRAG quotes the p-queue README and opens it at line 885, highlighted, next to a reply ready to paste on GitHub." src="docs/images/readme/home.jpg"></a>
 
-A chat model answers either way, and its wrong answers usually arrive with sources attached. IntelliRAG checks whether the evidence exists **before** any model runs. No evidence, no answer. Ask the p-queue or node-redis docs anything on the [live page](https://intellirag-live-own-track.vercel.app/), or drop in a file of your own. It runs in your browser, with no key.
+## The way in
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/cards-dark.jpg">
-  <img alt="Five cards: every answer shows its line; or a straight no; follow up like a person; still works when the AI doesn't; tell it what was right." src="docs/images/readme/cards-light.jpg">
-</picture>
+| | You want to | Go to |
+| --- | --- | --- |
+| 1 | Get good at reading other people's code | [**Practice**](https://intellirag-live-own-track.vercel.app/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
+| 2 | Understand one project | [**Ask a repo**](https://intellirag-live-own-track.vercel.app/ask): plain words in, the exact line of its docs out |
+| 3 | Find something to fix | [**Find an issue**](https://intellirag-live-own-track.vercel.app/issues): only ones without an open pull request, with the files to open first |
+| 4 | Get it merged, then do it again | [**First pull request**](https://intellirag-live-own-track.vercel.app/first-contribution): every command filled in for your project, and what to do after |
+| | Know if an AI made something up | [**Check an answer**](https://intellirag-live-own-track.vercel.app/check): every file, function and command it named, looked up in the code |
 
-## Start from a bug report
+### Practise on bugs that are already fixed
 
-Give it a repo and it finds open issues you could fix, points at the file to open first, and marks every claim on the reporter's own words. This is a real pytest issue, and the file it picks first is the one the merged fix changed.
+Each one is shown as it was the day before the fix. You click the line you'd change. Hints are about that exact code, and the answer waits until you've tried. Then you see the real fix, the test that came with it, and why it happened.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/issue-dark.jpg">
-  <img alt="A real pytest bug report on the left with the error, operating system and version highlighted. On the right, five steps from reading the report to how it was really fixed, with a thread from the highlighted error to the line that uses it." src="docs/images/readme/issue-light.jpg">
-</picture>
+<a href="https://intellirag-live-own-track.vercel.app/practice"><img alt="A real pytest bug. On the left, the report, a wrong guess with a note saying why it's wrong, and a first hint. On the right, the code before the fix, with line numbers." src="docs/images/readme/practice.jpg"></a>
+
+### Catch what an AI invented
+
+We asked an AI about Ollama from memory. It named 20 files, functions and settings, and 5 of them don't exist. No AI does the marking: a small [Rust program](crates/proofread/) reads the repo and looks each name up.
+
+<a href="https://intellirag-live-own-track.vercel.app/check"><img alt="An AI's answer about Ollama marked like homework: 15 of 20 names ticked, 5 circled in red because they aren't in the repo, with a guess at what one of them meant." src="docs/images/readme/check.jpg"></a>
 
 ## Does it work?
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/results-dark.jpg">
-  <img alt="45% right file first on 170 real bug reports, against 35% for text match. 86% of follow-up questions with everything they need, against 64% without memory. 54% of 63 questions strangers asked on GitHub answered or refused correctly, against 43% before the new gate." src="docs/images/readme/results-light.jpg">
-</picture>
+| On real questions and bug reports | Without it | With it |
+| --- | --- | --- |
+| Right file first, 170 bug reports from pytest, sphinx, scikit-learn and django | 35% (text match) | **45%** |
+| Follow-up questions that kept everything they needed | 64% (no memory) | **86%** |
+| Says no when the docs don't cover it, 48 real questions | 1 of 48 (plain search) | **25 of 48** |
+| Same answer however the question is worded, 1,980 rewordings | 88% (before we fixed it) | **100%** |
+| Wrong names caught by the checker, planted on purpose | | **287 of 287** |
 
-Every number compares IntelliRAG with a baseline on the same questions, and the main ones are checked on every push. Asked 48 real questions the docs don't cover, it said no to 25. Plain search said no to 1. Being that careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many.
-
-[Every result, including the ones we lost, and what it can't do yet](eval/README.md).
+Being careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many. [Every result, including the ones we lost](eval/README.md), can be rerun, and the main ones run on every push.
 
 ## How it fits together
 
@@ -67,22 +70,22 @@ The check comes before the model. If the model fails after that, you still get t
 
 | Where | What |
 | --- | --- |
-| [`web/`](web/) | The app: landing page at `/`, the lab at `/lab`, the retrieval runtime in `web/src/lib/rag` |
-| [`mcp/`](mcp/) | The MCP server your agent calls, bundled from the same runtime |
-| [`eval/`](eval/) | Datasets, frozen runs and a README per eval, including the negative results |
-| [`skills/`](skills/) | Agent instructions for Claude Code, Codex and Hermes |
-| [`rag-platform/`](rag-platform/) | A Python reference implementation, outside the served app ([docs](docs/PYTHON-PLATFORM.md)) |
+| [`web/`](web/) | The site and the engine behind it (`web/src/lib/rag`) |
+| [`mcp/`](mcp/) | The same engine as a tool your coding agent can call |
+| [`crates/proofread`](crates/proofread/) | The answer checker, in Rust |
+| [`eval/`](eval/) | Every test set, run and result |
+| [`rag-platform/`](rag-platform/) | An earlier version in Python, outside the site ([docs](docs/PYTHON-PLATFORM.md)) |
 
 ## Run it
 
 ```sh
 git clone https://github.com/charan-rathore/IntelliRAG.git && cd IntelliRAG/web
 npm ci
-npm run dev        # http://localhost:8080  (landing at /, lab at /lab)
+npm run dev        # http://localhost:8080
 npm test           # unit, retrieval and landing tests
 ```
 
-You need Node 20 or newer. No key is needed: you get the pinned p-queue source and quoted answers, like the demo. Locally the database is a PGlite directory on disk, so you can also add your own GitHub repository or paste a document. For written answers, put `OPENROUTER_API_KEY` or `GEMINI_API_KEY` in `web/.env` ([`.env.example`](web/.env.example) lists every setting).
+You need Node 20 or newer, and no key. The database is a folder on your disk. If you want answers written by a model as well as quoted, put `OPENROUTER_API_KEY` or `GEMINI_API_KEY` in `web/.env` ([`.env.example`](web/.env.example) lists every setting).
 
 ### Use it from your coding agent
 
@@ -90,7 +93,11 @@ You need Node 20 or newer. No key is needed: you get the pinned p-queue source a
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG
 ```
 
-Seven tools: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. They run the same retrieval, gate and packing as the lab. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+Seven tools: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. They answer the same way the site does: the line, or a plain no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+
+## Help out
+
+Broken answer? [Open an issue](https://github.com/charan-rathore/IntelliRAG/issues/new) with the repo and the question, and that's enough to go on. Want to add a practice bug? Pick a merged fix that's under ten lines and has a test, and add it to [`bugs.ts`](web/src/lib/practice/bugs.ts).
 
 ## More
 

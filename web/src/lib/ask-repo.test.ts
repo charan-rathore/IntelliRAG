@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asMarkdown, askRepo, docsWorthReading, type Library } from "./ask-repo";
+import { asMarkdown, askRepo, exampleAfter, docsWorthReading, type Library } from "./ask-repo";
 
 const rst = "=======\nMy Tool\n=======\n\n.. image:: https://ci/badge.svg\n   :target: https://ci\n\nMy Tool counts words in a file.\n\nInstalling\n----------\n\nRun ``pip install my-tool``.\n\nSkipping files\n--------------\n\nUse :option:`--skip` to leave a file out of\nthe count when it is generated.\n";
 const lib: Library = { repo: "a/my-tool", left: 0, docs: [
@@ -32,6 +32,8 @@ test("a version or a thing no page mentions is a no", () => {
 });
 test("guides are read before the rest, and release notes, translations and tests are not", () => {
   assert.deepEqual(docsWorthReading(["docs/z.md", "README.md", "CHANGELOG.md", "docs/guide/start.md", "docs/zh/start.md", "tests/a.md", "CONTRIBUTING.md", "doc/en/announce/release-2.0.rst", "src/a.ts", "README.zh-CN.md", "docs/blog/x.md"].map((path) => ({ path }))), ["README.md", "CONTRIBUTING.md", "docs/guide/start.md", "docs/z.md"]);
+  // A C++ project that keeps its libraries in the repo has hundreds of docs that are not its own.
+  assert.deepEqual(docsWorthReading(["3rdParty/wolfssl/README.md", "third-party/fmt/doc/index.md", "extern/zlib/README.md", "vendored/a.md", "doc/auth.md", "docs/external/api.md", "README.md"].map((path) => ({ path }))), ["README.md", "doc/auth.md", "docs/external/api.md"]);
 });
 
 const only = (text: string, path = "README.md"): Library => ({ repo: "a/tool", left: 0, docs: [{ path, text: `${text}\n\n## Other\n\nThe tool reads files from a folder and prints a report.\n` }] });
@@ -53,6 +55,30 @@ test("a licence of three letters still opens its line", () => {
 });
 test("a question about a language the project never mentions is a no, however it's typed", () => {
   for (const q of ["Which Python version do I need?", "which python version do i need?"]) assert.equal(askRepo(only("# Tool\n\n## Versions\n\nYou need the latest version of the tool."), q).outcome, "refused", q);
+});
+
+test("asked how, it leads with what to do and shows the docs' own example", () => {
+  const doc = "# Queue\n\n## Cancelling\n\nUse `AbortSignal` for targeted cancellation. When aborted, a queued task is removed and the `.add()` promise rejects.\n\nLike this:\n\n```js\n  const c = new AbortController();\n  c.abort();\n```\n\n## Next\n\nNothing about tasks here.\n";
+  const a = askRepo(only(doc), "How do I cancel a queued task?");
+  assert.match(a.quotes[0]!.text, /^Use `AbortSignal`.*rejects\.$/);
+  assert.deepEqual(a.example, { code: "const c = new AbortController();\nc.abort();", line: 10 });
+  assert.equal(askRepo(only(doc), "Is a queued task removed when aborted?").example, undefined);
+  // Not from the next section, and not a whole page of code.
+  assert.equal(exampleAfter("a\n\n## b\n\n```\nx\n```", 1), undefined);
+  assert.equal(exampleAfter(`a\n\n\`\`\`\n${"x\n".repeat(40)}\`\`\``, 1), undefined);
+});
+
+test("a contributor's first two questions get a command and a first step", () => {
+  const guide = "# Contributing\n\nThank you for your interest! We love pull requests and we are so happy that you are here with us today, reading this page about how the project works.\n\n## Setting up\n\n1. Fork the repository and clone your fork.\n2. Install the tools.\n\n## Testing\n\nRun one file with `pytest tests/test_a.py`, or everything:\n\n```sh\npytest\n```\n\n## Style\n\nWe format with a tool. Nothing here needs doing by hand, so don't worry about it at all, and don't send pull requests that only change formatting.\n";
+  const lib: Library = { repo: "a/tool", left: 0, docs: [{ path: "README.md", text: "# Tool\n\nA tool. We welcome contributions.\n" }, { path: "CONTRIBUTING.md", text: guide }] };
+  for (const q of ["how do I run the tests?", "How to run tests locally"]) { const a = askRepo(lib, q); assert.deepEqual([a.path, a.quotes[0]!.text, a.lines], ["CONTRIBUTING.md", "pytest", [15]], q); }
+  const a = askRepo(lib, "how do I contribute?");
+  assert.deepEqual([a.path, a.quotes[0]!.text, a.also.map((x) => x.heading)], ["CONTRIBUTING.md", "Fork the repository and clone your fork.", ["Setting up", "Testing", "Style"]]);
+});
+test("setting one thing doesn't answer how to set another", () => {
+  const doc = "# Tool\n\n## Colours\n\nYou can set the colour of every heading, and set the size too. Set it once and it stays set.\n\n## Ports\n\nThe port is 8080.\n";
+  assert.equal(askRepo(only(doc), "how do I set a timeout?").outcome, "refused");
+  assert.equal(askRepo(only(doc), "how do I set the colour?").outcome, "found");
 });
 
 test("a version must match whole components starting at the major number", () => {

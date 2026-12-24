@@ -847,6 +847,8 @@ var FRONT = [
   // A list or quote marker carried along from wherever it was copied.
   /^(?:[-*+>]|\d+[.)])\s+(?=\S+\s)/,
   new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS}))`, "i"),
+  // How issue titles are labelled: "[Q] ...", "[Bug]: ...", "Feature request: ...".
+  /^\[(?:q|question|bug|help|help wanted|support|feature|feature request|feat|docs?|enhancement|rfc|proposal)\]\s*:?\s*(?=\S)/i,
   /^(?:(?:quick|dumb|stupid|silly|noob|newbie|beginner|simple) )?question\s*[:,.]\s*/i,
   /^(?:sorry|apologies|ok(?:ay)?|so|um+|well|just wondering|please)\s*,\s*/i,
   new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS}))`, "i"),
@@ -918,7 +920,8 @@ function paragraphUnits(text) {
   }
   const out = [];
   for (let i = 0; i < raw.length; i++) {
-    let [a, b] = raw[i];
+    const a = raw[i][0];
+    let b = raw[i][1];
     const fences = () => (text.slice(a, b).match(/^\s*```/gm) ?? []).length;
     const headingOnly = () => /^\s*#{1,6}\s/.test(text.slice(a, b)) && !text.slice(a, b).trim().includes("\n");
     while (i + 1 < raw.length && (fences() % 2 === 1 || headingOnly())) b = raw[++i][1];
@@ -2260,7 +2263,7 @@ var DefinitionIndex = class {
 var MAX_ASKED_PER_PASSAGE = 16;
 var MAX_DREAMS_PER_PASSAGE = 3;
 function trim(asked) {
-  let dreams = asked.filter((a) => a.by === "dream");
+  const dreams = asked.filter((a) => a.by === "dream");
   if (dreams.length > MAX_DREAMS_PER_PASSAGE) {
     const drop = new Set(dreams.slice(0, dreams.length - MAX_DREAMS_PER_PASSAGE));
     asked = asked.filter((a) => !drop.has(a));
