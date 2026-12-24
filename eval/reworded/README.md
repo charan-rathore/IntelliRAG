@@ -7,9 +7,11 @@ This exam has no answer key, so there's no key to get wrong. It asks each of twe
 | Eleven real projects, 1,980 rewordings | Before | After |
 | --- | --- | --- |
 | Same answer as the plain question | 1,740 (88%) | **1,980 (100%)** |
-| Quotes on the line they claim | 177 of 187 | **184 of 184** |
+| Quotes on the line they claim | 177 of 187 | **165 of 165** |
 
 The projects are uv, channels, FastAPI, Kivy, Ollama, pandas, requests, pytest, p-queue, Svelte and Vite. It says nothing about whether the plain answer was right. [`real-questions`](../real-questions/README.md) does that, and its score didn't change.
+
+Nineteen fewer quotes than the first run is the point: reading them all showed five projects answering "How do I set a timeout?" with something else that can be *set*. They now say no. The other changes are "run the tests" and "contribute", which used to quote a sentence and now give the command or the first step.
 
 ## What it found
 
