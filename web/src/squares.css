@@ -13,9 +13,9 @@
 .band, .ww, .lp main > section::before { --x: calc((100vw - var(--rail)) / 2); }
 .band::after, .lp main > section:not(.lp-hero)::before { content: ""; position: absolute; height: 1px; left: 50%; width: 100vw; margin-left: -50vw; background: var(--line); pointer-events: none; }
 .lp main > section:not(.lp-hero)::before { top: 0; } .band::after { bottom: 0; }
-.band { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; align-items: end; gap: var(--s-9); padding: 72px 40px 36px; }
+.band { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-7); padding: 80px 40px 40px; }
 .band::before { content: ""; position: absolute; left: -3px; right: -3px; bottom: -2px; height: 5px; z-index: 1; background: linear-gradient(var(--line-2), var(--line-2)) 0 0 / 5px 5px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 100% 0 / 5px 5px no-repeat; }
-.band .lp-sub { margin: 0; text-wrap: pretty; } .band .lp-btn { margin-top: 18px; }
+.band .lp-sub { margin: var(--s-4) 0 0; max-width: 560px; text-wrap: pretty; }
 .in { padding: 40px; }
 .lp-h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.12; }
 
@@ -56,7 +56,7 @@
 .cl-in { padding-bottom: 72px; padding-top: 72px; } .card.cl { padding: 5px; text-align: left; overflow: visible; } .card.cl > div { position: relative; overflow: hidden; padding: 72px 48px; } .card.cl > div > * { position: relative; z-index: 1; } .lp .cl .cl-field { position: absolute; inset: 0; z-index: 0; } .cl .lp-sub { margin: var(--s-4) 0 var(--s-6); } .cl .lp-hero-cta { margin: 0; }
 .lp-footer { max-width: none; width: var(--rail); padding: 56px 40px 0; border: solid var(--line); border-width: 1px 1px 0; }
 @media (max-width: 860px) {
-  .hero-head, .two, .three { grid-template-columns: minmax(0, 1fr); } .hero-head { gap: var(--s-5); } .lp-hero { padding: 48px 14px; } .in { padding: 14px; } .band { padding: 56px 18px 28px; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .pr { margin: 0 14px 28px; }
+  .hero-head, .two, .three { grid-template-columns: minmax(0, 1fr); } .hero-head { gap: var(--s-5); } .lp-hero { padding: 48px 14px; } .in { padding: 14px; } .band { padding: 56px 18px 28px; flex-direction: column; align-items: flex-start; gap: var(--s-4); } .pr { margin: 0 14px 28px; }
   .card > div { padding: 20px; } .screen { height: 280px; margin: 20px -10px -10px; } .lp .lp-agents, .lp .lp-faq { padding: 64px 18px; } .card.cl > div { padding: 48px 24px; } .ask { margin-top: 32px; } .ask-modes { padding-left: 70px; overflow-x: auto; } .ask-modes button { padding: 0 8px; white-space: nowrap; } .ask-modes svg, .ask-modes .gh { display: none; } .lp-footer { padding: 40px 18px 0; } .ww { padding: 24px 18px; }
 }
 html:has(.lp), body:has(.lp) { background: #000; }

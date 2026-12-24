@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { STAGES, useKept } from "@/components/kept-issues";
+import { Cells } from "@/components/landing/squares/cells";
+import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -81,24 +83,25 @@ function Issues() {
       <SiteBar at="issues" action={<a className="bar-go" href="/first-contribution">New to this?</a>} />
       <main className="pg-in">
         <header className="pg-head">
-          <h1>Find an issue that's<br />really free to fix.</h1>
-          <p>Name a project. You get issues nobody is working on, the files to open, and the steps to a pull request. On 16 popular projects, 30 of the 72 issues that looked free already had one waiting.</p>
+          <div>
+            <h1>Find an issue that's<br />really free to fix.</h1>
+            <p>Name a project. You get issues nobody is working on, the files to open, and the steps to a pull request.</p>
+          </div>
+          <Cells scene={free} still={7} className="pg-count" label={`On 16 popular projects, ${LOOKED} issues looked free and ${TAKEN} of them already had a fix waiting.`} />
         </header>
 
         <div className="find">
-          <div className="find-side">
-            <form onSubmit={submit} className="mac find-form">
-              <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>Which project?</span></div>
+            <form onSubmit={submit} className="find-form">
               <div className="find-fields">
                 <label>Project or issue<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, a link, or react" autoComplete="off" spellCheck={false} /></label>
-                <label>Your GitHub username <em>optional, ranks by what you know</em><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
-                <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
+                <label><span>Your GitHub username <em>optional, ranks by what you know</em></span><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
                 <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
+                <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
               </div>
             </form>
             {board.kept.length > 0 && (
-              <section className="mac kept" aria-label="Issues you kept">
-                <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>What you're working on</span></div>
+              <section className="kept" aria-labelledby="kept-h">
+                <h2 id="kept-h">What you're working on</h2>
                 <ul>{board.kept.map((k) => (
                   <li key={`${k.repo}#${k.number}`}>
                     <a href={`https://github.com/${k.repo}/issues/${k.number}`} target="_blank" rel="noreferrer">{k.title}</a>
@@ -112,7 +115,6 @@ function Issues() {
                   </li>))}</ul>
               </section>
             )}
-          </div>
 
           <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
             {state.status === "loading" ? <Reading what={state.what} /> : null}
