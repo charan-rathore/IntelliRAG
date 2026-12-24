@@ -6,6 +6,7 @@
  */
 import { askDocument, bones, type AskResult } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
+import { plainQuestion } from "./rag/plain-question";
 import type { Quote } from "./readme-asks";
 import { contentTokens } from "./rag/text";
 
@@ -39,6 +40,13 @@ export function asMarkdown(path: string, text: string): string {
       if (!marks.includes(mark)) marks.push(mark);
       if (over) lines[i - 1] = "";
       lines[i] = `${"#".repeat(Math.min(6, marks.indexOf(mark) + 1))} ${l.trim()}`; lines[++i] = "";
+    } else if (/^\s*\.\. (?:code-block|code|sourcecode|parsed-literal|prompt)::/.test(l)) {
+      // A listing, not a sentence: fenced, so nobody is answered with ".. code-block:: sh".
+      const deep = /^\s*/.exec(l)![0].length, more = (n: number) => /^\s*/.exec(lines[n]!)![0].length > deep;
+      let end = i; for (let n = i + 1; n < lines.length && (!lines[n]!.trim() || more(n)); n++) if (lines[n]!.trim()) end = n;
+      if (end > i && end + 1 < lines.length && !lines[end + 1]!.trim()) { lines[i] = "```" + (/::\s*(\w+)/.exec(l)?.[1] ?? ""); lines[end + 1] = "```"; i = end + 1; } else lines[i] = "";
+    } else if (/^\s*\.\. (?:note|tip|warning|important|caution|danger|attention|hint|seealso|versionadded|versionchanged|deprecated|admonition|rubric)::/.test(l)) {
+      lines[i] = l.replace(/^(\s*)\.\. [\w-]+::\s*/, "$1");
     } else if (/^\s*\.\. (?:image|figure|toctree|contents|currentmodule|module|raw|include|_[^:]+|\|[^|]+\| image)::?/.test(l)) {
       const deep = /^\s*/.exec(l)![0].length; lines[i] = "";
       while (i + 1 < lines.length && (!lines[i + 1]!.trim() ? !!lines[i + 2]?.trim() && /^\s*/.exec(lines[i + 2]!)![0].length > deep : /^\s*/.exec(lines[i + 1]!)![0].length > deep)) lines[++i] = "";
@@ -83,11 +91,14 @@ function whole(lib: Library): Whole {
 const under = (list: number[], n: number) => { let lo = 0, hi = list.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (list[m]! <= n) lo = m; else hi = m - 1; } return lo; };
 
 /** The lines a quote is on, however it was wrapped. */
-function linesOf(w: Whole, quote: string): number[] {
+function linesOf(w: Whole, quote: string, section = 0): number[] {
   const want = bones(quote);
+  // "MIT" is too short to look for inside other words, so it has to be the whole line.
+  if (want && want.length < 4) { const i = w.at.findIndex((from, n) => w.bare.slice(from, w.at[n + 1]) === want); return i < 0 ? [] : [i]; }
   for (const n of [want.length, 60, 32]) {
     if (n > want.length || want.length < 4) continue;
-    const from = w.bare.indexOf(want.slice(0, n));
+    // Docs repeat themselves ("Example response:"), so the copy in the section that answered comes first.
+    const start = want.slice(0, n), inside = w.bare.indexOf(start, section), from = inside >= 0 ? inside : w.bare.indexOf(start);
     if (from >= 0) { const a = under(w.at, from), b = under(w.at, from + n - 1); return Array.from({ length: Math.min(8, b - a + 1) }, (_, i) => a + i); }
   }
   return [];
@@ -103,12 +114,12 @@ function installOf(lib: Library, question: string): Quote | null {
   return best;
 }
 
-export function askRepo(lib: Library, question: string): Answer {
-  const t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question, ...r, ms: performance.now() - t0 });
+export function askRepo(lib: Library, asked: string): Answer {
+  const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   // "Does it support 3.13?" is about 3.13. If no page says it, no page answers it.
   const version = (question.match(/\b\d+\.\d+(?:\.\d+)?\b/g) ?? []).filter((v) => !w.text.includes(v));
   if (version.length) return done({ outcome: "refused", quotes: [], absent: version, path: null, lines: [], also: [] });
-  const own = installOf(lib, question), r: Pick<AskResult, "outcome" | "quotes" | "absent" | "near"> = own ? { outcome: "found", quotes: [own], absent: [] } : askDocument(w.text, question, lib.repo, true), hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text)) : [];
+  const own = installOf(lib, question), r: Pick<AskResult, "outcome" | "quotes" | "absent" | "near" | "from"> = own ? { outcome: "found", quotes: [own], absent: [] } : askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome: r.outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });
   const file = under(w.starts, first), from = w.starts[file]!, to = w.starts[file + 1] ?? Infinity;

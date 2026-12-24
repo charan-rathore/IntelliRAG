@@ -151,7 +151,7 @@ function tokenize(text) {
   return text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
 }
 function stemToken(token) {
-  if (token.length < 5) return token;
+  if (token.length < 5 || token === "windows") return token;
   if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
   if (token.endsWith("ers") && token.length > 6) return token.slice(0, -1);
   if (token.endsWith("ies") && token.length > 5) return `${token.slice(0, -3)}y`;
@@ -839,6 +839,37 @@ async function githubCorpus(repo, opts = {}) {
   }
   const id = `github:${repo}@${sha.slice(0, 12)}`;
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+}
+
+// web/src/lib/rag/plain-question.ts
+var ASKS = "(?:how|what|which|where|when|why|who|whose|if|whether|is|are|was|does|do|did|can|could|should|would|will|has|have|any|explain|describe|show)\\b";
+var FRONT = [
+  // A list or quote marker carried along from wherever it was copied.
+  /^(?:[-*+>]|\d+[.)])\s+(?=\S+\s)/,
+  new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS}))`, "i"),
+  /^(?:(?:quick|dumb|stupid|silly|noob|newbie|beginner|simple) )?question\s*[:,.]\s*/i,
+  /^(?:sorry|apologies|ok(?:ay)?|so|um+|well|just wondering|please)\s*,\s*/i,
+  new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS}))`, "i"),
+  // "I'm new here." says who is asking, not what.
+  /^(?:sorry,? )?(?:i['\u2019]?m|i am|we['\u2019]?re|we are) (?:(?:very|quite|pretty|totally|completely|a|an|total|complete|kinda|fairly) )*(?:new|newbie|noob|beginner)\b[^.!?,;]*[.!,;]+\s*(?:so|and|but)?,?\s*(?=\S)/i,
+  new RegExp(`^(?:can|could|would|will) (?:someone|somebody|anyone|anybody|you|u)(?: please| kindly)? (?:tell|show|explain to|help|remind) me(?: (?:know|understand|with|out))?,?\\s+(?=${ASKS})`, "i"),
+  new RegExp(`^(?:please )?(?:tell|show) me\\s+(?=${ASKS})`, "i"),
+  new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS})`, "i")
+];
+var BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
+var WRAPPED = /^(["'\u201c\u201d\u2018\u2019*_`~]{1,3})\s*(\S.*\s.*[^\s"'\u201c\u201d\u2018\u2019*_`~])\s*["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/s;
+function plainQuestion(asked) {
+  let q = asked.replace(/\s+/g, " ").trim();
+  for (let was = ""; was !== q; ) {
+    was = q;
+    const inside = WRAPPED.exec(q);
+    if (inside && !inside[2].includes(inside[1][0])) q = inside[2] + inside[3];
+    for (const front of FRONT) q = q.replace(front, "");
+    q = q.replace(/^how to (?=\S)/i, "How do I ");
+    const end = BACK.exec(q);
+    if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
+  }
+  return q || asked.trim();
 }
 
 // web/src/lib/rag/bloom.ts
@@ -1713,9 +1744,10 @@ var SHOP_TALK = new Set(
 );
 var PRODUCTS = "eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure github gitlab";
 var ASKS_ABOUT = new RegExp(`\\b(?:support(?:s|ed|ing)?(?: for)?|compatible with|(?:work|run|deploy)(?:s|ing)? (?:with|on|in|inside|under|to)|(?:connect|integrat)\\w* (?:to|with)) (?:an? |the )?(${PRODUCTS.replaceAll(" ", "|")})\\b`, "gi");
+var WHICH = new RegExp(`\\b(?:which|what)(?: versions? of)? (${PRODUCTS.replaceAll(" ", "|")})(?: versions?\\b|(?= (?:is|are|do|does|can|should)\\b))`, "gi");
 function foreignNames(question, vocab) {
   const out = [];
-  for (const [, product] of question.matchAll(ASKS_ABOUT)) if (contentTokens(product).every((t) => !knows(t, vocab))) out.push(product);
+  for (const [, product] of [...question.matchAll(ASKS_ABOUT), ...question.matchAll(WHICH)]) if (contentTokens(product).every((t) => !knows(t, vocab))) out.push(product);
   for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
     const tokens = contentTokens(word).filter((t) => t.length >= 4 && !/\d/.test(t));
     if (tokens.some((t) => !SHOP_TALK.has(t) && !ordinary(t) && !knows(t, vocab))) out.push(word);
@@ -2912,7 +2944,7 @@ function resetSession(id) {
 }
 function run(corpus, query, topK) {
   return retrieveFromRows({
-    query,
+    query: plainQuestion(query),
     queryVector: null,
     mode: "keyword",
     topK,

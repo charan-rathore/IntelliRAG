@@ -147,7 +147,8 @@ export function tokenize(text: string): string[] {
 }
 
 export function stemToken(token: string): string {
-  if (token.length < 5) return token;
+  // The operating system isn't more than one window ("rolling window", "context window").
+  if (token.length < 5 || token === "windows") return token;
   if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
   if (token.endsWith("ers") && token.length > 6) return token.slice(0, -1);
   if (token.endsWith("ies") && token.length > 5) return `${token.slice(0, -3)}y`;

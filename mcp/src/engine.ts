@@ -4,6 +4,7 @@
  * without a model: an agent is the model, so it gets the evidence, the
  * question terms nothing covers, and a refusal when nothing supports an answer.
  */
+import { plainQuestion } from "../../web/src/lib/rag/plain-question";
 import { retrieveFromRows } from "../../web/src/lib/rag/retrieve-core";
 import { buildIdf, type IdF } from "../../web/src/lib/rag/ranking";
 import { mustRefuse, planTurn, type SessionTurn, type TurnPlan } from "../../web/src/lib/rag/session-intent";
@@ -75,7 +76,7 @@ export function resetSession(id: string) { sessions.delete(id); }
 
 function run(corpus: Corpus, query: string, topK: number) {
   return retrieveFromRows({
-    query, queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
+    query: plainQuestion(query), queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
     storage: STORAGE as never, corpusScope: { kind: "corpus", corpusId: corpus.id }, experience: experienceOf(corpus),
   });
 }
