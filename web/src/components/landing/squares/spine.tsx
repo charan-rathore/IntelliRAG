@@ -3,7 +3,7 @@ import { YEAR } from "../year-data";
 import { Cells, type Scene } from "./cells";
 
 /** The page as a branch: it leaves main, takes a commit at every section, and merges at the end. */
-const LOG: Array<[id: string, label: string]> = [["journey", "What it does"], ["compare", "Compared"], ["more", "Inside"], ["end", "Merge"]];
+const LOG: Array<[id: string, label: string]> = [["journey", "What it does"], ["tabs", "Eight tabs"], ["more", "Inside"], ["end", "Merge"]];
 const ROW = 46, A = 38, B = 20;
 const y = (i: number) => 28 + (i + 1) * ROW;
 const LAST = LOG.length - 1;
