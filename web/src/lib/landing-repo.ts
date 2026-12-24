@@ -6,12 +6,21 @@ export const PINNED: Record<string, string> = { "sindresorhus/p-queue": "p-queue
 /** The commit a pinned README was copied at, where it's known. */
 export const PINNED_AT: Record<string, string> = { "sindresorhus/p-queue": "180ab9e25cd10b6f548767d7176076b50d25e188" };
 
-/** "https://github.com/vitejs/vite/issues", "github.com/vitejs/vite" or "vitejs/vite" → "vitejs/vite". */
+/** Pages of GitHub itself that look like owner/name. */
+const NOT_OWNERS = /^(?:orgs|topics|features|settings|marketplace|sponsors|collections|trending|explore|notifications|search|login|join|about|pricing|apps|users|enterprise|customer-stories|security|readme|new|codespaces|issues|pulls|stars)$/i;
+
+/**
+ * The repo someone means, however they pasted it: "vitejs/vite", an issue's
+ * address, a clone command, a Markdown link, or a sentence with a link in it.
+ */
 export function repoFrom(text: string): string | null {
-  const t = text.trim().replace(/^(?:git\+)?(?:(?:https?|ssh|git):\/\/)?(?:git@)?(?:www\.)?github\.com[/:]/i, "").replace(/^\/+|[?#].*$/g, "");
-  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:\/|$)/.exec(t);
-  const name = m?.[2]!.replace(/\.git$/, "");
-  return m && name && !/^\.+$/.test(name) ? `${m[1]}/${name}` : null;
+  const t = text.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
+  const link = /(?:\b(?:www|m)\.)?\b(?:github\.(?:com|dev)[/:]|raw\.githubusercontent\.com\/|api\.github\.com\/repos\/)([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)/i.exec(t);
+  // Without a link, only a bare owner/name counts: "and/or" in a sentence isn't a repo.
+  const m = link ?? /^(?:gh repo clone\s+)?["'`<(]?\/?([A-Za-z0-9-]+)\s?\/\s?([A-Za-z0-9._-]+)(?:[/?#][^\s]*)?["'`>)]?[,;:!?]*$/.exec(t);
+  if (!m) return null;
+  const owner = m[1]!, name = m[2]!.replace(/\.git$/i, "").replace(/\.+$/, "");
+  return name && name.length <= 100 && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(owner) && !NOT_OWNERS.test(owner) ? `${owner}/${name}` : null;
 }
 
 const got = new Map<string, { file: string; text: string }>();

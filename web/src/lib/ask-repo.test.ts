@@ -33,3 +33,24 @@ test("a version or a thing no page mentions is a no", () => {
 test("guides are read before the rest, and release notes, translations and tests are not", () => {
   assert.deepEqual(docsWorthReading(["docs/z.md", "README.md", "CHANGELOG.md", "docs/guide/start.md", "docs/zh/start.md", "tests/a.md", "CONTRIBUTING.md", "doc/en/announce/release-2.0.rst", "src/a.ts", "README.zh-CN.md", "docs/blog/x.md"].map((path) => ({ path }))), ["README.md", "CONTRIBUTING.md", "docs/guide/start.md", "docs/z.md"]);
 });
+
+const only = (text: string, path = "README.md"): Library => ({ repo: "a/tool", left: 0, docs: [{ path, text: `${text}\n\n## Other\n\nThe tool reads files from a folder and prints a report.\n` }] });
+test("an options table answers what a flag does", () => {
+  const table = only("# Tool\n\n## Options\n\n| Flag | Meaning |\n| --- | --- |\n| `--jobs` | How many jobs run in parallel |\n| `--port` | Port the server listens on |");
+  for (const q of ["which flag sets the port?", "what does --port do?"]) { const a = askRepo(table, q); assert.deepEqual([a.outcome, a.quotes[0]?.text, a.lines], ["found", "`--port`: Port the server listens on", [8]], q); }
+});
+test("a sentence the docs say twice is opened where it answered", () => {
+  const twice = only("# Tool\n\n## Decisions\n\nExample response:\n\nA decision is a yes or a no.\n\n## Proxies\n\nThe proxy forwards requests to the server.\n\nExample response:\n");
+  assert.ok(askRepo(twice, "what does the proxy forward?").lines.every((n) => n > 8));
+});
+test("a code listing in reStructuredText is never the answer, and keeps its lines", () => {
+  const rst = "Tool\n====\n\nTimeouts\n--------\n\nSet the timeout like this:\n\n.. code-block:: sh\n\n    tool --timeout 5\n\nThe timeout is in seconds.\n";
+  assert.equal(asMarkdown("a.rst", rst).split("\n").length, rst.split("\n").length);
+  assert.doesNotMatch(askRepo(only(rst, "docs/a.rst"), "how do I set a timeout?").quotes.map((q) => q.text).join(), /code-block/);
+});
+test("a licence of three letters still opens its line", () => {
+  assert.deepEqual(askRepo(only("# Tool\n\n## License\n\n[MIT](LICENSE)"), "what license is it under?").lines, [5]);
+});
+test("a question about a language the project never mentions is a no, however it's typed", () => {
+  for (const q of ["Which Python version do I need?", "which python version do i need?"]) assert.equal(askRepo(only("# Tool\n\n## Versions\n\nYou need the latest version of the tool."), q).outcome, "refused", q);
+});

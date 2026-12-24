@@ -5,6 +5,7 @@
 | [`real-questions`](real-questions/README.md) | Can it answer what strangers asked on GitHub, or say no? |
 | [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |
+| [`reworded`](reworded/README.md) | Does "hey, can someone tell me...? thanks!" get the same answer as the plain question? |
 | [`refusals`](refusals/README.md) | Does it refuse a question written with the source's own words? |
 | [`conversations`](conversations/README.md) | Does a follow-up question keep its meaning? |
 | [`repo-support`](repo-support/README.md) | Does the evidence an answer needs reach the answer? |

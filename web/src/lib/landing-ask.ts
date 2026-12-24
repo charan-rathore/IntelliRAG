@@ -8,6 +8,7 @@ import { rowsFor } from "./landing-desk";
 import { usualAsk, type Quote } from "./readme-asks";
 import { extractiveAnswer } from "./rag/extractive";
 import { otherSubject } from "./rag/foreign-name";
+import { plainQuestion } from "./rag/plain-question";
 import { retrieveFromRows, type SearchRow } from "./rag/retrieve-core";
 import { contentTokens } from "./rag/text";
 
@@ -20,12 +21,17 @@ export type AskResult = {
   absent: string[];
   /** The other sections that cleared the bar, when a whole set of docs was asked. */
   near?: Array<{ heading: string | null; text: string }>;
+  /** The section the quotes came from, so they can be found there and not at an earlier copy. */
+  from?: string;
   /** Sections the document was cut into. */
   sections: number;
 };
 
 /** Badges, link definitions and spacer entities say nothing once they're out of the page. */
 const readable = (t: string) => t.replace(/\[[^\]]+\]:\s*\S+/g, " ").replace(/\[!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])\](?:\([^)]*\)|\[[^\]]*\])/g, " ").replace(/!?\[\s*\]\([^)]*\)/g, " ").replace(/&nbsp;|&emsp;|&ensp;/g, " ").replace(/\s+/g, " ").trim();
+
+/** Many READMEs set their titles in HTML to centre them. Read as titles, they stop running into the sentence below. */
+const titled = (source: string) => source.replace(/^[ \t]*<h([1-6])\b[^>]*>(.*?)<\/h\1>[ \t]*$/gim, (all, n: string, words: string) => (/[a-z0-9]/i.test(words.replace(/<[^>]+>/g, "")) ? `${"#".repeat(+n)} ${words.replace(/<[^>]+>/g, "").trim()}` : all));
 
 let cached: { source: string; rows: SearchRow[]; vocab: Set<string> } | null = null;
 
@@ -39,8 +45,9 @@ function namedAfter<T extends { heading: string | null; score: number }>(kept: T
   return [...kept].sort((a, b) => worth(b) - worth(a));
 }
 
-export function askDocument(source: string, question: string, name?: string, many = false): AskResult {
-  if (cached?.source !== source) cached = { source, rows: rowsFor(source, { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
+export function askDocument(source: string, asked: string, name?: string, many = false): AskResult {
+  const question = plainQuestion(asked);
+  if (cached?.source !== source) cached = { source, rows: rowsFor(titled(source), { clauses: true, sections: true }).rows, vocab: new Set(contentTokens(source)) };
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
   const r = retrieveFromRows({
@@ -60,9 +67,9 @@ export function askDocument(source: string, question: string, name?: string, man
   const other = otherSubject(question, cached.vocab);
   if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };
   // One section answers one question here; the runner-up is noise.
-  const best = many ? namedAfter(kept, question) : kept, near = many ? { near: best.slice(1, 5).map((c) => ({ heading: c.heading, text: c.text })) } : {};
+  const best = many ? namedAfter(kept, question) : kept, near = many ? { from: best[0]!.text, near: best.slice(1, 5).map((c) => ({ heading: c.heading, text: c.text })) } : {};
   const said = extractiveAnswer(question, best.slice(0, 1), { maxPoints: 2 }).split("\n---\n")[0]!;
-  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+)`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: m[1] ?? m[2] ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
+  const quotes = [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+|\[`[^`]+`\]\([^)]*\))`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: (m[1] ?? m[2])?.replace(/\[`?([^\]`]+)`?\]\([^)]*\)/g, "$1") ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
   return quotes.length ? { outcome: "found", quotes, absent: [], sections, ...near } : { outcome: "refused", quotes: [], absent: [], sections };
 }
 

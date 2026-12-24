@@ -29,10 +29,11 @@ jobs:
       - run: npm run test:scripts
       - run: node --test scripts/release-gate.test.mjs
       - run: npx --yes tsx --test src/lib/rag/*.test.ts
-      - run: npx --yes tsx --test src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts
+      - run: npx --yes tsx --test src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/ask-repo.test.ts src/lib/landing-repo.test.ts
       - run: npx --yes tsx scripts/conversation-eval.ts --check
       - run: npx --yes tsx scripts/conversation-eval.ts --distractors --check
       - run: npx --yes tsx scripts/refusal-eval.ts --check
+      - run: npx --yes tsx scripts/reworded-eval.ts --check
       - run: npx --yes tsx scripts/real-questions-eval.ts --check
       - run: npx --yes tsx scripts/learning-eval.ts --check
       - run: npx --yes tsx scripts/learning-eval.ts --distractors --check

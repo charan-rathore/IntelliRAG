@@ -25,10 +25,12 @@ const SHOP_TALK = new Set(
  */
 const PRODUCTS = "eslint typescript javascript python java golang rust linux macos windows docker kubernetes postgres mysql redis aws gcp azure github gitlab";
 const ASKS_ABOUT = new RegExp(`\\b(?:support(?:s|ed|ing)?(?: for)?|compatible with|(?:work|run|deploy)(?:s|ing)? (?:with|on|in|inside|under|to)|(?:connect|integrat)\\w* (?:to|with)) (?:an? |the )?(${PRODUCTS.replaceAll(" ", "|")})\\b`, "gi");
+/** "Which python version do I need?" is about Python however it's typed. */
+const WHICH = new RegExp(`\\b(?:which|what)(?: versions? of)? (${PRODUCTS.replaceAll(" ", "|")})(?: versions?\\b|(?= (?:is|are|do|does|can|should)\\b))`, "gi");
 
 export function foreignNames(question: string, vocab: ReadonlySet<string>): string[] {
   const out: string[] = [];
-  for (const [, product] of question.matchAll(ASKS_ABOUT)) if (contentTokens(product!).every((t) => !knows(t, vocab))) out.push(product!);
+  for (const [, product] of [...question.matchAll(ASKS_ABOUT), ...question.matchAll(WHICH)]) if (contentTokens(product!).every((t) => !knows(t, vocab))) out.push(product!);
   for (const [word] of askedPart(question).matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*/g)) {
     const tokens = contentTokens(word).filter((t) => t.length >= 4 && !/\d/.test(t));
     if (tokens.some((t) => !SHOP_TALK.has(t) && !ordinary(t) && !knows(t, vocab))) out.push(word);
