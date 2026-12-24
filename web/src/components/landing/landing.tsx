@@ -7,7 +7,7 @@ import { Hero } from "./hero";
 import { More } from "./more";
 import { EightTabs } from "./tabs";
 import { Evals } from "./evals";
-import { WorksWith } from "./bento";
+import { WorksWith } from "./works-with";
 import { Band, Journey, Win } from "./squares/blocks";
 import { Spine } from "./squares/spine";
 import { Closing, Proof } from "./proof";

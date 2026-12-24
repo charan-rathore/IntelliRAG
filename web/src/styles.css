@@ -203,10 +203,6 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   a.cite-chip:hover { transform: none; }
 }
 
-.ir-feature-card {
-  background: var(--color-surface);
-}
-
 /* Jumping to a citation (answer chip -> #cite-N) outlines the target card. */
 [id^="cite-"]:target {
   border-color: var(--color-primary);
@@ -521,15 +517,14 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 
 .ir-hnav { align-items: center; gap: 2px; }
 /* Display is left to the utility classes (hidden sm:inline-flex …). */
-.ir-htab, .ir-hlink {
+.ir-htab {
   position: relative; min-height: 36px; align-items: center; white-space: nowrap; padding: 0 9px;
   font-size: 14px; color: var(--color-muted); border-radius: 8px;
   transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .ir-htab { font-weight: 500; color: var(--color-fg); }
-.ir-hlink { text-decoration: none; }
-.ir-htab:hover, .ir-hlink:hover { background: var(--color-surface); color: var(--color-fg); }
-.ir-htab:focus-visible, .ir-hlink:focus-visible {
+.ir-htab:hover { background: var(--color-surface); color: var(--color-fg); }
+.ir-htab:focus-visible {
   outline: 2px solid var(--color-primary); outline-offset: 1px;
 }
 .ir-htab::after {
@@ -542,7 +537,6 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-htab[aria-expanded="true"]::after { transform: rotate(-1.2deg) scaleX(1); }
 .ir-htab[aria-expanded="true"] { background: transparent; }
 .ir-hnav { isolation: isolate; }
-.ir-hsep { width: 1px; height: 18px; background: var(--color-border); }
 
 @media (prefers-reduced-motion: reduce) {
   .ir-htab::after { transition: none; }

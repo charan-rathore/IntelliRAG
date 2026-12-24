@@ -4,7 +4,7 @@ import { PLATFORM_AUDIT } from "./corpus";
 import { loadLastEvalSummary } from "./eval.server";
 import { graphSnapshot, recordOutcome, recordSourcePick } from "./graphify/persist.server";
 import { embedPendingBatch, ingestFromUrl, ingestText } from "./ingest.server";
-import { keyStatus, resolveRuntime, setMemoryKeys } from "./keys.server";
+import { keyStatus, resolveRuntime } from "./keys.server";
 import { selectedEmbedModel } from "./local-embed.server";
 import {
   deleteDocument,
@@ -18,7 +18,7 @@ import { listSuggestedQuestions } from "./suggested-questions.server";
 import { EMBEDDING_MODEL, GENERATION_MODEL } from "./types";
 import { getStorageStatus } from "./storage";
 import { REPO_DEMO_CORPUS } from "./repo-demo";
-import { assertCustomSourcesAllowed, assertVisitorKeysAllowed } from "./deployment-mode";
+import { assertCustomSourcesAllowed } from "./deployment-mode";
 import { currentPosture } from "./deployment-posture.server";
 
 export const getLabSnapshot = createServerFn({ method: "GET" }).handler(async () => {
@@ -66,22 +66,6 @@ export const getCorpusSuggestions = createServerFn({ method: "GET" })
   .validator(z.object({ corpusId: z.string().min(1).max(500), limit: z.number().int().min(3).max(12).optional() }))
   .handler(async ({ data }) => {
     return listSuggestedQuestions(data.corpusId, data.limit ?? 6);
-  });
-
-export const saveLabKeys = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      gemini: z.string().max(2000).optional(),
-      openrouter: z.string().max(2000).optional(),
-      clearGemini: z.boolean().optional(),
-      clearOpenRouter: z.boolean().optional(),
-    }),
-  )
-  .handler(async ({ data }) => {
-    if (data.gemini || data.openrouter) {
-      assertVisitorKeysAllowed(currentPosture(), "Adding a model key");
-    }
-    return setMemoryKeys(data);
   });
 
 export const ingestPastedDocument = createServerFn({ method: "POST" })

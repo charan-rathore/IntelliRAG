@@ -1,8 +1,8 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 637,
-  "edges": 1568,
+  "files": 617,
+  "edges": 1541,
   "tests": 188,
   "cycles": 5
  },
@@ -3057,15 +3057,6 @@
    "fanOut": 0
   },
   {
-   "id": "web/scripts/acceptance-hybrid.mjs",
-   "layer": "web/scripts",
-   "loc": 371,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/architecture-docs.test.mjs",
    "layer": "web/scripts",
    "loc": 52,
@@ -3082,15 +3073,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 1
-  },
-  {
-   "id": "web/scripts/audit-graph-provenance.mjs",
-   "layer": "web/scripts",
-   "loc": 29,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
   },
   {
    "id": "web/scripts/bench-fusion.mjs",
@@ -3137,42 +3119,6 @@
    "fanOut": 1
   },
   {
-   "id": "web/scripts/benchmark-graph-first.ts",
-   "layer": "web/scripts",
-   "loc": 106,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/benchmark-graph-provider.ts",
-   "layer": "web/scripts",
-   "loc": 102,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 4
-  },
-  {
-   "id": "web/scripts/benchmark-graph-sql.ts",
-   "layer": "web/scripts",
-   "loc": 105,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 6
-  },
-  {
-   "id": "web/scripts/citation-navigation.browser.mjs",
-   "layer": "web/scripts",
-   "loc": 137,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/code-ligatures.test.mjs",
    "layer": "web/scripts",
    "loc": 33,
@@ -3209,15 +3155,6 @@
    "fanOut": 2
   },
   {
-   "id": "web/scripts/encode-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 32,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/everyday-words.ts",
    "layer": "web/scripts",
    "loc": 21,
@@ -3227,66 +3164,6 @@
    ],
    "fanIn": 0,
    "fanOut": 2
-  },
-  {
-   "id": "web/scripts/export-pilot.mjs",
-   "layer": "web/scripts",
-   "loc": 16,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/fixtures/citation-navigation.tsx",
-   "layer": "web/scripts/fixtures",
-   "loc": 96,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/fixtures/citation-no-server.ts",
-   "layer": "web/scripts/fixtures",
-   "loc": 20,
-   "test": false,
-   "exports": [
-    "embedNextBatch",
-    "getCorpusSuggestions",
-    "getLabSnapshot",
-    "ingestPastedDocument",
-    "ingestRemoteUrl",
-    "removeDocument",
-    "submitGraphFeedback",
-    "submitSourcePick",
-    "getCorpusMemory",
-    "runSleep",
-    "searchSources",
-    "suggestSearch",
-    "getSourceDocument",
-    "saveLabKeys"
-   ],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/fresh-source-audit.mjs",
-   "layer": "web/scripts",
-   "loc": 35,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/graph-provider-summary.ts",
-   "layer": "web/scripts",
-   "loc": 45,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
   },
   {
    "id": "web/scripts/graph-refresh.test.mjs",
@@ -3314,15 +3191,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 0
-  },
-  {
-   "id": "web/scripts/jev-shadow-eval.ts",
-   "layer": "web/scripts",
-   "loc": 80,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
   },
   {
    "id": "web/scripts/landing-desk.ts",
@@ -3433,15 +3301,6 @@
    "fanOut": 1
   },
   {
-   "id": "web/scripts/narrate-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 37,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/plain-search-eval.ts",
    "layer": "web/scripts",
    "loc": 53,
@@ -3503,15 +3362,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 3
-  },
-  {
-   "id": "web/scripts/record-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 157,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
   },
   {
    "id": "web/scripts/refusal-eval.ts",
@@ -3620,15 +3470,6 @@
    "fanOut": 3
   },
   {
-   "id": "web/scripts/source-excerpt.browser.mjs",
-   "layer": "web/scripts",
-   "loc": 65,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/swe-loc-bench.ts",
    "layer": "web/scripts",
    "loc": 141,
@@ -3642,42 +3483,6 @@
    "layer": "web/scripts",
    "loc": 49,
    "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/verify-graph-query.ts",
-   "layer": "web/scripts",
-   "loc": 87,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/verify-graph-store.ts",
-   "layer": "web/scripts",
-   "loc": 84,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 5
-  },
-  {
-   "id": "web/scripts/verify-graph-story.mjs",
-   "layer": "web/scripts",
-   "loc": 35,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/verify-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 20,
-   "test": false,
    "exports": [],
    "fanIn": 0,
    "fanOut": 0
@@ -3747,13 +3552,13 @@
   {
    "id": "web/src/components/console.tsx",
    "layer": "web/src/components",
-   "loc": 1515,
+   "loc": 1508,
    "test": false,
    "exports": [
     "Console",
     "Turn"
    ],
-   "fanIn": 2,
+   "fanIn": 1,
    "fanOut": 32
   },
   {
@@ -3765,19 +3570,6 @@
     "STAGES",
     "Kept",
     "useKept"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/components/landing/bento.tsx",
-   "layer": "web/src/components/landing",
-   "loc": 91,
-   "test": false,
-   "exports": [
-    "Live",
-    "Bento",
-    "WorksWith"
    ],
    "fanIn": 1,
    "fanOut": 0
@@ -3851,7 +3643,7 @@
   {
    "id": "web/src/components/landing/hero.tsx",
    "layer": "web/src/components/landing",
-   "loc": 280,
+   "loc": 279,
    "test": false,
    "exports": [
     "AskStage",
@@ -3885,11 +3677,10 @@
   {
    "id": "web/src/components/landing/landing-data.ts",
    "layer": "web/src/components/landing",
-   "loc": 71,
+   "loc": 63,
    "test": false,
    "exports": [
     "LINKS",
-    "HERO_PROMPTS",
     "GATES",
     "CONNECT",
     "FAQ"
@@ -4032,6 +3823,17 @@
    ],
    "fanIn": 1,
    "fanOut": 1
+  },
+  {
+   "id": "web/src/components/landing/works-with.tsx",
+   "layer": "web/src/components/landing",
+   "loc": 15,
+   "test": false,
+   "exports": [
+    "WorksWith"
+   ],
+   "fanIn": 1,
+   "fanOut": 0
   },
   {
    "id": "web/src/components/landing/year-data.ts",
@@ -4217,11 +4019,10 @@
   {
    "id": "web/src/components/rag/product-tour.tsx",
    "layer": "web/src/components/rag",
-   "loc": 198,
+   "loc": 189,
    "test": false,
    "exports": [
-    "ProductTour",
-    "TourLauncher"
+    "ProductTour"
    ],
    "fanIn": 1,
    "fanOut": 2
@@ -4331,7 +4132,7 @@
   {
    "id": "web/src/lib/ask-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 83,
+   "loc": 99,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4340,7 +4141,7 @@
   {
    "id": "web/src/lib/ask-repo.ts",
    "layer": "web/src/lib",
-   "loc": 337,
+   "loc": 342,
    "test": false,
    "exports": [
     "Doc",
@@ -4383,12 +4184,11 @@
   {
    "id": "web/src/lib/db.ts",
    "layer": "web/src/lib",
-   "loc": 575,
+   "loc": 573,
    "test": false,
    "exports": [
     "DbSource",
     "currentDbSource",
-    "dbSource",
     "vercelWithoutDatabase",
     "Sql",
     "DbBootFailureStage",
@@ -4399,7 +4199,7 @@
     "getPglite",
     "ensureDbReady"
    ],
-   "fanIn": 11,
+   "fanIn": 10,
    "fanOut": 2
   },
   {
@@ -4462,7 +4262,7 @@
   {
    "id": "web/src/lib/landing-ask.test.ts",
    "layer": "web/src/lib",
-   "loc": 77,
+   "loc": 92,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4471,12 +4271,13 @@
   {
    "id": "web/src/lib/landing-ask.ts",
    "layer": "web/src/lib",
-   "loc": 172,
+   "loc": 187,
    "test": false,
    "exports": [
     "AskResult",
     "withInstruction",
     "aboutIt",
+    "missingVersions",
     "SURE",
     "askDocument",
     "FileLine",
@@ -4759,7 +4560,7 @@
   {
    "id": "web/src/lib/project-facts.ts",
    "layer": "web/src/lib",
-   "loc": 297,
+   "loc": 295,
    "test": false,
    "exports": [
     "File",
@@ -4769,7 +4570,6 @@
     "projectFiles",
     "languages",
     "testCommand",
-    "buildCommand",
     "Asks",
     "factAsked",
     "factOf"
@@ -5097,7 +4897,7 @@
     "ChunkOptions",
     "chunkDocument"
    ],
-   "fanIn": 24,
+   "fanIn": 23,
    "fanOut": 2
   },
   {
@@ -5525,7 +5325,7 @@
     "NEGATIVE_SYSTEM",
     "AMBIGUOUS_SYSTEM"
    ],
-   "fanIn": 11,
+   "fanIn": 10,
    "fanOut": 4
   },
   {
@@ -5610,7 +5410,7 @@
     "answerExcerpt",
     "extractiveAnswer"
    ],
-   "fanIn": 10,
+   "fanIn": 9,
    "fanOut": 2
   },
   {
@@ -5671,12 +5471,11 @@
   {
    "id": "web/src/lib/rag/functions.ts",
    "layer": "web/src/lib/rag",
-   "loc": 229,
+   "loc": 213,
    "test": false,
    "exports": [
     "getLabSnapshot",
     "getCorpusSuggestions",
-    "saveLabKeys",
     "ingestPastedDocument",
     "ingestRemoteUrl",
     "embedNextBatch",
@@ -5896,7 +5695,7 @@
     "VectorTrace",
     "graphFirstRetrieve"
    ],
-   "fanIn": 8,
+   "fanIn": 4,
    "fanOut": 5
   },
   {
@@ -5996,7 +5795,7 @@
     "vectorGraphLookup",
     "rememberRetrievedVectors"
    ],
-   "fanIn": 9,
+   "fanIn": 7,
    "fanOut": 16
   },
   {
@@ -6092,7 +5891,7 @@
     "lookupVectors",
     "validateVectorRows"
    ],
-   "fanIn": 6,
+   "fanIn": 4,
    "fanOut": 2
   },
   {
@@ -6378,7 +6177,7 @@
     "JevShadowRecord",
     "calibrateThreshold"
    ],
-   "fanIn": 3,
+   "fanIn": 2,
    "fanOut": 1
   },
   {
@@ -6611,7 +6410,7 @@
     "QueryEvent",
     "runQueryStream"
    ],
-   "fanIn": 15,
+   "fanIn": 14,
    "fanOut": 25
   },
   {
@@ -6735,7 +6534,7 @@
   {
    "id": "web/src/lib/rag/retrieve-core.ts",
    "layer": "web/src/lib/rag",
-   "loc": 648,
+   "loc": 647,
    "test": false,
    "exports": [
     "WORDS_CACHE_CHARS",
@@ -6750,7 +6549,7 @@
     "DEFAULT_CONTEXT_PACKING",
     "retrieveFromRows"
    ],
-   "fanIn": 38,
+   "fanIn": 33,
    "fanOut": 12
   },
   {
@@ -7068,7 +6867,7 @@
     "getStorageStatus",
     "pgliteDataDir"
    ],
-   "fanIn": 20,
+   "fanIn": 18,
    "fanOut": 1
   },
   {
@@ -7095,7 +6894,7 @@
     "recentTraces",
     "deleteDocument"
    ],
-   "fanIn": 39,
+   "fanIn": 36,
    "fanOut": 12
   },
   {
@@ -7293,7 +7092,7 @@
     "StaleReason",
     "DocumentHealth"
    ],
-   "fanIn": 57,
+   "fanIn": 55,
    "fanOut": 0
   },
   {
@@ -7493,7 +7292,7 @@
   {
    "id": "web/src/routes/ask.tsx",
    "layer": "web/src/routes",
-   "loc": 206,
+   "loc": 212,
    "test": false,
    "exports": [
     "Route"
@@ -10145,58 +9944,6 @@
    "to": "web/scripts/bench-models.mjs"
   },
   {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/graphify/vector.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/graphify/vector.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/evidence.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/db.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/graphify/persist.server.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/storage.ts"
-  },
-  {
    "from": "web/scripts/conversation-eval.ts",
    "to": "web/src/lib/rag/chunking.ts"
   },
@@ -10233,18 +9980,6 @@
    "to": "web/src/lib/rag/text.ts"
   },
   {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/components/console.tsx"
-  },
-  {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/lib/rag/extractive.ts"
-  },
-  {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/lib/rag/types.ts"
-  },
-  {
    "from": "web/scripts/graph-refresh.test.mjs",
    "to": "web/src/lib/rag/graphify/single-flight.mjs"
   },
@@ -10259,18 +9994,6 @@
   {
    "from": "web/scripts/index-bench.ts",
    "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/chunking.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/jev-decision.ts"
   },
   {
    "from": "web/scripts/landing-desk.ts",
@@ -10523,38 +10246,6 @@
   {
    "from": "web/scripts/swe-loc-bench.ts",
    "to": "web/src/lib/rag/case-memory.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/query.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/types.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/graphify/persist.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/storage.ts"
   },
   {
    "from": "web/scripts/wild-repos-eval.ts",
@@ -10814,7 +10505,7 @@
   },
   {
    "from": "web/src/components/landing/landing.tsx",
-   "to": "web/src/components/landing/bento.tsx"
+   "to": "web/src/components/landing/works-with.tsx"
   },
   {
    "from": "web/src/components/landing/landing.tsx",

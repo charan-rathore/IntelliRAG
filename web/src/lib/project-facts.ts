@@ -239,8 +239,6 @@ function commandOf(p: Project, what: "test" | "build"): Fact | null {
   return best ? { quotes: [quote(best.text)], path: best.f.path, lines: [best.line], note: best.note } : null;
 }
 export const testCommand = (p: Project) => commandOf(p, "test");
-export const buildCommand = (p: Project) => commandOf(p, "build");
-
 const IT = String.raw`(?:it|this|that|(?:this|the|your) (?:repo|repository|project|library|lib|package|tool|app|code|codebase|module|framework|plugin|extension|gem|crate|software|thing))`;
 const asksFor = (name: string) => {
   const me = `(?:${IT}|${name.replace(/[^\w]/g, "\\$&")})`, any = (...r: string[]) => new RegExp(r.map((x) => x.replace(/ME/g, me)).join("|"), "i");

@@ -76,7 +76,6 @@ html:has(.lp), body:has(.lp) { background: #000; }
 .win-bar .lp-tabs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .win-bar .lp-tab { white-space: nowrap; flex: none; } .win-bar .lp-copy { flex: none; }
 @media (max-width: 860px) { .lp-hero .lp-h1 { font-size: clamp(25px, 7.4vw, 44px); } .card.cl > div { padding-bottom: 200px; } .lp .cl-field { -webkit-mask: linear-gradient(transparent 52%, #000 70%); mask: linear-gradient(transparent 52%, #000 70%); } }
 .lp-agents > *, .lp-faq > * { min-width: 0; } @media (max-width: 860px) { .lp .lp-agents, .lp .lp-faq { grid-template-columns: minmax(0, 1fr); } }
-.win > .dk, .win > :last-child:has(.dk-rail) { padding-left: 14px; }
 
 /* The margins (spine.tsx): where you are on the left, how this was built on the right. */
 .lp main > .spine { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
