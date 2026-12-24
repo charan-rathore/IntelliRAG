@@ -100,14 +100,14 @@ function Block({ b, answer, marks, repo, commit }: { b: B; answer: string; marks
 /* ---------------------------------------------------------- the pencil ---- */
 
 /** Drawn by hand, then scaled to the word. A pen never closes a ring exactly where it began. */
-const RINGS = [
+export const RINGS = [
   "M14 6C40 1 74 1 92 8 101 13 101 27 88 33 66 40 24 40 9 33-2 27 0 12 18 5 30 1 48 1 60 3",
   "M20 4C48 0 80 2 94 11 103 19 97 32 80 36 54 41 20 39 6 30-4 21 4 8 26 4 36 2 44 2 52 4",
   "M8 14C16 2 62-1 86 5 104 11 102 28 86 34 60 41 20 38 7 31-3 24 2 12 14 7",
   "M24 3C54-1 88 3 96 14 101 26 84 36 54 38 26 39 2 34 1 21 1 11 12 5 34 3 50 1 66 3 76 6",
 ];
 const TICKS = ["M2 9C4 11 5 13 6 16 9 9 13 4 19 1", "M1 10C3 11 5 14 6 17 8 10 12 5 18 2", "M2 8C4 10 6 13 7 15 9 9 14 3 20 1"];
-const Stroke = ({ d, order }: { d: string; order: number }) => <svg className="loop" viewBox="-4 -4 108 50" preserveAspectRatio="none" aria-hidden="true" style={{ "--o": order } as CSSProperties}><path d={d} pathLength={1} /></svg>;
+export const Stroke = ({ d, order }: { d: string; order: number }) => <svg className="loop" viewBox="-4 -4 108 50" preserveAspectRatio="none" aria-hidden="true" style={{ "--o": order } as CSSProperties}><path d={d} pathLength={1} /></svg>;
 
 function Marked({ m, order, repo, commit, children }: { m: Mark; order: number; repo: string; commit: string | null; children: string }) {
   // A ring only goes round one line. Longer things are underlined instead.
@@ -122,7 +122,7 @@ function Marked({ m, order, repo, commit, children }: { m: Mark; order: number; 
   );
 }
 /** Graphite catches on paper: the line wavers a little and skips. */
-const Pencil = () => (
+export const Pencil = () => (
   <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
     <filter id="graphite" x="-20%" y="-20%" width="140%" height="140%">
       <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="4" result="grain" />

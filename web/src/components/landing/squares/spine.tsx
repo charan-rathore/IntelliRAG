@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cells, type Scene } from "./cells";
 
 /** The page as a branch: it leaves main, takes a commit at every section, and merges at the end. */
-const LOG: Array<[id: string, label: string]> = [["journey", "Path"], ["code", "Evidence"], ["issue", "Real bug"], ["results", "Results"], ["agents", "Agents"], ["faq", "Questions"], ["end", "Merge"]];
+const LOG: Array<[id: string, label: string]> = [["why", "Why"], ["journey", "Path"], ["issue", "Real bug"], ["results", "Results"], ["agents", "Agents"], ["faq", "Questions"], ["end", "Merge"]];
 const ROW = 46, A = 38, B = 20;
 const y = (i: number) => 28 + (i + 1) * ROW;
 const LAST = LOG.length - 1;

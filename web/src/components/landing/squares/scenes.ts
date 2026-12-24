@@ -39,15 +39,6 @@ export const free: Scene = (s, t) => {
   s.say(x, y, `${LOOKED} issues look free`, "fg", clamp(k / 0.8));
   if (k > 1.6) s.say(x, y + rows * 3 + 4, k > 4.2 ? `${LOOKED - TAKEN} really are` : `${gone.size} have a fix waiting`, k > 4.2 ? "hit" : "dim", k > 4.2 ? clamp((k - 4.2) / 0.5) : 1);
 };
-/** Trace: a repo's files as blocks, narrowed to the one the merged fix changed. */
-export const trace: Scene = (s, t) => {
-  const k = t % 8, total = TRAIL.filesSearched, W = Math.min(45, s.cols - 6), per = Math.floor((W + 1) / 3), rows = Math.min(Math.ceil(total / per), Math.floor((s.rows - 9) / 3)), n = Math.min(total, per * rows), [x, y] = mid(s, per * 3 - 1, rows * 3 + 6), pick = Math.floor(per * (Math.floor(rows / 2) + 0.36)), cut = clamp((k - 1.4) / 2);
-  s.say(x, y, "tmpdir creation fails", "fg", clamp(k / 0.9));
-  for (let i = 0; i < n; i++) { const gone = rnd(i * 9.1) < cut * 1.05; s.fill(x + (i % per) * 3, y + 3 + Math.floor(i / per) * 3, 2, 2, i === pick ? (k > 3.5 ? 4.6 : 1.5 + rnd(i) * 1.6) : gone ? 0.35 : 1 + rnd(i) * 1.8 + (rnd(i + Math.floor(t * 5)) > 0.94 ? 1.4 : 0)); }
-  const px = x + (pick % per) * 3, py = y + 3 + Math.floor(pick / per) * 3;
-  if (k > 3.7) s.frame(px - 2, py - 2, 6, 6, 3.2);
-  s.say(x, y + rows * 3 + 4, k > 3.7 ? TRAIL.leads[0]!.path : `${total} files`, k > 3.7 ? "hit" : "dim", k > 3.7 ? clamp((k - 3.7) / 0.5) : 1);
-};
 /** Fix: a branch leaves main, the test goes red to green, and it merges. */
 export const ship: Scene = (s, t) => {
   const k = t % 8, W = Math.min(46, s.cols - 6), [x, y] = mid(s, W, 20), main = y + 15, side = y + 6, go = clamp(k / 4.6), at = go * W;
@@ -60,12 +51,6 @@ export const ship: Scene = (s, t) => {
   if (at > c1) { dot(c1, side, 1.6); s.say(x + c1 - 2, side + 4, "test fails", "dim", clamp((at - c1) / 4)); }
   if (at > c2) { dot(c2, side, 4.4); s.say(x + c2 - 3, side - 4, "passes", "hit", clamp((at - c2) / 4)); }
   if (at >= b) s.say(x + b - 6, main + 4, "merged", "hit", clamp((at - b) / 4));
-};
-/** The words for a number, drawn big. */
-export const figure = (value: number): Scene => (s, t) => {
-  const up = Math.round(value * (1 - Math.pow(1 - clamp(t / 1.3), 3))), tall = Math.min(15, s.rows - 8), text = `${up}%`;
-  s.big(text, 0, 1, tall, (c, r) => 2.5 + noise(c * 0.22 + t * 0.7, r * 0.25 - t * 0.3) * 2.3);
-  const w = s.cols, y = tall + 4; for (let c = 0; c < w; c++) s.fill(c, y, 1, 2, (c / w) * 100 < up ? 3.3 : 0);
 };
 /** The mark: brackets open, a passage is read, one line stays lit. The contributions around it are what it's reading. */
 export const mark: Scene = (s, t) => {

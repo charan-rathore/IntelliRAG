@@ -2,7 +2,7 @@ import { Band, Win } from "./squares/blocks";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Piece, TrailStep } from "@/lib/landing-issue";
 import { TRAIL } from "./issue-data";
-import { useReducedMotion } from "./evidence-desk";
+import { useReducedMotion } from "@/lib/motion/reduced-motion";
 
 /**
  * One real bug report, followed from the reporter's words to the fix. The

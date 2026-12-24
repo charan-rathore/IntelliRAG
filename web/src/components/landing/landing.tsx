@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
-import { EvidenceDesk } from "./evidence-desk";
 import { SiteBar } from "@/components/site-bar";
 import { Hero } from "./hero";
 import { Evals } from "./evals";
-import { WorksWith } from "./bento";
-import { Band, Journey, Win } from "./squares/blocks";
+import { WorksWith } from "./works-with";
+import { Journey, Why } from "./scraps";
 import { Spine } from "./squares/spine";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
@@ -18,13 +17,12 @@ import {
 } from "./landing-data";
 
 /**
- * The public front door. The hero (hero.tsx) explains the product with no
- * background needed: ask a rental agreement a question, see the line. Then
- * the same thing on code, and the work in the order a developer meets it: a
- * real bug report followed to its fix, how an answer earns its citations, what
- * we tried and dropped, the measurements, how to wire it into an agent, and an
- * honest FAQ. Every number is generated from the product or from the runs in
- * eval/, never typed in. Pitch dark for everyone.
+ * The public front door. The hero answers a real question on a real repo. Then
+ * the thing every visitor is thinking (why not ask ChatGPT), a first
+ * contribution from start to finish, one bug report followed to its fix, the
+ * measurements, and how to wire it into an agent. The page is black; whatever
+ * came from a repo is on paper, and whatever we say about it is in pen.
+ * Every number is generated from the product or from the runs in eval/.
  */
 export function Landing() {
   return (
@@ -34,8 +32,8 @@ export function Landing() {
         <Spine />
         <Hero />
         <WorksWith />
+        <Why />
         <Journey />
-        <OnCode />
         <IssueTrail />
         <Proof />
         <details className="pr">
@@ -49,15 +47,6 @@ export function Landing() {
       </main>
       <Footer />
     </div>
-  );
-}
-
-function OnCode() {
-  return (
-    <section id="code" aria-labelledby="lp-code">
-      <Band id="lp-code" title="Watch it choose." lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted." more={{ href: "/lab", label: "Try it in the lab" }} />
-      <div className="in"><Win title="p-queue / readme.md"><EvidenceDesk /></Win></div>
-    </section>
   );
 }
 
@@ -134,7 +123,7 @@ function Faq() {
     <section id="faq" className="in lp-faq" aria-labelledby="lp-faq">
       <div className="lp-faq-head">
         <h2 id="lp-faq" className="lp-h2">
-          Frequently asked questions
+          Fair questions
         </h2>
         <p className="lp-sub">Including where it falls short.</p>
         <a className="lp-btn lp-btn-ghost" href="/lab">
@@ -178,6 +167,7 @@ function Footer() {
         </div>
         <nav aria-label="Product">
           <p className="lp-foot-h">Product</p>
+          <a href="/check">Check an answer</a>
           <a href="/ask">Ask a repo</a>
           <a href="/issues">Find an issue</a>
           <a href="/first-contribution">First pull request</a>

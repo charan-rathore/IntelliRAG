@@ -64,8 +64,6 @@
 .lp-btn:active { transform: scale(0.98); }
 .lp-btn-ghost { border: 1px solid var(--line-2); background: var(--s1); color: var(--fg); }
 .lp-btn-ghost:hover { border-color: var(--faint); }
-.lp-btn-quiet { color: var(--muted); }
-.lp-btn-quiet:hover { color: var(--fg); }
 .lp-link { color: var(--fg) !important; text-decoration: underline !important; text-decoration-color: var(--faint) !important; text-underline-offset: 4px; font-size: var(--t-base); font-weight: 500; }
 .lp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -174,11 +172,6 @@
 
 /* The frame: two rails down the page, a rule under every section, a node
  * where they meet. Everything after the hero hangs on it. */
-.lp-frame { position: relative; max-width: 1240px; margin: 0 auto; }
-.lp-frame > * { position: relative; }
-.lp-frame .lp-section { max-width: none; padding: 80px 56px; }
-@media (max-width: 1260px) { .lp-frame { margin: 0 var(--s-3); } }
-@media (max-width: 860px) { .lp-frame { margin: 0 var(--s-2); } .lp-frame .lp-section { padding: 72px var(--s-4); } }
 .lp-h2 em { font-style: normal; }
 
 /* Works with */
@@ -191,64 +184,27 @@
 
 /* Cards (bento.tsx). Pictures first, one sentence each. They only move while
  * they can be seen. */
-@keyframes bx-lift { 0%, 36%, 100% { transform: translateY(0); } 8%, 28% { transform: translateY(-16px); } }
-@keyframes bx-hit { 0%, 6% { background-size: 0% 100%, auto; } 14%, 34% { background-size: 100% 100%, auto; } 40%, 100% { background-size: 100% 100%, auto; } }
-@keyframes bx-shake { 0%, 78%, 100% { transform: none; } 81% { transform: translateX(-14px) rotate(-2deg); } 85% { transform: translateX(12px) rotate(1.5deg); } 89% { transform: translateX(-7px); } 93% { transform: translateX(4px); } }
-@keyframes bx-say { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 5%, 55% { opacity: 1; transform: none; } 60%, 100% { opacity: 0; } }
-@keyframes bx-off { 0%, 100% { opacity: 1; } 8% { opacity: 0.35; } 12% { opacity: 1; } 16% { opacity: 0.35; } 24% { opacity: 0.55; } 90% { opacity: 0.55; } }
-@keyframes bx-grow { 0%, 20% { transform: scaleX(0); } 36%, 94% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-@keyframes bx-rise { 0% { transform: scaleY(0.12); } 24%, 90% { transform: scaleY(1); } 100% { transform: scaleY(0.12); } }
 
 /* The pipeline (pipeline.tsx): the system, with a switch for what goes wrong. */
-.lp .dk-tabs, .lp .lp-tabs { gap: 22px; padding: 0; border: 0; background: none; box-shadow: none; }
+.lp .lp-tabs { gap: 22px; padding: 0; border: 0; background: none; box-shadow: none; }
 .lp { --pl-hot: #56d364; --pl-bad: #ff7a6b; }
-@keyframes pl-flow { to { stroke-dashoffset: -14; } }
 
 /* Results (proof.tsx): the one loud block on the page. */
 .pf { padding: 40px 56px 88px; }
 .pf .lp-h2 { max-width: 760px; }
 .pf ul { margin: 64px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
-.pf-n { margin: 0; font-size: clamp(84px, 11vw, 156px); line-height: 0.86; font-weight: 600; letter-spacing: -0.07em; font-variant-numeric: tabular-nums; } .pf-n small { font-size: 0.42em; letter-spacing: -0.03em; vertical-align: 0.72em; margin-left: 0.08em; }
 /* The bar is made of the same words as the page. */
-.pf-bar { position: relative; height: 21px; margin: 30px 0 42px; } .pf-bar::before, .pf-bar i { content: ""; position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--fg); -webkit-mask: var(--lines) 0 0 repeat-x; mask: var(--lines) 0 0 repeat-x; } .pf-bar::before { opacity: 0.2; }
-.pf-bar b { position: absolute; top: -5px; bottom: -7px; width: 2px; background: var(--fg); outline: 3px solid var(--bg); font-weight: 400; } .pf-bar b span { position: absolute; top: 38px; left: 0; white-space: nowrap; font-size: var(--t-base); color: var(--muted); }
 .pf li > p:last-child { margin: 0; font-size: var(--t-xl); line-height: 1.35; max-width: 300px; text-wrap: balance; }
 @media (max-width: 860px) { .pf { padding: 64px var(--s-5); } .pf ul { grid-template-columns: 1fr; gap: 56px; margin-top: 48px; } }
 
 .cl { position: relative; padding: 150px var(--s-6) 170px; text-align: center; overflow: hidden; } .cl > * { position: relative; z-index: 1; } .cl .lp-hero-cta { width: fit-content; margin-inline: auto; }
-
-.lp-oncode { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
 .ww img { height: 24px; width: auto; } .ww img[data-ink] { filter: brightness(0) invert(1); }
-@media (prefers-reduced-motion: reduce) {
-}
-
-.lp-hero-copy { min-width: 0; }
 
 /* The console is the page's one primary action, so it is the only element
  * with the accent fill (its Ask button) and it sits straight under the
  * headline. Its frame is IntelliRAG's own mark, a citation bracket: the
  * question goes inside the brackets the answer's citations will use. */
-.lp-console {
-  --br: 22px;
-  position: relative; margin: var(--s-8) 0 0 12px; max-width: 560px; padding: var(--s-5) var(--s-5) var(--s-4); text-align: left;
-  background: var(--s1); border: 1px solid var(--line-2); border-radius: var(--r-lg);
-  transition: border-color var(--d-base) ease-out;
-}
-.lp-console::before, .lp-console::after {
-  content: ""; position: absolute; top: -10px; bottom: -10px; width: var(--br);
-  border: 3px solid var(--acc); pointer-events: none;
-}
-.lp-console::before { left: -12px; border-right: 0; border-radius: var(--r-md) 0 0 var(--r-md); }
-.lp-console::after { right: -12px; border-left: 0; border-radius: 0 var(--r-md) var(--r-md) 0; }
-.lp-console::before, .lp-console::after { transition: transform var(--d-base) var(--ease); }
-.lp-console:focus-within { border-color: var(--acc); }
 /* Focus closes the brackets around the question a little: you're inside it. */
-.lp-console:focus-within::before { transform: translateX(5px); }
-.lp-console:focus-within::after { transform: translateX(-5px); }
-.lp-swap { display: inline-block; animation: lp-swap var(--d-base) var(--ease) both; }
-@keyframes lp-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.lp-console-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
-.lp-console-label { font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.015em; color: var(--fg); }
 .lp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .lp-tab {
   border: 0; background: transparent; color: var(--muted); font: 500 var(--t-sm) var(--sans); padding: 0 var(--s-3); min-height: 32px;
@@ -256,152 +212,29 @@
 }
 .lp-tab:hover { color: var(--fg); }
 .lp-tab[aria-selected="true"] { background: var(--s3); color: var(--fg); box-shadow: var(--shadow); }
-.lp-console-row {
-  display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-  background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-md);
-}
-.lp-console-icon { width: 20px; height: 20px; color: var(--faint); flex: none; }
-.lp-console-input {
-  flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--fg);
-  font: 400 var(--t-xl)/1.4 var(--sans); letter-spacing: -0.01em; padding: var(--s-3) 0;
-}
-.lp-console-input::placeholder { color: var(--faint); }
-.lp-console-go {
-  flex: none; display: inline-flex; align-items: center; gap: var(--s-2); height: 48px; padding: 0 var(--s-5); border: 0; border-radius: var(--r-md);
-  background: var(--acc); color: var(--acc-ink); font: 600 var(--t-md) var(--sans);
-  transition: filter var(--d-fast) ease-out, transform var(--d-fast) var(--ease);
-}
-.lp-console-go svg { width: 18px; height: 18px; }
-.lp-console-go:hover { filter: brightness(0.94); }
-.lp-console-go:active { transform: scale(0.97); }
-.lp-console-hint { margin: var(--s-3) 2px 0; font-size: var(--t-sm); color: var(--faint); }
-.lp-hero-links { margin: var(--s-6) 0 0 12px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--s-2) var(--s-6); font-size: var(--t-base); color: var(--muted); }
-.lp-hero-links a:hover { color: var(--fg); }
-@media (max-width: 640px) {
-  .lp-console { --br: 14px; padding: var(--s-4) var(--s-4) var(--s-3); }
-  .lp-console::before { left: -8px; }
-  .lp-console::after { right: -8px; }
-  .lp-console-go span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .lp-console-go { padding: 0 var(--s-4); }
-  .lp-console-input { font-size: var(--t-lg); }
-}
 
 /* The evidence desk (evidence-desk.tsx): the document map on the left, the
  * ranker's verdict on the right, threads between them. Every value it shows
  * is generated from the product's own retrieval (desk-data.ts). */
-.lp-hero-desk { min-width: 0; }
 .dk {
   --map-ink: rgb(237 237 240 / 0.26); --map-head: rgb(237 237 240 / 0.62); --map-lit: #ededf0; --map-kept: var(--acc); --thread: var(--acc);
   position: relative; margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-8); align-items: start;
 }
-.dk-map { padding-top: var(--s-2); }
-.dk-map-label { margin: 0 0 var(--s-3); font: 500 var(--t-xs)/1.3 var(--mono); color: var(--muted); }
-.dk-map-label span { display: block; color: var(--muted); font-family: var(--sans); }
-.dk-map-canvas { display: block; }
-.dk-threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
-.dk-threads path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: dk-draw 700ms var(--ease) 200ms forwards; }
 @keyframes dk-draw { to { stroke-dashoffset: 0; } }
 
-.dk-card {
-  position: relative; z-index: 1; min-width: 0; padding: var(--s-5); border: 1px solid var(--line-2); border-radius: var(--r-lg);
-  background: var(--s1); box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.55);
-}
-.dk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
-.dk-src { margin: 0; font-size: var(--t-sm); color: var(--faint); }
-.dk-tabs { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--s2); }
-.dk-tab { border: 0; background: transparent; color: var(--muted); font: 500 var(--t-sm) var(--sans); min-height: 30px; padding: 0 var(--s-3); border-radius: var(--r-pill); }
-.dk-tab:hover { color: var(--fg); }
-.dk-tab[aria-selected="true"] { background: var(--s3); color: var(--fg); box-shadow: var(--shadow); }
-
-.dk-q { margin: var(--s-4) 0 0; min-height: 3em; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.015em; line-height: 1.4; text-wrap: pretty; }
-.dk-stack { display: grid; }
-.dk-stack > * { grid-area: 1 / 1; min-width: 0; }
-.dk-sizer { visibility: hidden; pointer-events: none; }
-.dk-sizer .dk-why { height: 1.5em !important; margin-top: 2px !important; }
-.dk-sizer * { animation: none !important; transition: none !important; }
-.dk-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--fg); animation: dk-blink 900ms steps(1) infinite; }
-@keyframes dk-blink { 50% { opacity: 0; } }
-
-.dk-rank { margin-top: var(--s-4); }
-.dk-rank-head, .dk-row { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(60px, 1fr) 3.4em; column-gap: var(--s-3); align-items: center; }
-.dk-rank-head { margin: 0 0 var(--s-1); font-size: var(--t-xs); color: var(--faint); }
-.dk-rank-head span:last-child { grid-column: 2 / 4; }
-.dk-rows { list-style: none; margin: 0; padding: 0; }
-.dk-row { position: relative; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--t-sm); }
-.dk-sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--t-sm) var(--mono); color: var(--fg); }
-.dk-sec-prose { font-family: var(--sans); }
-.dk-score { text-align: right; font: 400 var(--t-xs) var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.dk-why { grid-column: 2 / 4; font-size: var(--t-xs); color: var(--fg); height: 0; overflow: hidden; opacity: 0; }
-.dk-bar { position: relative; height: 10px; border-radius: var(--r-mark); background: var(--s2); }
-.dk-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--s) * 100%); border-radius: var(--r-mark); background: var(--muted); transform-origin: left; transform: scaleX(0); }
-.dk-rule { position: absolute; top: -4px; bottom: -4px; left: calc(var(--x) * 100%); width: 0; border-left: 1px dashed var(--faint); opacity: 0; }
-.dk-rule-cut { border-left: 1.5px solid var(--fg); }
-.dk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin: var(--s-3) 0 0; font-size: var(--t-xs); color: var(--faint); opacity: 0; }
-.dk-key { display: inline-block; width: 0; height: 12px; margin-left: var(--s-2); border-left: 1.5px solid var(--fg); }
-.dk-key:first-child { margin-left: 0; }
-.dk-key-floor { border-left: 1px dashed var(--faint); }
-
 /* search: rows arrive, bars grow to their scores */
-.dk-row { opacity: 0; transform: translateY(4px); }
-.dk:not([data-stage="ask"]) .dk-row { opacity: 1; transform: none; transition: opacity 260ms var(--ease) calc(var(--i) * 120ms), transform 260ms var(--ease) calc(var(--i) * 120ms); }
-.dk:not([data-stage="ask"]) .dk-bar i { transform: scaleX(1); transition: transform 700ms var(--ease) calc(120ms + var(--i) * 120ms); }
 /* gate: the cut is drawn; what fails it falls back and says why */
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-rule,
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-legend { opacity: 1; transition: opacity 400ms var(--ease); }
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-dropped .dk-sec { color: var(--faint); }
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-dropped .dk-bar i { background: var(--faint); opacity: 0.45; transition: background-color 500ms var(--ease); }
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-kept .dk-bar i { background: var(--acc); transition: background-color 500ms var(--ease); }
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-why { height: 1.5em; margin-top: 2px; opacity: 1; transition: height 300ms var(--ease), opacity 300ms var(--ease) 120ms; }
 /* A passage on topic that still fails is struck through, not just dimmed. */
-.dk:is([data-stage="gate"], [data-stage="answer"]) .dk-row.is-explained .dk-sec { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
 /* answer */
-.dk-answer { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line-2); }
-.dk-prose { margin: 0; font-size: var(--t-md); line-height: 1.55; }
-.dk-prose code { font: 500 0.92em var(--mono); }
-.dk-sent { opacity: 0; animation: dk-in 360ms var(--ease) forwards; animation-delay: calc((var(--n) - 1) * 420ms); }
-.dk-n {
-  display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: 3px; padding: 0 4px; border-radius: var(--r-xs);
-  background: var(--acc); color: var(--acc-ink); font: 600 var(--t-xs)/1 var(--mono); vertical-align: 0.15em;
-}
-.dk-quotes { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); }
-.dk-quotes li { display: flex; gap: var(--s-2); align-items: baseline; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); opacity: 0; animation: dk-in 360ms var(--ease) forwards; animation-delay: calc(500ms + (var(--n) - 1) * 420ms); }
-.dk-quotes .dk-n { flex: none; margin: 0; }
-.dk-quotes q { quotes: none; }
-.dk-quotes mark {
-  color: inherit; padding: 1px 2px; background-image: linear-gradient(var(--hl), var(--hl)); background-repeat: no-repeat; background-size: 0% 100%;
-  background-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  animation: dk-hl 700ms var(--ease) forwards; animation-delay: calc(800ms + (var(--n) - 1) * 420ms);
-}
-@keyframes dk-hl { to { background-size: 100% 100%; color: var(--fg); } }
-@keyframes dk-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-.dk-refused .dk-verdict { margin: 0; font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; animation: dk-in 360ms var(--ease) both; }
-.dk-refused .dk-reason { margin: var(--s-2) 0 0; font-size: var(--t-sm); color: var(--muted); animation: dk-in 360ms var(--ease) 200ms both; }
-.dk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* The last result, held under the next question while it's typed. */
-.dk-past { opacity: 0; transition: opacity 200ms var(--ease); pointer-events: none; }
-.dk-past[data-on] { animation: dk-hold 420ms var(--ease) both; }
-@keyframes dk-hold { from { opacity: 1; } to { opacity: 0.38; } }
-.dk-past * { animation: none !important; transition: none !important; }
-.dk-past :is(.dk-row, .dk-sent, .dk-quotes li, .dk-rule, .dk-legend) { opacity: 1; transform: none; }
-.dk-past .dk-bar i { transform: none; }
-.dk-past .is-kept .dk-bar i { background: var(--acc); }
-.dk-past .is-dropped .dk-bar i { background: var(--faint); opacity: 0.45; }
-.dk-past .is-dropped .dk-sec { color: var(--faint); }
-.dk-past .dk-why { height: 1.5em; margin-top: 2px; opacity: 1; }
-.dk-past .dk-quotes mark { background-size: 100% 100%; color: var(--fg); }
-.dk[data-stage="ask"] .dk-live .dk-rank-head { opacity: 0; }
 
 @media (max-width: 1080px) {
   .dk { grid-template-columns: minmax(0, 1fr); }
-  .dk-map, .dk-threads { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dk *, .dk *::before { animation: none !important; transition: none !important; }
-  .dk-sent, .dk-quotes li, .dk-row { opacity: 1; transform: none; }
-  .dk-quotes mark { background-size: 100% 100%; color: var(--fg); }
-  .dk-threads path { stroke-dashoffset: 0; }
 }
 
 /* Evals (evals.tsx): one row per comparison. Levels on a shared 0–100 axis,
@@ -481,14 +314,11 @@
 .lp-section { max-width: 1120px; margin: 0 auto; padding: var(--s-11) var(--s-6) 0; }
 .lp-head { max-width: 720px; margin: 0 0 var(--s-9); }
 .lp-h2 { margin: 0; font-size: clamp(32px, 4.4vw, 48px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 500; text-wrap: balance; }
-.lp-h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-lg); font-weight: 500; letter-spacing: -0.015em; }
 .lp-sub { margin: var(--s-4) 0 0; font-size: var(--t-lg); line-height: 1.6; color: var(--muted); max-width: 620px; }
 
 /* Problem */
 
 /* Run: big number + dotted trace card */
-.lp-run { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); gap: var(--s-4); }
-@media (max-width: 860px) { .lp-run { grid-template-columns: 1fr; } }
 /* The cited line gets the same opaque highlighter as the hero, drawn once it appears. */
 
 /* Three-step mini scenes */
@@ -500,9 +330,6 @@
 /* Windows: benchmark chart and agent setup */
 /* Benchmarks: every result at once, each a line from baseline to IntelliRAG
  * on one shared 0–100 axis. */
-
-.lp-window { border: 1px solid var(--line); background: var(--s1); border-radius: var(--r-lg); overflow: hidden; }
-.lp-window-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
 
 @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -548,8 +375,6 @@
 .lp-footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-7) 0; margin-top: var(--s-8); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--faint); }
 
 /* Entrance */
-.lp-rise { animation: lp-rise 0.6s var(--ease) both; }
-@keyframes lp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
@@ -558,9 +383,6 @@
 /* One bug report, followed to its fix (issue-trail.tsx). The report is the
  * page; the steps are the margin notes. Marks are drawn on the reporter's own
  * words, and only the current step's marks are inked. */
-.lp-wide { max-width: 1320px; }
-.it-head { max-width: 760px; }
-.it-head .lp-sub { max-width: 620px; }
 .it { position: relative; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-11); align-items: start; margin-top: var(--s-9); }
 .it-report { min-width: 0; padding-left: var(--s-6); border-left: 1px solid var(--line-2); font-size: var(--t-base); line-height: 1.6; color: var(--muted); }
 .it-report header { margin-bottom: var(--s-5); }
