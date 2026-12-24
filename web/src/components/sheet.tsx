@@ -2,14 +2,13 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Mark } from "@/lib/proofread";
 
 /**
- * An answer on a sheet of paper, marked by hand. Right things get a tick you
+ * An answer, marked. Right things get a tick you
  * can follow to the line. Wrong ones are ringed, with a note in the margin.
  */
 export function Sheet({ answer, marks, repo, commit, by }: { answer: string; marks: Mark[]; repo: string; commit: string | null; by?: string }) {
   const right = marks.filter((m) => m.verdict === "found").length, sure = marks.filter((m) => m.verdict !== "unsure").length;
   return (
-    <div className="stack"><article className="sheet" aria-label={`The answer about ${repo}, marked`}>
-      <Pencil />
+    <article className="sheet" aria-label={`The answer about ${repo}, marked`}>
       <header>
         <p>{repo}{commit ? <> at <a href={`https://github.com/${repo}/tree/${commit}`} target="_blank" rel="noreferrer">{commit.slice(0, 7)}</a></> : null}{by ? <><br />{by}</> : null}</p>
         {sure > 0 && <strong className="grade" aria-label={`${right} of ${sure} found`}>{right}/{sure}<Stroke d={RINGS[1]!} order={marks.length} /></strong>}
@@ -24,7 +23,7 @@ export function Sheet({ answer, marks, repo, commit, by }: { answer: string; mar
         );
       })}
       <footer>{verdictOn(marks)}</footer>
-    </article></div>
+    </article>
   );
 }
 
@@ -121,14 +120,3 @@ function Marked({ m, order, repo, commit, children }: { m: Mark; order: number; 
     </a>
   );
 }
-/** Graphite catches on paper: the line wavers a little and skips. */
-const Pencil = () => (
-  <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
-    <filter id="graphite" x="-20%" y="-20%" width="140%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="4" result="grain" />
-      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.6" result="shaky" />
-      <feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.7" result="tooth" />
-      <feComposite in="shaky" in2="tooth" operator="in" />
-    </filter>
-  </svg>
-);

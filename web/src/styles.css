@@ -15,7 +15,6 @@
  * Contrast on white: fg 17.1:1, muted 7.5:1, subtle 5.4:1, primary 6.0:1;
  * on --color-raised every text token stays at or above 4.6:1. */
 @font-face { font-family: "Hanken Grotesk"; src: url("/fonts/HankenGrotesk-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Nanum Pen"; src: url("/fonts/NanumPen-Latin.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 @theme {
