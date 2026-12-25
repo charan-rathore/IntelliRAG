@@ -701,6 +701,29 @@ function clausesOf(body, chunkSize) {
   });
 }
 
+// web/src/lib/repo-tree.ts
+var MOST_FOLDERS = 12;
+var inOrder = (e) => e.type === "tree" ? `${e.path}/` : e.path;
+var rank = (name, repo) => /^(?:docs?|documentation|website|site)$/i.test(name) ? 0 : repo.toLowerCase().startsWith(name.toLowerCase()) ? 1 : /^(?:third[-_]?party|vendor|external|deps|tests?|testdata|x-pack)$/i.test(name) ? 3 : 2;
+async function wholeTree(first, repo, list) {
+  if (!first.truncated) return { tree: first.tree, missing: [] };
+  const root = await list("HEAD", false), last = first.tree.at(-1)?.path ?? "";
+  if (!root) return { tree: first.tree, missing: ["part of it"] };
+  const reached = last.includes("/") ? `${last.split("/")[0]}/` : last;
+  const later = root.tree.filter((e) => inOrder(e) >= reached), folders = later.filter((e) => e.type === "tree" && e.sha);
+  const asked = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
+  const inside = await Promise.all(asked.map((f) => list(f.sha, true).catch(() => null)));
+  const seen = new Map(first.tree.map((e) => [e.path, e]));
+  for (const e of later) seen.set(e.path, e);
+  asked.forEach((f, i) => inside[i]?.tree.forEach((e) => {
+    const path = `${f.path}/${e.path}`;
+    seen.set(path, { ...e, path });
+  }));
+  const whole = new Set(asked.filter((_, i) => inside[i] && !inside[i].truncated).map((f) => f.path));
+  return { tree: [...seen.values()], missing: folders.filter((f) => !whole.has(f.path)).map((f) => f.path) };
+}
+var someOf = (names, most = 3) => names.length <= most ? names.join(", ").replace(/, ([^,]*)$/, " and $1") : `${names.slice(0, most - 1).join(", ")} and ${names.length - most + 1} more`;
+
 // mcp/src/corpus.ts
 var PROSE = /* @__PURE__ */ new Set([".md", ".mdx", ".markdown", ".txt", ".rst", ".adoc"]);
 var CODE = {
@@ -784,7 +807,22 @@ function rowsFor(corpusId, files) {
   }
   return rows;
 }
-function readFolder(root, include = "all") {
+var many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+function unreadNote(left) {
+  const parts = [
+    left.over ? `${many(left.over, "file")} past the size of one index` : "",
+    left.big ? `${many(left.big, "file")} over ${LIMITS.bytesPerFile / 1e3} KB` : "",
+    left.failed ? `${many(left.failed, "file")} that didn't load` : "",
+    left.stopped ?? "",
+    left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : ""
+  ].filter(Boolean);
+  return parts.length ? `Not read: ${parts.join("; ")}.` : null;
+}
+function readFirst(paths) {
+  const rank2 = (p) => /^readme(?:\.|$)/i.test(p) ? 0 : /^(?:\.github\/|docs?\/)?contributing(?:\.|$)/i.test(p) ? 1 : kindOf(p)?.kind === "prose" ? 2 : 3;
+  return [...paths].sort((a, b) => rank2(a) - rank2(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
+}
+function readFolder(root, include = "all", left = {}) {
   const out = [];
   let total = 0;
   const tree = realpathSync(root);
@@ -796,7 +834,10 @@ function readFolder(root, include = "all") {
       return;
     }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) return;
+      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) {
+        left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`;
+        return;
+      }
       if (name.startsWith(".") && name !== ".github") continue;
       const full = insideRoot(join(dir, name), tree);
       if (!full) continue;
@@ -811,7 +852,11 @@ function readFolder(root, include = "all") {
         continue;
       }
       const k = kindOf(name);
-      if (!k || include === "docs" && k.kind !== "prose" || st.size > LIMITS.bytesPerFile) continue;
+      if (!k || include === "docs" && k.kind !== "prose") continue;
+      if (st.size > LIMITS.bytesPerFile) {
+        left.big = (left.big ?? 0) + 1;
+        continue;
+      }
       const text = readFileSync(full, "utf8");
       if (text.includes("\0")) continue;
       total += text.length;
@@ -829,9 +874,9 @@ function folderCorpus(path, include = "all") {
       `index_folder reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`
     );
   }
-  const files = readFolder(dir, include);
+  const left = {}, files = readFolder(dir, include, left);
   const id = `local:${hash(dir).slice(0, 10)}`;
-  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, unread: unreadNote(left), indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 var GH = "https://api.github.com";
 async function githubCorpus(repo, opts = {}) {
@@ -839,27 +884,37 @@ async function githubCorpus(repo, opts = {}) {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "intellirag-mcp" };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   const get = async (url) => {
-    const r = await fetch(url, { headers, signal: AbortSignal.timeout(2e4) });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(6e4) });
     if (!r.ok) throw new Error(`GitHub ${r.status} for ${url.replace(GH, "")}${r.status === 403 || r.status === 429 ? " (rate limited or blocked: set GITHUB_TOKEN)" : ""}`);
     return r.json();
   };
   const sha = (await get(`${GH}/repos/${repo}/commits/${encodeURIComponent(opts.ref ?? "HEAD")}`)).sha;
-  const tree = await get(`${GH}/repos/${repo}/git/trees/${sha}?recursive=1`);
+  const list = (ref, deep) => get(`${GH}/repos/${repo}/git/trees/${ref === "HEAD" ? sha : ref}${deep ? "?recursive=1" : ""}`);
+  const tree = await wholeTree(await list(sha, true), repo, (ref, deep) => list(ref, deep).catch(() => null));
   const include = opts.include ?? "docs";
-  const wanted = tree.tree.filter((n) => n.type === "blob" && (n.size ?? 0) <= LIMITS.bytesPerFile && !n.path.split("/").some((p) => SKIP_DIRS.has(p))).filter((n) => {
+  const kept = tree.tree.filter((n) => {
+    if (n.type !== "blob" || n.path.split("/").some((p) => SKIP_DIRS.has(p))) return false;
     const k = kindOf(n.path);
-    return k && (include === "all" || k.kind === "prose");
-  }).slice(0, include === "all" ? 800 : 300);
+    return !!k && (include === "all" || k.kind === "prose");
+  });
+  const fits = readFirst(kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path));
+  const wanted = fits.slice(0, include === "all" ? 800 : 300);
   const files = [];
   for (let i = 0; i < wanted.length; i += 8) {
-    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (n) => {
-      const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${n.path}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(2e4) });
-      return r.ok ? { path: n.path, text: await r.text() } : null;
+    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(2e4) });
+        return r.ok ? { path, text: await r.text() } : null;
+      } catch {
+        return null;
+      }
     }));
     for (const f of batch) if (f) files.push(f);
   }
+  if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - fits.length, failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
-  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 
 // web/src/lib/rag/ask-language.ts
@@ -1377,9 +1432,9 @@ function rrfFuse(dense, keyword, topK) {
     scores.set(c.chunkId, (scores.get(c.chunkId) ?? 0) + 1 / (RRF_K + i + 1));
     if (!byId.has(c.chunkId)) byId.set(c.chunkId, c);
   });
-  const fused = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, topK).map(([id, score], rank) => {
+  const fused = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, topK).map(([id, score], rank2) => {
     const base = byId.get(id);
-    return { ...base, score, rank: rank + 1, retriever: "hybrid" };
+    return { ...base, score, rank: rank2 + 1, retriever: "hybrid" };
   });
   return { fused, scores };
 }
@@ -2546,7 +2601,7 @@ function defsFor(all, scoped, scopeKey) {
   byScope.set(scopeKey, { fp, defs });
   return defs;
 }
-function toRetrieved(chunkId, meta, score, rank, retriever) {
+function toRetrieved(chunkId, meta, score, rank2, retriever) {
   const row = meta.get(chunkId);
   if (!row) return null;
   return {
@@ -2557,7 +2612,7 @@ function toRetrieved(chunkId, meta, score, rank, retriever) {
     text: row.chunk.text,
     heading: row.chunk.heading,
     score,
-    rank,
+    rank: rank2,
     retriever,
     tokenCount: row.chunk.token_count,
     indexedAt: row.indexedAt,
@@ -3080,6 +3135,8 @@ ${p.text}`))) {
     reading: plan ? { mode: plan.mode, why: plan.why, about: plan.carried.map((c) => c.term) } : null,
     refused,
     reason,
+    files: corpus.files,
+    unread: corpus.unread,
     passages,
     coverage: r.coverage && !refused ? { covered: r.coverage.covered, missing: r.coverage.missing } : null
   };
@@ -3148,13 +3205,13 @@ function pick(id) {
 function keep(c) {
   corpora.set(c.id, c);
   current = c;
-  return { corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length };
+  return { corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length };
 }
 function render(answer) {
   const lines = [];
   if (answer.reading?.mode && answer.reading.mode !== "fresh") lines.push(`Reading: ${answer.reading.why}`);
   if (answer.refused) {
-    lines.push(`REFUSED. ${answer.reason}`, "Say the source does not establish this. Do not answer from memory.");
+    lines.push(`REFUSED. ${answer.reason}`, answer.unread ? `${answer.unread} So say it wasn't found in the ${answer.files} files read, not that it doesn't exist. Do not answer from memory.` : "Say the source does not establish this. Do not answer from memory.");
   } else {
     lines.push(`${answer.passages.length} supported passage${answer.passages.length === 1 ? "" : "s"} from ${answer.origin}:`);
     for (const p of answer.passages) lines.push("", `[${p.ref}] ${p.file}${p.heading ? ` \u203A ${p.heading}` : ""}${p.symbol ? ` (${p.symbol})` : ""}`, p.text);
@@ -3166,11 +3223,11 @@ async function call(name, a) {
   switch (name) {
     case "index_folder": {
       const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all"));
-      return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r };
+      return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r };
     }
     case "index_github": {
       const r = keep(await githubCorpus(a.repo, { ref: a.ref, include: a.include, token: process.env.GITHUB_TOKEN }));
-      return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.`, data: r };
+      return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r };
     }
     case "ask": {
       if (typeof a.question !== "string") throw new Error("Missing or invalid required argument: question (a string to answer from the corpus).");
@@ -3191,8 +3248,8 @@ async function call(name, a) {
       return { text: "The next question will be searched on its own.", data: { ok: true } };
     }
     case "sources": {
-      const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length, current: c === current }));
-      return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files`).join("\n") || "Nothing indexed yet.", data: r };
+      const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current }));
+      return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r };
     }
     default:
       throw new Error(`Unknown tool ${name}`);

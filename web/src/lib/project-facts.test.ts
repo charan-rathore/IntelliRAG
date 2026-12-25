@@ -115,6 +115,17 @@ test("past GitHub's hourly limit the usual files are still read", async () => {
   const l = await online({ "/repos/a/busy/git/trees/HEAD?recursive=1": 403, "/a/busy/HEAD/README.md": "# Busy\n\nBusy keeps a queue.\n", "/a/busy/HEAD/package.json": '{\n  "version": "3.1.0"\n}' }, () => readRepo("a/busy"));
   assert.equal(l.limited, true); assert.deepEqual(said(l, "latest version?").slice(0, 3), ["found", "package.json", 2]);
 });
+test("docs past the end of GitHub's cut list are read, and folders it can't list are named", async () => {
+  const l = await online({
+    "/repos/a/huge/git/trees/HEAD?recursive=1": { truncated: true, tree: [{ path: "README.md", type: "blob", size: 90 }, { path: "clang", type: "tree", sha: "c1" }, { path: "clang/x.c", type: "blob", size: 90 }] },
+    "/repos/a/huge/git/trees/HEAD": { tree: [{ path: "README.md", type: "blob", size: 90 }, { path: "clang", type: "tree", sha: "c1" }, { path: "docs", type: "tree", sha: "d1" }, { path: "zlib", type: "tree", sha: "z1" }] },
+    "/repos/a/huge/git/trees/c1?recursive=1": { tree: [{ path: "x.c", type: "blob", size: 90 }] },
+    "/repos/a/huge/git/trees/d1?recursive=1": { tree: [{ path: "cache.md", type: "blob", size: 90 }] },
+    "/a/huge/HEAD/README.md": "# Huge\n\nHuge is a big project.\n", "/a/huge/HEAD/docs/cache.md": "# Cache\n\nThe cache keeps results for 40 minutes.\n",
+  }, () => readRepo("a/huge"));
+  assert.match(askRepo(l, "How long does the cache keep results?").quotes[0]!.text, /40 minutes/);
+  assert.deepEqual(l.unlisted, ["zlib"]);
+});
 test("a repo with no page of docs still answers from its files", async () => {
   const l = await online({ "/repos/a/bare/git/trees/HEAD?recursive=1": { tree: [{ path: "LICENSE", type: "blob", size: 90 }, { path: "main.go", type: "blob", size: 900 }] }, "/a/bare/HEAD/LICENSE": "MIT License\n\nCopyright\n" }, () => readRepo("a/bare"));
   assert.equal(askRepo(l, "what license is it under?").note, "MIT License"); assert.match(askRepo(l, "what language is it written in?").quotes[0]!.text, /^Go/); assert.equal(askRepo(l, "What does it do?").outcome === "found", false);

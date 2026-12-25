@@ -52,6 +52,9 @@ export interface Answer {
   reading: { mode: TurnPlan["mode"]; why: string; about: string[] } | null;
   refused: boolean;
   reason: string;
+  /** How many files were searched, and what the index left out. */
+  files: number;
+  unread: string | null;
   passages: Passage[];
   coverage: { covered: string[]; missing: string[] } | null;
 }
@@ -116,7 +119,7 @@ export function ask(corpus: Corpus, question: string, sessionId?: string): Answe
   return {
     corpus: corpus.id, origin: corpus.origin, question, searched,
     reading: plan ? { mode: plan.mode, why: plan.why, about: plan.carried.map((c) => c.term) } : null,
-    refused, reason, passages,
+    refused, reason, files: corpus.files, unread: corpus.unread, passages,
     coverage: r.coverage && !refused ? { covered: r.coverage.covered, missing: r.coverage.missing } : null,
   };
 }

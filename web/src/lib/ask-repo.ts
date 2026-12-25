@@ -11,9 +11,10 @@ import { plainQuestion } from "./rag/plain-question";
 import { usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
+import { wholeTree, type Listing } from "./repo-tree";
 
 export type Doc = { path: string; text: string };
-export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
+export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
 export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** The question is in this language and the docs aren't, so it couldn't be looked up. */ language?: string; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
@@ -76,9 +77,9 @@ export class Unreadable extends Error { constructor(readonly why: "missing" | "e
 const USUAL_FILES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/README.md", "docs/index.md", "INSTALL.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "CHANGELOG.md", "package.json", "pyproject.toml", "setup.py", "requirements.txt", "Cargo.toml", "go.mod", "CMakeLists.txt", "pom.xml", "build.gradle", "build.gradle.kts", "gradle.properties", "composer.json", "Package.swift", "mix.exs", "Makefile", "VERSION"];
 
 export async function readRepo(repo: string, onRead?: (done: number, of: number) => void): Promise<Library> {
-  type Tree = { tree: Array<{ path: string; type: string; size?: number }> };
+  const list = (ref: string, deep: boolean) => fetch(`https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null);
   let status = 0;
-  const listed = await fetch(`https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`).then((r) => { status = r.status; return r.ok ? (r.json() as Promise<Tree>) : null; }).catch(() => null);
+  const top = await list("HEAD", true), listed = top && (await wholeTree(top, repo, list));
   let reached = status > 0;
   const readme = await readmeOf(repo).then((r) => { reached = true; return r; }).catch(() => null);
   if (!listed && !readme) throw new Unreadable(!reached ? "offline" : status === 409 ? "empty" : status === 404 ? "missing" : "offline");
@@ -89,7 +90,7 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const queue = [...want, ...extra], most = queue.length;
   await Promise.all(Array.from({ length: 12 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
-      const text = size < MAX_CHARS || facts.includes(path) ? await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`).then((r) => (r.ok ? r.text() : "")).catch(() => "") : "";
+      const text = size < MAX_CHARS || facts.includes(path) ? await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "") : "";
       if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
       onRead?.(++done, most);
     }
@@ -99,7 +100,7 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));
   // Some repos have no page of docs at all. Their licence and manifest still answer something.
   if (!docs.length && !files.length) throw new Unreadable("empty");
-  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(listed ? {} : { limited: true as const }) };
+  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
 }
 
 type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[] };
