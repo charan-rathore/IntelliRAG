@@ -24,7 +24,8 @@ export function SiteSwitch({ at }: { at: SitePage }) {
     const el = row.current!, win = brackets.current!;
     let was = -1;
     const to = (a: HTMLElement | null) => {
-      if (!a) return;
+      // On a phone the home page has no place in the row, so there is nothing to hold.
+      if (!a?.offsetWidth) { delete win.dataset.ready; return; }
       const l = a.offsetLeft, r = el.clientWidth - l - a.offsetWidth;
       win.dataset.dir = l >= was ? "on" : "back";
       win.style.setProperty("--l", `${l}px`); win.style.setProperty("--r", `${r}px`); requestAnimationFrame(() => { win.dataset.ready = ""; });
