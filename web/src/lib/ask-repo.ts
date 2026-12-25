@@ -4,6 +4,7 @@
  * same engine the lab runs, and an answer is traced back to its file and line.
  * One GitHub API call for the list of files; the files themselves don't count.
  */
+import { ruleAsked, ruleOf } from "./contributing-facts";
 import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
 import { plainQuestion } from "./rag/plain-question";
@@ -253,6 +254,7 @@ export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   const told = (k: { quote: Quote; path: string; line: number }, also: Answer["also"] = [], example?: Answer["example"]) => done({ outcome: "found", quotes: [k.quote], absent: [], path: k.path, lines: [k.line], also, ...(example ? { example } : {}) });
   const fact = (f: Fact) => done({ outcome: f.quotes.length ? "found" : "refused", quotes: f.quotes, absent: [], path: f.path, lines: f.lines, also: [], ...(f.note ? { note: f.note } : {}), ...(f.live ? { live: f.live } : {}) });
+  const rule = ruleAsked(question); if (rule) return fact(ruleOf(lib.docs, lib.project, rule));
   const kind = lib.project ? factAsked(question, lib.repo) : null;
   if (kind && lib.project) {
     if (kind === "licence") {

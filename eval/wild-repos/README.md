@@ -20,6 +20,12 @@ The eight: latest version, licence, language, dependencies, build from source, i
 | the closest line, because the docs don't answer it directly | 70 |
 | a no, with similar issues | 44 |
 
+**Eight questions about contributing, 43 repos, 344 answers** (25 December 2026: these 35, plus Django, KServe, pytest, Scrapy, tokio, urwid, Vite and Zulip)
+
+Which branch, is there a CLA, is AI help allowed, how to run the linter, how to run one test, where to ask, changelog entry, ask first?
+
+These used to be answered by word search, which offered "None of these is essential for a pull request" for the branch, a line about crashes for "Stack Overflow", and Django's page on GPG keys for the CLA. They are now read from the contribution guide and the pull request form ([`contributing-facts.ts`](../../web/src/lib/contributing-facts.ts)). About three in ten get an answer; the rest get a no that says what to do instead. There is no score yet: we read every answer given and fixed the wrong ones, but nobody has checked all the noes, and the rules were written against these same repos.
+
 **What changed.** Facts about a project are read from the file that holds them (`project-facts.ts`) and quoted with its line. A quote that covers little of the question is no longer called an answer.
 
 **What still goes wrong**
