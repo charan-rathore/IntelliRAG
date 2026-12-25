@@ -4,6 +4,7 @@
  * its headings. No server, no model, nothing sent anywhere, so it also works
  * on a file the visitor drops in. Loaded only when someone asks.
  */
+import { inTheirNames, namesIn, type Names } from "./option-names";
 import { rowsFor } from "./landing-desk";
 import { usualAsk, type Quote } from "./readme-asks";
 import { extractiveAnswer } from "./rag/extractive";
@@ -53,7 +54,7 @@ export function withInstruction(source: string, question: string, text: string):
   return text;
 }
 
-let cached: { source: string; rows: SearchRow[]; vocab: Set<string>; rare: (t: string) => number } | null = null;
+let cached: { source: string; rows: SearchRow[]; vocab: Set<string>; rare: (t: string) => number; names: Names } | null = null;
 /** The rarer a word is in these docs, the more it says that a section uses it. */
 function rarity(rows: SearchRow[]): (t: string) => number {
   const seen = new Map<string, number>();
@@ -117,12 +118,13 @@ export function missingVersions(source: string, question: string): string[] {
 export const SURE = 0.4;
 
 export function askDocument(source: string, asked: string, name?: string, many = false): AskResult {
-  const question = plainQuestion(asked);
-  if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows) }; }
+  let question = plainQuestion(asked);
+  if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows), names: namesIn(source) }; }
   const absent = missingVersions(source, question);
   if (absent.length) return { outcome: "refused", quotes: [], absent, sections: cached.rows.length };
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
+  question = inTheirNames(question, cached.names);
   const r = retrieveFromRows({
     query: question,
     queryVector: null,

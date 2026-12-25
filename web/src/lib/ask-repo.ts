@@ -11,6 +11,7 @@ import { plainQuestion } from "./rag/plain-question";
 import { installsWith, usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
+import { definitionsOf, inTheirNames, namesIn, type Names } from "./option-names";
 import { currentDocs, olderAsked, type Older } from "./doc-versions";
 import { wholeTree, type Listing } from "./repo-tree";
 
@@ -105,7 +106,7 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(older.length ? { older } : {}), ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
 }
 
-type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[] };
+type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[]; names?: Names };
 let joined: Whole | null = null;
 /** All the docs as one text, the line each file starts on, and the letters alone with the line each came from. */
 function whole(lib: Library): Whole {
@@ -294,6 +295,8 @@ export function askRepo(lib: Library, asked: string): Answer {
     const absent = missingVersions(own.quote.text, question);
     return absent.length ? done({ outcome: "refused", quotes: [], absent, path: null, lines: [], also: [] }) : told(own);
   }
+  const asIs = definitionsOf(lib.docs, question), [defined, ...others] = asIs.length ? asIs : definitionsOf(lib.docs, inTheirNames(question, (w.names ??= namesIn(w.text))));
+  if (defined) return done({ outcome: "found", quotes: [defined, ...others].map((d) => ({ heading: null, text: d.text })), absent: [], path: defined.path, lines: [defined.line], also: others.map((d) => ({ path: d.path, line: d.line, heading: null })) });
   const r = askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
