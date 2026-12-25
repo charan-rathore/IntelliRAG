@@ -167,6 +167,23 @@ export function extractRepro(rawBody: string | null): Repro {
 
 // ---------- issue features ----------
 
+/**
+ * What kind of work an issue asks for. People say so in the title's tag
+ * ("[Feature]", "DOC:") before a word further on can mislead: "[Feature]
+ * Optional portable Edit regression traces" is not a regression.
+ */
+export type IssueKind = "bug" | "feature" | "docs" | "question" | "unclear";
+const TAG = (names: string) => new RegExp(String.raw`^[^\w\[(]*(?:[\[(](?:[^\])]*\W)?(?:${names})\b[^\])]*[\])]|(?:${names})(?:\([^)]*\))?\s*[:/])`, "i");
+const TITLE_KIND: Array<[RegExp, IssueKind]> = [
+  [TAG("bug|regression|crash"), "bug"],
+  [TAG("feature|feat|enhancement|enh|proposal|rfc|request|suggestion|idea|roadmap"), "feature"],
+  [/\bfeature[ -]request\b|^\W*roadmap\b/i, "feature"],
+  [TAG("docs?|documentation"), "docs"],
+  [TAG("question|help|support|discussion|q"), "question"],
+];
+const FEATURE_LABEL = /\b(?:feature|enhancement|proposal|rfc|new[ -]feature)\b/i;
+const DOCS_LABEL = /\b(?:docs?|documentation)\b/i;
+
 const BUG_LABEL = /\b(bug|defect|regression|crash|error|broken)\b/i;
 export const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|easy|starter|contributions? welcome|up[ -]for[ -]grabs/i;
 /** Set aside for someone new. "Help wanted" isn't: it often marks the hard ones nobody has got to. */
@@ -212,7 +229,21 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
 const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
 const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
 
+export function issueKind(issue: Pick<ScoutIssue, "title" | "labels">): IssueKind {
+  const said = TITLE_KIND.find(([re]) => re.test(issue.title))?.[1];
+  if (said) return said;
+  // One label at a time: "bug" on one and "enhancement" on another is a bug someone also wants improved.
+  if (issue.labels.some((l) => BUG_LABEL.test(l))) return "bug";
+  if (issue.labels.some((l) => FEATURE_LABEL.test(l))) return "feature";
+  if (/\b(bug|crash(?:es|ed)?|regression|throws|fails?|broken|incorrect|wrong)\b/i.test(issue.title)) return "bug";
+  return issue.labels.some((l) => DOCS_LABEL.test(l)) ? "docs" : "unclear";
+}
+
+/** The title without the tag that says what kind of issue it is, so "[Feature]" can't match feature_request.md. */
+const plainTitle = (title: string) => TITLE_KIND.reduce((t, [re]) => t.replace(re, ""), title).trim() || title;
+
 export type IssueFeatures = {
+  kind: IssueKind;
   isBug: boolean;
   friendlyLabel: boolean;
   blocked: boolean;
@@ -235,8 +266,10 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
   const repro = extractRepro(issue.body);
   const reproQuality = 1 - repro.missing.length / 4;
   const day = 86_400_000;
+  const kind = issueKind(issue);
   return {
-    isBug: BUG_LABEL.test(labels) || /\b(bug|crash|regression|throws|fails?|broken|incorrect|wrong)\b/i.test(issue.title),
+    kind,
+    isBug: kind === "bug",
     friendlyLabel: FRIENDLY_LABEL.test(labels),
     blocked: BLOCKED_LABEL.test(labels),
     claimed: issue.assignees.length > 0 || CLAIM.test(comments),
@@ -300,6 +333,13 @@ export function rankIssues(
       score += 1.0;
       reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix." });
     }
+    if (f.kind === "feature") {
+      score -= newcomer ? 1 : 0.4;
+      reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it." });
+    } else if (f.kind === "docs") {
+      score += newcomer ? 0.8 : 0.3;
+      reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase." });
+    }
     if (f.friendlyLabel) {
       // Someone new gains most from an issue the maintainers set aside for them.
       const beginner = issue.labels.some((l) => BEGINNER_LABEL.test(l));
@@ -310,9 +350,11 @@ export function rankIssues(
       score -= 2;
       reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.` });
     }
-    score += 1.2 * f.reproQuality;
-    if (f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it." });
-    else if (f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.` });
+    // Steps and versions are what a bug report needs; a request or a docs fix isn't worse for lacking them.
+    const reproduces = f.kind === "bug" || f.kind === "unclear";
+    score += 1.2 * (reproduces ? f.reproQuality : 0.5);
+    if (reproduces && f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it." });
+    else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.` });
 
     if (profile) {
       score += 1.5 * languageFit;
@@ -365,6 +407,10 @@ export function rankIssues(
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
     }
+    if (f.kind === "question") {
+      pickable = false;
+      reasons.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet." });
+    }
     if (f.blocked) {
       pickable = false;
       reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.` });
@@ -407,8 +453,8 @@ function moduleFile(path: string, files: string[]): string | null {
 const sets = new WeakMap<string[], Set<string>>();
 const fileSet = (files: string[]) => { let s = sets.get(files); if (!s) sets.set(files, (s = new Set(files))); return s; };
 
-export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: string[], limit = 5): FileLead[] {
-  const text = `${issue.title}\n${issue.body ?? ""}`;
+export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels?: string[] }, files: string[], limit = 5): FileLead[] {
+  const title = plainTitle(issue.title), text = `${title}\n${issue.body ?? ""}`;
   const leads = new Map<string, FileLead>();
   const add = (lead: FileLead) => {
     if (!leads.has(lead.path)) leads.set(lead.path, lead);
@@ -420,7 +466,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
     if (re === TRACE_PATH[0]) frames.reverse();
     for (const m of frames) {
       const hit = resolveToRepo(m[1]!, files);
-      if (hit) add({ path: hit, why: `appears in the stack trace (${m[0].slice(0, 80)})`, strength: "trace" });
+      if (hit) add({ path: hit, why: `it's in the stack trace${/(?:line |:)(\d+)/.exec(m[0].slice(m[0].indexOf(m[1]!) + m[1]!.length))?.[1]?.replace(/^/, ", line ") ?? ""}`, strength: "trace" });
     }
   }
   for (const m of text.matchAll(/`([\w@./-]+\.[a-z]{1,5})`|\b((?:[\w-]+\/)+[\w.-]+\.[a-z]{1,5})\b/gi)) {
@@ -460,17 +506,18 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   }
   if (leads.size < limit) {
     const index = new BM25Index(
-      files.filter((f) => !isTestPath(f) && !/(^|\/)test[_-][^/]*$/i.test(f) && (isCodePath(f) || /\.(?:mdx?|rst|adoc)$/i.test(f))).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
+      files.filter((f) => !isTestPath(f) && !f.startsWith(".github/") && !/(^|\/)test[_-][^/]*$/i.test(f) && (isCodePath(f) || /\.(?:mdx?|rst|adoc)$/i.test(f))).map((f) => ({ id: f, text: f.replace(/[/_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2") })),
     );
     // BM25 orders the candidates; a lead needs a title word in the file's own
     // name (not just its directory), because absolute BM25 scores shift with
     // repository size and a fixed cut-off would be arbitrary.
     // A bug is fixed in code, so a page about the feature comes after the file
     // that implements it, however similar the names.
-    const titleTerms = new Set(contentTokens(issue.title));
+    const titleTerms = new Set(contentTokens(title));
     // The title goes in as written: search() stems it itself, and stemming twice loses words ("settings" → "setting" → "sett").
-    const hits = index.search(issue.title, limit * 3);
-    for (const hit of [...hits.filter((h) => !isDocPath(h.id)), ...hits.filter((h) => isDocPath(h.id))]) {
+    const hits = index.search(title, limit * 3);
+    const pages = hits.filter((h) => isDocPath(h.id)), code = hits.filter((h) => !isDocPath(h.id));
+    for (const hit of issueKind({ title: issue.title, labels: issue.labels ?? [] }) === "docs" ? [...pages, ...code] : [...code, ...pages]) {
       const base = hit.id.split("/").pop()!.replace(/\.\w+$/, "");
       const baseTerms = contentTokens(base.replace(/[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
       const shared = baseTerms.filter((t) => titleTerms.has(t) && t.length >= 4);
@@ -483,6 +530,9 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body">, files: st
   return [...leads.values()].slice(0, limit);
 }
 
+/** "file", "basename": an ordinary word, so finding it in a traceback says little about where a bug is. */
+const isPlainWord = (name: string) => /^[a-z]+$/.test(name);
+
 const WEIGHT: Record<FileLead["strength"], number> = { trace: 3, named: 2.5, symbol: 1.5, lexical: 0.8 };
 /**
  * The leads again, now that the code has been read: a file that defines a name
@@ -491,9 +541,10 @@ const WEIGHT: Record<FileLead["strength"], number> = { trace: 3, named: 2.5, sym
  */
 export function leadsFromCode(issue: Pick<ScoutIssue, "title" | "body">, leads: FileLead[], code: Pick<DefinitionIndex, "definedIn">, limit = 5): FileLead[] {
   const found = new Map(leads.map((lead, i) => [lead.path, { lead, score: WEIGHT[lead.strength] - i * 0.05, defines: [] as string[] }]));
-  for (const name of devEntities(`${issue.title}\n${issue.body ?? ""}`).symbols) {
+  const report = `${issue.title}\n${issue.body ?? ""}`;
+  for (const name of devEntities(report).symbols) {
     const at = code.definedIn(name);
-    if (!at.length || at.length > 6) continue;
+    if (!at.length || at.length > 6 || (isPlainWord(name) && !issue.title.includes(name) && !report.includes(`\`${name}`))) continue;
     for (const path of at) {
       const f = found.get(path) ?? { lead: { path, why: "", strength: "symbol" as const }, score: 0, defines: [] };
       f.score += (issue.title.includes(name) ? 2 : 1) / at.length;
@@ -554,6 +605,27 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
   const { issue, features } = scored;
   const r = features.repro;
   const steps: GuideStep[] = [];
+  const primary = leads[0];
+  const testFile = primary ? suggestTestFile(primary.path, files) : null;
+
+  const look: GuideStep = leads.length
+    ? {
+        title: "Where to look",
+        detail: leads.map((l) => `\`${l.path}\`: ${l.why}`).join("\n"),
+        evidence: leads.some((l) => l.strength !== "lexical") ? "issue" : "repo",
+      }
+    : { title: "Where to look", detail: "Nothing in the issue points at a file. Search the code for the error message or the function named in the title.", evidence: "missing" };
+  // There's nothing to reproduce in a request or on a docs page, so those get their own plan.
+  if (features.kind === "docs") return [
+    { ...look, title: "Find the page" },
+    { title: "Fix only what the issue names", detail: "Keep the page's wording and layout, so a maintainer can check the change in one look.", evidence: "issue" },
+    { title: "Read it the way readers will", detail: "Build the docs if the contributing guide says how, or use GitHub's preview, and click every link you touched.", evidence: "missing" },
+    { title: "Send it", detail: `Open a PR that says "Fixes #${issue.number}" and shows the page before and after.`, evidence: "issue" },
+  ];
+  const wanted = issue.labels.find((l) => FRIENDLY_LABEL.test(l));
+  if (features.kind === "feature") steps.push(wanted
+    ? { title: "Say how you'd do it", detail: `It's labelled ${wanted}, so help is welcome. Describe your approach in the thread first, in two or three sentences.`, evidence: "issue" }
+    : { title: "Ask before you build", detail: "No label says the maintainers want this, so read the thread. If nobody has agreed yet, say in the thread what you'd add and how it would be used, and wait for a yes.", evidence: "missing" });
 
   steps.push(
     testCommand
@@ -561,6 +633,18 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
       : { title: "Get the tests running first", detail: "Clone the repo and find how its tests run (CONTRIBUTING.md, the CI workflow, or package scripts). Nothing in the files fetched says the command.", evidence: "missing" },
   );
 
+  if (features.kind === "feature") {
+    steps.push(look, {
+      title: "Write a test for the new behaviour",
+      detail: `${testFile ? `Add it to \`${testFile}\`` : "Add it next to the tests for the closest existing feature"}. It should fail now, because the feature isn't there, and it settles what you're building.`,
+      evidence: testFile ? "repo" : "missing",
+    }, {
+      title: "Build the smallest version",
+      detail: `Do only what was agreed in the thread, run the full suite, and open a PR that says "Closes #${issue.number}" with an example of the feature in use.`,
+      evidence: "issue",
+    });
+    return steps;
+  }
   if (r.steps.length || r.codeBlocks.length) {
     const how = r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n") : "Run the snippet from the issue:\n" + r.codeBlocks[0]!.slice(0, 600);
     const see = r.errors[0] ?? r.actual;
@@ -573,8 +657,6 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     });
   }
 
-  const primary = leads[0];
-  const testFile = primary ? suggestTestFile(primary.path, files) : null;
   steps.push({
     title: "Turn it into a failing test",
     detail:
@@ -588,15 +670,7 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     evidence: testFile || (primary && isCodePath(primary.path)) ? "repo" : "missing",
   });
 
-  steps.push(
-    leads.length
-      ? {
-          title: "Where to look",
-          detail: leads.map((l) => `\`${l.path}\`: ${l.why}`).join("\n"),
-          evidence: leads.some((l) => l.strength !== "lexical") ? "issue" : "repo",
-        }
-      : { title: "Where to look", detail: "Nothing in the issue points at a file. Search the code for the error message or the function named in the title.", evidence: "missing" },
-  );
+  steps.push(look);
 
   steps.push({
     title: "Fix, then prove it",
