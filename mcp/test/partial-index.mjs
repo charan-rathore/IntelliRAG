@@ -16,7 +16,9 @@ const pages = {
   "/repos/o/small/commits/HEAD": { sha },
   [`/repos/o/small/git/trees/${sha}?recursive=1`]: { tree: [blob("docs/C#/setup.md"), blob("docs/gone.md"), blob("readme.md")] },
 };
-const raw = (path) => /gone|slow/.test(path) ? null : /setup/.test(path) ? "# Setup\n\nThe C# client needs the sproketto adapter installed first.\n" : /readme/.test(path) ? "# Thing\n\nThing sorts parcels by weight before loading.\n" : "# Page\n\nNothing much here.\n";
+pages["/repos/o/versions/commits/HEAD"] = { sha };
+pages[`/repos/o/versions/git/trees/${sha}?recursive=1`] = { tree: ["1.4", "2.9", "2.19"].flatMap((v) => ["install", "sessions", "queues"].map((n) => blob(`docs/${v}/${n}.md`))) };
+const raw = (path) => /versions.*sessions/.test(path) ? `# Sessions\n\nSessions expire after ${/2\.19/.test(path) ? "12 hours" : "30 minutes"} of inactivity.\n` : /gone|slow/.test(path) ? null : /setup/.test(path) ? "# Setup\n\nThe C# client needs the sproketto adapter installed first.\n" : /readme/.test(path) ? "# Thing\n\nThing sorts parcels by weight before loading.\n" : "# Page\n\nNothing much here.\n";
 const github = createServer((req, res) => {
   const path = decodeURIComponent(req.url.split("?")[0]) + (req.url.includes("recursive") ? "?recursive=1" : "");
   const body = path.startsWith("/raw/") ? raw(path) : pages[path] && JSON.stringify(pages[path]);
@@ -45,5 +47,10 @@ try {
   assert.match((await tool("ask", { question: "How does it sort parcels?" })).content[0].text, /by weight/, "the README is always among the files read");
   const no = await tool("ask", { question: "Which exact port does the metrics exporter bind to?" });
   assert.match(no.content[0].text, /REFUSED[\s\S]*wasn't found in the 300 files read, not that it doesn't exist/);
+
+  const versions = await tool("index_github", { repo: "o/versions" });
+  assert.match(versions.content[0].text, /Indexed 3 files.*Not read: docs for older versions \(2\.9 and 1\.4\)/);
+  const hours = (await tool("ask", { question: "When do sessions expire?" })).content[0].text;
+  assert.match(hours, /12 hours/); assert.doesNotMatch(hours, /30 minutes/);
   console.log("partial-index: ok");
 } finally { server.kill(); github.close(); }

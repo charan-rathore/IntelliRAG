@@ -8,6 +8,7 @@ import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { chunkDocument } from "../../web/src/lib/rag/chunking";
 import type { SearchRow } from "../../web/src/lib/rag/retrieve-core";
+import { currentDocs } from "../../web/src/lib/doc-versions";
 import { someOf, wholeTree, type Listing } from "../../web/src/lib/repo-tree";
 import type { ChunkKind } from "../../web/src/lib/rag/types";
 
@@ -96,13 +97,14 @@ const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one
  * The files an index leaves out, in words. Search that covered part of a
  * source must not say "not found" as if it had covered all of it.
  */
-export function unreadNote(left: { over?: number; big?: number; failed?: number; stopped?: string; unlisted?: string[] }): string | null {
+export function unreadNote(left: { over?: number; big?: number; failed?: number; stopped?: string; unlisted?: string[]; older?: string[] }): string | null {
   const parts = [
     left.over ? `${many(left.over, "file")} past the size of one index` : "",
     left.big ? `${many(left.big, "file")} over ${LIMITS.bytesPerFile / 1000} KB` : "",
     left.failed ? `${many(left.failed, "file")} that didn't load` : "",
     left.stopped ?? "",
     left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : "",
+    left.older?.length ? `docs for older versions (${someOf(left.older, 5)}), so they can't answer for the current one` : "",
   ].filter(Boolean);
   return parts.length ? `Not read: ${parts.join("; ")}.` : null;
 }
@@ -182,7 +184,9 @@ export async function githubCorpus(repo: string, opts: { ref?: string; include?:
     const k = kindOf(n.path);
     return !!k && (include === "all" || k.kind === "prose");
   });
-  const fits = readFirst(kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path));
+  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p: string) => kindOf(p)?.kind === "prose";
+  const { now, older } = currentDocs(small.filter(prose)), current = new Set(now);
+  const fits = readFirst(small.filter((p) => !prose(p) || current.has(p)));
   const wanted = fits.slice(0, include === "all" ? 800 : 300);
   const files: Array<{ path: string; text: string }> = [];
   for (let i = 0; i < wanted.length; i += 8) {
@@ -196,7 +200,7 @@ export async function githubCorpus(repo: string, opts: { ref?: string; include?:
     for (const f of batch) if (f) files.push(f);
   }
   if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
-  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - fits.length, failed: wanted.length - files.length, unlisted: tree.missing });
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: new Date().toISOString() };
 }
