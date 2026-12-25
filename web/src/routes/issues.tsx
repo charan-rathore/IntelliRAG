@@ -6,14 +6,15 @@ import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
-import { page } from "@/lib/seo";
+import { page, sharedIssues } from "@/lib/seo";
 import type { ScoutResult } from "@/lib/rag/issue-scout-run";
 
 type Pick = ScoutResult["picks"][number];
 type State = { status: "idle" } | { status: "loading"; what: string } | { status: "error"; message: string } | { status: "names"; asked: string; found: Array<{ repo: string; about: string; stars: number }> } | { status: "done"; result: ScoutResult };
 
 export const Route = createFileRoute("/issues")({
-  head: () => page({
+  head: ({ match }) => page({
+    shared: sharedIssues(match.search),
     path: "/issues",
     title: "Find a good first issue that's really free to fix | IntelliRAG",
     description: "Name a GitHub project and get beginner-friendly open source issues nobody is fixing yet, the files to open, and the steps to your first pull request. Free, no sign-in.",
