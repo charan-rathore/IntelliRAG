@@ -27,10 +27,14 @@ for (const [q, want] of [
   ["Can I leave early?", /2 months' notice/], ["Who pays for water?", /landlord pays for water/], ["What if the heating breaks?", /fixes the heating/],
 ] as const) test(`own file, finds: ${q}`, () => assert.match(said(lease, q), want));
 for (const q of ["Can I park my car?", "Does the flat have a gym?", "Can I sublet on Airbnb?"]) test(`own file, says no: ${q}`, () => assert.equal(askDocument(lease, q).outcome, "refused"));
-test("the real-question score on the page is the committed one", () => {
-  const scored = JSON.parse(file("../../../eval/real-questions/results.json")) as Record<string, { results: Array<{ answer: unknown; quoted: boolean; refused: boolean }> }>;
+test("the published score matches the reader on every pinned issue title", () => {
+  type Result = { answer: string[] | null; readerRight: boolean };
+  const scored = JSON.parse(file("../../../eval/real-questions/results.json")) as Record<string, { results: Result[] }>;
   const all = Object.values(scored).flatMap((s) => s.results);
-  assert.deepEqual([REAL_QUESTIONS.n, REAL_QUESTIONS.right], [all.length, all.filter((r) => (r.answer ? r.quoted : r.refused)).length]);
+  assert.ok(all.every((r) => typeof r.readerRight === "boolean"));
+  const correct = all.filter((r) => r.readerRight);
+  const quoted = correct.filter((r) => r.answer).length;
+  assert.deepEqual(REAL_QUESTIONS, { n: all.length, quoted, refused: correct.length - quoted });
 });
 
 test("how do I install it is answered with the command itself", () => {

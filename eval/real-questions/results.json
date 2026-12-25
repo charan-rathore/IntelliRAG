@@ -22,6 +22,7 @@
      "When aborted, a queued task is removed"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/241",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -33,6 +34,7 @@
      "never settle"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/239",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -44,6 +46,7 @@
      "If no tasks are ever added, it never fires"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/237",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -55,6 +58,7 @@
      "Whether to use strict mode for rate limiting"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/236",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -66,6 +70,7 @@
      "If you `await` this promise"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/232",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -79,6 +84,7 @@
      "Direct removal methods are not provided"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/227",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -91,6 +97,7 @@
      "When aborted, a queued task is removed"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/219",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -102,6 +109,7 @@
      "Updates the priority of a promise function by its id"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/208",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": false
@@ -113,6 +121,7 @@
      "Priority of operation"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/190",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -125,6 +134,7 @@
      "Use `.onSizeLessThan()` to prevent the queue"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/191",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": false
@@ -138,6 +148,7 @@
      "You can set a timeout for all tasks"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/183",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": true
@@ -149,6 +160,7 @@
      "you must handle those errors from the returned Promise"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/172",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -160,6 +172,7 @@
      "Emitted if an item throws an error"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/171",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": false
@@ -171,6 +184,7 @@
      "If you `await` this promise"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/178",
+    "readerRight": false,
     "refused": true,
     "found": false,
     "quoted": false
@@ -183,6 +197,7 @@
      "to prevent the queue from growing unbounded"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/253",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -194,6 +209,7 @@
      "no longer provides a CommonJS export"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/164",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -205,6 +221,7 @@
      "timeoutRemaining"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/247",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -216,6 +233,7 @@
      "Returns a promise that settles when the task completes"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/213",
+    "readerRight": false,
     "refused": true,
     "found": false,
     "quoted": false
@@ -225,6 +243,7 @@
     "question": "Item specific concurrency limit",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/223",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -234,6 +253,7 @@
     "question": "Can we change the node version to be compatible with 16 or 18 on last version?",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/221",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -243,6 +263,7 @@
     "question": "One Queue, Multiple workers",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/211",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -254,6 +275,7 @@
      "For progressive results that maintain input order"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/229",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -265,6 +287,7 @@
      "Jest fake timers don't work well"
     ],
     "issue": "https://github.com/sindresorhus/p-queue/issues/193",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -274,6 +297,7 @@
     "question": "[Feature request] Get number of tasks before one",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/187",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -283,6 +307,7 @@
     "question": "Feature request: Ability to change interval and intervalCap at runtime",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/177",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -292,6 +317,7 @@
     "question": "Multiple interval/intervalCap constraints?",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/176",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -301,6 +327,7 @@
     "question": "Support deno",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/173",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -310,6 +337,7 @@
     "question": "can not run on react-native project",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/180",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -319,6 +347,7 @@
     "question": "AsyncLocalStorage execution context not propagated correctly",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/200",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -328,6 +357,7 @@
     "question": "[Feature Request] API RateLimit adaptable mode",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/231",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -337,6 +367,7 @@
     "question": "Use `EventTarget` when targeting Node.js 26",
     "answer": null,
     "issue": "https://github.com/sindresorhus/p-queue/issues/162",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -365,6 +396,7 @@
      "EX: 10"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1000",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -376,6 +408,7 @@
      "EX: 10"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1163",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -387,6 +420,7 @@
      "automatically pipeline requests"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2836",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -398,6 +432,7 @@
      "automatically pipeline requests"
     ],
     "issue": "https://github.com/redis/node-redis/issues/443",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -409,6 +444,7 @@
      "UNIX sockets"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2255",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -420,6 +456,7 @@
      "any of the watched keys change"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2280",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -431,6 +468,7 @@
      "Modifiers to commands are specified"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1688",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -442,6 +480,7 @@
      "sScanIterator"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1697",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": true
@@ -453,6 +492,7 @@
      "replaced by `client.close()`"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1663",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -464,6 +504,7 @@
      ".sendCommand()"
     ],
     "issue": "https://github.com/redis/node-redis/issues/1525",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": false
@@ -475,6 +516,7 @@
      "client.isOpen"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2156",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -486,6 +528,7 @@
      "/db-number"
     ],
     "issue": "https://github.com/redis/node-redis/issues/173",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -497,6 +540,7 @@
      "Clustering Guide"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2281",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -508,6 +552,7 @@
      "Clustering Guide"
     ],
     "issue": "https://github.com/redis/node-redis/issues/2209",
+    "readerRight": true,
     "refused": false,
     "found": true,
     "quoted": true
@@ -519,6 +564,7 @@
      "Modifiers to commands are specified"
     ],
     "issue": "https://github.com/redis/node-redis/issues/391",
+    "readerRight": false,
     "refused": true,
     "found": false,
     "quoted": false
@@ -530,6 +576,7 @@
      "const value = await client.get"
     ],
     "issue": "https://github.com/redis/node-redis/issues/278",
+    "readerRight": false,
     "refused": false,
     "found": true,
     "quoted": true
@@ -541,6 +588,7 @@
      "replaced by `client.close()`"
     ],
     "issue": "https://github.com/redis/node-redis/issues/332",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -550,6 +598,7 @@
     "question": "How to handle read & write operations in different endpoint using Redis Client",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2470",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -559,6 +608,7 @@
     "question": "Unclear how to retrieve vector",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2566",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -568,6 +618,7 @@
     "question": "How we can perform --pipe cli command via the node redis client",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2542",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -577,6 +628,7 @@
     "question": "Amend one of the search examples to show how to use the `LIMIT` clause.",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2604",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -586,6 +638,7 @@
     "question": "how to use no_ready_check in version 4?",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2686",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -595,6 +648,7 @@
     "question": "How to handle Bigint cursor?",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2765",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -604,6 +658,7 @@
     "question": "how connect to twemproxy",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/487",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -613,6 +668,7 @@
     "question": "geoRadius - How to?",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2670",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -622,6 +678,7 @@
     "question": "How to set notify-keyspace-events ？",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/1464",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -631,6 +688,7 @@
     "question": "How to call OBJECT IDLETIME",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/1272",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -640,6 +698,7 @@
     "question": "how to set up max_attempts, connect_timeout, retry_strategy, retry_max_delay",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/1903",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -649,6 +708,7 @@
     "question": "[Question]how to set redis get command timeout",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/789",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -658,6 +718,7 @@
     "question": "How works enable_offline_queue ?",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/445",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
@@ -667,6 +728,7 @@
     "question": "Document how to turn callbacks into promises using bluebird",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/606",
+    "readerRight": false,
     "refused": false,
     "found": false,
     "quoted": false
@@ -676,6 +738,7 @@
     "question": "Amend existing search example to show how to index and search email addresses",
     "answer": null,
     "issue": "https://github.com/redis/node-redis/issues/2025",
+    "readerRight": true,
     "refused": true,
     "found": false,
     "quoted": false
