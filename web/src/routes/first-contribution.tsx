@@ -11,7 +11,7 @@ import { page, SITE } from "@/lib/seo";
 
 const TITLE = "How to make your first open source contribution (step by step)";
 const ABOUT = "A practical guide to your first open source pull request: pick a project, find an issue nobody is fixing, set it up, write a failing test, open the PR and get it merged. With the exact git commands for your project.";
-const PUBLISHED = "2026-12-23", UPDATED = "2026-12-24";
+const PUBLISHED = "2026-12-23", UPDATED = "2026-12-25";
 
 /** The questions people type into a search box, answered in the first sentence. */
 const FAQ: Array<[string, string]> = [
@@ -72,7 +72,7 @@ function Guide() {
     </> },
     { id: "set-it-up", title: "Get it running on your machine", body: <>
       <p>A fork is your own copy on GitHub. A branch keeps this one change apart from everything else. Press <b>Fork</b> on the project's page, then:</p>
-      <Term title="Terminal">{`git clone https://github.com/${you}/${name}.git\ncd ${name}\ngit remote add upstream https://github.com/${project}.git\ngit fetch upstream\ngit switch -c fix-the-bug upstream/HEAD`}</Term>
+      <Term title="Terminal">{`git clone https://github.com/${you}/${name}.git\ncd ${name}\ngit remote add upstream https://github.com/${project}.git\ngit fetch upstream\ngit remote set-head upstream --auto\ngit switch -c fix-the-bug upstream/HEAD`}</Term>
       <p>Now run the project's own tests before you change anything. If they fail already, you want to know that today, not in review.</p>
       <p>Don't know how? Ask it: <a href={ask("How do I run the tests?")}>how do I run the tests</a>, <a href={ask("How do I set up a development environment?")}>how do I set it up</a>.</p>
     </> },
@@ -86,7 +86,9 @@ function Guide() {
       <p>Not sure where to look? <a href={repoFrom(repo) ? `/ask?repo=${encodeURIComponent(project)}` : "/ask"}>Ask the repo</a> in plain words and you'll get the lines that answer.</p>
     </> },
     { id: "open-the-pr", title: "Open the pull request", body: <>
-      <Term title="Terminal">{`git add -p\ngit commit -m "Fix crash when the username has a backslash"\ngit push -u origin fix-the-bug`}</Term>
+      <Term title="Terminal">{`git add --intent-to-add .\ngit add -p`}</Term>
+      <p>Git shows each change, new files too. Press <b>y</b> for the ones that belong to this fix and <b>n</b> for the rest. Then:</p>
+      <Term title="Terminal">{`git commit -m "Fix crash when the username has a backslash"\ngit push -u origin fix-the-bug`}</Term>
       <p>GitHub prints a link that opens the form. Say what was wrong, what you changed and how you checked. "Fixes" plus the number closes the issue when it's merged.</p>
       <Term title="Pull request description">{`Fixes #1234\n\nWhat was wrong: [one sentence]\nWhat I changed: [one sentence]\nHow I checked: added a test that fails without this change, and ran the full test suite.`}</Term>
     </> },
