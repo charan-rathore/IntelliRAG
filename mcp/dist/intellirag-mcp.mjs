@@ -701,6 +701,52 @@ function clausesOf(body, chunkSize) {
   });
 }
 
+// web/src/lib/doc-versions.ts
+var NUMBER = /^(?:version[-_]?v?|release[-_]?v?|v)(\d+(?:\.(?:\d+|x))*)(?:-v?\d+(?:\.(?:\d+|x))*)?$|^(\d+(?:\.(?:\d+|x))+)$|^(\d{4}-\d{2}-\d{2})$/i;
+var NOW = /^(?:version[-_]?)?(?:latest|stable|current)$/i;
+var NEXT = /^(?:version[-_]?)?(?:next|draft|unreleased|nightly|canary)$/i;
+var OLD = /^(?:legacy|old|deprecated|archived?)$/i;
+function place(path, has) {
+  const parts = path.replace(/^(.*\/)?(?:versioned|archived)_docs\//i, (_, before = "") => `${!has(`${before}docs/`) && has("docs/") ? "" : before}docs/`).split("/"), real = path.split("/");
+  const at = parts.slice(0, -1).findIndex((s) => NUMBER.test(s) || NOW.test(s) || NEXT.test(s) || OLD.test(s));
+  const bare2 = (p) => p.join("/").replace(/\.\w+$/, "").toLowerCase();
+  if (at < 0) return { root: "", page: bare2(parts), version: null, order: [Infinity], folder: "" };
+  const name = parts[at], m = NUMBER.exec(name), digits = m && (m[1] ?? m[2] ?? m[3]);
+  const order = digits ? digits.split(/[.-]/).map((n) => /x/i.test(n) ? Infinity : Number(n)) : NOW.test(name) ? [Infinity] : NEXT.test(name) ? [-1] : [-2];
+  return { root: `${parts.slice(0, at).join("/")}/`.toLowerCase(), page: bare2(parts.slice(at + 1)), version: digits ?? name, order, folder: real.slice(0, real.length - parts.length + at + 1).join("/") };
+}
+var newer = (a, b) => {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (b[i] ?? 0) - (a[i] ?? 0);
+    if (d) return Number.isNaN(d) ? 0 : d;
+  }
+  return 0;
+};
+function currentDocs(paths) {
+  const has = (folder) => known[folder] ??= paths.some((p) => p.startsWith(folder)), known = /* @__PURE__ */ Object.create(null);
+  const at = new Map(paths.map((p) => [p, place(p, has)])), roots = /* @__PURE__ */ new Map();
+  for (const [path, p] of at) if (p.version !== null) {
+    const r = roots.get(p.root) ?? /* @__PURE__ */ new Map();
+    roots.set(p.root, r);
+    r.set(p.folder, [...r.get(p.folder) ?? [], path]);
+  }
+  const gone = /* @__PURE__ */ new Set(), last = /* @__PURE__ */ new Set(), older = [];
+  for (const [root, folders] of roots) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of at.values()) if (p.version === null && p.page.startsWith(root === "/" ? "" : root)) seen.add(root === "/" ? p.page : p.page.slice(root.length));
+    const sorted = [...folders].sort((a, b) => newer(at.get(a[1][0]).order, at.get(b[1][0]).order));
+    sorted.forEach(([folder, files], i) => {
+      const p = at.get(files[0]), same = files.filter((f) => seen.has(at.get(f).page)).length;
+      if (same >= 3 && same * 2 >= files.length) {
+        files.forEach((f) => gone.add(f));
+        older.push({ version: p.version, folder, pages: files.length });
+      } else if (i > 0 || same || p.order[0] < 0 || /(?:^|\/)(?:versioned|archived)_docs\//i.test(folder) && has("docs/")) files.forEach((f) => last.add(f));
+      for (const f of files) seen.add(at.get(f).page);
+    });
+  }
+  return { now: paths.filter((p) => !gone.has(p)), last, older };
+}
+
 // web/src/lib/repo-tree.ts
 var MOST_FOLDERS = 12;
 var inOrder = (e) => e.type === "tree" ? `${e.path}/` : e.path;
@@ -814,7 +860,8 @@ function unreadNote(left) {
     left.big ? `${many(left.big, "file")} over ${LIMITS.bytesPerFile / 1e3} KB` : "",
     left.failed ? `${many(left.failed, "file")} that didn't load` : "",
     left.stopped ?? "",
-    left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : ""
+    left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : "",
+    left.older?.length ? `docs for older versions (${someOf(left.older, 5)}), so they can't answer for the current one` : ""
   ].filter(Boolean);
   return parts.length ? `Not read: ${parts.join("; ")}.` : null;
 }
@@ -897,7 +944,9 @@ async function githubCorpus(repo, opts = {}) {
     const k = kindOf(n.path);
     return !!k && (include === "all" || k.kind === "prose");
   });
-  const fits = readFirst(kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path));
+  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
+  const { now, older } = currentDocs(small.filter(prose)), current2 = new Set(now);
+  const fits = readFirst(small.filter((p) => !prose(p) || current2.has(p)));
   const wanted = fits.slice(0, include === "all" ? 800 : 300);
   const files = [];
   for (let i = 0; i < wanted.length; i += 8) {
@@ -912,7 +961,7 @@ async function githubCorpus(repo, opts = {}) {
     for (const f of batch) if (f) files.push(f);
   }
   if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
-  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - fits.length, failed: wanted.length - files.length, unlisted: tree.missing });
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }

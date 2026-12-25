@@ -96,3 +96,12 @@ test("a version must match whole components starting at the major number", () =>
     assert.deepEqual(answer.lines, [5]);
   }
 });
+
+test("asked how to install it with one tool, the command is that tool's and installs the project itself", () => {
+  const helm = "# Deploy\n\n## Deploying with Helm\n\n```sh\nhelm install keda kedacore/keda --namespace keda\n```\n", addon = "# Getting started\n\n```sh\nhelm install http-add-on kedacore/keda-add-ons-http --namespace keda\n```\n";
+  const lib = { repo: "kedacore/keda-docs", left: 0, docs: [{ path: "README.md", text: "# KEDA docs\n\nThe website.\n" }, { path: "CONTRIBUTING.md", text: "# Contributing\n\n## Install\n\n```sh\nnpm install\n```\n" }, { path: "docs/addon.md", text: addon }, { path: "docs/deploy.md", text: helm }] } as Library;
+  const first = (q: string) => { const a = askRepo(lib, q); return a.outcome === "refused" ? "no" : a.quotes[0]!.text; };
+  assert.equal(first("How do I install KEDA with Helm?"), "helm install keda kedacore/keda --namespace keda");
+  assert.equal(first("How do I install KEDA?"), "helm install keda kedacore/keda --namespace keda");
+  assert.doesNotMatch(first("How do I install KEDA with Homebrew?"), /helm install|npm install/);
+});
