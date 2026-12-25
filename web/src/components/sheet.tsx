@@ -80,17 +80,17 @@ function Block({ b, answer, marks, repo, commit }: { b: B; answer: string; marks
     parts.push(answer.slice(at, b.to).replace(/\n>\s?/g, "\n"));
     inside = quote ? show(answer.slice(from, b.to).replace(/\n>\s?/g, " "), quote) : parts;
   } else {
-    const parts: ReactNode[] = [];
+    const parts: ReactNode[] = [], plain = (to: number) => answer.slice(at, to).replace(b.kind === "quote" ? /\n>\s?/g : /$^/, "\n");
     let at = from;
     for (const m of answer.slice(from, b.to).matchAll(/(`+)(.+?)\1(?!`)|\*\*(.+?)\*\*|\[([^\]]*)\]\(([^)\s]+)\)/g)) {
       const i = from + m.index;
-      parts.push(answer.slice(at, i));
+      parts.push(plain(i));
       if (m[2] !== undefined) { const mark = marks.find((x) => x.at[0] >= i && x.at[1] <= i + m[0].length); parts.push(mark ? show(m[2].trim(), mark, i) : <code key={i}>{m[2].trim()}</code>); }
-      else if (m[3] !== undefined) parts.push(<b key={i}>{m[3].replace(/`/g, "")}</b>);
+      else if (m[3] !== undefined) { const mark = marks.find((x) => x.at[0] >= i && x.at[1] <= i + m[0].length); parts.push(<b key={i}>{show(m[3].replace(/`/g, ""), mark, i)}</b>); }
       else { const mark = marks.find((x) => x.at[0] === i); parts.push(mark ? show(m[4]!.replace(/`/g, ""), mark, i) : m[4]!.replace(/`/g, "")); }
       at = i + m[0].length;
     }
-    parts.push(answer.slice(at, b.to));
+    parts.push(plain(b.to));
     inside = parts;
   }
   return b.kind === "h" ? <h2>{inside}</h2> : b.kind === "pre" ? <pre>{inside}</pre> : b.kind === "quote" ? <blockquote>{inside}</blockquote> : <p data-li={b.kind === "li" || undefined}>{inside}</p>;

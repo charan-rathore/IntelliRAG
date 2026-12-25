@@ -148,8 +148,29 @@ var GENERIC_OPS_TERMS = new Set(
 );
 function tokenize(text) {
   if (!/[\u0080-\uFFFF]/.test(text)) return text.toLowerCase().match(ASCII_TOKEN) ?? [];
-  return text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  const runs = text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  return UNSPACED.test(text) ? runs.flatMap(wordsInRun) : runs;
 }
+var UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+var segmenter;
+function wordsInRun(run2) {
+  if (!UNSPACED.test(run2)) return [run2];
+  if (segmenter === void 0) segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("zh", { granularity: "word" }) : null;
+  if (!segmenter) return pairs([...run2]);
+  const out = [];
+  let loose = [];
+  for (const { segment } of segmenter.segment(run2)) {
+    if ([...segment].length === 1) {
+      loose.push(segment);
+      continue;
+    }
+    out.push(...pairs(loose), segment);
+    loose = [];
+  }
+  return [...out, ...pairs(loose)];
+}
+var pairs = (chars) => chars.length < 3 ? chars.length ? [chars.join("")] : [] : chars.slice(1).map((c, i) => chars[i] + c);
+var ASKING = new Set("\u8BF7\u95EE \u5982\u4F55 \u600E\u4E48 \u600E\u6837 \u600E\u9EBC \u4EC0\u4E48 \u4EC0\u9EBC \u54EA\u91CC \u54EA\u513F \u54EA\u4E2A \u54EA\u4E9B \u4E3A\u4EC0\u4E48 \u662F\u5426 \u53EF\u4EE5 \u80FD\u5426 \u80FD\u591F \u9700\u8981 \u6211\u4EEC \u4F60\u4EEC \u4ED6\u4EEC \u8FD9\u4E2A \u90A3\u4E2A \u8FD9\u91CC \u4E00\u4E2A \u6CA1\u6709 \u6709\u6CA1\u6709 \u591A\u5C11 \u591A\u4E45 \u65F6\u5019 \u3067\u3059 \u307E\u3059 \u304F\u3060\u3055\u3044 \u3059\u308B \u3057\u3066 \u3057\u305F \u3055\u308C \u304B\u3089 \u307E\u3067 \u3053\u3068 \u3082\u306E \u3053\u308C \u305D\u308C \u3069\u3053 \u3069\u3046 \u3069\u306E \u3069\u308C \u3044\u3064 \u306A\u306B \u4F55 \u3069\u3046\u3084\u3063\u3066 \u3069\u306E\u3088\u3046\u306B \u65B9\u6CD5 \u3067\u304D\u307E\u3059 \u3067\u304D \u307E\u3059\u304B \u3067\u3059 \u304B".split(" "));
 function stemToken(token) {
   if (token.length < 5 || token === "windows") return token;
   if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
@@ -165,7 +186,7 @@ function stemToken(token) {
   return token;
 }
 function contentToken(token) {
-  return token.length > 1 && !QUERY_STOPWORDS.has(token) ? stemToken(token) : null;
+  return token.length > 1 && !QUERY_STOPWORDS.has(token) && !ASKING.has(token) ? stemToken(token) : null;
 }
 function contentTokens(text) {
   const out = [];
@@ -680,6 +701,75 @@ function clausesOf(body, chunkSize) {
   });
 }
 
+// web/src/lib/doc-versions.ts
+var NUMBER = /^(?:version[-_]?v?|release[-_]?v?|v)(\d+(?:\.(?:\d+|x))*)(?:-v?\d+(?:\.(?:\d+|x))*)?$|^(\d+(?:\.(?:\d+|x))+)$|^(\d{4}-\d{2}-\d{2})$/i;
+var NOW = /^(?:version[-_]?)?(?:latest|stable|current)$/i;
+var NEXT = /^(?:version[-_]?)?(?:next|draft|unreleased|nightly|canary)$/i;
+var OLD = /^(?:legacy|old|deprecated|archived?)$/i;
+function place(path, has) {
+  const parts = path.replace(/^(.*\/)?(?:versioned|archived)_docs\//i, (_, before = "") => `${!has(`${before}docs/`) && has("docs/") ? "" : before}docs/`).split("/"), real = path.split("/");
+  const at = parts.slice(0, -1).findIndex((s) => NUMBER.test(s) || NOW.test(s) || NEXT.test(s) || OLD.test(s));
+  const bare2 = (p) => p.join("/").replace(/\.\w+$/, "").toLowerCase();
+  if (at < 0) return { root: "", page: bare2(parts), version: null, order: [Infinity], folder: "" };
+  const name = parts[at], m = NUMBER.exec(name), digits = m && (m[1] ?? m[2] ?? m[3]);
+  const order = digits ? digits.split(/[.-]/).map((n) => /x/i.test(n) ? Infinity : Number(n)) : NOW.test(name) ? [Infinity] : NEXT.test(name) ? [-1] : [-2];
+  return { root: `${parts.slice(0, at).join("/")}/`.toLowerCase(), page: bare2(parts.slice(at + 1)), version: digits ?? name, order, folder: real.slice(0, real.length - parts.length + at + 1).join("/") };
+}
+var newer = (a, b) => {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (b[i] ?? 0) - (a[i] ?? 0);
+    if (d) return Number.isNaN(d) ? 0 : d;
+  }
+  return 0;
+};
+function currentDocs(paths) {
+  const has = (folder) => known[folder] ??= paths.some((p) => p.startsWith(folder)), known = /* @__PURE__ */ Object.create(null);
+  const at = new Map(paths.map((p) => [p, place(p, has)])), roots = /* @__PURE__ */ new Map();
+  for (const [path, p] of at) if (p.version !== null) {
+    const r = roots.get(p.root) ?? /* @__PURE__ */ new Map();
+    roots.set(p.root, r);
+    r.set(p.folder, [...r.get(p.folder) ?? [], path]);
+  }
+  const gone = /* @__PURE__ */ new Set(), last = /* @__PURE__ */ new Set(), older = [];
+  for (const [root, folders] of roots) {
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of at.values()) if (p.version === null && p.page.startsWith(root === "/" ? "" : root)) seen.add(root === "/" ? p.page : p.page.slice(root.length));
+    const sorted = [...folders].sort((a, b) => newer(at.get(a[1][0]).order, at.get(b[1][0]).order));
+    sorted.forEach(([folder, files], i) => {
+      const p = at.get(files[0]), same = files.filter((f) => seen.has(at.get(f).page)).length;
+      if (same >= 3 && same * 2 >= files.length) {
+        files.forEach((f) => gone.add(f));
+        older.push({ version: p.version, folder, pages: files.length });
+      } else if (i > 0 || same || p.order[0] < 0 || /(?:^|\/)(?:versioned|archived)_docs\//i.test(folder) && has("docs/")) files.forEach((f) => last.add(f));
+      for (const f of files) seen.add(at.get(f).page);
+    });
+  }
+  return { now: paths.filter((p) => !gone.has(p)), last, older };
+}
+
+// web/src/lib/repo-tree.ts
+var MOST_FOLDERS = 12;
+var inOrder = (e) => e.type === "tree" ? `${e.path}/` : e.path;
+var rank = (name, repo) => /^(?:docs?|documentation|website|site)$/i.test(name) ? 0 : repo.toLowerCase().startsWith(name.toLowerCase()) ? 1 : /^(?:third[-_]?party|vendor|external|deps|tests?|testdata|x-pack)$/i.test(name) ? 3 : 2;
+async function wholeTree(first, repo, list) {
+  if (!first.truncated) return { tree: first.tree, missing: [] };
+  const root = await list("HEAD", false), last = first.tree.at(-1)?.path ?? "";
+  if (!root) return { tree: first.tree, missing: ["part of it"] };
+  const reached = last.includes("/") ? `${last.split("/")[0]}/` : last;
+  const later = root.tree.filter((e) => inOrder(e) >= reached), folders = later.filter((e) => e.type === "tree" && e.sha);
+  const asked = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
+  const inside = await Promise.all(asked.map((f) => list(f.sha, true).catch(() => null)));
+  const seen = new Map(first.tree.map((e) => [e.path, e]));
+  for (const e of later) seen.set(e.path, e);
+  asked.forEach((f, i) => inside[i]?.tree.forEach((e) => {
+    const path = `${f.path}/${e.path}`;
+    seen.set(path, { ...e, path });
+  }));
+  const whole = new Set(asked.filter((_, i) => inside[i] && !inside[i].truncated).map((f) => f.path));
+  return { tree: [...seen.values()], missing: folders.filter((f) => !whole.has(f.path)).map((f) => f.path) };
+}
+var someOf = (names, most = 3) => names.length <= most ? names.join(", ").replace(/, ([^,]*)$/, " and $1") : `${names.slice(0, most - 1).join(", ")} and ${names.length - most + 1} more`;
+
 // mcp/src/corpus.ts
 var PROSE = /* @__PURE__ */ new Set([".md", ".mdx", ".markdown", ".txt", ".rst", ".adoc"]);
 var CODE = {
@@ -763,7 +853,23 @@ function rowsFor(corpusId, files) {
   }
   return rows;
 }
-function readFolder(root, include = "all") {
+var many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+function unreadNote(left) {
+  const parts = [
+    left.over ? `${many(left.over, "file")} past the size of one index` : "",
+    left.big ? `${many(left.big, "file")} over ${LIMITS.bytesPerFile / 1e3} KB` : "",
+    left.failed ? `${many(left.failed, "file")} that didn't load` : "",
+    left.stopped ?? "",
+    left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : "",
+    left.older?.length ? `docs for older versions (${someOf(left.older, 5)}), so they can't answer for the current one` : ""
+  ].filter(Boolean);
+  return parts.length ? `Not read: ${parts.join("; ")}.` : null;
+}
+function readFirst(paths) {
+  const rank2 = (p) => /^readme(?:\.|$)/i.test(p) ? 0 : /^(?:\.github\/|docs?\/)?contributing(?:\.|$)/i.test(p) ? 1 : kindOf(p)?.kind === "prose" ? 2 : 3;
+  return [...paths].sort((a, b) => rank2(a) - rank2(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
+}
+function readFolder(root, include = "all", left = {}) {
   const out = [];
   let total = 0;
   const tree = realpathSync(root);
@@ -775,7 +881,10 @@ function readFolder(root, include = "all") {
       return;
     }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) return;
+      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) {
+        left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`;
+        return;
+      }
       if (name.startsWith(".") && name !== ".github") continue;
       const full = insideRoot(join(dir, name), tree);
       if (!full) continue;
@@ -790,7 +899,11 @@ function readFolder(root, include = "all") {
         continue;
       }
       const k = kindOf(name);
-      if (!k || include === "docs" && k.kind !== "prose" || st.size > LIMITS.bytesPerFile) continue;
+      if (!k || include === "docs" && k.kind !== "prose") continue;
+      if (st.size > LIMITS.bytesPerFile) {
+        left.big = (left.big ?? 0) + 1;
+        continue;
+      }
       const text = readFileSync(full, "utf8");
       if (text.includes("\0")) continue;
       total += text.length;
@@ -808,9 +921,9 @@ function folderCorpus(path, include = "all") {
       `index_folder reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`
     );
   }
-  const files = readFolder(dir, include);
+  const left = {}, files = readFolder(dir, include, left);
   const id = `local:${hash(dir).slice(0, 10)}`;
-  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, unread: unreadNote(left), indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 var GH = "https://api.github.com";
 async function githubCorpus(repo, opts = {}) {
@@ -818,60 +931,137 @@ async function githubCorpus(repo, opts = {}) {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "intellirag-mcp" };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   const get = async (url) => {
-    const r = await fetch(url, { headers, signal: AbortSignal.timeout(2e4) });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(6e4) });
     if (!r.ok) throw new Error(`GitHub ${r.status} for ${url.replace(GH, "")}${r.status === 403 || r.status === 429 ? " (rate limited or blocked: set GITHUB_TOKEN)" : ""}`);
     return r.json();
   };
   const sha = (await get(`${GH}/repos/${repo}/commits/${encodeURIComponent(opts.ref ?? "HEAD")}`)).sha;
-  const tree = await get(`${GH}/repos/${repo}/git/trees/${sha}?recursive=1`);
+  const list = (ref, deep) => get(`${GH}/repos/${repo}/git/trees/${ref === "HEAD" ? sha : ref}${deep ? "?recursive=1" : ""}`);
+  const tree = await wholeTree(await list(sha, true), repo, (ref, deep) => list(ref, deep).catch(() => null));
   const include = opts.include ?? "docs";
-  const wanted = tree.tree.filter((n) => n.type === "blob" && (n.size ?? 0) <= LIMITS.bytesPerFile && !n.path.split("/").some((p) => SKIP_DIRS.has(p))).filter((n) => {
+  const kept = tree.tree.filter((n) => {
+    if (n.type !== "blob" || n.path.split("/").some((p) => SKIP_DIRS.has(p))) return false;
     const k = kindOf(n.path);
-    return k && (include === "all" || k.kind === "prose");
-  }).slice(0, include === "all" ? 800 : 300);
+    return !!k && (include === "all" || k.kind === "prose");
+  });
+  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
+  const { now, older } = currentDocs(small.filter(prose)), current2 = new Set(now);
+  const fits = readFirst(small.filter((p) => !prose(p) || current2.has(p)));
+  const wanted = fits.slice(0, include === "all" ? 800 : 300);
   const files = [];
   for (let i = 0; i < wanted.length; i += 8) {
-    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (n) => {
-      const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${n.path}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(2e4) });
-      return r.ok ? { path: n.path, text: await r.text() } : null;
+    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(2e4) });
+        return r.ok ? { path, text: await r.text() } : null;
+      } catch {
+        return null;
+      }
     }));
     for (const f of batch) if (f) files.push(f);
   }
+  if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
-  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 
+// web/src/lib/rag/ask-language.ts
+var ENGLISH = { install: "How do I install it?", tests: "How do I run the tests?", contribute: "How do I contribute?", licence: "What license is it under?", what: "What does it do?" };
+var ASKS = [
+  // Chinese
+  ["install", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:安装|安裝)(?:它|方法|这个(?:项目|工具|库)?|本项目)?[呢吗]?$/],
+  ["tests", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:运行|執行|执行|跑)(?:单元)?(?:测试|測試)$/],
+  ["contribute", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:参与)?(?:贡献|貢獻)(?:代码)?$/],
+  ["licence", /^(?:使用|用)?(?:的是|的)?(?:什么|哪种|什麼)?(?:许可证|许可|协议|授權)(?:是什么)?$/],
+  ["what", /^(?:这个?|它|這)?(?:项目|工具|库)?(?:是什么|是什麼|是做什么的|有什么用|是干什么的)$/],
+  // Japanese
+  ["install", /^(?:どうやって|どのように)?インストール(?:の?方法|の?手順|する方法)?(?:は|を教えて(?:ください)?|するには|しますか|できますか|すればいいですか)?$/],
+  ["tests", /^(?:どうやって|どのように)?テスト(?:を|の)?(?:実行(?:する)?(?:方法)?|走らせ(?:る|方))(?:は|しますか|するには)?$/],
+  ["contribute", /^(?:どうやって)?(?:貢献|コントリビュート)(?:する)?(?:方法|するには)?(?:は|しますか)?$/],
+  ["licence", /^ライセンス(?:は(?:何ですか)?)?$/],
+  ["what", /^(?:これは)?(?:何ですか|何をするもの(?:ですか)?|何ができますか)$/],
+  // Korean
+  ["install", /^(?:어떻게 )?설치(?: ?방법|하는 (?:방법|법)|하나요|해요|합니까)?(?:은|이 뭐예요)?$/],
+  ["tests", /^(?:어떻게 )?테스트(?:를|는)? ?(?:어떻게 )?(?:실행|돌리)(?: ?방법|하나요|해요|나요)?$/],
+  ["licence", /^라이(?:선|센)스(?:가|는)?(?: 뭐예요| 무엇인가요)?$/],
+  // Hindi, and Hindi in Latin letters
+  ["install", /^(?:इसे |इसको |यह )?(?:कैसे )?(?:इंस्टॉल|इन्स्टॉल|इंस्टाल) (?:कैसे )?(?:करें|करे|करते हैं|करूं|करूँ)$/],
+  ["install", /^(?:ise |isko |isse |yeh? |ye )?(?:kaise install|install kaise) (?:kare|karen|karein|karu|karoon|karna hai|karte hain?|hoga|hota hai)$/],
+  ["tests", /^(?:टेस्ट|टेस्ट्स) कैसे (?:चलाएं|चलाएँ|चलाये|रन करें)$/],
+  ["tests", /^(?:tests? kaise|kaise tests?) (?:chalaye|chalaaye|chalayein|chalau|run kare|run karen|run karu|run karein)$/],
+  ["contribute", /^(?:isme |isme[in] )?(?:contribute kaise|kaise contribute) (?:kare|karen|karein|karu|karna hai|kar sakte hain?)$/],
+  ["contribute", /^(?:इसमें )?(?:योगदान|कंट्रीब्यूट) कैसे (?:करें|दें|करे)$/],
+  ["what", /^(?:यह|ये) क्या (?:है|करता है)$/],
+  ["what", /^(?:ye|yeh|yah) kya (?:hai|karta hai)$/],
+  // Spanish, Portuguese
+  ["install", /^como (?:lo |la |se |puedo |eu |posso )?instal(?:o|a|ar|arlo|arla|ar isso|ar esto)(?: (?:esto|isso|el proyecto|o projeto))?$/],
+  ["tests", /^como (?:se |puedo |eu |posso )?(?:ejecut(?:o|ar|an)|corr(?:o|er)|lanz(?:o|ar)|rod(?:o|ar)|execut(?:o|ar)) (?:los |las |os )?(?:tests|pruebas|testes)$/],
+  ["contribute", /^como (?:puedo |posso |eu )?(?:contribu(?:yo|ir|o)|colabor(?:o|ar))$/],
+  ["licence", /^(?:que|cual es la|qual e a) licen(?:cia|ca)(?: (?:tiene|usa|tem))?$/],
+  ["what", /^(?:que|o que) (?:es esto|hace|hace esto|e isso|isso faz|ele faz)$/],
+  // French, German
+  ["install", /^comment (?:je )?(?:l')?installer?(?: (?:ca|ce projet|cet outil))?$/],
+  ["tests", /^comment (?:je )?(?:lancer?|executer?) les tests$/],
+  ["contribute", /^comment (?:je peux |puis-je )?contribuer$/],
+  ["licence", /^quelle (?:est la )?licence$/],
+  ["what", /^(?:a quoi (?:ca )?sert(?:-il)?(?: ce projet)?|que fait(?:-il| ce projet))$/],
+  ["install", /^wie (?:installiere ich (?:es|das|dies)|kann ich (?:es|das) installieren|wird es installiert)$/],
+  ["tests", /^wie (?:fuhre|starte|lasse) ich die tests(?: aus| laufen)?$/],
+  ["contribute", /^wie kann ich (?:beitragen|mitmachen)$/],
+  ["licence", /^(?:welche lizenz(?: hat es)?|unter welcher lizenz(?: steht es)?)$/],
+  ["what", /^was (?:macht es|ist das)$/],
+  // Russian
+  ["install", /^как (?:это |его )?(?:установить|поставить)(?: (?:это|его|проект))?$/],
+  ["tests", /^как (?:запустить|запускать|прогнать) тесты$/],
+  ["contribute", /^как (?:внести вклад|поучаствовать)$/],
+  ["licence", /^какая (?:тут |здесь |у него )?лицензия$/],
+  ["what", /^что (?:это(?: такое)?|он делает|оно делает)$/]
+];
+var bare = (q) => q.normalize("NFKD").replace(new RegExp("(\\p{Script=Latin})[\\u0300-\\u036f]+", "gu"), "$1").normalize("NFKC").toLowerCase().replace(/[\u200c\u200d]/g, "").replace(/^[\s¿¡"'“”「」]+|[\s?!.。？！؟।"'“”「」]+$/gu, "").replace(/\s+/g, " ");
+function inEnglish(question) {
+  const q = bare(question);
+  return ENGLISH[ASKS.find(([, re]) => re.test(q))?.[0]] ?? question;
+}
+var SCRIPTS = [["Japanese", /[\p{Script=Hiragana}\p{Script=Katakana}]/gu], ["Chinese", new RegExp("\\p{Script=Han}", "gu")], ["Korean", new RegExp("\\p{Script=Hangul}", "gu")], ["Hindi", new RegExp("\\p{Script=Devanagari}", "gu")], ["Russian", new RegExp("\\p{Script=Cyrillic}", "gu")], ["Arabic", new RegExp("\\p{Script=Arabic}", "gu")], ["Thai", new RegExp("\\p{Script=Thai}", "gu")]];
+
 // web/src/lib/rag/plain-question.ts
-var ASKS = "(?:how|what|which|where|when|why|who|whose|if|whether|is|are|was|does|do|did|can|could|should|would|will|has|have|any|explain|describe|show)\\b";
+var ASKS2 = "(?:how|what|which|where|when|why|who|whose|if|whether|is|are|was|does|do|did|can|could|should|would|will|has|have|any|explain|describe|show)\\b";
 var FRONT = [
   // A list or quote marker carried along from wherever it was copied.
   /^(?:[-*+>]|\d+[.)])\s+(?=\S+\s)/,
-  new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS}))`, "i"),
+  new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS2}))`, "i"),
   // How issue titles are labelled: "[Q] ...", "[Bug]: ...", "Feature request: ...".
   /^\[(?:q|question|bug|help|help wanted|support|feature|feature request|feat|docs?|enhancement|rfc|proposal)\]\s*:?\s*(?=\S)/i,
   /^(?:(?:quick|dumb|stupid|silly|noob|newbie|beginner|simple) )?question\s*[:,.]\s*/i,
   /^(?:sorry|apologies|ok(?:ay)?|so|um+|well|just wondering|please)\s*,\s*/i,
-  new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS}))`, "i"),
+  new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS2}))`, "i"),
   // "I'm new here." says who is asking, not what.
   /^(?:sorry,? )?(?:i['\u2019]?m|i am|we['\u2019]?re|we are) (?:(?:very|quite|pretty|totally|completely|a|an|total|complete|kinda|fairly) )*(?:new|newbie|noob|beginner)\b[^.!?,;]*[.!,;]+\s*(?:so|and|but)?,?\s*(?=\S)/i,
-  new RegExp(`^(?:can|could|would|will) (?:someone|somebody|anyone|anybody|you|u)(?: please| kindly)? (?:tell|show|explain to|help|remind) me(?: (?:know|understand|with|out))?,?\\s+(?=${ASKS})`, "i"),
-  new RegExp(`^(?:please )?(?:tell|show) me\\s+(?=${ASKS})`, "i"),
-  new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS})`, "i")
+  new RegExp(`^(?:can|could|would|will) (?:someone|somebody|anyone|anybody|you|u)(?: please| kindly)? (?:tell|show|explain to|help|remind) me(?: (?:know|understand|with|out))?,?\\s+(?=${ASKS2})`, "i"),
+  new RegExp(`^(?:please )?(?:tell|show) me\\s+(?=${ASKS2})`, "i"),
+  new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS2})`, "i")
 ];
 var BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
-var WRAPPED = /^(["'\u201c\u201d\u2018\u2019*_`~]{1,3})\s*(\S.*\s.*[^\s"'\u201c\u201d\u2018\u2019*_`~])\s*["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/s;
+var OPENS = /^["'\u201c\u201d\u2018\u2019*_`~]{1,3}/;
+var CLOSES = /["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/;
+function unwrapped(q) {
+  const open = OPENS.exec(q)?.[0], close = open && CLOSES.exec(q.slice(-40));
+  if (!open || !close) return q;
+  const inside = q.slice(open.length, q.length - close[0].length).trim();
+  return /\s/.test(inside) && !inside.includes(open[0]) ? inside + close[1] : q;
+}
 function plainQuestion(asked) {
   let q = asked.replace(/\s+/g, " ").trim();
   for (let was = ""; was !== q; ) {
     was = q;
-    const inside = WRAPPED.exec(q);
-    if (inside && !inside[2].includes(inside[1][0])) q = inside[2] + inside[3];
+    q = unwrapped(q);
     for (const front of FRONT) q = q.replace(front, "");
     q = q.replace(/^how to (?=\S)/i, "How do I ");
-    const end = BACK.exec(q);
-    if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
+    const cut = Math.max(0, q.length - 200), end = BACK.exec(q.slice(cut)), at = cut + (end?.index ?? 0);
+    if (end && at > 0 && /\s/.test(q.slice(0, at))) q = q.slice(0, at) + (/\?/.test(end[0]) ? "?" : "");
   }
-  return q || asked.trim();
+  return inEnglish(q || asked.trim());
 }
 
 // web/src/lib/rag/bloom.ts
@@ -994,13 +1184,13 @@ function packByCoverage(input) {
     const kBar = Math.max(2, input.budget / Math.max(1, meanCost));
     const meanGain = top.reduce((s, u) => s + lambda * rel(u) + cov(u, /* @__PURE__ */ new Set()), 0) / top.length;
     let simSum = 0;
-    let pairs = 0;
+    let pairs2 = 0;
     for (let i = 0; i < top.length; i++)
       for (let j = i + 1; j < top.length; j++) {
         simSum += similarity(top[i], top[j]);
-        pairs++;
+        pairs2++;
       }
-    const meanSim = pairs ? simSum / pairs : 0;
+    const meanSim = pairs2 ? simSum / pairs2 : 0;
     beta = Math.min(2, Math.max(0, meanGain / ((kBar - 1) * meanSim + 1e-6)));
   }
   function cov(u, covered2) {
@@ -1297,9 +1487,9 @@ function rrfFuse(dense, keyword, topK) {
     scores.set(c.chunkId, (scores.get(c.chunkId) ?? 0) + 1 / (RRF_K + i + 1));
     if (!byId.has(c.chunkId)) byId.set(c.chunkId, c);
   });
-  const fused = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, topK).map(([id, score], rank) => {
+  const fused = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, topK).map(([id, score], rank2) => {
     const base = byId.get(id);
-    return { ...base, score, rank: rank + 1, retriever: "hybrid" };
+    return { ...base, score, rank: rank2 + 1, retriever: "hybrid" };
   });
   return { fused, scores };
 }
@@ -2466,7 +2656,7 @@ function defsFor(all, scoped, scopeKey) {
   byScope.set(scopeKey, { fp, defs });
   return defs;
 }
-function toRetrieved(chunkId, meta, score, rank, retriever) {
+function toRetrieved(chunkId, meta, score, rank2, retriever) {
   const row = meta.get(chunkId);
   if (!row) return null;
   return {
@@ -2477,7 +2667,7 @@ function toRetrieved(chunkId, meta, score, rank, retriever) {
     text: row.chunk.text,
     heading: row.chunk.heading,
     score,
-    rank,
+    rank: rank2,
     retriever,
     tokenCount: row.chunk.token_count,
     indexedAt: row.indexedAt,
@@ -2679,7 +2869,6 @@ function retrieveFromRows(opts) {
     missing: rawCoverage.missing.map((t) => surfaceTerm(query, t))
   };
   const assembleMs = performance.now() - assembleStart;
-  const packedIds = new Set(packed.map((c) => c.chunkId));
   const denseSlugRanks = firstSlugRanks(dense);
   const classified = classifyEvidence({
     query,
@@ -3000,6 +3189,8 @@ ${p.text}`))) {
     reading: plan ? { mode: plan.mode, why: plan.why, about: plan.carried.map((c) => c.term) } : null,
     refused,
     reason,
+    files: corpus.files,
+    unread: corpus.unread,
     passages,
     coverage: r.coverage && !refused ? { covered: r.coverage.covered, missing: r.coverage.missing } : null
   };
@@ -3068,13 +3259,13 @@ function pick(id) {
 function keep(c) {
   corpora.set(c.id, c);
   current = c;
-  return { corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length };
+  return { corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length };
 }
 function render(answer) {
   const lines = [];
   if (answer.reading?.mode && answer.reading.mode !== "fresh") lines.push(`Reading: ${answer.reading.why}`);
   if (answer.refused) {
-    lines.push(`REFUSED. ${answer.reason}`, "Say the source does not establish this. Do not answer from memory.");
+    lines.push(`REFUSED. ${answer.reason}`, answer.unread ? `${answer.unread} So say it wasn't found in the ${answer.files} files read, not that it doesn't exist. Do not answer from memory.` : "Say the source does not establish this. Do not answer from memory.");
   } else {
     lines.push(`${answer.passages.length} supported passage${answer.passages.length === 1 ? "" : "s"} from ${answer.origin}:`);
     for (const p of answer.passages) lines.push("", `[${p.ref}] ${p.file}${p.heading ? ` \u203A ${p.heading}` : ""}${p.symbol ? ` (${p.symbol})` : ""}`, p.text);
@@ -3086,11 +3277,11 @@ async function call(name, a) {
   switch (name) {
     case "index_folder": {
       const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all"));
-      return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r };
+      return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r };
     }
     case "index_github": {
       const r = keep(await githubCorpus(a.repo, { ref: a.ref, include: a.include, token: process.env.GITHUB_TOKEN }));
-      return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.`, data: r };
+      return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r };
     }
     case "ask": {
       if (typeof a.question !== "string") throw new Error("Missing or invalid required argument: question (a string to answer from the corpus).");
@@ -3111,8 +3302,8 @@ async function call(name, a) {
       return { text: "The next question will be searched on its own.", data: { ok: true } };
     }
     case "sources": {
-      const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length, current: c === current }));
-      return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files`).join("\n") || "Nothing indexed yet.", data: r };
+      const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current }));
+      return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r };
     }
     default:
       throw new Error(`Unknown tool ${name}`);

@@ -46,7 +46,7 @@ export function pieces(answer: string): Piece[] {
       const from = start + m.index, before = said + line.slice(0, m.index);
       if (m[2] !== undefined) {
         const inner = m[2].trim(), i = from + m[0].indexOf(inner);
-        if (!quote && inner) out.push({ text: inner, context: "code", at: [i, i + inner.length], before: before.slice(Math.max(before.lastIndexOf(". ") + 1, before.lastIndexOf("|") + 1)) });
+        if (inner) out.push({ text: inner, context: "code", at: [i, i + inner.length], before: before.slice(Math.max(before.lastIndexOf(". ") + 1, before.lastIndexOf("|") + 1)) });
       } else if (m[3] !== undefined && !/^[#/]|:/.test(m[3])) { const open = line.lastIndexOf("[", m.index); if (open >= 0) out.push({ text: m[3], context: "link", at: [start + open, from + m[0].length], before: "" }); }
     }
     said = `${said}${line} `.split(". ").at(-1)!;
@@ -62,6 +62,8 @@ const EXTENSION = /.\.(?:tsx?|jsx?|[mc][jt]s|py[ix]?|rs|go|java|kt|swift|rb|php|
 const BUILT = /(?:^|\/)(?:dist|build|node_modules|target|out|coverage|htmlcov|\.?venv|__pycache__|\.git)(?:\/|$)/;
 const YOURS = new Set(["pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "conftest.py", "package.json", "tsconfig.json", "Dockerfile", "docker-compose.yml", "main.py", "app.py", "index.html", "Cargo.toml", "go.mod", ".gitignore"]);
 const PRODUCTS = new Set(["GitHub", "JavaScript", "TypeScript", "PyPI", "PostgreSQL", "MySQL", "OpenAI", "GraphQL", "WebSocket"]);
+/** `foo.ts` stands for a file of yours. `footer.ts` and `dummy_spec.rb` don't. */
+const isPlaceholder = (path: string) => /path\/to|xxx|(?<![a-z])(?:your|example|my[-_]|foo(?![a-z])|bar\.)/i.test(path);
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 /** The path without its line number, and the last line it points at. */
@@ -153,6 +155,10 @@ export class Proofreader {
     this.tails = this.claims.filter((c) => c.rule === "path").map((c) => splitPath(c.text)[0].replace(/^\.\//, "").replace(/\/$/, ""));
   }
   get empty() { return !this.claims.length; }
+  /** How many things the answer names. Each is looked for in every file. */
+  get size() { return this.claims.length; }
+  /** A guess at the file that was meant compares every path, so only the first misses get one. */
+  private guesses = 30;
 
   /** Every path has to pass through here, whether or not its text is wanted. */
   wants(path: string, size: number): boolean {
@@ -242,7 +248,7 @@ export class Proofreader {
     if (same.length) return { verdict: "unsure", why: `Which one? ${same.length} files have this name.` };
     const folder = this.folders.has(path) ? path : [...this.folders].filter((f) => f.endsWith(tail)).sort()[0];
     if (folder && (extension || slashed || known || c.piece.context === "link" || this.folders.has(path))) return { verdict: "found", place: { path: `${folder}/` } };
-    const brand = !path.includes("/") && /^[A-Z].*\.js$/.test(name), example = /path\/to|your|my[-_]|example|foo|bar\.|xxx/.test(path);
+    const brand = !path.includes("/") && /^[A-Z].*\.js$/.test(name), example = isPlaceholder(this.folders.has(path.slice(0, -name.length - 1)) ? name : path);
     if (example || brand || name.startsWith(".env") || BUILT.test(path) || (name === path && YOURS.has(name)) || proposes(c.piece)) return null;
     if (!extension && !known && !(slashed && c.piece.context === "code" && known) && c.piece.context === "code") return null;
     const named = path.includes("/") ? undefined : this.hits.get(path);
@@ -251,6 +257,7 @@ export class Proofreader {
     return { verdict: "missing", ...(closest ? { closest } : {}) };
   }
   private closestPath(path: string): string | undefined {
+    if (this.guesses-- <= 0) return undefined;
     const name = nameOf(path), stem = (n: string) => n.replace(/(?<=.)\..*/, "").toLowerCase(), here = this.byName.get(name);
     if (here) return here[0];
     const best = (all: string[]) => all.map((f) => [distance(f, path), f] as const).sort((a, b) => a[0] - b[0] || a[1].length - b[1].length)[0]?.[1], all = [...this.paths];

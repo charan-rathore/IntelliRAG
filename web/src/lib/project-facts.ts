@@ -37,7 +37,9 @@ export function projectFiles(tree: Entry[]): string[] {
   // A manifest below the top matters when the top has none of its own ("src/", "libs/core/"), and for .NET, which keeps them there.
   const builds = root.some((f) => MANIFEST.test(f.path) && !/^(?:makefile|\.nvmrc|global\.json|tox\.ini|justfile|gemfile|[\w-]*version[\w-]*.*)$/i.test(f.path));
   const nested = near(/(?:^|\/)(?:package\.json|pyproject\.toml|setup\.py|cargo\.toml|go\.mod|cmakelists\.txt|pom\.xml|composer\.json|build\.gradle(?:\.kts)?|[\w.-]+\.(?:gemspec|podspec))$/i, 2, builds ? 0 : 4);
-  return [...new Set([...root, ...near(VERSION_CODE, 4, 4), ...near(/\.(?:cs|fs)proj$|(?:^|\/)Directory\.Build\.props$/i, 4, 4), ...nested, ...ci].map((f) => f.path))].slice(0, 40);
+  // What the pull request form asks for is often the only place a rule is written down.
+  const form = own.filter((f) => /^(?:\.github\/|docs\/)?pull_request_template(?:\.\w+)?$|^\.github\/pull_request_template\/[^/]+\.md$/i.test(f.path)).slice(0, 2);
+  return [...new Set([...root, ...form, ...near(VERSION_CODE, 4, 4), ...near(/\.(?:cs|fs)proj$|(?:^|\/)Directory\.Build\.props$/i, 4, 4), ...nested, ...ci].map((f) => f.path))].slice(0, 40);
 }
 
 const LANGS: Record<string, string> = { py: "Python", pyx: "Cython", ts: "TypeScript", tsx: "TypeScript", mts: "TypeScript", js: "JavaScript", jsx: "JavaScript", mjs: "JavaScript", cjs: "JavaScript", go: "Go", rs: "Rust", c: "C", cc: "C++", cpp: "C++", cxx: "C++", hpp: "C++", hh: "C++", java: "Java", kt: "Kotlin", kts: "Kotlin", rb: "Ruby", php: "PHP", cs: "C#", fs: "F#", swift: "Swift", m: "Objective-C", mm: "Objective-C++", ex: "Elixir", exs: "Elixir", erl: "Erlang", hs: "Haskell", ml: "OCaml", scala: "Scala", clj: "Clojure", lua: "Lua", sh: "Shell", bash: "Shell", zsh: "Shell", fish: "Shell", pl: "Perl", r: "R", jl: "Julia", dart: "Dart", zig: "Zig", nim: "Nim", vue: "Vue", svelte: "Svelte", sc: "SuperCollider", scd: "SuperCollider", css: "CSS", scss: "CSS", html: "HTML", ps1: "PowerShell", cu: "CUDA", metal: "Metal", sol: "Solidity" };
@@ -239,8 +241,6 @@ function commandOf(p: Project, what: "test" | "build"): Fact | null {
   return best ? { quotes: [quote(best.text)], path: best.f.path, lines: [best.line], note: best.note } : null;
 }
 export const testCommand = (p: Project) => commandOf(p, "test");
-export const buildCommand = (p: Project) => commandOf(p, "build");
-
 const IT = String.raw`(?:it|this|that|(?:this|the|your) (?:repo|repository|project|library|lib|package|tool|app|code|codebase|module|framework|plugin|extension|gem|crate|software|thing))`;
 const asksFor = (name: string) => {
   const me = `(?:${IT}|${name.replace(/[^\w]/g, "\\$&")})`, any = (...r: string[]) => new RegExp(r.map((x) => x.replace(/ME/g, me)).join("|"), "i");

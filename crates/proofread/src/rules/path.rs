@@ -68,6 +68,21 @@ fn split(text: &str) -> (&str, Option<usize>) {
     (text.split('#').next().unwrap_or(text), None)
 }
 
+/// `foo.ts` stands for a file of yours. `footer.ts` and `dummy_spec.rb` don't.
+fn is_placeholder(path: &str) -> bool {
+    let path = path.to_lowercase();
+    let starts_a_word = |at: usize| !path[..at].ends_with(|c: char| c.is_ascii_lowercase());
+    let ends_a_word = |at: usize| !path[at..].starts_with(|c: char| c.is_ascii_lowercase());
+    path.contains("path/to")
+        || path.contains("xxx")
+        || ["your", "example", "my-", "my_", "bar."]
+            .iter()
+            .any(|w| path.match_indices(w).any(|(at, _)| starts_a_word(at)))
+        || path
+            .match_indices("foo")
+            .any(|(at, w)| starts_a_word(at) && ends_a_word(at + w.len()))
+}
+
 impl Rule for Path {
     fn name(&self) -> &'static str {
         "path"
@@ -99,11 +114,11 @@ impl Rule for Path {
         if tree.find(path) == At::Nowhere {
             let first = path.split('/').next().unwrap_or("");
             let stem = name.split('.').next().unwrap_or("");
-            let example = [
-                "path/to", "your", "my-", "my_", "example", "foo", "bar.", "xxx",
-            ]
-            .iter()
-            .any(|w| path.contains(w));
+            // In a folder that's really here, only the file's own name can be a placeholder.
+            let folder_is_real = path
+                .rsplit_once('/')
+                .is_some_and(|(folder, _)| tree.has_folder(folder));
+            let example = is_placeholder(if folder_is_real { name } else { path });
             // "Node.js" and "Next.js" are names, not files.
             let brand = !path.contains('/')
                 && name.ends_with(".js")

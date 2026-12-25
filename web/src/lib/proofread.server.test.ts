@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { gzipSync } from "node:zlib";
-import { handleCheckRequest, MAX_ANSWER } from "./proofread.server.ts";
+import { handleCheckRequest, MAX_ANSWER, MAX_CLAIMS } from "./proofread.server.ts";
 
 const entry = (path: string, text: string, type = "0") => {
   const head = Buffer.alloc(512), body = Buffer.from(text);
@@ -34,6 +34,14 @@ describe("POST /api/check", () => {
     serve(() => { throw new Error("asked"); });
     assert.deepEqual((await send({ repo: "o/r", answer: "Use good names." })).body.marks, []);
     assert.equal(asked.length, 0);
+  });
+  it("turns away an answer that names thousands of things, before fetching", async () => {
+    serve(() => { throw new Error("asked"); });
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `\`a_${i.toString(36)}\``).join(" ");
+    assert.equal((await send({ repo: "o/r", answer: many(MAX_CLAIMS + 1) })).status, 413);
+    assert.equal(asked.length, 0);
+    serve(() => new Response(new Uint8Array(gzipSync(archive))));
+    assert.equal((await send({ repo: "o/r", answer: many(MAX_CLAIMS) })).status, 200);
   });
   it("only ever asks GitHub, and refuses what isn't a repo or an answer", async () => {
     serve(() => new Response("", { status: 404 }));

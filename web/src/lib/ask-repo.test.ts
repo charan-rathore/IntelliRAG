@@ -96,3 +96,36 @@ test("a version must match whole components starting at the major number", () =>
     assert.deepEqual(answer.lines, [5]);
   }
 });
+
+test("asked how to install it with one tool, the command is that tool's and installs the project itself", () => {
+  const helm = "# Deploy\n\n## Deploying with Helm\n\n```sh\nhelm install keda kedacore/keda --namespace keda\n```\n", addon = "# Getting started\n\n```sh\nhelm install http-add-on kedacore/keda-add-ons-http --namespace keda\n```\n";
+  const lib = { repo: "kedacore/keda-docs", left: 0, docs: [{ path: "README.md", text: "# KEDA docs\n\nThe website.\n" }, { path: "CONTRIBUTING.md", text: "# Contributing\n\n## Install\n\n```sh\nnpm install\n```\n" }, { path: "docs/addon.md", text: addon }, { path: "docs/deploy.md", text: helm }] } as Library;
+  const first = (q: string) => { const a = askRepo(lib, q); return a.outcome === "refused" ? "no" : a.quotes[0]!.text; };
+  assert.equal(first("How do I install KEDA with Helm?"), "helm install keda kedacore/keda --namespace keda");
+  assert.equal(first("How do I install KEDA?"), "helm install keda kedacore/keda --namespace keda");
+  assert.doesNotMatch(first("How do I install KEDA with Homebrew?"), /helm install|npm install/);
+});
+
+test("the settings at the top of a page are its title, not something it says", () => {
+  assert.equal(asMarkdown("a.md", "---\ntitle: \"Webhooks\"\ndescription: Get told when a job ends\nweight: 3\ntags:\n  - http\n---\n\nSet `webhook`."), "\n# Webhooks\nGet told when a job ends\n\n\n\n\n\nSet `webhook`.");
+  assert.equal(asMarkdown("a.md", "+++\ntitle = \"Why is my ScaledObject paused?\"\nweight = 1\n+++\n\nIt isn't."), "\n# Why is my ScaledObject paused?\n\n\n\nIt isn't.");
+  // The page's own heading wins, and a page that only opens with a rule is left alone.
+  assert.equal(asMarkdown("a.md", "---\ntitle: Short\n---\n# The real title\n"), "\n\n\n# The real title\n");
+  for (const text of ["---\n\nA page that opens with a rule.\n\n---\n\nMore.", "---\ntitle: never closed\n"]) assert.equal(asMarkdown("a.md", text), text);
+});
+test("a question kept in a fold is answered with what is inside it", () => {
+  const text = "# Tool\n\nTool keeps keys.\n\n<details>\n<summary><b>How do I reset my key?</b></summary>\n\nRun `tool key reset` and sign in again.\n\n</details>\n\n<details><summary>Can I have two keys?</summary>\n\nYes, up to five per account.\n\n</details>\n";
+  assert.equal(asMarkdown("README.md", text).split("\n").length, text.split("\n").length);
+  const lib = { repo: "a/tool", left: 0, docs: [{ path: "README.md", text }] } as Library;
+  const a = askRepo(lib, "How do I reset my key?");
+  assert.deepEqual([a.quotes[0]!.text, a.lines], ["Run `tool key reset` and sign in again.", [8]]);
+  assert.match(askRepo(lib, "Can I have two keys?").quotes[0]!.text, /up to five/);
+  assert.match(asMarkdown("a.md", "```html\n<summary>Shown as code</summary>\n```"), /<summary>/);
+});
+test("an answer drawn from two pages only quotes the page it cites", () => {
+  const docs = [["README.md", "# Kite\n\nKite sends webhooks when a build ends."], ["docs/hooks.md", "# Hooks\n\nWebhooks are signed with a shared secret.\n\nWebhooks are retried for a day when the server is down."], ["docs/limits.md", "# Limits\n\nWebhooks time out after ten seconds when the server is slow."]].map(([path, text]) => ({ path: path!, text: text! }));
+  for (const q of ["What happens to webhooks when the server is slow or down?", "How are webhooks signed and retried?", "When does Kite send webhooks and when do they time out?"]) {
+    const a = askRepo({ repo: "acme/kite", left: 0, docs }, q), page = docs.find((d) => d.path === a.path)?.text ?? "";
+    for (const quote of a.quotes) if (a.path) assert.ok(page.includes(quote.text), `${q}: "${quote.text}" isn't in ${a.path}`);
+  }
+});

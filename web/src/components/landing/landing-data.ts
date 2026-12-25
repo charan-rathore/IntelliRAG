@@ -18,14 +18,6 @@ export const LINKS = {
   citedWrongAnswers: "https://arxiv.org/abs/2608.26385",
 } as const;
 
-/** Questions the pinned p-queue README can answer, and one it can't. */
-export const HERO_PROMPTS = [
-  "How do I cancel or remove a queued task?",
-  "Does onIdle wait for tasks that are already running?",
-  "How do I allow four starts per second but two at a time?",
-  "What production database password does it specify?",
-] as const;
-
 /** The checks every push runs (.github/workflows). */
 export const GATES = [
   { name: "Retrieval and storage tests", detail: "about 600 cases on every push", ok: true },

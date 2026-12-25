@@ -1,9 +1,9 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 637,
-  "edges": 1568,
-  "tests": 188,
+  "files": 634,
+  "edges": 1571,
+  "tests": 196,
   "cycles": 5
  },
  "nodes": [
@@ -139,7 +139,7 @@
   {
    "id": "mcp/src/corpus.ts",
    "layer": "mcp/src",
-   "loc": 167,
+   "loc": 207,
    "test": false,
    "exports": [
     "Corpus",
@@ -148,17 +148,19 @@
     "insideRoot",
     "kindOf",
     "rowsFor",
+    "unreadNote",
+    "readFirst",
     "readFolder",
     "folderCorpus",
     "githubCorpus"
    ],
    "fanIn": 2,
-   "fanOut": 3
+   "fanOut": 5
   },
   {
    "id": "mcp/src/engine.ts",
    "layer": "mcp/src",
-   "loc": 142,
+   "loc": 145,
    "test": false,
    "exports": [
     "Passage",
@@ -175,7 +177,7 @@
   {
    "id": "mcp/src/server.ts",
    "layer": "mcp/src",
-   "loc": 144,
+   "loc": 146,
    "test": false,
    "exports": [],
    "fanIn": 0,
@@ -194,6 +196,15 @@
    "id": "mcp/test/input-contract.mjs",
    "layer": "mcp/test",
    "loc": 164,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 0
+  },
+  {
+   "id": "mcp/test/partial-index.mjs",
+   "layer": "mcp/test",
+   "loc": 57,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -3057,15 +3068,6 @@
    "fanOut": 0
   },
   {
-   "id": "web/scripts/acceptance-hybrid.mjs",
-   "layer": "web/scripts",
-   "loc": 371,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/architecture-docs.test.mjs",
    "layer": "web/scripts",
    "loc": 52,
@@ -3082,15 +3084,6 @@
    "exports": [],
    "fanIn": 0,
    "fanOut": 1
-  },
-  {
-   "id": "web/scripts/audit-graph-provenance.mjs",
-   "layer": "web/scripts",
-   "loc": 29,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
   },
   {
    "id": "web/scripts/bench-fusion.mjs",
@@ -3137,40 +3130,13 @@
    "fanOut": 1
   },
   {
-   "id": "web/scripts/benchmark-graph-first.ts",
+   "id": "web/scripts/check-wild-eval.ts",
    "layer": "web/scripts",
-   "loc": 106,
+   "loc": 85,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/benchmark-graph-provider.ts",
-   "layer": "web/scripts",
-   "loc": 102,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 4
-  },
-  {
-   "id": "web/scripts/benchmark-graph-sql.ts",
-   "layer": "web/scripts",
-   "loc": 105,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 6
-  },
-  {
-   "id": "web/scripts/citation-navigation.browser.mjs",
-   "layer": "web/scripts",
-   "loc": 137,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
+   "fanOut": 1
   },
   {
    "id": "web/scripts/code-ligatures.test.mjs",
@@ -3209,15 +3175,6 @@
    "fanOut": 2
   },
   {
-   "id": "web/scripts/encode-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 32,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/everyday-words.ts",
    "layer": "web/scripts",
    "loc": 21,
@@ -3229,64 +3186,13 @@
    "fanOut": 2
   },
   {
-   "id": "web/scripts/export-pilot.mjs",
+   "id": "web/scripts/folded-questions-eval.ts",
    "layer": "web/scripts",
-   "loc": 16,
+   "loc": 40,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/fixtures/citation-navigation.tsx",
-   "layer": "web/scripts/fixtures",
-   "loc": 96,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/fixtures/citation-no-server.ts",
-   "layer": "web/scripts/fixtures",
-   "loc": 20,
-   "test": false,
-   "exports": [
-    "embedNextBatch",
-    "getCorpusSuggestions",
-    "getLabSnapshot",
-    "ingestPastedDocument",
-    "ingestRemoteUrl",
-    "removeDocument",
-    "submitGraphFeedback",
-    "submitSourcePick",
-    "getCorpusMemory",
-    "runSleep",
-    "searchSources",
-    "suggestSearch",
-    "getSourceDocument",
-    "saveLabKeys"
-   ],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/fresh-source-audit.mjs",
-   "layer": "web/scripts",
-   "loc": 35,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/graph-provider-summary.ts",
-   "layer": "web/scripts",
-   "loc": 45,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
+   "fanOut": 1
   },
   {
    "id": "web/scripts/graph-refresh.test.mjs",
@@ -3316,15 +3222,6 @@
    "fanOut": 0
   },
   {
-   "id": "web/scripts/jev-shadow-eval.ts",
-   "layer": "web/scripts",
-   "loc": 80,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
    "id": "web/scripts/landing-desk.ts",
    "layer": "web/scripts",
    "loc": 31,
@@ -3351,7 +3248,7 @@
   {
    "id": "web/scripts/landing-hero.ts",
    "layer": "web/scripts",
-   "loc": 34,
+   "loc": 38,
    "test": false,
    "exports": [
     "HeroRun",
@@ -3433,13 +3330,13 @@
    "fanOut": 1
   },
   {
-   "id": "web/scripts/narrate-walkthrough.mjs",
+   "id": "web/scripts/option-names-eval.ts",
    "layer": "web/scripts",
-   "loc": 37,
+   "loc": 43,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 0
+   "fanOut": 1
   },
   {
    "id": "web/scripts/plain-search-eval.ts",
@@ -3498,20 +3395,11 @@
   {
    "id": "web/scripts/real-questions-eval.ts",
    "layer": "web/scripts",
-   "loc": 51,
+   "loc": 67,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/record-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 157,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
+   "fanOut": 5
   },
   {
    "id": "web/scripts/refusal-eval.ts",
@@ -3620,15 +3508,6 @@
    "fanOut": 3
   },
   {
-   "id": "web/scripts/source-excerpt.browser.mjs",
-   "layer": "web/scripts",
-   "loc": 65,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
    "id": "web/scripts/swe-loc-bench.ts",
    "layer": "web/scripts",
    "loc": 141,
@@ -3642,42 +3521,6 @@
    "layer": "web/scripts",
    "loc": 49,
    "test": true,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/verify-graph-query.ts",
-   "layer": "web/scripts",
-   "loc": 87,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 3
-  },
-  {
-   "id": "web/scripts/verify-graph-store.ts",
-   "layer": "web/scripts",
-   "loc": 84,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 5
-  },
-  {
-   "id": "web/scripts/verify-graph-story.mjs",
-   "layer": "web/scripts",
-   "loc": 35,
-   "test": false,
-   "exports": [],
-   "fanIn": 0,
-   "fanOut": 0
-  },
-  {
-   "id": "web/scripts/verify-walkthrough.mjs",
-   "layer": "web/scripts",
-   "loc": 20,
-   "test": false,
    "exports": [],
    "fanIn": 0,
    "fanOut": 0
@@ -3747,13 +3590,13 @@
   {
    "id": "web/src/components/console.tsx",
    "layer": "web/src/components",
-   "loc": 1515,
+   "loc": 1508,
    "test": false,
    "exports": [
     "Console",
     "Turn"
    ],
-   "fanIn": 2,
+   "fanIn": 1,
    "fanOut": 32
   },
   {
@@ -3765,19 +3608,6 @@
     "STAGES",
     "Kept",
     "useKept"
-   ],
-   "fanIn": 1,
-   "fanOut": 0
-  },
-  {
-   "id": "web/src/components/landing/bento.tsx",
-   "layer": "web/src/components/landing",
-   "loc": 91,
-   "test": false,
-   "exports": [
-    "Live",
-    "Bento",
-    "WorksWith"
    ],
    "fanIn": 1,
    "fanOut": 0
@@ -3851,7 +3681,7 @@
   {
    "id": "web/src/components/landing/hero.tsx",
    "layer": "web/src/components/landing",
-   "loc": 280,
+   "loc": 279,
    "test": false,
    "exports": [
     "AskStage",
@@ -3885,11 +3715,10 @@
   {
    "id": "web/src/components/landing/landing-data.ts",
    "layer": "web/src/components/landing",
-   "loc": 71,
+   "loc": 63,
    "test": false,
    "exports": [
     "LINKS",
-    "HERO_PROMPTS",
     "GATES",
     "CONNECT",
     "FAQ"
@@ -3933,7 +3762,7 @@
   {
    "id": "web/src/components/landing/proof.tsx",
    "layer": "web/src/components/landing",
-   "loc": 50,
+   "loc": 55,
    "test": false,
    "exports": [
     "Proof",
@@ -4032,6 +3861,17 @@
    ],
    "fanIn": 1,
    "fanOut": 1
+  },
+  {
+   "id": "web/src/components/landing/works-with.tsx",
+   "layer": "web/src/components/landing",
+   "loc": 15,
+   "test": false,
+   "exports": [
+    "WorksWith"
+   ],
+   "fanIn": 1,
+   "fanOut": 0
   },
   {
    "id": "web/src/components/landing/year-data.ts",
@@ -4217,11 +4057,10 @@
   {
    "id": "web/src/components/rag/product-tour.tsx",
    "layer": "web/src/components/rag",
-   "loc": 198,
+   "loc": 189,
    "test": false,
    "exports": [
-    "ProductTour",
-    "TourLauncher"
+    "ProductTour"
    ],
    "fanIn": 1,
    "fanOut": 2
@@ -4331,7 +4170,7 @@
   {
    "id": "web/src/lib/ask-repo.test.ts",
    "layer": "web/src/lib",
-   "loc": 83,
+   "loc": 125,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4340,7 +4179,7 @@
   {
    "id": "web/src/lib/ask-repo.ts",
    "layer": "web/src/lib",
-   "loc": 337,
+   "loc": 419,
    "test": false,
    "exports": [
     "Doc",
@@ -4357,8 +4196,8 @@
     "Thread",
     "askedBefore"
    ],
-   "fanIn": 5,
-   "fanOut": 6
+   "fanIn": 11,
+   "fanOut": 12
   },
   {
    "id": "web/src/lib/check-example.ts",
@@ -4369,6 +4208,29 @@
     "EXAMPLE"
    ],
    "fanIn": 1,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/contributing-facts.test.ts",
+   "layer": "web/src/lib",
+   "loc": 84,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/contributing-facts.ts",
+   "layer": "web/src/lib",
+   "loc": 138,
+   "test": false,
+   "exports": [
+    "Rule",
+    "ruleAsked",
+    "PR_TEMPLATE",
+    "ruleOf"
+   ],
+   "fanIn": 2,
    "fanOut": 1
   },
   {
@@ -4383,12 +4245,11 @@
   {
    "id": "web/src/lib/db.ts",
    "layer": "web/src/lib",
-   "loc": 575,
+   "loc": 573,
    "test": false,
    "exports": [
     "DbSource",
     "currentDbSource",
-    "dbSource",
     "vercelWithoutDatabase",
     "Sql",
     "DbBootFailureStage",
@@ -4399,8 +4260,30 @@
     "getPglite",
     "ensureDbReady"
    ],
-   "fanIn": 11,
+   "fanIn": 10,
    "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/doc-versions.test.ts",
+   "layer": "web/src/lib",
+   "loc": 45,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/doc-versions.ts",
+   "layer": "web/src/lib",
+   "loc": 53,
+   "test": false,
+   "exports": [
+    "Older",
+    "currentDocs",
+    "olderAsked"
+   ],
+   "fanIn": 3,
+   "fanOut": 0
   },
   {
    "id": "web/src/lib/error-component.tsx",
@@ -4451,6 +4334,26 @@
    "fanOut": 2
   },
   {
+   "id": "web/src/lib/how-much.test.ts",
+   "layer": "web/src/lib",
+   "loc": 22,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/how-much.ts",
+   "layer": "web/src/lib",
+   "loc": 16,
+   "test": false,
+   "exports": [
+    "lacksAmount"
+   ],
+   "fanIn": 2,
+   "fanOut": 0
+  },
+  {
    "id": "web/src/lib/landing-a11y.test.tsx",
    "layer": "web/src/lib",
    "loc": 25,
@@ -4462,7 +4365,7 @@
   {
    "id": "web/src/lib/landing-ask.test.ts",
    "layer": "web/src/lib",
-   "loc": 77,
+   "loc": 96,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4471,20 +4374,21 @@
   {
    "id": "web/src/lib/landing-ask.ts",
    "layer": "web/src/lib",
-   "loc": 172,
+   "loc": 189,
    "test": false,
    "exports": [
     "AskResult",
     "withInstruction",
     "aboutIt",
+    "missingVersions",
     "SURE",
     "askDocument",
     "FileLine",
     "bones",
     "windowOn"
    ],
-   "fanIn": 6,
-   "fanOut": 7
+   "fanIn": 7,
+   "fanOut": 8
   },
   {
    "id": "web/src/lib/landing-desk.test.ts",
@@ -4624,7 +4528,7 @@
     "repoFrom",
     "readmeOf"
    ],
-   "fanIn": 8,
+   "fanIn": 10,
    "fanOut": 0
   },
   {
@@ -4700,6 +4604,30 @@
    "fanOut": 1
   },
   {
+   "id": "web/src/lib/option-names.test.ts",
+   "layer": "web/src/lib",
+   "loc": 42,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/option-names.ts",
+   "layer": "web/src/lib",
+   "loc": 77,
+   "test": false,
+   "exports": [
+    "Names",
+    "namesIn",
+    "inTheirNames",
+    "Definition",
+    "definitionsOf"
+   ],
+   "fanIn": 3,
+   "fanOut": 0
+  },
+  {
    "id": "web/src/lib/pages.test.ts",
    "layer": "web/src/lib",
    "loc": 13,
@@ -4750,7 +4678,7 @@
   {
    "id": "web/src/lib/project-facts.test.ts",
    "layer": "web/src/lib",
-   "loc": 122,
+   "loc": 133,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4769,12 +4697,11 @@
     "projectFiles",
     "languages",
     "testCommand",
-    "buildCommand",
     "Asks",
     "factAsked",
     "factOf"
    ],
-   "fanIn": 2,
+   "fanIn": 3,
    "fanOut": 1
   },
   {
@@ -4813,7 +4740,7 @@
   {
    "id": "web/src/lib/proofread.ts",
    "layer": "web/src/lib",
-   "loc": 289,
+   "loc": 291,
    "test": false,
    "exports": [
     "Place",
@@ -4822,7 +4749,7 @@
     "pieces",
     "Proofreader"
    ],
-   "fanIn": 5,
+   "fanIn": 6,
    "fanOut": 0
   },
   {
@@ -4871,6 +4798,27 @@
    ],
    "fanIn": 4,
    "fanOut": 2
+  },
+  {
+   "id": "web/src/lib/rag/ask-language.test.ts",
+   "layer": "web/src/lib/rag",
+   "loc": 43,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 3
+  },
+  {
+   "id": "web/src/lib/rag/ask-language.ts",
+   "layer": "web/src/lib/rag",
+   "loc": 56,
+   "test": false,
+   "exports": [
+    "inEnglish",
+    "notTheirs"
+   ],
+   "fanIn": 3,
+   "fanOut": 0
   },
   {
    "id": "web/src/lib/rag/asked-action.test.ts",
@@ -5097,7 +5045,7 @@
     "ChunkOptions",
     "chunkDocument"
    ],
-   "fanIn": 24,
+   "fanIn": 23,
    "fanOut": 2
   },
   {
@@ -5525,7 +5473,7 @@
     "NEGATIVE_SYSTEM",
     "AMBIGUOUS_SYSTEM"
    ],
-   "fanIn": 11,
+   "fanIn": 10,
    "fanOut": 4
   },
   {
@@ -5610,7 +5558,7 @@
     "answerExcerpt",
     "extractiveAnswer"
    ],
-   "fanIn": 10,
+   "fanIn": 9,
    "fanOut": 2
   },
   {
@@ -5671,12 +5619,11 @@
   {
    "id": "web/src/lib/rag/functions.ts",
    "layer": "web/src/lib/rag",
-   "loc": 229,
+   "loc": 213,
    "test": false,
    "exports": [
     "getLabSnapshot",
     "getCorpusSuggestions",
-    "saveLabKeys",
     "ingestPastedDocument",
     "ingestRemoteUrl",
     "embedNextBatch",
@@ -5896,7 +5843,7 @@
     "VectorTrace",
     "graphFirstRetrieve"
    ],
-   "fanIn": 8,
+   "fanIn": 4,
    "fanOut": 5
   },
   {
@@ -5996,7 +5943,7 @@
     "vectorGraphLookup",
     "rememberRetrievedVectors"
    ],
-   "fanIn": 9,
+   "fanIn": 7,
    "fanOut": 16
   },
   {
@@ -6092,7 +6039,7 @@
     "lookupVectors",
     "validateVectorRows"
    ],
-   "fanIn": 6,
+   "fanIn": 4,
    "fanOut": 2
   },
   {
@@ -6320,7 +6267,7 @@
   {
    "id": "web/src/lib/rag/issue-scout.test.ts",
    "layer": "web/src/lib/rag",
-   "loc": 351,
+   "loc": 421,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -6329,7 +6276,7 @@
   {
    "id": "web/src/lib/rag/issue-scout.ts",
    "layer": "web/src/lib/rag",
-   "loc": 608,
+   "loc": 682,
    "test": false,
    "exports": [
     "ScoutIssue",
@@ -6338,8 +6285,10 @@
     "Repro",
     "isProgramOutput",
     "extractRepro",
+    "IssueKind",
     "FRIENDLY_LABEL",
     "shippedFix",
+    "issueKind",
     "IssueFeatures",
     "issueFeatures",
     "ScoredIssue",
@@ -6378,7 +6327,7 @@
     "JevShadowRecord",
     "calibrateThreshold"
    ],
-   "fanIn": 3,
+   "fanIn": 2,
    "fanOut": 1
   },
   {
@@ -6530,13 +6479,13 @@
   {
    "id": "web/src/lib/rag/plain-question.ts",
    "layer": "web/src/lib/rag",
-   "loc": 46,
+   "loc": 47,
    "test": false,
    "exports": [
     "plainQuestion"
    ],
    "fanIn": 4,
-   "fanOut": 0
+   "fanOut": 1
   },
   {
    "id": "web/src/lib/rag/predict-questions.test.ts",
@@ -6611,7 +6560,7 @@
     "QueryEvent",
     "runQueryStream"
    ],
-   "fanIn": 15,
+   "fanIn": 14,
    "fanOut": 25
   },
   {
@@ -6735,7 +6684,7 @@
   {
    "id": "web/src/lib/rag/retrieve-core.ts",
    "layer": "web/src/lib/rag",
-   "loc": 648,
+   "loc": 647,
    "test": false,
    "exports": [
     "WORDS_CACHE_CHARS",
@@ -6750,7 +6699,7 @@
     "DEFAULT_CONTEXT_PACKING",
     "retrieveFromRows"
    ],
-   "fanIn": 38,
+   "fanIn": 33,
    "fanOut": 12
   },
   {
@@ -7068,7 +7017,7 @@
     "getStorageStatus",
     "pgliteDataDir"
    ],
-   "fanIn": 20,
+   "fanIn": 18,
    "fanOut": 1
   },
   {
@@ -7095,7 +7044,7 @@
     "recentTraces",
     "deleteDocument"
    ],
-   "fanIn": 39,
+   "fanIn": 36,
    "fanOut": 12
   },
   {
@@ -7173,7 +7122,7 @@
   {
    "id": "web/src/lib/rag/text.ts",
    "layer": "web/src/lib/rag",
-   "loc": 316,
+   "loc": 339,
    "test": false,
    "exports": [
     "QUERY_STOPWORDS",
@@ -7195,7 +7144,7 @@
     "cutAtCodePoint",
     "snippet"
    ],
-   "fanIn": 38,
+   "fanIn": 39,
    "fanOut": 0
   },
   {
@@ -7293,7 +7242,7 @@
     "StaleReason",
     "DocumentHealth"
    ],
-   "fanIn": 57,
+   "fanIn": 55,
    "fanOut": 0
   },
   {
@@ -7321,26 +7270,63 @@
   {
    "id": "web/src/lib/readme-asks.ts",
    "layer": "web/src/lib",
-   "loc": 156,
+   "loc": 163,
    "test": false,
    "exports": [
     "Quote",
+    "installsWith",
     "usualAsk"
    ],
    "fanIn": 3,
    "fanOut": 1
   },
   {
+   "id": "web/src/lib/repo-tree.test.ts",
+   "layer": "web/src/lib",
+   "loc": 46,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
+   "id": "web/src/lib/repo-tree.ts",
+   "layer": "web/src/lib",
+   "loc": 38,
+   "test": false,
+   "exports": [
+    "Entry",
+    "Listing",
+    "MOST_FOLDERS",
+    "wholeTree",
+    "someOf"
+   ],
+   "fanIn": 4,
+   "fanOut": 0
+  },
+  {
+   "id": "web/src/lib/seo.test.ts",
+   "layer": "web/src/lib",
+   "loc": 34,
+   "test": true,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
    "id": "web/src/lib/seo.ts",
    "layer": "web/src/lib",
-   "loc": 17,
+   "loc": 42,
    "test": false,
    "exports": [
     "SITE",
-    "page"
+    "page",
+    "Shared",
+    "sharedAsk",
+    "sharedIssues"
    ],
-   "fanIn": 7,
-   "fanOut": 0
+   "fanIn": 8,
+   "fanOut": 1
   },
   {
    "id": "web/src/lib/utils.ts",
@@ -7493,13 +7479,13 @@
   {
    "id": "web/src/routes/ask.tsx",
    "layer": "web/src/routes",
-   "loc": 206,
+   "loc": 218,
    "test": false,
    "exports": [
     "Route"
    ],
    "fanIn": 1,
-   "fanOut": 8
+   "fanOut": 9
   },
   {
    "id": "web/src/routes/check.tsx",
@@ -7515,7 +7501,7 @@
   {
    "id": "web/src/routes/first-contribution.tsx",
    "layer": "web/src/routes",
-   "loc": 166,
+   "loc": 168,
    "test": false,
    "exports": [
     "Route"
@@ -7537,7 +7523,7 @@
   {
    "id": "web/src/routes/issues.tsx",
    "layer": "web/src/routes",
-   "loc": 191,
+   "loc": 197,
    "test": false,
    "exports": [
     "Route"
@@ -7623,6 +7609,14 @@
   {
    "from": "mcp/src/corpus.ts",
    "to": "web/src/lib/rag/retrieve-core.ts"
+  },
+  {
+   "from": "mcp/src/corpus.ts",
+   "to": "web/src/lib/doc-versions.ts"
+  },
+  {
+   "from": "mcp/src/corpus.ts",
+   "to": "web/src/lib/repo-tree.ts"
   },
   {
    "from": "mcp/src/corpus.ts",
@@ -10145,56 +10139,8 @@
    "to": "web/scripts/bench-models.mjs"
   },
   {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/graphify/vector.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-first.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/graphify/vector.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-provider.ts",
-   "to": "web/src/lib/rag/evidence.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/db.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/graphify/persist.server.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/benchmark-graph-sql.ts",
-   "to": "web/src/lib/rag/storage.ts"
+   "from": "web/scripts/check-wild-eval.ts",
+   "to": "web/src/lib/proofread.ts"
   },
   {
    "from": "web/scripts/conversation-eval.ts",
@@ -10233,16 +10179,8 @@
    "to": "web/src/lib/rag/text.ts"
   },
   {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/components/console.tsx"
-  },
-  {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/lib/rag/extractive.ts"
-  },
-  {
-   "from": "web/scripts/fixtures/citation-navigation.tsx",
-   "to": "web/src/lib/rag/types.ts"
+   "from": "web/scripts/folded-questions-eval.ts",
+   "to": "web/src/lib/ask-repo.ts"
   },
   {
    "from": "web/scripts/graph-refresh.test.mjs",
@@ -10259,18 +10197,6 @@
   {
    "from": "web/scripts/index-bench.ts",
    "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/chunking.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/jev-shadow-eval.ts",
-   "to": "web/src/lib/rag/jev-decision.ts"
   },
   {
    "from": "web/scripts/landing-desk.ts",
@@ -10329,6 +10255,10 @@
    "to": "web/scripts/migration-plan.mjs"
   },
   {
+   "from": "web/scripts/option-names-eval.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
    "from": "web/scripts/plain-search-eval.ts",
    "to": "web/src/lib/landing-desk.ts"
   },
@@ -10367,6 +10297,14 @@
   {
    "from": "web/scripts/proofread-agree.ts",
    "to": "web/src/lib/proofread.ts"
+  },
+  {
+   "from": "web/scripts/real-questions-eval.ts",
+   "to": "web/src/lib/landing-ask.ts"
+  },
+  {
+   "from": "web/scripts/real-questions-eval.ts",
+   "to": "web/src/lib/landing-repo.ts"
   },
   {
    "from": "web/scripts/real-questions-eval.ts",
@@ -10523,38 +10461,6 @@
   {
    "from": "web/scripts/swe-loc-bench.ts",
    "to": "web/src/lib/rag/case-memory.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/query.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-query.ts",
-   "to": "web/src/lib/rag/types.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/store.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/graphify/persist.server.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/graph-first.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/retrieve-core.ts"
-  },
-  {
-   "from": "web/scripts/verify-graph-store.ts",
-   "to": "web/src/lib/rag/storage.ts"
   },
   {
    "from": "web/scripts/wild-repos-eval.ts",
@@ -10814,7 +10720,7 @@
   },
   {
    "from": "web/src/components/landing/landing.tsx",
-   "to": "web/src/components/landing/bento.tsx"
+   "to": "web/src/components/landing/works-with.tsx"
   },
   {
    "from": "web/src/components/landing/landing.tsx",
@@ -11134,11 +11040,19 @@
   },
   {
    "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/contributing-facts.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
    "to": "web/src/lib/landing-ask.ts"
   },
   {
    "from": "web/src/lib/ask-repo.ts",
    "to": "web/src/lib/landing-repo.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/rag/ask-language.ts"
   },
   {
    "from": "web/src/lib/ask-repo.ts",
@@ -11157,8 +11071,32 @@
    "to": "web/src/lib/rag/text.ts"
   },
   {
+   "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/how-much.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/option-names.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/doc-versions.ts"
+  },
+  {
+   "from": "web/src/lib/ask-repo.ts",
+   "to": "web/src/lib/repo-tree.ts"
+  },
+  {
    "from": "web/src/lib/check-example.ts",
    "to": "web/src/lib/proofread.server.ts"
+  },
+  {
+   "from": "web/src/lib/contributing-facts.test.ts",
+   "to": "web/src/lib/contributing-facts.ts"
+  },
+  {
+   "from": "web/src/lib/contributing-facts.ts",
+   "to": "web/src/lib/project-facts.ts"
   },
   {
    "from": "web/src/lib/db-boot-failure.test.ts",
@@ -11173,12 +11111,28 @@
    "to": "web/src/lib/rag/storage.ts"
   },
   {
+   "from": "web/src/lib/doc-versions.test.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/src/lib/doc-versions.test.ts",
+   "to": "web/src/lib/doc-versions.ts"
+  },
+  {
    "from": "web/src/lib/evidence-core/intellirag-adapter.ts",
    "to": "web/src/lib/rag/types.ts"
   },
   {
    "from": "web/src/lib/evidence-core/intellirag-adapter.ts",
    "to": "web/src/lib/evidence-core/contracts.ts"
+  },
+  {
+   "from": "web/src/lib/how-much.test.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/src/lib/how-much.test.ts",
+   "to": "web/src/lib/how-much.ts"
   },
   {
    "from": "web/src/lib/landing-a11y.test.tsx",
@@ -11191,6 +11145,10 @@
   {
    "from": "web/src/lib/landing-ask.test.ts",
    "to": "web/src/lib/landing-ask.ts"
+  },
+  {
+   "from": "web/src/lib/landing-ask.ts",
+   "to": "web/src/lib/option-names.ts"
   },
   {
    "from": "web/src/lib/landing-ask.ts",
@@ -11305,6 +11263,14 @@
    "to": "web/src/lib/motion/curves.ts"
   },
   {
+   "from": "web/src/lib/option-names.test.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/src/lib/option-names.test.ts",
+   "to": "web/src/lib/option-names.ts"
+  },
+  {
    "from": "web/src/lib/practice/practice.test.ts",
    "to": "web/src/lib/practice/bugs.ts"
   },
@@ -11379,6 +11345,18 @@
   {
    "from": "web/src/lib/rag/answer.tsx",
    "to": "web/src/lib/rag/citation-anchor.ts"
+  },
+  {
+   "from": "web/src/lib/rag/ask-language.test.ts",
+   "to": "web/src/lib/ask-repo.ts"
+  },
+  {
+   "from": "web/src/lib/rag/ask-language.test.ts",
+   "to": "web/src/lib/rag/ask-language.ts"
+  },
+  {
+   "from": "web/src/lib/rag/ask-language.test.ts",
+   "to": "web/src/lib/rag/text.ts"
   },
   {
    "from": "web/src/lib/rag/asked-action.test.ts",
@@ -12773,6 +12751,10 @@
    "to": "web/src/lib/rag/plain-question.ts"
   },
   {
+   "from": "web/src/lib/rag/plain-question.ts",
+   "to": "web/src/lib/rag/ask-language.ts"
+  },
+  {
    "from": "web/src/lib/rag/predict-questions.test.ts",
    "to": "web/src/lib/rag/predict-questions.ts"
   },
@@ -13489,6 +13471,18 @@
    "to": "web/src/lib/rag/text.ts"
   },
   {
+   "from": "web/src/lib/repo-tree.test.ts",
+   "to": "web/src/lib/repo-tree.ts"
+  },
+  {
+   "from": "web/src/lib/seo.test.ts",
+   "to": "web/src/lib/seo.ts"
+  },
+  {
+   "from": "web/src/lib/seo.ts",
+   "to": "web/src/lib/landing-repo.ts"
+  },
+  {
    "from": "web/src/routeTree.gen.ts",
    "to": "web/src/routes/__root.tsx"
   },
@@ -13727,6 +13721,10 @@
   {
    "from": "web/src/routes/ask.tsx",
    "to": "web/src/lib/seo.ts"
+  },
+  {
+   "from": "web/src/routes/ask.tsx",
+   "to": "web/src/lib/repo-tree.ts"
   },
   {
    "from": "web/src/routes/check.tsx",

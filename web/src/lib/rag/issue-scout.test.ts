@@ -12,6 +12,8 @@ import { shippedFix,
   issuesFixedBy,
   isCodePath,
   isProgramOutput,
+  issueKind,
+  leadsFromCode,
 } from "./issue-scout.ts";
 
 const NOW = new Date("2026-12-16T00:00:00Z");
@@ -346,5 +348,73 @@ describe("what someone new is offered first", () => {
   it("knows a notebook's traceback is output, not something to run", () => {
     assert.equal(isProgramOutput("---------------------------\nAttributeError                            Traceback (most recent call last)\n--> 374         all_columns = X.columns"), true);
     assert.equal(isProgramOutput("from sklearn import x\nx.fit()"), false);
+  });
+});
+
+// Found on 25 December 2026 by running the live finder on urwid and pytest.
+describe("an issue that isn't a bug", () => {
+  const now = new Date("2026-12-23T00:00:00Z");
+  const make = (title: string, labels: string[] = [], over: object = {}) => ({ number: 1, title, body: "", url: "u", labels, comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", ...over });
+
+  it("goes by the title's tag before a word further on", () => {
+    const kinds: Array<[string, string[], string]> = [
+      ["[Feature] Optional portable Edit regression traces", [], "feature"],
+      ["DOC: Broken links in documentation", ["Docs"], "docs"],
+      ["[Doc]: Broken links to fix in docs", ["Documentation"], "docs"],
+      ["[Bug]: The width of arrow is wrong", ["Documentation"], "bug"],
+      ["BUG: Scatter plot has a hardcoded default value", ["Enhancement"], "bug"],
+      ["Tooltip has no grey background", ["bug", "enhancement"], "bug"],
+      ["Full diff thinks ANY fails equality check", ["type: enhancement"], "feature"],
+      ["[Question] A better approach for keypress?", ["Feature"], "question"],
+      ["🚀 Roadmap", [], "feature"],
+      ["Animation.cancel_all(None, property) crashes in a Sequence", [], "bug"],
+      ["Helper function returns the wrong value", [], "bug"],
+      ["Document upload times out", [], "unclear"],
+      ["Featured images are cropped", [], "unclear"],
+    ];
+    for (const [title, labels, kind] of kinds) assert.equal(issueKind({ title, labels }), kind, title);
+  });
+
+  it("never calls a request a bug, and puts real bugs first for someone new", () => {
+    const [first, second] = rankIssues([make("[Feature] Portable regression traces", [], { number: 1 }), make("parse crashes", [], { number: 2 })], null, {}, now, true);
+    assert.equal(first!.issue.number, 2);
+    const said = second!.reasons.map((r) => r.text).join(" ");
+    assert.doesNotMatch(said, /It's a bug|steps or a code snippet/);
+    assert.match(said, /asks for something new/);
+  });
+
+  it("asks before building a request, unless a label already says yes", () => {
+    const plan = (labels: string[]) => buildGuide(rankIssues([make("[Feature] deque support", labels)], null, {}, now)[0]!, [], [], "pytest");
+    assert.equal(plan([])[0]!.title, "Ask before you build");
+    assert.equal(plan(["help wanted"])[0]!.title, "Say how you'd do it");
+    assert.ok(plan([]).every((g) => !/reproduc/i.test(g.title + g.detail)));
+  });
+
+  it("sends a docs issue to the page, not to a failing test", () => {
+    const report = make("DOC: broken links in install guide", ["Docs"]), files = ["pkg/install.py", "doc/install.rst"];
+    const leads = locateFiles(report, files);
+    assert.equal(leads[0]!.path, "doc/install.rst");
+    assert.ok(buildGuide(rankIssues([report], null, {}, now)[0]!, leads, files, "pytest").every((g) => !/failing test/.test(g.title + g.detail)));
+  });
+
+  it("doesn't offer a question as something to fix", () => {
+    assert.equal(rankIssues([make("[Question] How do I bind a key?")], null, {}, now)[0]!.pickable, false);
+  });
+
+  it("doesn't match the tag, or GitHub's own templates, to a file", () => {
+    assert.deepEqual(locateFiles(make("[Feature] Faster startup"), [".github/ISSUE_TEMPLATE/feature_request.md", "src/feature_flags.py"]), []);
+  });
+});
+
+describe("what a name in a traceback is worth", () => {
+  const code = { definedIn: (n: string) => (({ basename: ["src/path.py"], file: ["src/path.py"], parse_headers: ["src/headers.py"] }) as Record<string, string[]>)[n] ?? [] };
+  it("skips ordinary words, and keeps names and words set as code", () => {
+    assert.deepEqual(leadsFromCode({ title: "Fails at random", body: "os.path.basename(x) and file(y)" }, [], code), []);
+    assert.equal(leadsFromCode({ title: "Fails", body: "parse_headers(x)" }, [], code)[0]!.path, "src/headers.py");
+    assert.equal(leadsFromCode({ title: "Fails", body: "calling `basename` twice" }, [], code)[0]!.path, "src/path.py");
+  });
+  it("gives the line of a stack frame, and never cuts a path in half", () => {
+    const why = locateFiles({ title: "x", body: 'File "/home/someone/.local/lib/python3.11/site-packages/kivy/uix/behaviors/focus.py", line 481, in f' }, ["kivy/uix/behaviors/focus.py"])[0]!.why;
+    assert.equal(why, "it's in the stack trace, line 481");
   });
 });

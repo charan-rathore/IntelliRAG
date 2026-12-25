@@ -29,7 +29,7 @@ export async function readmeOf(repo: string): Promise<{ file: string; text: stri
   if (kept) return kept;
   const pinned = PINNED[repo.toLowerCase()];
   for (const file of pinned ? ["readme.md"] : ["README.md", "readme.md", "Readme.md", "README.rst", "README"]) {
-    const r = await fetch(pinned ? `/sources/${pinned}.md` : `https://raw.githubusercontent.com/${repo}/HEAD/${file}`);
+    const r = await fetch(pinned ? `/sources/${pinned}.md` : `https://raw.githubusercontent.com/${repo}/HEAD/${file}`, { signal: AbortSignal.timeout(20_000) });
     if (!r.ok) continue;
     const doc = { file, text: (await r.text()).replace(/\r\n?/g, "\n") };
     got.set(repo.toLowerCase(), doc);

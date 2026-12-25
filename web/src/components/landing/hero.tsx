@@ -75,7 +75,6 @@ export function Hero() {
   const [trouble, setTrouble] = useState("");
   const [playing, setPlaying] = useState(false);
   const [turn, setTurn] = useState(0);
-  const [asked, setAsked] = useState(0);
   const [touched, setTouched] = useState(false);
   const card = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), input = useRef<HTMLInputElement>(null), pickFile = useRef<HTMLInputElement>(null);
   const theirs = useRef(false), ticket = useRef(0);
@@ -104,7 +103,7 @@ export function Hero() {
       if (document.hidden) { setTurn((n) => n); return; }
       if (done) { setStage("idle"); setTyped(""); setRepo(full(next.repo)); setWhere(full(next.repo)); }
       else if (stage === "idle" && typed.length < next.question.length) setTyped(next.question.slice(0, typed.length + 1));
-      else if (stage === "idle") { setResult(shown(next)); setStage("reading"); setAsked((n) => n + 1); }
+      else if (stage === "idle") { setResult(shown(next)); setStage("reading"); }
       else { setStage(next.outcome); setTurn((n) => n + 1); }
     }, done ? HOLD_MS : stage === "reading" ? READ_MS : typed.length === 0 ? 420 : typed.length < next.question.length ? TYPE_MS : 420);
     return () => window.clearTimeout(id);
@@ -112,7 +111,7 @@ export function Hero() {
 
   const settle = useCallback((r: Shown, wait = READ_MS) => {
     const mine = ++ticket.current;
-    setResult(r); setAsked((n) => n + 1); setStage("reading");
+    setResult(r); setStage("reading");
     window.setTimeout(() => { if (ticket.current === mine) setStage(r.outcome); }, calm() ? 0 : wait);
   }, []);
   const ask = useCallback(async (text: string, from = repo) => {
@@ -126,7 +125,7 @@ export function Hero() {
     const known = mode === "repo" && HERO_RUNS.find((r) => full(r.repo) === from && r.question === q);
     if (known) return settle(shown(known));
     const mine = ++ticket.current;
-    setStage("reading"); setAsked((n) => n + 1);
+    setStage("reading");
     const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
     if (ticket.current !== mine) return;
     if (!source) { setStage("idle"); setResult(null); return setTrouble(`Couldn't read a README at github.com/${from}. Is it public?`); }

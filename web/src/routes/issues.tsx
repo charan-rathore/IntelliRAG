@@ -6,14 +6,15 @@ import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
-import { page } from "@/lib/seo";
+import { page, sharedIssues } from "@/lib/seo";
 import type { ScoutResult } from "@/lib/rag/issue-scout-run";
 
 type Pick = ScoutResult["picks"][number];
 type State = { status: "idle" } | { status: "loading"; what: string } | { status: "error"; message: string } | { status: "names"; asked: string; found: Array<{ repo: string; about: string; stars: number }> } | { status: "done"; result: ScoutResult };
 
 export const Route = createFileRoute("/issues")({
-  head: () => page({
+  head: ({ match }) => page({
+    shared: sharedIssues(match.search),
     path: "/issues",
     title: "Find a good first issue that's really free to fix | IntelliRAG",
     description: "Name a GitHub project and get beginner-friendly open source issues nobody is fixing yet, the files to open, and the steps to your first pull request. Free, no sign-in.",
@@ -28,6 +29,8 @@ const START = [
   ["oppia/oppia", "TypeScript", "Free lessons"], ["kserve/kserve", "Go", "Serving AI models"], ["rust-lang/rust-clippy", "Rust", "Code checks"], ["checkstyle/checkstyle", "Java", "Code checks"],
 ] as const;
 const LANGUAGES = ["All", ...new Set(START.map(([, l]) => l))];
+/** Steps that only repeat the "Open these first" list; the copied brief keeps them. */
+const LISTED = new Set(["Where to look", "Find the page"]);
 const FROM: Record<Pick["guide"][number]["evidence"], string> = { issue: "from the issue", repo: "from the repo", missing: "not in the issue" };
 
 /** Everything a coding agent (or you, next week) needs to pick this up cold. */
@@ -38,7 +41,7 @@ function brief(r: ScoutResult, p: Pick): string {
     `## Plan\n${p.guide.map((g, i) => `${i + 1}. ${g.title} [${FROM[g.evidence]}]\n   ${g.detail.replace(/\n/g, "\n   ")}`).join("\n")}\n`,
     p.missing.length ? `## Not in the report, so ask or find out\n${p.missing.map((m) => `- ${m}`).join("\n")}\n` : "",
     r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
-    "## Rules\n- Write a test that fails for this bug before changing the code.\n- Make the smallest change that passes it.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
+    "## Rules\n- If the code changes, write a test that fails before you change it.\n- Make the smallest change that passes it.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
   ].filter(Boolean).join("\n");
 }
 
@@ -152,6 +155,9 @@ function Names({ asked, found, go }: { asked: string; found: Array<{ repo: strin
   return <section className="names"><h2>Which {asked}?</h2><ul>{found.map((f) => <li key={f.repo}><button type="button" onClick={() => go(f.repo)}><b>{f.repo}</b><span>{f.about}</span><em>{f.stars.toLocaleString("en-US")} stars</em></button></li>)}</ul></section>;
 }
 
+/** `names` in backticks, set as code. */
+const ticks = (text: string) => text.split(/`([^`\n]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t));
+
 function Found({ result, kept }: { result: ScoutResult; kept: ReturnType<typeof useKept> }) {
   const [at, setAt] = useState(0), [copied, setCopied] = useState(false);
   const pick = result.picks[at], plan = useRef<HTMLDivElement>(null);
@@ -172,14 +178,14 @@ function Found({ result, kept }: { result: ScoutResult; kept: ReturnType<typeof 
             <div className="plan" ref={plan} key={pick.number}>
               <h2><a href={pick.url} target="_blank" rel="noreferrer">{pick.title} <span>#{pick.number}</span></a></h2>
               <div className="plan-do">
-                {kept.has({ repo: result.repo, number: pick.number }) ? <span className="plan-kept">On your list</span> : <button type="button" className="pg-go" onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>I'll take this one</button>}
+                {kept.has({ repo: result.repo, number: pick.number }) ? <span className="plan-kept">On your list</span> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
                 <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy brief for my agent"}</button>
               </div>
               <ul className="plan-why">{pick.reasons.map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
-              {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{l.why}</span></li>)}</ul></>}
+              {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}
               <h3>Then</h3>
-              <ol className="plan-steps">{pick.guide.map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em><p>{g.detail}</p></li>)}</ol>
-              {result.testCommand && <p className="plan-test">Run the tests with <code>{result.testCommand}</code></p>}
+              <ol className="plan-steps">{pick.guide.filter((g) => !pick.leads.length || !LISTED.has(g.title)).map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em><p>{ticks(g.detail)}</p></li>)}</ol>
+              {result.testCommand && pick.guide.some((g) => /tests running/.test(g.title)) && <p className="plan-test">Run the tests with <code>{result.testCommand}</code></p>}
               {pick.seenElsewhere.length > 0 && <><h3>The same error elsewhere on the web</h3><ul className="plan-files">{pick.seenElsewhere.map((h) => <li key={h.url}><a href={h.url} target="_blank" rel="noreferrer nofollow">{h.title}</a></li>)}</ul></>}
             </div>
           </div>

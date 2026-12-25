@@ -4,6 +4,7 @@
  * its headings. No server, no model, nothing sent anywhere, so it also works
  * on a file the visitor drops in. Loaded only when someone asks.
  */
+import { inTheirNames, namesIn, type Names } from "./option-names";
 import { rowsFor } from "./landing-desk";
 import { usualAsk, type Quote } from "./readme-asks";
 import { extractiveAnswer } from "./rag/extractive";
@@ -53,7 +54,7 @@ export function withInstruction(source: string, question: string, text: string):
   return text;
 }
 
-let cached: { source: string; rows: SearchRow[]; vocab: Set<string>; rare: (t: string) => number } | null = null;
+let cached: { source: string; rows: SearchRow[]; vocab: Set<string>; rare: (t: string) => number; names: Names } | null = null;
 /** The rarer a word is in these docs, the more it says that a section uses it. */
 function rarity(rows: SearchRow[]): (t: string) => number {
   const seen = new Map<string, number>();
@@ -117,12 +118,13 @@ export function missingVersions(source: string, question: string): string[] {
 export const SURE = 0.4;
 
 export function askDocument(source: string, asked: string, name?: string, many = false): AskResult {
-  const question = plainQuestion(asked);
-  if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows) }; }
+  let question = plainQuestion(asked);
+  if (cached?.source !== source) { const { rows } = rowsFor(titled(source), { clauses: true, sections: true }); cached = { source, rows, vocab: new Set(contentTokens(source)), rare: rarity(rows), names: namesIn(source) }; }
   const absent = missingVersions(source, question);
   if (absent.length) return { outcome: "refused", quotes: [], absent, sections: cached.rows.length };
   const usual = usualAsk(source, question, name);
   if (usual) return { outcome: usual.length ? "found" : "refused", quotes: usual, absent: [], sections: cached.rows.length };
+  question = inTheirNames(question, cached.names);
   const r = retrieveFromRows({
     query: question,
     queryVector: null,
@@ -143,7 +145,7 @@ export function askDocument(source: string, asked: string, name?: string, many =
   const best = many ? namedAfter(kept, question) : kept;
   const quoted = (c: (typeof kept)[number]) => {
     const said = extractiveAnswer(question, [c], { maxPoints: 2 }).split("\n---\n")[0]!;
-    return [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+|\[`[^`]+`\]\([^)]*\))`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: (m[1] ?? m[2])?.replace(/\[`?([^\]`]+)`?\]\([^)]*\)/g, "$1") ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}/i.test(q.text));
+    return [...said.matchAll(/^- (?:(?:\*\*(.+?)\*\*|`([^`]+|\[`[^`]+`\]\([^)]*\))`): )?(.+?) \[Source \d+\]$/gm)].map((m) => ({ heading: (m[1] ?? m[2])?.replace(/\[`?([^\]`]+)`?\]\([^)]*\)/g, "$1") ?? null, text: readable(m[3]!) })).filter((q) => /[a-z]{3}|(?:(?!\p{Script=Latin})\p{L}){2}/iu.test(q.text));
   };
   let from = best[0]!, quotes = quoted(from), sure = many ? sureOf(question, name ?? "", quotes, `${from.heading ?? ""} ${from.text}`, cached.rare) : 1;
   // The best-ranked section may only brush past the question while the next one says it outright.
@@ -160,7 +162,7 @@ export type FileLine = { n: number; text: string; hit?: true };
 const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/^\s*>\s?|[`*_\\]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Letters and digits only, so a quote is found however it was wrapped or marked up. */
-export const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<\/?[a-z]\w*(?:\s+[\w:-]+=(?:"[^"]*"|'[^']*'))+\s*\/?>/gi, "").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^a-z0-9\u00a9]/g, "");
+export const bones = (s: string) => s.replace(/&copy;/g, "\u00a9").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<\/?[a-z]\w*(?:\s+[\w:-]+=(?:"[^"]*"|'[^']*'))+\s*\/?>/gi, "").replace(/<(\/?[a-z]\w*)\b[^>@:]*>/gi, "").toLowerCase().replace(/[^\p{L}\p{N}\u00a9]/gu, "");
 
 /** The file around the quoted lines, numbered as in the repo, so the quote can be seen where it lives. */
 export function windowOn(source: string, quotes: Quote[], size = 13): FileLine[] {

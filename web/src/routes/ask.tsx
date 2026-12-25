@@ -7,10 +7,12 @@ import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
 import { repoFrom } from "@/lib/landing-repo";
-import { page } from "@/lib/seo";
+import { page, sharedAsk } from "@/lib/seo";
+import { someOf } from "@/lib/repo-tree";
 
 export const Route = createFileRoute("/ask")({
-  head: () => page({
+  head: ({ match }) => page({
+    shared: sharedAsk(match.search),
     path: "/ask",
     title: "Ask any GitHub repo a question, get the line that answers it | IntelliRAG",
     description: "Type a public GitHub repo and ask it anything in plain words. It reads the README, contributing guide and docs in your browser, quotes the line that answers, and says so when the docs don't cover it.",
@@ -131,6 +133,8 @@ function Ask() {
           <>
             <p className="side-sum">{lib.docs.length} {lib.docs.length === 1 ? "doc" : "docs"} read{lib.left ? `, ${lib.left} more not read` : ""}</p>
             {lib.limited && <p className="side-sum">GitHub's hourly limit is up, so only the usual files were read. Open it again later for the rest.</p>}
+            {lib.older && <p className="side-sum">Docs for older versions ({someOf(lib.older.map((o) => o.version))}) are left out.</p>}
+            {lib.unlisted && <p className="side-sum">This repo is so big that GitHub didn't list all of it. Missing: files in {someOf(lib.unlisted)}.</p>}
             <Files lib={lib} open={open?.path ?? null} cited={answer?.path ?? null} also={answer?.also.map((a) => a.path) ?? []} choose={choose} />
           </>
           {asked.length > 1 && <div className="side-more"><h2>Asked here</h2><ul>{asked.map((a, i) => <li key={a.question}><button type="button" aria-current={i === at || undefined} data-no={a.outcome === "refused" || undefined} onClick={() => { setAt(i); if (a.path) choose(a.path, a.lines[0]); }}>{a.question}</button></li>)}</ul></div>}
@@ -163,6 +167,8 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
   const [copied, setCopied] = useState("");
   const copy = async (what: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopied(what); window.setTimeout(() => setCopied(""), 1500); } catch { setCopied(""); } };
   const link = answer.path && `https://github.com/${lib.repo}/blob/HEAD/${answer.path}?plain=1#L${answer.lines[0] ?? 1}`, quotes = answer.quotes.map((q) => bare(q.text));
+  // A no covers only what was read.
+  const part = lib.left > 0 || !!lib.limited || !!lib.unlisted;
   return (
     <article className="said">
       <h2>{answer.question}</h2>
@@ -179,10 +185,10 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         </div>}
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
-        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
-        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
+        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.language ? `These docs aren't in ${answer.language}, so your words can't be looked up in them.` : answer.note ? answer.note : answer.absent.length ? <>{part ? "The docs read here" : "The docs"} never mention <q>{answer.absent[0]}</q>.</> : part ? "The docs read here don't say." : "The docs don't say."}</p>
+        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : part ? `Only ${lib.docs.length === 1 ? "one doc was" : `${lib.docs.length} docs were`} read${lib.left ? `, and ${lib.left} more weren't` : ""}, so the answer may be in the rest.` : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
       </>}
-      {((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
+      {!answer.language && ((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}
