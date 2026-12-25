@@ -3,7 +3,7 @@ import test from "node:test";
 import { answerStart } from "./answer";
 import { fits, named, orgs, skillsIn } from "./fits";
 import { GUIDES } from "./guides";
-import { sayFor, startAsked, suggest } from "./start";
+import { sayFor, startAsked, suggest, forNewcomers, afterNothing } from "./start";
 
 const guide = (q: string, repo = false) => { const a = startAsked(q, { repo }); return a?.sure ? a.guide.id : a ? "which" : null; };
 
@@ -53,4 +53,22 @@ test("nobody is said to be ignored where the merges couldn't be counted", () => 
 });
 test("every step leads somewhere", () => {
   for (const g of GUIDES) { assert.ok(g.next.length, g.id); for (const s of g.next) { assert.match(s.to, /^(?:https:\/\/|\/|#)/, s.text); const q = /first-contribution\?q=(.+)$/.exec(s.to)?.[1]; if (q) assert.ok(guide(decodeURIComponent(q.replace(/\+/g, " "))), s.to); } }
+});
+
+test("on the home page a newcomer gets the guide, and a project's own questions stay with it", () => {
+  for (const q of ["which gsoc org is best for a python beginner", "is kivy a good choice for gsoc", "what is a pull request", "what do i write in my first comment on an issue", "someone is already assigned to the issue what do i do", "does my college cgpa matter"]) assert.ok(forNewcomers(q), q);
+  for (const q of ["Can I pause the queue?", "How do I contribute?", "Does this project take part in GSoC?", "is it open source", "what does the branch option do", "what license is this", "how are jobs assigned to workers"]) assert.ok(!forNewcomers(q), q);
+  // Not named outright, so the repository is asked first.
+  assert.ok(!forNewcomers("i dont understand the codebase, its too big"));
+  assert.equal(afterNothing("i dont understand the codebase, its too big")?.id, "codebase");
+  assert.equal(afterNothing("Can I pause the queue?"), null);
+});
+
+test("a project that isn't on the list is named as such, and a language isn't a project", () => {
+  const kivy = answerStart("is kivy a good choice for gsoc");
+  assert.ok(kivy.kind === "unlisted" && kivy.name === "kivy");
+  assert.equal(answerStart("is jitsi good for gsoc").kind, "org");
+  assert.equal(answerStart("which gsoc org is best for a python beginner").kind, "guide");
+  assert.equal(answerStart("is python software foundation a good org for gsoc").kind, "org");
+  for (const q of ["is it too late for gsoc", "is dsa needed for gsoc", "is there an age limit for gsoc", "is python enough for gsoc"]) assert.notEqual(answerStart(q).kind, "unlisted", q);
 });

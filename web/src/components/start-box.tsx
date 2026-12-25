@@ -53,6 +53,7 @@ export function StartReply({ question, answer, ask }: { question: string; answer
     <section className="reply" aria-live="polite" key={question}>
       <h2 className="sr-only">{question}</h2>
       {answer.kind === "none" && <><p className="reply-a">That isn't something we have an answer for.</p><p className="reply-src">If it's about one project, ask that project's own docs: <a href="/ask">open it here</a>.</p></>}
+      {answer.kind === "unlisted" && <><p className="reply-a"><q>{answer.name}</q> isn't on Google's 2026 list under that name.</p><p className="reply-src">It may be there under a bigger organisation, so search <a {...out("https://summerofcode.withgoogle.com/archive/2026/organizations")}>Google's list</a>. The 2027 one comes out on 18 February. Work you do there still counts as experience.</p></>}
       {answer.kind === "which" && <p className="reply-a">Which of these is closest?</p>}
       {answer.kind === "org" && <ul className="orgs" data-n={Math.min(3, answer.orgs.length)}>{answer.orgs.map((o) => <OrgCard key={o.org.slug} org={o.org} why={o.why} verdict={o.verdict} />)}</ul>}
       {answer.kind === "guide" && <>

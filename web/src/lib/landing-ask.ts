@@ -114,6 +114,8 @@ export function missingVersions(source: string, question: string): string[] {
   return requested.filter((v) => !versions.has(v));
 }
 
+/** "Dont" typed without its apostrophe isn't a word the README should have mentioned. */
+const UNSPELT = /^(?:do|does|did|ca|could|wo|would|should|is|are|was|have|has)nt$|^(?:im|ive|youre|whats|thats)$/i;
 /** Below this a quote is the closest line, not the answer. */
 export const SURE = 0.4;
 
@@ -137,7 +139,7 @@ export function askDocument(source: string, asked: string, name?: string, many =
   });
   const sections = cached.rows.length;
   const about = aboutIt(question), kept = r.candidates.filter((c) => c.usedInContext && about(`${c.heading ?? ""}\n${c.text}`));
-  if (r.evidence === "insufficient" || !kept.length) return { outcome: "refused", quotes: [], absent: r.absentTerms, sections };
+  if (r.evidence === "insufficient" || !kept.length) return { outcome: "refused", quotes: [], absent: r.absentTerms.filter((w) => !UNSPELT.test(w)), sections };
   // One document and no history of what people meant by a word, so a question about something else can be told apart.
   const other = otherSubject(question, cached.vocab);
   if (other.length) return { outcome: "refused", quotes: [], absent: other.map((t) => question.match(new RegExp(`\\b${t}\\w*`, "i"))?.[0] ?? t), sections };

@@ -9,6 +9,8 @@ export type StartAnswer =
   | { kind: "guide"; guide: Guide; say: string; fits: Fit[]; skills: string[]; /** Ask what they know before suggesting anything. */ askSkills: boolean; also: Guide[] }
   /** Not sure enough to answer for them. */
   | { kind: "which"; also: Guide[] }
+  /** A name they gave that isn't on Google's list. */
+  | { kind: "unlisted"; name: string; also: Guide[] }
   | { kind: "none" };
 
 /** What the count means for someone about to spend a month there. */
@@ -22,12 +24,20 @@ export function verdict(o: Org): string {
 /** Questions an organisation's record can settle. "How do I contact Jitsi's mentors?" isn't one. */
 const ABOUT_THEM = new Set(["choose", "org-dropped", "free-issue", "start", "language", "good-enough"]);
 
+/** "Is kivy a good choice for GSoC?" and the other ways to ask after one project by name. */
+const NAMED = /^(?:is|are|how is|how about|what about|should i (?:choose|pick|join|go (?:for|with)))\s+(.{2,40}?)\s*(?:(?:an? |the )?(?:good|great|nice|right|best|worth|okay|ok|easy|hard|participating|part|in|for)\b.*)?\b(?:gsoc|summer of code)\b/i;
+const NOT_A_NAME = /^(?:it|this|that|there|i|we|you|they|google|gsoc|summer|now|age|college|dsa|ai|a|an|the|my|open[- ]?source|cp|competitive programming)\b/i;
+/** Python is a language first. "Best org for a Python beginner" isn't about the Python Software Foundation. */
+const LANGUAGE = /\bpython\b(?! (?:software foundation|org\w*|foundation)\b)/i;
+
 export function answerStart(question: string, now = Date.now()): StartAnswer {
-  const orgs = named(question), asked = startAsked(question), also = asked ? (asked.sure ? asked.others : asked.others) : [];
+  const asked = startAsked(question), about = named(question), orgs = about.filter((o) => !(/^python/i.test(o.name) && LANGUAGE.test(question) && (about.length > 1 || (asked?.sure && asked.guide.id !== "org-dropped")))), also = asked ? (asked.sure ? asked.others : asked.others) : [];
   if (orgs.length && (!asked || !asked.sure || ABOUT_THEM.has(asked.guide.id))) {
     const skills = skillsIn(question);
     return { kind: "org", orgs: orgs.map((org) => ({ org, verdict: verdict(org), why: facts(org, skills) })), also: asked?.sure ? [asked.guide, ...also] : also };
   }
+  const name = NAMED.exec(question.trim())?.[1];
+  if (name && !orgs.length && !NOT_A_NAME.test(name) && !skillsIn(name).length && !(asked?.sure && !ABOUT_THEM.has(asked.guide.id))) return { kind: "unlisted", name, also };
   if (!asked) return { kind: "none" };
   if (!asked.sure) return { kind: "which", also };
   const f = asked.guide.fits ? fits(question) : { skills: [], found: [] };

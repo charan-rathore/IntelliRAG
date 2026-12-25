@@ -78,6 +78,8 @@ export function Hero() {
   const [trouble, setTrouble] = useState("");
   const [playing, setPlaying] = useState(false);
   const [turn, setTurn] = useState(0);
+  /** A newcomer's question this one sounds like, offered when the repository has nothing. */
+  const [aside, setAside] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const card = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), input = useRef<HTMLInputElement>(null), pickFile = useRef<HTMLInputElement>(null);
   const theirs = useRef(false), ticket = useRef(0);
@@ -128,13 +130,15 @@ export function Hero() {
     const known = mode === "repo" && HERO_RUNS.find((r) => full(r.repo) === from && r.question === q);
     if (known) return settle(shown(known));
     // "How do I get into GSoC?" isn't a question for one project's README.
-    if (mode === "repo" && (await import("@/lib/start/start")).startAsked(q, { repo: true })) return begin(q);
+    const newcomers = mode === "repo" ? await import("@/lib/start/start") : null;
+    if (newcomers?.forNewcomers(q)) return begin(q);
     const mine = ++ticket.current;
     setStage("reading");
     const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
     if (ticket.current !== mine) return;
     if (!source) { setStage("idle"); setResult(null); return setTrouble(`Couldn't read a README at github.com/${from}. Is it public?`); }
     const t0 = performance.now(), r = askDocument(source.text, q, mode === "own" ? undefined : from), ms = performance.now() - t0;
+    setAside(r.outcome === "refused" ? newcomers?.afterNothing(q)?.q ?? null : null);
     settle({ ...r, question: q, repo: mode === "own" ? "" : from, file: source.file, lines: source.text.split("\n").length, ms, view: windowOn(source.text, r.quotes) }, 520);
   }, [mode, own, repo, settle, takeOver]);
   /** Point the box at another repo: its README is fetched, and the page behind becomes that file. */
@@ -266,6 +270,7 @@ export function Hero() {
               <div key={result.question}>
                 <p className="ask-a">{result.absent.length ? <>It never mentions <q>{result.absent[0]}</q>.</> : "It doesn't say."}</p>
                 <p className="ask-src">{result.sections > 1 ? `All ${result.sections} sections` : "The whole file"} checked, so you get a no instead of a guess. {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>
+                {aside && mode === "repo" && result.question === value && <p className="ask-aside">Asking about open source in general? <a href={`/first-contribution?${new URLSearchParams({ q: value })}`}>{aside}</a></p>}
                 <Reply text={reply(result, mode === "own")} />
               </div>
             )}

@@ -40,21 +40,22 @@ const CUES: Array<[id: string, RegExp]> = [
   ["proposal", /\bproposals?\b(?!.*\b(?:last date|deadline|when)\b)/],
   ["grades", /\b(?:cgpa|gpa|grades?|marks|percentage|tier[- ]?[123]|college matter|branch matter|non[- ]cs|not from (?:cs|computer))\b/],
   ["pay", /\b(?:stipend|paid|salary|how much money|get money|resume|cv|is (?:it|gsoc) (?:a job|an internship))\b/],
-  ["time-left", /\b(?:too late|late now|am i late|still (?:time|possible|get in|make it)|enough time|time (?:is )?(?:enough|sufficient|left)|(?:days?|weeks?|months?) (?:left|enough|sufficient|remaining)|how (?:early|many months|many weeks)|start (?:preparing|preparation)|time\b.*\bprepar\w*)\b/],
+  ["time-left", /\b(?:too late|late now|am i late|still (?:time|possible|get in|make it)|enough time|time (?:is )?(?:enough|sufficient|left)|(?:days?|weeks?|months?) (?:left|enough|sufficient|remaining)|how (?:early|many months|many weeks)|start (?:preparing|preparation)|prepar\w* (?:for|of) (?:gsoc|google|summer)|time\b.*\bprepar\w*)\b/],
   ["hours", /\bhow (?:many hours|much time)\b.*\b(?:week|day|take|need|require|spend|commit)|\balong with (?:my )?(?:job|college|internship|studies|exams?)\b|\bhow long is\b/],
   ["org-dropped", /\b(?:not (?:appear\w*|selected|listed|coming|participat\w*)|which (?:orgs?|organi[sz]ations?) (?:will|are going|come)|every year|get selected (?:again|next year)|list of (?:orgs?|organi[sz]ations?)|(?:orgs?|organi[sz]ations?) (?:list|the list)|(?:didn'?t|doesn'?t|does not|did not|repeat\w*|won'?t) (?:their |there )?(?:participat\w*|come|return|take part)|will come this year|repeat\b.*\bparticipat\w*|any (?:orgs?|organi[sz]ation))\b/],
   ["dates", /\b(?:last date|deadline|timeline|due date|when (?:can|does|do|will|is|are|to)|registrations? (?:is |are |has )?(?:clos\w*|open\w*|start\w*|date|over)|announce\w*|kab)\b/],
   ["language", /\b(?:which|what|swift|java|python|c\+\+|rust|golang|javascript|php|kotlin|ruby) (?:programming |tech ?)?(?:language|stack|tech)\b|\b(?:is|are) (?:swift|java|python|c\+\+|rust|go|golang|javascript|php|kotlin|ruby|c) (?:good|enough|fine|okay|useful|worth)|\bwhat (?:should i |to )learn\b/],
   ["good-enough", /\b(?:good enough|not (?:a )?(?:pro|expert|good at|confident|ready)|average|dsa|only know|just know|know (?:only )?(?:the )?basics?|need to know|how much (?:coding|programming)|skills? (?:we|i|do|are|is|should|required|needed)|no prior (?:coding|programming|experience)|upgrad\w* my skills|do you think i can|kya aana chahiye|is it (?:really )?possible)\b/],
   ["apply", /\bwhere (?:can|do|to|should) (?:i |we )?(?:apply|register|submit)\b|\bhow (?:to|do i|can i|do we|does one)\b.*\b(?:apply|register|participate|enrol\w*|get into|crack|get selected)\b|\b(?:selection|application) process\b/],
-  ["eligible", /\b(?:eligib\w*|qualif\w*|criteria|age limit|years? old|under 18|diploma|bca|mca|bsc|b\.?com|12th|11th|10th|(?:[1-9](?:st|nd|rd|th) )?sem(?:ester)?\b.*\bappl|school students?|high school|working professional|graduat\w*|pass(?:ed)? ?out|non[- ]?students?|only for students)\b|\bcan (?:i|we|anyone) (?:apply|participate|join|take part)\b(?!.*\b(?:more than|two|how)\b)|\bfrom (?:india|pakistan|nepal|bangladesh|sri lanka|nigeria|kenya|iran|russia|ukraine|egypt|china|africa)\b/],
+  ["eligible", /\b(?:eligib\w*|qualif\w*|criteria|age limit|years? old|under 18|diploma|bca|mca|bsc|b\.?com|12th|11th|10th|(?:[1-9](?:st|nd|rd|th) )?sem(?:ester)?\b.*\bappl|school students?|high school|working professional|graduat\w*|pass(?:ed)? ?out|non[- ]?students?|only for students)\b|\bcan (?:i|we|anyone) (?:also |still )?(?:apply|participate|join|take part|give gsoc|do gsoc)\b(?!.*\b(?:more than|two|how)\b)|\bfrom (?:india|pakistan|nepal|bangladesh|sri lanka|nigeria|kenya|iran|russia|ukraine|egypt|china|africa)\b/],
   ["deeper", /\b(?:beyond|bigger|harder|become a maintainer|next level|after my first)\b/],
   ["codebase", /\b(?:understand|read|break down|navigate|trace|figure out|study)\w*\b.*\b(?:code ?bases?|the code|large (?:project|code|repo)\w*|big (?:project|code|repo)\w*|other people'?s code|project structure)\b|\b(?:code ?base|project|repo) is (?:so |too |very )?(?:big|huge|large)|\bwhich file\b/],
   ["where-talk", /\b(?:reach out|contact|message|talk|connect|communicate)\b.*\b(?:mentors?|maintainers?|orgs?|organi[sz]ations?|community)\b|\b(?:slack|discord|zulip|irc|mailing list|gitter|linkedin)\b/],
   ["conflict", /\b(?:merge conflicts?|conflicts? (?:in|with|must)|rebase|sync (?:my|the) fork|behind (?:main|master)|(?:project|repo|main|upstream) (?:is |has been |got |was )?(?:updated|changed)|new update)\b/],
   ["rejected", /\b(?:pr|pull request|contribution)s?\b.*\b(?:rejected|closed|declined|not accepted|not merged)\b/],
-  ["no-reply", /\b(?:no (?:one|body)|nobody|not|never|isn'?t)\b.*\b(?:review\w*|repl\w*|respon\w*)\b|\b(?:ping|follow up with) (?:the )?(?:maintainers?|mentors?)|\bhow long\b.*\breview/],
+  ["no-reply", /\bignor\w*\b.*\b(?:pr|pull request)s?\b|\b(?:no (?:one|body)|nobody|not|never|isn'?t)\b.*\b(?:review\w*|repl\w*|respon\w*)\b|\b(?:ping|follow up with) (?:the )?(?:maintainers?|mentors?)|\bhow long\b.*\breview/],
   ["comment", /\b(?:what|how)\b.*\b(?:comment|say|write|message|introduce)\b.*\b(?:issue|maintainers?|mentors?|community|assign\w*)\b|\bget (?:it |the issue |an issue )?assigned\b/],
+  ["taken", /\b(?:some ?(?:one|body)|another|already)\b.*\b(?:assigned|working on)\b.*\b(?:issue|it|bug)\b|\bissue\b.*\bassigned to (?:some|another)/],
   ["ask-first", /\b(?:permission|before (?:i |we )?(?:start\w*|work\w*|open\w*|rais\w*)|directly (?:open|raise|send|make|submit)|without asking|just (?:open|send|raise) a)\b/],
   ["free-issue", /\b(?:find|get|search\w*|look\w* for|where)\b.*\b(?:issues?|bugs?)\b|\b(?:issues?|good first issues?)\b.*\b(?:taken|assigned already|claimed|already (?:has|have))\b/],
   ["afraid", /\b(?:afraid|scared|terrified|nervous|anxious|judged|embarrass\w*|laugh|imposter|impostor|break(?:ing)? (?:something|the project|anything))\b/],
@@ -67,6 +68,8 @@ const CUES: Array<[id: string, RegExp]> = [
   ["start", /\b(?:where|how) (?:to|do i|should i|can i|do we)\b.*\b(?:start|begin|contribut\w*|get started)\b|\bnew to (?:open[- ]?source|this|github)|\b(?:step by step|from scratch|roadmap|guide me)\b/],
   ["what-is", /\bwhat (?:is|exactly is) (?:gsoc|google summer|this program)|\babout gsoc\b|\bexplain gsoc\b/],
 ];
+/** Nothing but the word itself. */
+const JUST_A_WORD = /^what(?:'s| is| are| does| do)? (?:an? |the )?(?:github )?(?:fork|branch|pull request|pr|upstream|merge conflict)s?(?: mean)?(?: (?:in|on) git(?:hub)?)?$/;
 /** Subjects near ours that aren't: careers, courses, somebody's desk. */
 const ELSEWHERE = /\b(?:internships?|placement|job(?:s)? (?:in|at|for)|professional resume|resume review|perfect career|career in|roadmap (?:on|for|video)(?!.*(?:gsoc|open ?source))|monitor|laptop|followers|github followers|share (?:their|your|his) resume|main language to|institute|editor do you|course link|interview (?:question|prep)|candidates?|learn dsa|started with dsa|build a project)\b/;
 
@@ -104,6 +107,7 @@ export function startAsked(question: string, opts: { repo?: boolean } = {}): Ask
   const repo = !!opts.repo, plain = question.trim().toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[?!.\s]+$/, "");
   if (!plain) return null;
   const same = GUIDES.find((g) => bare(g.q) === bare(question)); if (same) return { sure: true, guide: same, others: [] };
+  if (JUST_A_WORD.test(plain)) return { sure: true, guide: GUIDES.find((g) => g.id === "words")!, others: [] };
   const about = JOINING.test(` ${words(plain).join(" ")} `) || (!repo && /\b(?:code ?base|codebase|fork|issues?|college|coder|coding|apply|project|sem|semester|diploma|late|repos?|contribut\w*|skills?|isme|ai|orgs?|organi[sz]ations?|branch)\b/.test(plain));
   if (!about || (repo && ITS_OWN.test(plain))) return null;
   if (!repo && ELSEWHERE.test(plain) && !/\b(?:gsoc|summer of code|open[- ]?source)\b/.test(plain)) return null;
@@ -119,6 +123,23 @@ export function startAsked(question: string, opts: { repo?: boolean } = {}): Ask
   const pick = top && best >= 0.95 ? top : told[0] ?? (best >= 0.75 ? top : null);
   if (pick && (told.length <= 3 || best >= 0.75)) return { sure: true, guide: pick, others: others.filter((g) => g !== pick).slice(0, 2) };
   return others.length ? { sure: false, others: others.slice(0, 3) } : null;
+}
+
+/** Named outright, or something no project could answer about itself. */
+const SURELY_OURS = /\b(?:gsoc|g soc|summer of code|cgpa|gpa|lfx mentorship)\b|\bmy first (?:comment|pr|pull request|issue|contribution|open[- ]?source)\b|\b(?:which|what) (?:orgs?|organi[sz]ations?) (?:should|is|are|do|can)\b|\bnew to (?:open[- ]?source|github)\b|\babout open[- ]?source\b|\bopen[- ]?source contributions?\b/;
+/** "Does this project take part in GSoC?" is still that project's to answer. */
+const POINTS_HERE = /\b(?:this|your|the) (?:project|repo\w*|library|package|tool|org\w*)\b|\bdo you\b|\bdoes it\b|\b(?:to|in|for|with) (?:it|this)$/;
+/** On the home page, with a repository open: is this for the newcomers' page instead? */
+export function forNewcomers(question: string): boolean {
+  const q = question.trim().toLowerCase().replace(/[?!.\s]+$/, "");
+  if (POINTS_HERE.test(q)) return false;
+  if (SURELY_OURS.test(q) || startAsked(question, { repo: true })) return true;
+  return JUST_A_WORD.test(q) || (/\bassigned\b/.test(q) && CUES.some(([id, re]) => id === "taken" && re.test(q)));
+}
+/** The repository had nothing. If it sounds like a newcomer's question, this is the one to offer. */
+export function afterNothing(question: string): Guide | null {
+  const a = startAsked(question);
+  return a?.sure ? a.guide : null;
 }
 const ASKED = /\b(?:how|what|which|can|could|should|do|does|is|are|when|where|who|will|any|kaise|kya|kab|sakte|sakta|guide|help|stuck|know|make|am)\b/;
 function closest(text: string): Found[] {
@@ -157,5 +178,5 @@ export function sayFor(g: Guide, now = Date.now()): string {
   const weeks = Math.floor((APPLY_OPENS - now) / week);
   if (now > APPLY_CLOSES) return "Applications for 2027 closed on 30 March. Start now for 2028: a year of steady work in one project is the best preparation there is.";
   if (weeks < 1) return "Applications close on 30 March 2027, so it's tight. Choose one project today, say hello, and get one small fix up before you write anything.";
-  return `No. Applications open on 15 March 2027, ${weeks} week${weeks === 1 ? "" : "s"} from now. That's ${weeks > 7 ? "enough for a few merged fixes in one project, if you start this week" : "enough for one or two fixes in one project, if you start today"}.`;
+  return `There's still time. Applications open on 15 March 2027, ${weeks} week${weeks === 1 ? "" : "s"} from now. That's ${weeks > 7 ? "enough for a few merged fixes in one project, if you start this week" : "enough for one or two fixes in one project, if you start today"}.`;
 }
