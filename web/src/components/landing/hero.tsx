@@ -4,6 +4,7 @@ import { PINNED, PINNED_AT, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
 import { liftLine } from "./lift";
+import { useSuggestions } from "@/components/start-box";
 import { Cells } from "./squares/cells";
 import { field } from "./squares/scenes";
 import { Brackets } from "./squares/spine";
@@ -55,6 +56,8 @@ function Reply({ text }: { text: string }) {
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { setCopied(false); } };
   return <div className="ask-reply"><div><span>Reply on GitHub with this</span><button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button></div><pre>{text}</pre></div>;
 }
+
+const begin = (q: string) => window.location.assign(`/first-contribution?${new URLSearchParams({ q })}`);
 
 /**
  * One box. Ask any public repo (two come ready, with real questions from their
@@ -124,6 +127,8 @@ export function Hero() {
     setValue(q);
     const known = mode === "repo" && HERO_RUNS.find((r) => full(r.repo) === from && r.question === q);
     if (known) return settle(shown(known));
+    // "How do I get into GSoC?" isn't a question for one project's README.
+    if (mode === "repo" && (await import("@/lib/start/start")).startAsked(q, { repo: true })) return begin(q);
     const mine = ++ticket.current;
     setStage("reading");
     const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
@@ -173,6 +178,7 @@ export function Hero() {
   const past = stage === "idle" && result !== null;
   const showing = past ? result.outcome : stage;
 
+  const start = useSuggestions(value, begin, 1.6);
   const step = stage === "found" || stage === "refused" ? 2 : stage === "reading" || typed || value || mode !== "repo" ? 1 : 0;
 
   const questions = mode === "repo" ? HERO_RUNS.filter((r) => full(r.repo) === repo) : [];
@@ -201,7 +207,7 @@ export function Hero() {
         onDragLeave={(e: DragEvent) => { if (!card.current!.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}
       >
-        <form ref={form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form ref={form} onSubmit={(e) => { e.preventDefault(); start.hide(); submit(); }}>
           <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="ask-modes" role="tablist" aria-label="What do you want to do?" style={{ ["--at" as string]: MODES.findIndex((m) => m.id === mode) }}>
             <Brackets watch={mode} />
@@ -215,13 +221,14 @@ export function Hero() {
             <div className="ask-row" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, input")) { e.preventDefault(); input.current?.focus(); } }}>
               <svg className="ask-lens" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2" /><path d="m13 13 4 4" /></svg>
               <label htmlFor="ask-q">{mode === "bug" ? "Bug report" : "Question"}</label>
-              <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} onFocus={takeOver} onChange={(e) => setValue(e.target.value)} />
+              <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} {...(mode === "repo" ? start.box : {})} onFocus={() => { takeOver(); start.show(); }} onChange={(e) => { setValue(e.target.value); start.show(); }} />
               {value ? <button type="button" className="ask-clear" aria-label="Clear the question" onClick={() => { setValue(""); input.current?.focus(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.500 4.500 7 7m0-7-7 7" /></svg></button> : <kbd aria-hidden="true">/</kbd>}
               <button type="submit" id="ask-go" className="ask-go" aria-busy={busy}>
                 <span>{mode === "own" && !own ? "Choose file" : mode === "bug" ? "Trace" : "Ask"}</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.500 4.500v4a3 3 0 0 1-3 3h-8M8 8l-3.500 3.500L8 15" /></svg>
               </button>
             </div>
+            {mode === "repo" && value !== result?.question && start.list("New to open source? People ask")}
             <div className="ask-in">
               {mode === "repo" && <>
                 <GitHubMark />

@@ -14,7 +14,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:generation && npm run test:scripts && tsx --test src/lib/rag/*.test.ts src/lib/motion/*.test.ts src/lib/landing-intent.test.ts src/lib/landing-a11y.test.tsx src/lib/landing-desk.test.ts src/lib/landing-ask.test.ts src/lib/ask-repo.test.ts src/lib/seo.test.ts src/lib/repo-tree.test.ts src/lib/doc-versions.test.ts src/lib/option-names.test.ts src/lib/how-much.test.ts src/lib/project-facts.test.ts src/lib/contributing-facts.test.ts src/lib/landing-repo.test.ts src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/practice/practice.test.ts src/lib/landing-evals.test.ts src/lib/landing-issue.test.ts src/lib/db-boot-failure.test.ts",
+    "test": "npm run test:generation && npm run test:scripts && tsx --test src/lib/rag/*.test.ts src/lib/motion/*.test.ts src/lib/landing-intent.test.ts src/lib/landing-a11y.test.tsx src/lib/landing-desk.test.ts src/lib/landing-ask.test.ts src/lib/ask-repo.test.ts src/lib/start/start.test.ts src/lib/seo.test.ts src/lib/repo-tree.test.ts src/lib/doc-versions.test.ts src/lib/option-names.test.ts src/lib/how-much.test.ts src/lib/project-facts.test.ts src/lib/contributing-facts.test.ts src/lib/landing-repo.test.ts src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/practice/practice.test.ts src/lib/landing-evals.test.ts src/lib/landing-issue.test.ts src/lib/db-boot-failure.test.ts",
     "test:rag": "tsx --test src/lib/rag/*.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
