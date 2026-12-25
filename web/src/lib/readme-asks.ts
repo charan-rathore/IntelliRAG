@@ -10,16 +10,23 @@ import { contentTokens } from "./rag/text";
 export type Quote = { heading: string | null; text: string };
 
 const INSTALL = /^\s*(?:[$>]\s*)?((?:npm (?:i|install|add)|pnpm (?:add|i|install)|yarn (?:global )?add|bun add|deno add|npx|pip3? install|uv (?:add|pip install)|poetry add|conda install|cargo (?:add|install)|go (?:get|install)|brew install|gem install|composer require|dotnet add|docker (?:pull|run)|apt(?:-get)? install|curl )\s*\S.*)$/;
+/** "Install it with Helm" is about Helm. A command for something else doesn't answer it. */
+const INSTALLS_WITH = /\b(?:with|using|via|through|from|by)\s+(helm|homebrew|brew|npm|node|yarn|pnpm|bun|deno|pip|pipx|python|uv|poetry|conda|cargo|go|gem|apt|dnf|pacman|choco|scoop|winget|docker|nuget|composer|luarocks)\b/i;
+export function installsWith(question: string): { rest: string; runs: (command: string) => boolean } {
+  const tool = INSTALLS_WITH.exec(question)?.[1]?.toLowerCase(), called: Record<string, string> = { python: "pip3?|uv", node: "npm|npx|yarn|pnpm", homebrew: "brew", pip: "pip3?", nuget: "nuget|dotnet|Install-Package", apt: "apt(?:-get)?" };
+  return { rest: question.replace(INSTALLS_WITH, ""), runs: tool ? (c) => new RegExp(`(?:^|[\\s|&])(?:${called[tool] ?? tool})(?=\\s)`, "i").test(c) : () => true };
+}
 /** "How do I install it?" is answered by a command, and commands sit in code blocks, which quoting skips. */
 function installLine(source: string, question: string): Quote | null {
   if (!/\b(?:install|installed|installing|installation|set ?up)\b/i.test(question) || contentTokens(question).length > 3) return null;
+  const { runs } = installsWith(question);
   let heading: string | null = null, first: Quote | null = null, code = false;
   for (const line of source.split("\n")) {
     if (/^\s*(?:```|~~~)/.test(line)) { code = !code; continue; }
     const h = code ? null : /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
     if (h) { heading = h[1]!; continue; }
     const cmd = code || /^(?: {4}|\t|\s*[$>] )/.test(line) ? INSTALL.exec(line) : null;
-    if (!cmd) continue;
+    if (!cmd || !runs(cmd[1]!)) continue;
     const quote = { heading, text: cmd[1]!.trim() };
     if (/install|get(?:ting)? started|set ?up|usage|quick/i.test(heading ?? "")) return quote;
     first ??= quote;

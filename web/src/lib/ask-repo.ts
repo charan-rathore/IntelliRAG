@@ -8,7 +8,7 @@ import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
 import { notTheirs } from "./rag/ask-language";
 import { plainQuestion } from "./rag/plain-question";
-import { usualAsk, type Quote } from "./readme-asks";
+import { installsWith, usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
 import { currentDocs, olderAsked, type Older } from "./doc-versions";
@@ -136,16 +136,18 @@ function linesOf(w: Whole, quote: string, section = 0): number[] {
 const esc = (t: string) => t.replace(/[^\w]/g, "\\$&");
 /** What a package manager calls this project, which is often not what GitHub calls it. */
 function namesOf(lib: Library): string[] {
-  const name = lib.repo.split("/")[1]!, short = name.replace(/(?:\.js|-js|\.py|-python|-go|-rs)$/i, "");
+  const name = lib.repo.split("/")[1]!, short = name.replace(/(?:\.js|-js|\.py|-python|-go|-rs|[-.](?:docs?|documentation|website|site))$/i, "");
   const told = (lib.project?.files ?? []).filter((f) => f.path.split("/").length < 4).flatMap((f) => /(?:^|\/)(?:package|composer)\.json$/i.test(f.path) ? [/^\s{1,4}"name"\s*:\s*"([^"]+)"/m.exec(f.text)?.[1]] : /(?:^|\/)(?:pyproject|cargo)\.toml$/i.test(f.path) ? [/^name\s*=\s*"([^"]+)"/m.exec(f.text)?.[1]] : /(?:^|\/)setup\.py$/i.test(f.path) ? [/\bname\s*=\s*["']([^"']+)/.exec(f.text)?.[1]] : /\.gemspec$|\.podspec$/i.test(f.path) ? [/\.name\s*=\s*["']([^"']+)/.exec(f.text)?.[1]] : /\.(?:cs|fs)proj$/i.test(f.path) ? [/<PackageId>([^<$]+)</.exec(f.text)?.[1]] : /(?:^|\/)go\.mod$/i.test(f.path) ? [/^module (\S+)/m.exec(f.text)?.[1]] : []);
   return [...new Set([...told.filter((n): n is string => !!n && n.length > 1), short, name])];
 }
 const GETS = String.raw`(?:python3? -m )?(?:pip3? install|pipx install|npm (?:i|install|create)|npx|pnpm (?:add|create|dlx)|yarn (?:global )?add|bun add|deno add|cargo (?:add|install|binstall)|go (?:get|install)|brew install|gem install|bundle add|uv (?:add|tool install)|conda install|composer (?:require|global require)|dotnet (?:add package|add \S+ package|tool install)|Install-Package|nuget install|apt(?:-get)? install|dnf install|pacman -S|choco install|scoop install|winget install|docker (?:pull|run)|helm (?:install|repo add)|luarocks install|nimble install|opam install|cabal install|mix archive\.install|pod |gem )`;
 /** "How do I install it?" wants the command that names this project, not one for something it needs. */
 function installOf(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
-  const names = namesOf(lib);
-  if (!/\binstall(?:ed|ing|ation)?\b/i.test(question) || contentTokens(question.replace(new RegExp(names.map(esc).join("|"), "ig"), "")).length > 1) return null;
+  const names = namesOf(lib), { rest, runs } = installsWith(question);
+  if (!/\binstall(?:ed|ing|ation)?\b/i.test(question) || contentTokens(rest.replace(new RegExp(names.map(esc).join("|"), "ig"), "")).length > 1) return null;
   const cmd = new RegExp(`(?:^|[\\s$>`+"`"+`])(?:sudo )?(${GETS}[^`+"`"+`\\n]*?(?:^|[\\s"'@/=:])(?:[\\w]+-)?(?:${names.map(esc).join("|")})(?![\\w-]|\\.[A-Za-z])[^`+"`"+`\\n]*)`, "i"), listed = new RegExp(`^\\s*((?:gem|pod)\\s+["'](?:${names.map(esc).join("|")})["'].*|\\.package\\s*\\(.*(?:${names.map(esc).join("|")}).*|(?:implementation|api|compile)\\b.*(?:${names.map(esc).join("|")}).*)$`, "i");
+  // "--namespace keda" names where it goes. The thing being installed is outside the options.
+  const itself = new RegExp(`(?:^|[\\s"'@/=:-])(?:${names.map(esc).join("|")})(?![\\w-])`, "i");
   let best: { quote: Quote; path: string; line: number; worth: number } | null = null;
   lib.docs.forEach((d, i) => {
     // Old releases and parts nobody ships any more have install pages too.
@@ -154,13 +156,15 @@ function installOf(lib: Library, question: string): { quote: Quote; path: string
     asMarkdown(d.path, d.text).split("\n").forEach((l, n) => {
       if (/^\s*(?:```|~~~)/.test(l)) { code = !code; return; }
       if (!code && /^#{1,6} /.test(l)) heading = l;
-      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110 || /\bskills? add\b|\buninstall\b/i.test(c)) return;
+      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110 || !runs(c) || /\bskills? add\b|\buninstall\b/i.test(c)) return;
       const inline = !code && !/^(?: {4}|\t|\s*[$>] )/.test(l) && !l.includes("`"); if (inline) return;
       // The README's install section before a page about one plugin of it, and the project before its extras.
-      const worth = (i ? 0 : 3) + (/install|get(?:ting)? started|quick|set ?up|usage/i.test(heading) ? 2 : 0) - (/-r |\[|uninstall|<|plugin|\.\.\./i.test(c) ? 2 : 0) - (/upgrad|develop|contribut|test/i.test(heading + d.path) ? 3 : 0) - Math.min(2, i / 20);
+      const worth = (i ? 0 : 3) + (/install|get(?:ting)? started|quick|set ?up|usage/i.test(heading) ? 2 : 0) - (/-r |\[|uninstall|<|plugin|\.\.\./i.test(c) ? 2 : 0) - (/upgrad|develop|contribut|test/i.test(heading + d.path) ? 3 : 0) - (itself.test(c.replace(/\s-{1,2}[\w-]+[ =]\S+/g, "")) ? 0 : 3) - Math.min(2, i / 20);
       if (!best || worth > best.worth) best = { quote: { heading: null, text: c }, path: d.path, line: n + 1, worth };
     });
   });
+  // Asked about one way to install it, another way isn't the answer.
+  if (rest !== question) return best;
   return best ?? sectionOn(lib, /^\W*(?:how to )?(?:install\w*|get(?:ting)? started|quick ?start|set ?up)\b(?!.*(?:qt|depend|prereq|require|develop))/i, /\binstall|\bdownload|instructions?\b/i);
 }
 /** The section that is about this, opened at its first step: a command if it has one, or what it says. */
