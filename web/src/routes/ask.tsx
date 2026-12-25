@@ -7,10 +7,11 @@ import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
 import { repoFrom } from "@/lib/landing-repo";
-import { page } from "@/lib/seo";
+import { page, sharedAsk } from "@/lib/seo";
 
 export const Route = createFileRoute("/ask")({
-  head: () => page({
+  head: ({ match }) => page({
+    shared: sharedAsk(match.search),
     path: "/ask",
     title: "Ask any GitHub repo a question, get the line that answers it | IntelliRAG",
     description: "Type a public GitHub repo and ask it anything in plain words. It reads the README, contributing guide and docs in your browser, quotes the line that answers, and says so when the docs don't cover it.",
