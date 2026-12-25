@@ -73,6 +73,11 @@ impl Tree {
         }
     }
 
+    /// Is there a folder with exactly this path?
+    pub fn has_folder(&self, path: &str) -> bool {
+        self.folders.contains(path)
+    }
+
     /// Whether the first folder of `path` is one this repository has.
     pub fn knows_start(&self, path: &str) -> bool {
         path.split_once('/')

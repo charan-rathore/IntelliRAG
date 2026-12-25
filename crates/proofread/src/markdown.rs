@@ -1,4 +1,4 @@
-use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
 use std::ops::Range;
 
 /// Where in the answer a piece was written.
@@ -158,10 +158,21 @@ pub fn pieces(answer: &str) -> Vec<Piece> {
                 }
                 said.push(' ');
             }
-            Event::Start(Tag::Link { dest_url, .. })
-                if !dest_url.contains(':')
-                    && !dest_url.starts_with(['#', '/'])
-                    && !dest_url.is_empty() =>
+            Event::Start(
+                Tag::Link {
+                    link_type,
+                    dest_url,
+                    ..
+                }
+                | Tag::Image {
+                    link_type,
+                    dest_url,
+                    ..
+                },
+            ) if link_type != LinkType::Email
+                && !dest_url.contains(':')
+                && !dest_url.starts_with(['#', '/'])
+                && !dest_url.is_empty() =>
             {
                 out.push(Piece {
                     text: dest_url.to_string(),

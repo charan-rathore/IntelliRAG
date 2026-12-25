@@ -1,8 +1,8 @@
 {
  "generatedBy": "scripts/codegraph.mjs",
  "stats": {
-  "files": 617,
-  "edges": 1541,
+  "files": 618,
+  "edges": 1544,
   "tests": 188,
   "cycles": 5
  },
@@ -3119,6 +3119,15 @@
    "fanOut": 1
   },
   {
+   "id": "web/scripts/check-wild-eval.ts",
+   "layer": "web/scripts",
+   "loc": 85,
+   "test": false,
+   "exports": [],
+   "fanIn": 0,
+   "fanOut": 1
+  },
+  {
    "id": "web/scripts/code-ligatures.test.mjs",
    "layer": "web/scripts",
    "loc": 33,
@@ -3219,7 +3228,7 @@
   {
    "id": "web/scripts/landing-hero.ts",
    "layer": "web/scripts",
-   "loc": 34,
+   "loc": 38,
    "test": false,
    "exports": [
     "HeroRun",
@@ -3357,11 +3366,11 @@
   {
    "id": "web/scripts/real-questions-eval.ts",
    "layer": "web/scripts",
-   "loc": 51,
+   "loc": 67,
    "test": false,
    "exports": [],
    "fanIn": 0,
-   "fanOut": 3
+   "fanOut": 5
   },
   {
    "id": "web/scripts/refusal-eval.ts",
@@ -3724,7 +3733,7 @@
   {
    "id": "web/src/components/landing/proof.tsx",
    "layer": "web/src/components/landing",
-   "loc": 50,
+   "loc": 55,
    "test": false,
    "exports": [
     "Proof",
@@ -4262,7 +4271,7 @@
   {
    "id": "web/src/lib/landing-ask.test.ts",
    "layer": "web/src/lib",
-   "loc": 92,
+   "loc": 96,
    "test": true,
    "exports": [],
    "fanIn": 0,
@@ -4284,7 +4293,7 @@
     "bones",
     "windowOn"
    ],
-   "fanIn": 6,
+   "fanIn": 7,
    "fanOut": 7
   },
   {
@@ -4425,7 +4434,7 @@
     "repoFrom",
     "readmeOf"
    ],
-   "fanIn": 8,
+   "fanIn": 9,
    "fanOut": 0
   },
   {
@@ -4613,7 +4622,7 @@
   {
    "id": "web/src/lib/proofread.ts",
    "layer": "web/src/lib",
-   "loc": 289,
+   "loc": 291,
    "test": false,
    "exports": [
     "Place",
@@ -4622,7 +4631,7 @@
     "pieces",
     "Proofreader"
    ],
-   "fanIn": 5,
+   "fanIn": 6,
    "fanOut": 0
   },
   {
@@ -9944,6 +9953,10 @@
    "to": "web/scripts/bench-models.mjs"
   },
   {
+   "from": "web/scripts/check-wild-eval.ts",
+   "to": "web/src/lib/proofread.ts"
+  },
+  {
    "from": "web/scripts/conversation-eval.ts",
    "to": "web/src/lib/rag/chunking.ts"
   },
@@ -10090,6 +10103,14 @@
   {
    "from": "web/scripts/proofread-agree.ts",
    "to": "web/src/lib/proofread.ts"
+  },
+  {
+   "from": "web/scripts/real-questions-eval.ts",
+   "to": "web/src/lib/landing-ask.ts"
+  },
+  {
+   "from": "web/scripts/real-questions-eval.ts",
+   "to": "web/src/lib/landing-repo.ts"
   },
   {
    "from": "web/scripts/real-questions-eval.ts",
