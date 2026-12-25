@@ -1,3 +1,4 @@
+import { inEnglish } from "./ask-language";
 /**
  * The question without the manners around it.
  *
@@ -41,5 +42,5 @@ export function plainQuestion(asked: string): string {
     if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
   }
   // Nothing but manners: there is no question to find under them.
-  return q || asked.trim();
+  return inEnglish(q || asked.trim());
 }

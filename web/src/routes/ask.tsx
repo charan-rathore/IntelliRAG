@@ -179,10 +179,10 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         </div>}
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
-        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
-        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
+        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.language ? `These docs aren't in ${answer.language}, so your words can't be looked up in them.` : answer.note ? answer.note : answer.absent.length ? <>The docs never mention <q>{answer.absent[0]}</q>.</> : "The docs don't say."}</p>
+        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
       </>}
-      {((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
+      {!answer.language && ((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}

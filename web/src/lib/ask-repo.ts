@@ -6,6 +6,7 @@
  */
 import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
+import { notTheirs } from "./rag/ask-language";
 import { plainQuestion } from "./rag/plain-question";
 import { usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
@@ -13,7 +14,7 @@ import { contentTokens } from "./rag/text";
 
 export type Doc = { path: string; text: string };
 export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
-export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
+export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** The question is in this language and the docs aren't, so it couldn't be looked up. */ language?: string; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
 const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONTRIBUTING|INSTALL|BUILDING|HACKING)$/i;
@@ -289,6 +290,9 @@ export function askRepo(lib: Library, asked: string): Answer {
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
   const weak = r.sure !== undefined && r.sure < SURE;
   const outcome = r.outcome === "found" && loose && weak ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
+  // Nobody can say the docs don't cover it when the question is in letters they don't use.
+  const theirs = outcome === "refused" ? notTheirs(question, w.text) : null;
+  if (theirs) return done({ outcome, quotes: [], absent: [], path: null, lines: [], also: [], language: theirs });
   if (outcome === "refused") return done({ outcome, quotes: [], absent: r.absent, path: null, lines: [], also: [] });
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });

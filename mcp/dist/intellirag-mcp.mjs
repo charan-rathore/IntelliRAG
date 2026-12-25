@@ -148,8 +148,29 @@ var GENERIC_OPS_TERMS = new Set(
 );
 function tokenize(text) {
   if (!/[\u0080-\uFFFF]/.test(text)) return text.toLowerCase().match(ASCII_TOKEN) ?? [];
-  return text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  const runs = text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  return UNSPACED.test(text) ? runs.flatMap(wordsInRun) : runs;
 }
+var UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+var segmenter;
+function wordsInRun(run2) {
+  if (!UNSPACED.test(run2)) return [run2];
+  if (segmenter === void 0) segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("zh", { granularity: "word" }) : null;
+  if (!segmenter) return pairs([...run2]);
+  const out = [];
+  let loose = [];
+  for (const { segment } of segmenter.segment(run2)) {
+    if ([...segment].length === 1) {
+      loose.push(segment);
+      continue;
+    }
+    out.push(...pairs(loose), segment);
+    loose = [];
+  }
+  return [...out, ...pairs(loose)];
+}
+var pairs = (chars) => chars.length < 3 ? chars.length ? [chars.join("")] : [] : chars.slice(1).map((c, i) => chars[i] + c);
+var ASKING = new Set("\u8BF7\u95EE \u5982\u4F55 \u600E\u4E48 \u600E\u6837 \u600E\u9EBC \u4EC0\u4E48 \u4EC0\u9EBC \u54EA\u91CC \u54EA\u513F \u54EA\u4E2A \u54EA\u4E9B \u4E3A\u4EC0\u4E48 \u662F\u5426 \u53EF\u4EE5 \u80FD\u5426 \u80FD\u591F \u9700\u8981 \u6211\u4EEC \u4F60\u4EEC \u4ED6\u4EEC \u8FD9\u4E2A \u90A3\u4E2A \u8FD9\u91CC \u4E00\u4E2A \u6CA1\u6709 \u6709\u6CA1\u6709 \u591A\u5C11 \u591A\u4E45 \u65F6\u5019 \u3067\u3059 \u307E\u3059 \u304F\u3060\u3055\u3044 \u3059\u308B \u3057\u3066 \u3057\u305F \u3055\u308C \u304B\u3089 \u307E\u3067 \u3053\u3068 \u3082\u306E \u3053\u308C \u305D\u308C \u3069\u3053 \u3069\u3046 \u3069\u306E \u3069\u308C \u3044\u3064 \u306A\u306B \u4F55 \u3069\u3046\u3084\u3063\u3066 \u3069\u306E\u3088\u3046\u306B \u65B9\u6CD5 \u3067\u304D\u307E\u3059 \u3067\u304D \u307E\u3059\u304B \u3067\u3059 \u304B".split(" "));
 function stemToken(token) {
   if (token.length < 5 || token === "windows") return token;
   if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
@@ -165,7 +186,7 @@ function stemToken(token) {
   return token;
 }
 function contentToken(token) {
-  return token.length > 1 && !QUERY_STOPWORDS.has(token) ? stemToken(token) : null;
+  return token.length > 1 && !QUERY_STOPWORDS.has(token) && !ASKING.has(token) ? stemToken(token) : null;
 }
 function contentTokens(text) {
   const out = [];
@@ -841,22 +862,81 @@ async function githubCorpus(repo, opts = {}) {
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 
+// web/src/lib/rag/ask-language.ts
+var ENGLISH = { install: "How do I install it?", tests: "How do I run the tests?", contribute: "How do I contribute?", licence: "What license is it under?", what: "What does it do?" };
+var ASKS = [
+  // Chinese
+  ["install", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:安装|安裝)(?:它|方法|这个(?:项目|工具|库)?|本项目)?[呢吗]?$/],
+  ["tests", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:运行|執行|执行|跑)(?:单元)?(?:测试|測試)$/],
+  ["contribute", /^(?:请问)?(?:如何|怎么|怎样|怎麼)?(?:参与)?(?:贡献|貢獻)(?:代码)?$/],
+  ["licence", /^(?:使用|用)?(?:的是|的)?(?:什么|哪种|什麼)?(?:许可证|许可|协议|授權)(?:是什么)?$/],
+  ["what", /^(?:这个?|它|這)?(?:项目|工具|库)?(?:是什么|是什麼|是做什么的|有什么用|是干什么的)$/],
+  // Japanese
+  ["install", /^(?:どうやって|どのように)?インストール(?:の?方法|の?手順|する方法)?(?:は|を教えて(?:ください)?|するには|しますか|できますか|すればいいですか)?$/],
+  ["tests", /^(?:どうやって|どのように)?テスト(?:を|の)?(?:実行(?:する)?(?:方法)?|走らせ(?:る|方))(?:は|しますか|するには)?$/],
+  ["contribute", /^(?:どうやって)?(?:貢献|コントリビュート)(?:する)?(?:方法|するには)?(?:は|しますか)?$/],
+  ["licence", /^ライセンス(?:は(?:何ですか)?)?$/],
+  ["what", /^(?:これは)?(?:何ですか|何をするもの(?:ですか)?|何ができますか)$/],
+  // Korean
+  ["install", /^(?:어떻게 )?설치(?: ?방법|하는 (?:방법|법)|하나요|해요|합니까)?(?:은|이 뭐예요)?$/],
+  ["tests", /^(?:어떻게 )?테스트(?:를|는)? ?(?:어떻게 )?(?:실행|돌리)(?: ?방법|하나요|해요|나요)?$/],
+  ["licence", /^라이(?:선|센)스(?:가|는)?(?: 뭐예요| 무엇인가요)?$/],
+  // Hindi, and Hindi in Latin letters
+  ["install", /^(?:इसे |इसको |यह )?(?:कैसे )?(?:इंस्टॉल|इन्स्टॉल|इंस्टाल) (?:कैसे )?(?:करें|करे|करते हैं|करूं|करूँ)$/],
+  ["install", /^(?:ise |isko |isse |yeh? |ye )?(?:kaise install|install kaise) (?:kare|karen|karein|karu|karoon|karna hai|karte hain?|hoga|hota hai)$/],
+  ["tests", /^(?:टेस्ट|टेस्ट्स) कैसे (?:चलाएं|चलाएँ|चलाये|रन करें)$/],
+  ["tests", /^(?:tests? kaise|kaise tests?) (?:chalaye|chalaaye|chalayein|chalau|run kare|run karen|run karu|run karein)$/],
+  ["contribute", /^(?:isme |isme[in] )?(?:contribute kaise|kaise contribute) (?:kare|karen|karein|karu|karna hai|kar sakte hain?)$/],
+  ["contribute", /^(?:इसमें )?(?:योगदान|कंट्रीब्यूट) कैसे (?:करें|दें|करे)$/],
+  ["what", /^(?:यह|ये) क्या (?:है|करता है)$/],
+  ["what", /^(?:ye|yeh|yah) kya (?:hai|karta hai)$/],
+  // Spanish, Portuguese
+  ["install", /^como (?:lo |la |se |puedo |eu |posso )?instal(?:o|a|ar|arlo|arla|ar isso|ar esto)(?: (?:esto|isso|el proyecto|o projeto))?$/],
+  ["tests", /^como (?:se |puedo |eu |posso )?(?:ejecut(?:o|ar|an)|corr(?:o|er)|lanz(?:o|ar)|rod(?:o|ar)|execut(?:o|ar)) (?:los |las |os )?(?:tests|pruebas|testes)$/],
+  ["contribute", /^como (?:puedo |posso |eu )?(?:contribu(?:yo|ir|o)|colabor(?:o|ar))$/],
+  ["licence", /^(?:que|cual es la|qual e a) licen(?:cia|ca)(?: (?:tiene|usa|tem))?$/],
+  ["what", /^(?:que|o que) (?:es esto|hace|hace esto|e isso|isso faz|ele faz)$/],
+  // French, German
+  ["install", /^comment (?:je )?(?:l')?installer?(?: (?:ca|ce projet|cet outil))?$/],
+  ["tests", /^comment (?:je )?(?:lancer?|executer?) les tests$/],
+  ["contribute", /^comment (?:je peux |puis-je )?contribuer$/],
+  ["licence", /^quelle (?:est la )?licence$/],
+  ["what", /^(?:a quoi (?:ca )?sert(?:-il)?(?: ce projet)?|que fait(?:-il| ce projet))$/],
+  ["install", /^wie (?:installiere ich (?:es|das|dies)|kann ich (?:es|das) installieren|wird es installiert)$/],
+  ["tests", /^wie (?:fuhre|starte|lasse) ich die tests(?: aus| laufen)?$/],
+  ["contribute", /^wie kann ich (?:beitragen|mitmachen)$/],
+  ["licence", /^(?:welche lizenz(?: hat es)?|unter welcher lizenz(?: steht es)?)$/],
+  ["what", /^was (?:macht es|ist das)$/],
+  // Russian
+  ["install", /^как (?:это |его )?(?:установить|поставить)(?: (?:это|его|проект))?$/],
+  ["tests", /^как (?:запустить|запускать|прогнать) тесты$/],
+  ["contribute", /^как (?:внести вклад|поучаствовать)$/],
+  ["licence", /^какая (?:тут |здесь |у него )?лицензия$/],
+  ["what", /^что (?:это(?: такое)?|он делает|оно делает)$/]
+];
+var bare = (q) => q.normalize("NFKD").replace(new RegExp("(\\p{Script=Latin})[\\u0300-\\u036f]+", "gu"), "$1").normalize("NFKC").toLowerCase().replace(/[\u200c\u200d]/g, "").replace(/^[\s¿¡"'“”「」]+|[\s?!.。？！؟।"'“”「」]+$/gu, "").replace(/\s+/g, " ");
+function inEnglish(question) {
+  const q = bare(question);
+  return ENGLISH[ASKS.find(([, re]) => re.test(q))?.[0]] ?? question;
+}
+var SCRIPTS = [["Japanese", /[\p{Script=Hiragana}\p{Script=Katakana}]/gu], ["Chinese", new RegExp("\\p{Script=Han}", "gu")], ["Korean", new RegExp("\\p{Script=Hangul}", "gu")], ["Hindi", new RegExp("\\p{Script=Devanagari}", "gu")], ["Russian", new RegExp("\\p{Script=Cyrillic}", "gu")], ["Arabic", new RegExp("\\p{Script=Arabic}", "gu")], ["Thai", new RegExp("\\p{Script=Thai}", "gu")]];
+
 // web/src/lib/rag/plain-question.ts
-var ASKS = "(?:how|what|which|where|when|why|who|whose|if|whether|is|are|was|does|do|did|can|could|should|would|will|has|have|any|explain|describe|show)\\b";
+var ASKS2 = "(?:how|what|which|where|when|why|who|whose|if|whether|is|are|was|does|do|did|can|could|should|would|will|has|have|any|explain|describe|show)\\b";
 var FRONT = [
   // A list or quote marker carried along from wherever it was copied.
   /^(?:[-*+>]|\d+[.)])\s+(?=\S+\s)/,
-  new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS}))`, "i"),
+  new RegExp(`^(?:hey+|hi+|hiya|hello|yo|greetings|good (?:morning|afternoon|evening))(?: (?:there|all|everyone|everybody|folks|guys|team|y'?all))?(?:\\s*[,!.:]+\\s*|\\s+(?=${ASKS2}))`, "i"),
   // How issue titles are labelled: "[Q] ...", "[Bug]: ...", "Feature request: ...".
   /^\[(?:q|question|bug|help|help wanted|support|feature|feature request|feat|docs?|enhancement|rfc|proposal)\]\s*:?\s*(?=\S)/i,
   /^(?:(?:quick|dumb|stupid|silly|noob|newbie|beginner|simple) )?question\s*[:,.]\s*/i,
   /^(?:sorry|apologies|ok(?:ay)?|so|um+|well|just wondering|please)\s*,\s*/i,
-  new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS}))`, "i"),
+  new RegExp(`^please\\s+(?=(?:tell|show|explain|help|${ASKS2}))`, "i"),
   // "I'm new here." says who is asking, not what.
   /^(?:sorry,? )?(?:i['\u2019]?m|i am|we['\u2019]?re|we are) (?:(?:very|quite|pretty|totally|completely|a|an|total|complete|kinda|fairly) )*(?:new|newbie|noob|beginner)\b[^.!?,;]*[.!,;]+\s*(?:so|and|but)?,?\s*(?=\S)/i,
-  new RegExp(`^(?:can|could|would|will) (?:someone|somebody|anyone|anybody|you|u)(?: please| kindly)? (?:tell|show|explain to|help|remind) me(?: (?:know|understand|with|out))?,?\\s+(?=${ASKS})`, "i"),
-  new RegExp(`^(?:please )?(?:tell|show) me\\s+(?=${ASKS})`, "i"),
-  new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS})`, "i")
+  new RegExp(`^(?:can|could|would|will) (?:someone|somebody|anyone|anybody|you|u)(?: please| kindly)? (?:tell|show|explain to|help|remind) me(?: (?:know|understand|with|out))?,?\\s+(?=${ASKS2})`, "i"),
+  new RegExp(`^(?:please )?(?:tell|show) me\\s+(?=${ASKS2})`, "i"),
+  new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS2})`, "i")
 ];
 var BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
 var WRAPPED = /^(["'\u201c\u201d\u2018\u2019*_`~]{1,3})\s*(\S.*\s.*[^\s"'\u201c\u201d\u2018\u2019*_`~])\s*["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/s;
@@ -871,7 +951,7 @@ function plainQuestion(asked) {
     const end = BACK.exec(q);
     if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
   }
-  return q || asked.trim();
+  return inEnglish(q || asked.trim());
 }
 
 // web/src/lib/rag/bloom.ts
@@ -994,13 +1074,13 @@ function packByCoverage(input) {
     const kBar = Math.max(2, input.budget / Math.max(1, meanCost));
     const meanGain = top.reduce((s, u) => s + lambda * rel(u) + cov(u, /* @__PURE__ */ new Set()), 0) / top.length;
     let simSum = 0;
-    let pairs = 0;
+    let pairs2 = 0;
     for (let i = 0; i < top.length; i++)
       for (let j = i + 1; j < top.length; j++) {
         simSum += similarity(top[i], top[j]);
-        pairs++;
+        pairs2++;
       }
-    const meanSim = pairs ? simSum / pairs : 0;
+    const meanSim = pairs2 ? simSum / pairs2 : 0;
     beta = Math.min(2, Math.max(0, meanGain / ((kBar - 1) * meanSim + 1e-6)));
   }
   function cov(u, covered2) {
