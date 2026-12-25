@@ -320,7 +320,7 @@ export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   const told = (k: { quote: Quote; path: string; line: number }, also: Answer["also"] = [], example?: Answer["example"]) => done({ outcome: "found", quotes: [k.quote], absent: [], path: k.path, lines: [k.line], also, ...(example ? { example } : {}) });
   const fact = (f: Fact) => done({ outcome: f.quotes.length ? "found" : "refused", quotes: f.quotes, absent: [], path: f.path, lines: f.lines, also: [], ...(f.note ? { note: f.note } : {}), ...(f.live ? { live: f.live } : {}) });
-  const past = lib.older && olderAsked(lib.older, question);
+  const past = lib.older && olderAsked(lib.older, question, lib.repo);
   if (past) return done({ outcome: "refused", quotes: [], absent: [], path: null, lines: [], also: [], note: `Only the current docs were read here, and ${past.version} has its own.`, link: { url: `https://github.com/${lib.repo}/tree/HEAD/${past.folder}`, text: `Open the ${past.version} docs on GitHub` } });
   const rule = ruleAsked(question); if (rule) return fact(ruleOf(lib.docs, lib.project, rule));
   const kind = lib.project ? factAsked(question, lib.repo) : null;
@@ -370,10 +370,12 @@ export function askRepo(lib: Library, asked: string): Answer {
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });
   const file = under(w.starts, first), from = w.starts[file]!, to = w.starts[file + 1] ?? Infinity;
-  const also = (r.near ?? []).flatMap((n) => { const l = linesOf(w, n.text)[0]; if (l === undefined) return []; const f = under(w.starts, l); return [{ path: lib.docs[f]!.path, line: l - w.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
+  // Sentences can come from two pages, and one answer cites one page. The others are linked, not credited to this one.
+  const here = (h: number[]) => h.some((n) => n >= from && n < to), elsewhere = r.quotes.filter((_, i) => hits[i]!.length && !here(hits[i]!));
+  const also = [...(r.near ?? []), ...elsewhere].flatMap((n) => { const l = linesOf(w, n.text)[0]; if (l === undefined) return []; const f = under(w.starts, l); return [{ path: lib.docs[f]!.path, line: l - w.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
   const lines = [...new Set(hits.flat())].filter((n) => n >= from && n < to).map((n) => n - from + 1).sort((a, b) => a - b);
   const example = outcome === "found" && /\bhow\b|\bexample\b/i.test(question) ? exampleAfter(asMarkdown(lib.docs[file]!.path, lib.docs[file]!.text), hits.find((h) => h.length)!.at(-1)! - from + 1) : undefined;
-  return done({ outcome, quotes: r.quotes, absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(outcome === "found" && r.from ? { matched: true as const } : {}), ...(example ? { example } : {}) });
+  return done({ outcome, quotes: r.quotes.filter((_, i) => here(hits[i]!)), absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(outcome === "found" && r.from ? { matched: true as const } : {}), ...(example ? { example } : {}) });
 }
 
 const GITHUB = "https://api.github.com/repos/";

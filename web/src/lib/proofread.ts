@@ -155,6 +155,10 @@ export class Proofreader {
     this.tails = this.claims.filter((c) => c.rule === "path").map((c) => splitPath(c.text)[0].replace(/^\.\//, "").replace(/\/$/, ""));
   }
   get empty() { return !this.claims.length; }
+  /** How many things the answer names. Each is looked for in every file. */
+  get size() { return this.claims.length; }
+  /** A guess at the file that was meant compares every path, so only the first misses get one. */
+  private guesses = 30;
 
   /** Every path has to pass through here, whether or not its text is wanted. */
   wants(path: string, size: number): boolean {
@@ -253,6 +257,7 @@ export class Proofreader {
     return { verdict: "missing", ...(closest ? { closest } : {}) };
   }
   private closestPath(path: string): string | undefined {
+    if (this.guesses-- <= 0) return undefined;
     const name = nameOf(path), stem = (n: string) => n.replace(/(?<=.)\..*/, "").toLowerCase(), here = this.byName.get(name);
     if (here) return here[0];
     const best = (all: string[]) => all.map((f) => [distance(f, path), f] as const).sort((a, b) => a[0] - b[0] || a[1].length - b[1].length)[0]?.[1], all = [...this.paths];

@@ -19,3 +19,7 @@ test("the whole way through", () => {
   assert.equal(askRepo(lib("# Tool\n\n## Sessions\n\nSessions are stored in Redis so they last across restarts.\n"), "How long do sessions last?").outcome, "refused");
   assert.match(askRepo(lib("# Tool\n\n## Sessions\n\nSessions last 30 minutes.\n"), "How long do sessions last?").quotes[0]!.text, /30 minutes/);
 });
+test("a digit inside a name isn't an amount", () => {
+  for (const line of ["It uses OAuth2 and IPv6", "Uses the v2.1 API", "Tokens are encoded in base64", "Encoded as UTF-8"]) assert.equal(lacks("How long does the token last?", line), true, line);
+  for (const line of ["512MB", "`replicas=3`", "takes ~5m", "It's instant", "It syncs continuously"]) assert.equal(lacks("How long does it take?", line), false, line);
+});

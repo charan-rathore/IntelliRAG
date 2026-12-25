@@ -7,6 +7,9 @@ export type Checked = { repo: string; commit: string | null; files: number; mark
 export const MAX_ANSWER = 30_000;
 /** Each check streams a whole repository, so only a few run at once on one machine. */
 const AT_ONCE = 4;
+/** More than any real answer names. Thousands would hold the machine for minutes. */
+export const MAX_CLAIMS = 400;
+const TIME = 25_000;
 let running = 0;
 
 const WHY = {
@@ -26,13 +29,14 @@ export async function handleCheckRequest(request: Request): Promise<Response> {
   const reader = new Proofreader(answer);
   // Nothing to look up, so there's no reason to fetch anything.
   if (reader.empty) return reply({ repo, commit: null, files: 0, marks: [] } satisfies Checked);
+  if (reader.size > MAX_CLAIMS) return reply({ error: `That names ${reader.size.toLocaleString("en-US")} files and functions. Up to ${MAX_CLAIMS} fit, or use the command-line tool.` }, 413);
   if (running >= AT_ONCE) return reply({ error: "A few checks are already running. Try again in a moment." }, 429);
   running++;
   try {
-    let files = 0;
-    const archive = archiveFiles(repo, "HEAD", (path, size) => { files++; return reader.wants(path, size); }, 25_000);
+    let files = 0; const until = Date.now() + TIME;
+    const archive = archiveFiles(repo, "HEAD", (path, size) => { files++; return reader.wants(path, size); }, TIME);
     let next = await archive.next();
-    for (; !next.done; next = await archive.next()) reader.look(next.value.path, next.value.text);
+    for (; !next.done; next = await archive.next()) { if (Date.now() > until) throw new ArchiveError("slow"); reader.look(next.value.path, next.value.text); }
     return reply({ repo, commit: next.value.commit, files, marks: reader.marks(answer) } satisfies Checked);
   } catch (e) {
     const [status, error] = WHY[e instanceof ArchiveError ? e.why : "failed"];

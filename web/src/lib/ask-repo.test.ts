@@ -122,3 +122,10 @@ test("a question kept in a fold is answered with what is inside it", () => {
   assert.match(askRepo(lib, "Can I have two keys?").quotes[0]!.text, /up to five/);
   assert.match(asMarkdown("a.md", "```html\n<summary>Shown as code</summary>\n```"), /<summary>/);
 });
+test("an answer drawn from two pages only quotes the page it cites", () => {
+  const docs = [["README.md", "# Kite\n\nKite sends webhooks when a build ends."], ["docs/hooks.md", "# Hooks\n\nWebhooks are signed with a shared secret.\n\nWebhooks are retried for a day when the server is down."], ["docs/limits.md", "# Limits\n\nWebhooks time out after ten seconds when the server is slow."]].map(([path, text]) => ({ path: path!, text: text! }));
+  for (const q of ["What happens to webhooks when the server is slow or down?", "How are webhooks signed and retried?", "When does Kite send webhooks and when do they time out?"]) {
+    const a = askRepo({ repo: "acme/kite", left: 0, docs }, q), page = docs.find((d) => d.path === a.path)?.text ?? "";
+    for (const quote of a.quotes) if (a.path) assert.ok(page.includes(quote.text), `${q}: "${quote.text}" isn't in ${a.path}`);
+  }
+});

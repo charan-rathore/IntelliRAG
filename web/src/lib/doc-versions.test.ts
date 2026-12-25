@@ -42,3 +42,8 @@ test("a question about an older version is sent to that version's docs", () => {
   const a = askRepo(l, "How long until sessions expire in 2.9?");
   assert.deepEqual([a.outcome, a.link!.url], ["refused", "https://github.com/a/tool/tree/HEAD/docs/2.9"]);
 });
+test("another tool's version isn't a version of these docs", () => {
+  const older = ["3.10", "1.5", "2"].map((version) => ({ version, folder: version, pages: 9 })), asked = (q: string) => olderAsked(older, q, "acme/queue")?.version;
+  for (const q of ["Does it work with Python 3.10?", "Can it run on 1.5 GB of memory?", "Does it support TLS 1.5?", "Is HTTP version 2 supported?"]) assert.equal(asked(q), undefined, q);
+  for (const [q, v] of [["How do I install 3.10?", "3.10"], ["queue 1.5 retries", "1.5"], ["in v2 how do I log in?", "2"], ["How do I upgrade from version 1.5?", "1.5"], ["3.10 changes", "3.10"]] as const) assert.equal(asked(q), v, q);
+});

@@ -27,19 +27,25 @@ const FRONT: RegExp[] = [
 ];
 // Thanks needs something before it ("..., thanks"): "How do I say thanks?" is about the word.
 const BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
-/** Quotation marks or emphasis round the whole of it, not round one word in it. */
-const WRAPPED = /^(["'\u201c\u201d\u2018\u2019*_`~]{1,3})\s*(\S.*\s.*[^\s"'\u201c\u201d\u2018\u2019*_`~])\s*["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/s;
+/** Quotation marks or emphasis round the whole of it, not round one word in it. Read from each end: one pattern for both took minutes on a long line of asterisks. */
+const OPENS = /^["'\u201c\u201d\u2018\u2019*_`~]{1,3}/, CLOSES = /["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/;
+function unwrapped(q: string): string {
+  const open = OPENS.exec(q)?.[0], close = open && CLOSES.exec(q.slice(-40));
+  if (!open || !close) return q;
+  const inside = q.slice(open.length, q.length - close[0].length).trim();
+  return /\s/.test(inside) && !inside.includes(open[0]!) ? inside + close[1]! : q;
+}
 
 export function plainQuestion(asked: string): string {
   let q = asked.replace(/\s+/g, " ").trim();
   for (let was = ""; was !== q; ) {
     was = q;
-    const inside = WRAPPED.exec(q);
-    if (inside && !inside[2]!.includes(inside[1]![0]!)) q = inside[2]! + inside[3]!;
+    q = unwrapped(q);
     for (const front of FRONT) q = q.replace(front, "");
     q = q.replace(/^how to (?=\S)/i, "How do I ");
-    const end = BACK.exec(q);
-    if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
+    // Thanks come at the very end, so only the end is searched for them.
+    const cut = Math.max(0, q.length - 200), end = BACK.exec(q.slice(cut)), at = cut + (end?.index ?? 0);
+    if (end && at > 0 && /\s/.test(q.slice(0, at))) q = q.slice(0, at) + (/\?/.test(end[0]) ? "?" : "");
   }
   // Nothing but manners: there is no question to find under them.
   return inEnglish(q || asked.trim());

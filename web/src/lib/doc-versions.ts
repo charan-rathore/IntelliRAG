@@ -45,8 +45,14 @@ export function currentDocs(paths: string[]): { now: string[]; last: Set<string>
   return { now: paths.filter((p) => !gone.has(p)), last, older };
 }
 
+/** Words a version of this project can follow. After any other, it's that thing's version: "Python 3.10", "TLS 1.2". */
+const LEADS = /^(?:in|for|on|of|from|to|and|or|vs|than|with|install|use|using|run|running|upgrade|upgrading|update|migrate|migrating|downgrade|does|did|do|is|was|has|docs?|documentation|at|under|before|after|since|until|the|old|older|version|release|about)$/i;
+const AMOUNT = /^\s*(?:[kmgt]i?b|ms|s|secs?|seconds?|mins?|minutes?|hours?|days?|weeks?|years?|x|times|cpus?|cores?|%)(?![\w-])/i;
 /** The older version a question names, when its docs are among those left out. */
-export function olderAsked(older: Older[], question: string): Older | null {
-  const named = [...question.matchAll(/\b(?:v|version |release )(\d+(?:\.\d+)*)|\b(\d+\.\d+(?:\.\d+)*)/gi)].map((m) => (m[1] ?? m[2])!);
+export function olderAsked(older: Older[], question: string, repo = ""): Older | null {
+  const named = [...question.matchAll(/\b(?:v|version |release )(\d+(?:\.\d+)*)|\b(\d+\.\d+(?:\.\d+)*)/gi)].filter((m) => {
+    const before = /([\p{L}][\w+#-]*)[\s,(]*$/u.exec(question.slice(0, m.index))?.[1];
+    return !AMOUNT.test(question.slice(m.index + m[0].length)) && (!before || LEADS.test(before) || repo.toLowerCase().split(/[/_.-]/).includes(before.toLowerCase()));
+  }).map((m) => (m[1] ?? m[2])!);
   return older.find((o) => named.some((n) => { const v = o.version.replace(/\.x$/i, ""); return n === v || n.startsWith(`${v}.`); })) ?? null;
 }

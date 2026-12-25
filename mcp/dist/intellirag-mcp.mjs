@@ -1043,17 +1043,23 @@ var FRONT = [
   new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS2})`, "i")
 ];
 var BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
-var WRAPPED = /^(["'\u201c\u201d\u2018\u2019*_`~]{1,3})\s*(\S.*\s.*[^\s"'\u201c\u201d\u2018\u2019*_`~])\s*["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/s;
+var OPENS = /^["'\u201c\u201d\u2018\u2019*_`~]{1,3}/;
+var CLOSES = /["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/;
+function unwrapped(q) {
+  const open = OPENS.exec(q)?.[0], close = open && CLOSES.exec(q.slice(-40));
+  if (!open || !close) return q;
+  const inside = q.slice(open.length, q.length - close[0].length).trim();
+  return /\s/.test(inside) && !inside.includes(open[0]) ? inside + close[1] : q;
+}
 function plainQuestion(asked) {
   let q = asked.replace(/\s+/g, " ").trim();
   for (let was = ""; was !== q; ) {
     was = q;
-    const inside = WRAPPED.exec(q);
-    if (inside && !inside[2].includes(inside[1][0])) q = inside[2] + inside[3];
+    q = unwrapped(q);
     for (const front of FRONT) q = q.replace(front, "");
     q = q.replace(/^how to (?=\S)/i, "How do I ");
-    const end = BACK.exec(q);
-    if (end && end.index > 0 && /\s/.test(q.slice(0, end.index))) q = q.slice(0, end.index) + (/\?/.test(end[0]) ? "?" : "");
+    const cut = Math.max(0, q.length - 200), end = BACK.exec(q.slice(cut)), at = cut + (end?.index ?? 0);
+    if (end && at > 0 && /\s/.test(q.slice(0, at))) q = q.slice(0, at) + (/\?/.test(end[0]) ? "?" : "");
   }
   return inEnglish(q || asked.trim());
 }
