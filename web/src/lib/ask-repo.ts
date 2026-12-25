@@ -11,6 +11,7 @@ import { plainQuestion } from "./rag/plain-question";
 import { installsWith, usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
+import { lacksAmount } from "./how-much";
 import { definitionsOf, inTheirNames, namesIn, type Names } from "./option-names";
 import { currentDocs, olderAsked, type Older } from "./doc-versions";
 import { wholeTree, type Listing } from "./repo-tree";
@@ -359,7 +360,7 @@ export function askRepo(lib: Library, asked: string): Answer {
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
   const weak = r.sure !== undefined && r.sure < SURE;
-  const outcome = r.outcome === "found" && loose && weak ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
+  const outcome = r.outcome === "found" && ((loose && weak) || lacksAmount(question, r.quotes)) ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
   // Nobody can say the docs don't cover it when the question is in letters they don't use.
   const theirs = outcome === "refused" ? notTheirs(question, w.text) : null;
   if (theirs) return done({ outcome, quotes: [], absent: [], path: null, lines: [], also: [], language: theirs });
