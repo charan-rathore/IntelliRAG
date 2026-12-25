@@ -132,6 +132,7 @@ function Ask() {
           <>
             <p className="side-sum">{lib.docs.length} {lib.docs.length === 1 ? "doc" : "docs"} read{lib.left ? `, ${lib.left} more not read` : ""}</p>
             {lib.limited && <p className="side-sum">GitHub's hourly limit is up, so only the usual files were read. Open it again later for the rest.</p>}
+            {lib.older && <p className="side-sum">Docs for older versions ({someOf(lib.older.map((o) => o.version))}) are left out.</p>}
             {lib.unlisted && <p className="side-sum">This repo is so big that GitHub didn't list all of it. Missing: files in {someOf(lib.unlisted)}.</p>}
             <Files lib={lib} open={open?.path ?? null} cited={answer?.path ?? null} also={answer?.also.map((a) => a.path) ?? []} choose={choose} />
           </>

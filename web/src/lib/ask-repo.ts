@@ -11,10 +11,11 @@ import { plainQuestion } from "./rag/plain-question";
 import { usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
+import { currentDocs, olderAsked, type Older } from "./doc-versions";
 import { wholeTree, type Listing } from "./repo-tree";
 
 export type Doc = { path: string; text: string };
-export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
+export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Copies of the docs for earlier versions, left out so they can't answer for this one. */ older?: Older[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
 export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** The question is in this language and the docs aren't, so it couldn't be looked up. */ language?: string; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
@@ -24,10 +25,11 @@ const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONT
 const SKIP = /^(?:external[\w-]*|extern|deps|subprojects|submodules)\/|(?:^|\/)\.(?!github\/)[\w-]+\/|^\.github\/(?:skills|agents|instructions|prompts|chatmodes|copilot[\w-]*)|(?:^|\/)(?:claude|gemini|skill)\.md$|(?:^|\/)test[-_]?suites?\/|(?:^|\/)(?:node_modules|bower_components|vendor|vendored|(?:3rd|third)[-_]?part(?:y|ies)|fixtures?|__tests__|tests?|test-data|testdata|snapshots?|blog|templates?|template-[\w-]+|create-[\w-]+|i18n|locales?|translations?|_?archived?|requirements|announce(?:ments)?|releases?|release[-_]notes|whats?[-_]?new|changelogs?|changes)(?:\/|$)|(?:^|\/)(?:pull_request_template|issue_template|commit-convention|security|code[-_]of[-_]conduct|changes|changelog|history|news|releases?|release-notes|authors|contributors|codeowners|license|licence|copying|notice|third[-_]party.*|requirements.*|release[-_.]?\d.*|whats?[-_]?new.*|robots|cmakelists|humans|backers|sponsors)\.[a-z]+$|(?:^|\/)(?:docs?\/)?(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|nl|cs)(?:[-_][a-z]{2,4})?\/|\.(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|cn)(?:[-_][a-z]{2,4})?\.md$|readme[-_.](?!md)[a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
 
 /** What to read, most useful first. */
-export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] {
-  const rank = (p: string) => /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
-  return files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40))
-    .sort((a, b) => rank(a.path) - rank(b.path) || a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path)).map((f) => f.path);
+export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] { return docsOf(files).now; }
+function docsOf(files: Array<{ path: string; size?: number }>): { now: string[]; older: Older[] } {
+  const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
+  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
+  return { now: now.sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || a.localeCompare(b)), older };
 }
 
 /** AsciiDoc (much of Java's docs) the same way. Every line keeps its number. */
@@ -84,7 +86,7 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const readme = await readmeOf(repo).then((r) => { reached = true; return r; }).catch(() => null);
   if (!listed && !readme) throw new Unreadable(!reached ? "offline" : status === 409 ? "empty" : status === 404 ? "missing" : "offline");
   const tree = (listed?.tree ?? []).filter((e) => e.type === "blob").map(({ path, size }) => ({ path, ...(size === undefined ? {} : { size }) }));
-  const all = listed ? docsWorthReading(tree) : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
+  const { now, older } = docsOf(tree), all = listed ? now : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
   const want = all.filter((p) => p.toLowerCase() !== readme?.file.toLowerCase()).slice(0, MAX_FILES - 1), extra = facts.filter((p) => !want.includes(p)), got = new Map<string, string>();
   let done = 0, size = readme?.text.length ?? 0;
   const queue = [...want, ...extra], most = queue.length;
@@ -100,7 +102,7 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));
   // Some repos have no page of docs at all. Their licence and manifest still answer something.
   if (!docs.length && !files.length) throw new Unreadable("empty");
-  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
+  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(older.length ? { older } : {}), ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
 }
 
 type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[] };
@@ -255,6 +257,8 @@ export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   const told = (k: { quote: Quote; path: string; line: number }, also: Answer["also"] = [], example?: Answer["example"]) => done({ outcome: "found", quotes: [k.quote], absent: [], path: k.path, lines: [k.line], also, ...(example ? { example } : {}) });
   const fact = (f: Fact) => done({ outcome: f.quotes.length ? "found" : "refused", quotes: f.quotes, absent: [], path: f.path, lines: f.lines, also: [], ...(f.note ? { note: f.note } : {}), ...(f.live ? { live: f.live } : {}) });
+  const past = lib.older && olderAsked(lib.older, question);
+  if (past) return done({ outcome: "refused", quotes: [], absent: [], path: null, lines: [], also: [], note: `Only the current docs were read here, and ${past.version} has its own.`, link: { url: `https://github.com/${lib.repo}/tree/HEAD/${past.folder}`, text: `Open the ${past.version} docs on GitHub` } });
   const kind = lib.project ? factAsked(question, lib.repo) : null;
   if (kind && lib.project) {
     if (kind === "licence") {
