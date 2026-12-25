@@ -142,3 +142,8 @@ html:has(.lp), body:has(.lp) { background: #000; }
 @media (max-width: 860px) { .howto { grid-template-columns: 1fr; margin-top: 24px; } .howto li + li::before { display: none; } .howto button { min-height: 40px; } .more-bar { padding: 64px 14px; } .ww .ww-run li { padding: 0 20px; } .ask-go { height: 46px; padding: 0 16px; } .ask-go svg { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ww-run > div { animation: none; width: auto; } .ww-run ul[aria-hidden] { display: none !important; } .ww .ww-run ul { flex-wrap: wrap; } .more-panel { animation: none; } .tb-now, .tb-now i { animation: none; } .howto li::before, .ask-go { transition: none !important; } }
 .more-panel > section:first-child::before { display: none; } .more-panel > section:first-child > .band { padding-top: 24px; } .lp .more-panel > :is(.lp-agents, .lp-faq) { padding-top: 32px; }
+
+/* Questions newcomers ask, under the search box while it has the cursor. Same list as pages.css. */
+.ask-sheet { position: relative; } .ask-sheet .sug { top: 76px; left: 14px; right: 14px; }
+.sug { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0; padding: 12px 8px 8px; border-radius: 14px; background: #0a0d0b; box-shadow: inset 0 0 0 1px var(--line-2), 0 24px 60px rgb(0 0 0 / 0.7); } .sug p { margin: 0; padding: 0 12px 8px; font-size: 14px; color: var(--faint); }
+.sug li { padding: 11px 12px; border-radius: 9px; font-size: 16px; color: #c9d2cc; cursor: pointer; } .sug li:hover, .sug li[aria-selected="true"] { background: #0f2115; color: var(--fg); }

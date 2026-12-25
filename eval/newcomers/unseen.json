@@ -1,0 +1,19 @@
+{"about":"The last exam. Questions from YouTube comments and Reddit titles, labelled before the matcher saw them, after it was frozen.",
+"asked":[
+["good video! i want to ask should i already start to contribute to the projects of organisations or wait till they organisation announce new projects?","time-left|org-dropped|start|dates"],
+["Is it normal for them to ignore your pull request? lol","no-reply"],
+["Very very helpful All this rounds online hi hote hai na? Ya organization ke jaga jana padta hai???","what-is"],
+["What is pr","words"],
+["can you please tell in a little more detail what all you had already learned before you started contributing to projects?","good-enough|language"],
+["Bhaiya, from which month you started contributing in open source for GSOC?","time-left|dates"],
+["Not sure to participate in GSoC 2027","what-is|good-enough|start|time-left"],
+["I am particularly interested in finding an organization with an active community and supportive mentors. Could you please recommend some GSoC organizations","choose"],
+["How to choose an organisation in GSoC 2022?","choose"],
+["How to prepare for GSOC 2024","start|time-left|apply"],
+["I want to learn how to paticipate and contribute to open source projects, and I thought it would be a good idea to join Google's Summer of code this year","apply|start"],
+["Is it too late to start contributing for Gsoc 2025","time-left"],
+["should i start preparing for GSoC from now ? if YES , how ? when do you think should i start with the preparations ?","time-left"],
+["Are full time working professionals eligible for GSoC ?","eligible"],
+["To be able to create a proposal, I would first need to know how to the organisations' product works (I've not used most of it before though)","proposal|codebase"],
+["Preparation for GSOC 2025","time-left|start"]
+],"notOurs":["Any SOC analysts who have taken the GSOC?","Anyone worked as a GSOC operator before?","Finally got PR! What should I do next?","Application was returned due to me uploading the wrong copy of one document. Should I start a new PR application in the portal?","Can i reuse my proposal material in thesis?","How do you find a very good trading mentor?","Didi meri English thoda beek hai to ese kaise sahi kare place help me"]}

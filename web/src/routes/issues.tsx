@@ -121,7 +121,7 @@ function Issues() {
 
           <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
             {state.status === "loading" ? <Reading what={state.what} /> : null}
-            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}</p> : null}
+            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
             {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} /> : null}
             {state.status === "idle" || state.status === "error" ? (

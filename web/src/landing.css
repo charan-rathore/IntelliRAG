@@ -137,6 +137,7 @@
 .ask-where { margin: 0 0 8px; font-size: var(--t-base); color: var(--muted); }
 .ask-a { margin: 0; font-size: var(--t-2xl); line-height: 1.24; letter-spacing: -0.022em; font-weight: 500; text-wrap: pretty; } .ask-a[data-long] { font-size: var(--t-xl); line-height: 1.34; letter-spacing: -0.015em; }
 .ask-a q { quotes: none; color: var(--acc-text); }
+.ask-aside { margin: 14px 0 0; font-size: var(--t-base); line-height: 1.5; color: var(--fg); } .ask-aside a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .ask-src { margin: 14px 0 0; font-size: var(--t-base); line-height: 1.5; color: var(--muted); } .ask-src a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; } .ask-src a:hover { text-decoration-color: currentColor; }
 .ask-busy { margin: 0; display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--t-md); } .ask-busy i { width: 4px; height: 4px; margin-top: 7px; border-radius: 50%; background: currentColor; animation: dot 700ms infinite alternate; } .ask-busy i:nth-child(2) { animation-delay: 160ms; } .ask-busy i:nth-child(3) { animation-delay: 320ms; } @keyframes dot { from { opacity: 0.2; } }
 .ask-file { margin: 0; min-width: 0; border: 0 solid var(--box-line); border-left-width: 1px; background: var(--file); }

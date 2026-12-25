@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Cells } from "@/components/landing/squares/cells";
 import { ship } from "@/components/landing/squares/scenes";
 import { usePractice } from "@/components/practice-marks";
+import { StartBox } from "@/components/start-box";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -17,7 +18,7 @@ const PUBLISHED = "2026-12-23", UPDATED = "2026-12-25";
 const FAQ: Array<[string, string]> = [
   ["Do I need to be a good programmer to contribute to open source?", "No. You need to be able to read code patiently and follow instructions. Many first pull requests fix a confusing sentence in the docs, add a missing test, or correct an error message. Those get reviewed and merged like anything else."],
   ["How do I find a good first issue that isn't already taken?", "Search the issue number in the project's pull requests tab before you start. Labels like \"good first issue\" are often out of date: when we checked 72 issues that looked free across 16 popular projects, 30 already had an open pull request. The issue finder on this site does that check for you."],
-  ["Do I have to ask before I start working on an issue?", "Read the project's CONTRIBUTING file first, because projects differ. Some assign issues, some ask you to comment, and many are happy for you to just open a pull request. If it isn't written down, one short comment saying what you plan to do is enough."],
+  ["Do I have to ask before I start working on an issue?", "Read the project's CONTRIBUTING file first, because projects differ. Some assign issues, some ask you to comment, and many are happy for you to just open a pull request. If it isn't written down, one short comment saying what you plan to do is enough. For Google Summer of Code, always talk to the project first: Google says pull requests sent without that will likely get you rejected."],
   ["What if someone opens a pull request for my issue first?", "Look at theirs. If it's active, help it along: test it, or review it kindly. If it has been quiet for weeks, ask in the thread whether you can take over. Opening a second one without a word usually annoys everyone."],
   ["How long does it take for a pull request to be reviewed?", "Anything from an hour to a few weeks, since most maintainers are volunteers. If you've heard nothing after about a week, leave one polite comment. Projects that merged several outside pull requests this month will answer sooner than quiet ones."],
   ["Can I use AI to write my first contribution?", "Check the project's rules first: some welcome it, some want it disclosed, and some refuse it. Wherever it's allowed, you still have to understand every line, run the tests yourself and answer the review in your own words."],
@@ -67,7 +68,8 @@ function Guide() {
       <p><a className="pg-go" href={repoFrom(repo) ? `/issues?repo=${encodeURIComponent(project)}` : "/issues"}>{repoFrom(repo) ? `Find a free one in ${name}` : "Find a free one"}</a></p>
     </> },
     { id: "say-hello", title: "Say what you plan to do", body: <>
-      <p>Read the project's CONTRIBUTING file. It says how they like to work, and it's the first thing a reviewer will check. Unless it says otherwise, leave one short comment and start. You don't need to wait for permission.</p>
+      <p>Read the project's CONTRIBUTING file. It says how they like to work, and it's the first thing a reviewer will check. Unless it says otherwise, leave one short comment and start.</p>
+      <p><b>Aiming for Summer of Code?</b> Then talk first. Google warns that most projects want to hear from you before any pull request, and that skipping this <a href="https://developers.google.com/open-source/gsoc/faq" target="_blank" rel="noreferrer">will likely get you rejected</a>.</p>
       <Term title="A comment that works">{`I can reproduce this on [version, operating system].\nI think it comes from [file or function].\nI'd like to fix it by [one sentence]. I'll open a pull request this week unless someone is already on it.`}</Term>
     </> },
     { id: "set-it-up", title: "Get it running on your machine", body: <>
@@ -118,6 +120,7 @@ function Guide() {
           </div>
           <Cells scene={ship} still={7} className="pg-count" label="A branch leaves main, a failing test goes green, and it merges." />
         </header>
+        <StartBox />
         <ol className="path" aria-label="From your first line to a regular">{path.map((p) => (
           <li key={p.name} data-on={p.got ? "" : undefined} data-done={p.of && p.got === p.of ? "" : undefined}>
             <a href={p.to}>{p.name}</a><p>{p.what}</p>{!!p.got && <em>{p.got} of {p.of}</em>}
