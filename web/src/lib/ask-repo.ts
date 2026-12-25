@@ -7,14 +7,19 @@
 import { ruleAsked, ruleOf } from "./contributing-facts";
 import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
+import { notTheirs } from "./rag/ask-language";
 import { plainQuestion } from "./rag/plain-question";
-import { usualAsk, type Quote } from "./readme-asks";
+import { installsWith, usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
+import { lacksAmount } from "./how-much";
+import { definitionsOf, inTheirNames, namesIn, type Names } from "./option-names";
+import { currentDocs, olderAsked, type Older } from "./doc-versions";
+import { wholeTree, type Listing } from "./repo-tree";
 
 export type Doc = { path: string; text: string };
-export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
-export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
+export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Copies of the docs for earlier versions, left out so they can't answer for this one. */ older?: Older[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
+export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** The question is in this language and the docs aren't, so it couldn't be looked up. */ language?: string; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
 const MAX_FILES = 100, MAX_CHARS = 1_600_000;
 const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONTRIBUTING|INSTALL|BUILDING|HACKING)$/i;
@@ -23,10 +28,11 @@ const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONT
 const SKIP = /^(?:external[\w-]*|extern|deps|subprojects|submodules)\/|(?:^|\/)\.(?!github\/)[\w-]+\/|^\.github\/(?:skills|agents|instructions|prompts|chatmodes|copilot[\w-]*)|(?:^|\/)(?:claude|gemini|skill)\.md$|(?:^|\/)test[-_]?suites?\/|(?:^|\/)(?:node_modules|bower_components|vendor|vendored|(?:3rd|third)[-_]?part(?:y|ies)|fixtures?|__tests__|tests?|test-data|testdata|snapshots?|blog|templates?|template-[\w-]+|create-[\w-]+|i18n|locales?|translations?|_?archived?|requirements|announce(?:ments)?|releases?|release[-_]notes|whats?[-_]?new|changelogs?|changes)(?:\/|$)|(?:^|\/)(?:pull_request_template|issue_template|commit-convention|security|code[-_]of[-_]conduct|changes|changelog|history|news|releases?|release-notes|authors|contributors|codeowners|license|licence|copying|notice|third[-_]party.*|requirements.*|release[-_.]?\d.*|whats?[-_]?new.*|robots|cmakelists|humans|backers|sponsors)\.[a-z]+$|(?:^|\/)(?:docs?\/)?(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|nl|cs)(?:[-_][a-z]{2,4})?\/|\.(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|cn)(?:[-_][a-z]{2,4})?\.md$|readme[-_.](?!md)[a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
 
 /** What to read, most useful first. */
-export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] {
-  const rank = (p: string) => /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
-  return files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40))
-    .sort((a, b) => rank(a.path) - rank(b.path) || a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path)).map((f) => f.path);
+export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] { return docsOf(files).now; }
+function docsOf(files: Array<{ path: string; size?: number }>): { now: string[]; older: Older[] } {
+  const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
+  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
+  return { now: now.sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || a.localeCompare(b)), older };
 }
 
 /** AsciiDoc (much of Java's docs) the same way. Every line keeps its number. */
@@ -41,12 +47,44 @@ function fromAsciiDoc(text: string): string {
   }).join("\n");
 }
 /**
+ * Two things in Markdown that aren't sentences. The block of settings at the
+ * top of a page holds its title, and the line of a fold (<summary>) is the
+ * heading of what is inside. Every line keeps its number.
+ */
+function fromMarkdown(text: string): string {
+  const fence = /^(---|\+\+\+)[ \t]*\n/.exec(text)?.[1], folds = /<summary/i.test(text);
+  if (!fence && !folds) return text;
+  const lines = text.split("\n");
+  if (fence) {
+    const end = lines.findIndex((l, i) => i > 0 && i < 80 && l.trim() === fence), block = lines.slice(1, end);
+    // A page can also open with a rule. Settings are "name: value", and nothing else.
+    if (end > 0 && block.some((l) => /^\w[\w-]*\s*[:=]/.test(l)) && block.every((l) => !l.trim() || /^\s|^[#\-\]})]|^\w[\w.-]*\s*[:=]/.test(l))) {
+      const value = (l: string, key: string) => new RegExp(`^${key}\\s*[:=]\\s*(?:"(.+)"|'(.+)'|([^"'|>\\[{].*?))\\s*$`, "i").exec(l)?.slice(1).find(Boolean);
+      let titled = lines.slice(end + 1, end + 12).some((l) => /^# /.test(l));
+      for (let i = 0; i <= end; i++) {
+        const title = titled ? undefined : value(lines[i]!, "title"), about = value(lines[i]!, "(?:description|summary)");
+        if (title) titled = true;
+        lines[i] = title ? `# ${title}` : about ?? "";
+      }
+    }
+  }
+  if (folds) {
+    let code = false;
+    for (const [i, l] of lines.entries()) {
+      if (/^\s*(?:```|~~~)/.test(l)) code = !code;
+      const said = code ? null : /^\s*(?:<details[^>]*>\s*)?<summary[^>]*>\s*(.+?)\s*<\/summary>\s*$/i.exec(l)?.[1]?.replace(/<[^>]+>/g, "").replace(/^\W+(?=[\p{L}\p{N}`])/u, "").trim();
+      if (said) lines[i] = `#### ${said.replace(/^\*\*(.+)\*\*$/, "$1")}`;
+    }
+  }
+  return lines.join("\n");
+}
+/**
  * reStructuredText (Python's docs) as the engine reads Markdown: titles marked
  * as titles, images and link targets blanked. Every line keeps its number.
  */
 export function asMarkdown(path: string, text: string): string {
   if (/\.(?:adoc|asciidoc)$/i.test(path)) return fromAsciiDoc(text);
-  if (!/\.rst$/i.test(path) && !(/\.txt$/i.test(path) && /^[=\-~^]{4,}$/m.test(text))) return text;
+  if (!/\.rst$/i.test(path) && !(/\.txt$/i.test(path) && /^[=\-~^]{4,}$/m.test(text))) return fromMarkdown(text);
   const lines = text.split("\n"), rule = (l: string | undefined) => !!l && /^([=\-~^"'*+#`.:_])\1{2,}\s*$/.test(l), marks: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
@@ -76,20 +114,20 @@ export class Unreadable extends Error { constructor(readonly why: "missing" | "e
 const USUAL_FILES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/README.md", "docs/index.md", "INSTALL.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "CHANGELOG.md", "package.json", "pyproject.toml", "setup.py", "requirements.txt", "Cargo.toml", "go.mod", "CMakeLists.txt", "pom.xml", "build.gradle", "build.gradle.kts", "gradle.properties", "composer.json", "Package.swift", "mix.exs", "Makefile", "VERSION"];
 
 export async function readRepo(repo: string, onRead?: (done: number, of: number) => void): Promise<Library> {
-  type Tree = { tree: Array<{ path: string; type: string; size?: number }> };
+  const list = (ref: string, deep: boolean) => fetch(`https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null);
   let status = 0;
-  const listed = await fetch(`https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`).then((r) => { status = r.status; return r.ok ? (r.json() as Promise<Tree>) : null; }).catch(() => null);
+  const top = await list("HEAD", true), listed = top && (await wholeTree(top, repo, list));
   let reached = status > 0;
   const readme = await readmeOf(repo).then((r) => { reached = true; return r; }).catch(() => null);
   if (!listed && !readme) throw new Unreadable(!reached ? "offline" : status === 409 ? "empty" : status === 404 ? "missing" : "offline");
   const tree = (listed?.tree ?? []).filter((e) => e.type === "blob").map(({ path, size }) => ({ path, ...(size === undefined ? {} : { size }) }));
-  const all = listed ? docsWorthReading(tree) : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
+  const { now, older } = docsOf(tree), all = listed ? now : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
   const want = all.filter((p) => p.toLowerCase() !== readme?.file.toLowerCase()).slice(0, MAX_FILES - 1), extra = facts.filter((p) => !want.includes(p)), got = new Map<string, string>();
   let done = 0, size = readme?.text.length ?? 0;
   const queue = [...want, ...extra], most = queue.length;
   await Promise.all(Array.from({ length: 12 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
-      const text = size < MAX_CHARS || facts.includes(path) ? await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`).then((r) => (r.ok ? r.text() : "")).catch(() => "") : "";
+      const text = size < MAX_CHARS || facts.includes(path) ? await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "") : "";
       if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
       onRead?.(++done, most);
     }
@@ -99,10 +137,10 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));
   // Some repos have no page of docs at all. Their licence and manifest still answer something.
   if (!docs.length && !files.length) throw new Unreadable("empty");
-  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(listed ? {} : { limited: true as const }) };
+  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(older.length ? { older } : {}), ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
 }
 
-type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[] };
+type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[]; names?: Names };
 let joined: Whole | null = null;
 /** All the docs as one text, the line each file starts on, and the letters alone with the line each came from. */
 function whole(lib: Library): Whole {
@@ -133,16 +171,18 @@ function linesOf(w: Whole, quote: string, section = 0): number[] {
 const esc = (t: string) => t.replace(/[^\w]/g, "\\$&");
 /** What a package manager calls this project, which is often not what GitHub calls it. */
 function namesOf(lib: Library): string[] {
-  const name = lib.repo.split("/")[1]!, short = name.replace(/(?:\.js|-js|\.py|-python|-go|-rs)$/i, "");
+  const name = lib.repo.split("/")[1]!, short = name.replace(/(?:\.js|-js|\.py|-python|-go|-rs|[-.](?:docs?|documentation|website|site))$/i, "");
   const told = (lib.project?.files ?? []).filter((f) => f.path.split("/").length < 4).flatMap((f) => /(?:^|\/)(?:package|composer)\.json$/i.test(f.path) ? [/^\s{1,4}"name"\s*:\s*"([^"]+)"/m.exec(f.text)?.[1]] : /(?:^|\/)(?:pyproject|cargo)\.toml$/i.test(f.path) ? [/^name\s*=\s*"([^"]+)"/m.exec(f.text)?.[1]] : /(?:^|\/)setup\.py$/i.test(f.path) ? [/\bname\s*=\s*["']([^"']+)/.exec(f.text)?.[1]] : /\.gemspec$|\.podspec$/i.test(f.path) ? [/\.name\s*=\s*["']([^"']+)/.exec(f.text)?.[1]] : /\.(?:cs|fs)proj$/i.test(f.path) ? [/<PackageId>([^<$]+)</.exec(f.text)?.[1]] : /(?:^|\/)go\.mod$/i.test(f.path) ? [/^module (\S+)/m.exec(f.text)?.[1]] : []);
   return [...new Set([...told.filter((n): n is string => !!n && n.length > 1), short, name])];
 }
 const GETS = String.raw`(?:python3? -m )?(?:pip3? install|pipx install|npm (?:i|install|create)|npx|pnpm (?:add|create|dlx)|yarn (?:global )?add|bun add|deno add|cargo (?:add|install|binstall)|go (?:get|install)|brew install|gem install|bundle add|uv (?:add|tool install)|conda install|composer (?:require|global require)|dotnet (?:add package|add \S+ package|tool install)|Install-Package|nuget install|apt(?:-get)? install|dnf install|pacman -S|choco install|scoop install|winget install|docker (?:pull|run)|helm (?:install|repo add)|luarocks install|nimble install|opam install|cabal install|mix archive\.install|pod |gem )`;
 /** "How do I install it?" wants the command that names this project, not one for something it needs. */
 function installOf(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
-  const names = namesOf(lib);
-  if (!/\binstall(?:ed|ing|ation)?\b/i.test(question) || contentTokens(question.replace(new RegExp(names.map(esc).join("|"), "ig"), "")).length > 1) return null;
+  const names = namesOf(lib), { rest, runs } = installsWith(question);
+  if (!/\binstall(?:ed|ing|ation)?\b/i.test(question) || contentTokens(rest.replace(new RegExp(names.map(esc).join("|"), "ig"), "")).length > 1) return null;
   const cmd = new RegExp(`(?:^|[\\s$>`+"`"+`])(?:sudo )?(${GETS}[^`+"`"+`\\n]*?(?:^|[\\s"'@/=:])(?:[\\w]+-)?(?:${names.map(esc).join("|")})(?![\\w-]|\\.[A-Za-z])[^`+"`"+`\\n]*)`, "i"), listed = new RegExp(`^\\s*((?:gem|pod)\\s+["'](?:${names.map(esc).join("|")})["'].*|\\.package\\s*\\(.*(?:${names.map(esc).join("|")}).*|(?:implementation|api|compile)\\b.*(?:${names.map(esc).join("|")}).*)$`, "i");
+  // "--namespace keda" names where it goes. The thing being installed is outside the options.
+  const itself = new RegExp(`(?:^|[\\s"'@/=:-])(?:${names.map(esc).join("|")})(?![\\w-])`, "i");
   let best: { quote: Quote; path: string; line: number; worth: number } | null = null;
   lib.docs.forEach((d, i) => {
     // Old releases and parts nobody ships any more have install pages too.
@@ -151,13 +191,15 @@ function installOf(lib: Library, question: string): { quote: Quote; path: string
     asMarkdown(d.path, d.text).split("\n").forEach((l, n) => {
       if (/^\s*(?:```|~~~)/.test(l)) { code = !code; return; }
       if (!code && /^#{1,6} /.test(l)) heading = l;
-      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110 || /\bskills? add\b|\buninstall\b/i.test(c)) return;
+      const c = (cmd.exec(l) ?? (code ? listed.exec(l) : null))?.[1]?.replace(/\s+#.*$/, "").trim(); if (!c || c.length > 110 || !runs(c) || /\bskills? add\b|\buninstall\b/i.test(c)) return;
       const inline = !code && !/^(?: {4}|\t|\s*[$>] )/.test(l) && !l.includes("`"); if (inline) return;
       // The README's install section before a page about one plugin of it, and the project before its extras.
-      const worth = (i ? 0 : 3) + (/install|get(?:ting)? started|quick|set ?up|usage/i.test(heading) ? 2 : 0) - (/-r |\[|uninstall|<|plugin|\.\.\./i.test(c) ? 2 : 0) - (/upgrad|develop|contribut|test/i.test(heading + d.path) ? 3 : 0) - Math.min(2, i / 20);
+      const worth = (i ? 0 : 3) + (/install|get(?:ting)? started|quick|set ?up|usage/i.test(heading) ? 2 : 0) - (/-r |\[|uninstall|<|plugin|\.\.\./i.test(c) ? 2 : 0) - (/upgrad|develop|contribut|test/i.test(heading + d.path) ? 3 : 0) - (itself.test(c.replace(/\s-{1,2}[\w-]+[ =]\S+/g, "")) ? 0 : 3) - Math.min(2, i / 20);
       if (!best || worth > best.worth) best = { quote: { heading: null, text: c }, path: d.path, line: n + 1, worth };
     });
   });
+  // Asked about one way to install it, another way isn't the answer.
+  if (rest !== question) return best;
   return best ?? sectionOn(lib, /^\W*(?:how to )?(?:install\w*|get(?:ting)? started|quick ?start|set ?up)\b(?!.*(?:qt|depend|prereq|require|develop))/i, /\binstall|\bdownload|instructions?\b/i);
 }
 /** The section that is about this, opened at its first step: a command if it has one, or what it says. */
@@ -186,6 +228,30 @@ function listingAt(text: string, line: number): Answer["example"] {
   const lines = text.split("\n"); let open = -1;
   for (let i = 0; i < line - 1; i++) if (/^\s*(?:```|~~~)/.test(lines[i]!)) open = open < 0 ? i : -1;
   return open < 0 ? undefined : exampleAfter(lines.slice(open).join("\n"), 0) && { ...exampleAfter(lines.slice(open).join("\n"), 0)!, line: open + 2 };
+}
+
+/** The docs ask this very question in a heading, so what they say under it is the answer. */
+function askedInDocs(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
+  const want = bones(question.replace(/^(?:so|and|hey|ok|please),?\s+/i, ""));
+  if (contentTokens(question).length < 2 || want.length < 8) return null;
+  for (const d of lib.docs) {
+    const lines = asMarkdown(d.path, d.text).split("\n"); let code = false;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\s*(?:```|~~~)/.test(lines[i]!)) { code = !code; continue; }
+      if (code || !/^#{1,6}\s/.test(lines[i]!) || bones(lines[i]!.replace(/\{#[\w-]+\}\s*$/, "")) !== want) continue;
+      let shown = false;
+      for (let n = i + 1; n < Math.min(lines.length, i + 40) && !/^#{1,6}\s/.test(lines[n]!); n++) {
+        const l = lines[n]!, listing = /^\s*(?:```|~~~)/.test(l);
+        if (listing) { shown = !shown; continue; }
+        const text = shown ? l.replace(/^\s*[$>]\s+/, "").trim() : l.replace(/<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(?:[-*+>]\s+|\d+\.\s+|:::\w*\s*)/, "").trim();
+        if (shown ? !text || /^(?:#|\/\/)/.test(text) : (text.match(/\p{L}{2,}/gu)?.length ?? 0) < 3 || /^(?:import|export)\s|^\|/.test(text)) continue;
+        // A paragraph set over several lines is read to the end of its sentence.
+        let whole = text; for (let m = n + 1; !shown && !/[.!?:]["')*_`]*$/.test(whole) && lines[m]?.trim() && !/^\s*(?:[-*+>#|]|\d+\.|```)/.test(lines[m]!) && whole.length < 400; m++) whole += ` ${lines[m]!.trim()}`;
+        return { quote: { heading: null, text: shown ? whole : /^.{40,420}?[.!?](?=\s|$)/.exec(whole)?.[0] ?? whole.slice(0, 420) }, path: d.path, line: n + 1 };
+      }
+    }
+  }
+  return null;
 }
 
 const GUIDE = /(?:^|\/)contributing\.(?:md|rst|txt)$|(?:^|\/)contributing$/i;
@@ -254,6 +320,8 @@ export function askRepo(lib: Library, asked: string): Answer {
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   const told = (k: { quote: Quote; path: string; line: number }, also: Answer["also"] = [], example?: Answer["example"]) => done({ outcome: "found", quotes: [k.quote], absent: [], path: k.path, lines: [k.line], also, ...(example ? { example } : {}) });
   const fact = (f: Fact) => done({ outcome: f.quotes.length ? "found" : "refused", quotes: f.quotes, absent: [], path: f.path, lines: f.lines, also: [], ...(f.note ? { note: f.note } : {}), ...(f.live ? { live: f.live } : {}) });
+  const past = lib.older && olderAsked(lib.older, question);
+  if (past) return done({ outcome: "refused", quotes: [], absent: [], path: null, lines: [], also: [], note: `Only the current docs were read here, and ${past.version} has its own.`, link: { url: `https://github.com/${lib.repo}/tree/HEAD/${past.folder}`, text: `Open the ${past.version} docs on GitHub` } });
   const rule = ruleAsked(question); if (rule) return fact(ruleOf(lib.docs, lib.project, rule));
   const kind = lib.project ? factAsked(question, lib.repo) : null;
   if (kind && lib.project) {
@@ -286,11 +354,18 @@ export function askRepo(lib: Library, asked: string): Answer {
     const absent = missingVersions(own.quote.text, question);
     return absent.length ? done({ outcome: "refused", quotes: [], absent, path: null, lines: [], also: [] }) : told(own);
   }
+  const same = askedInDocs(lib, question) ?? askedInDocs(lib, asked);
+  if (same) return told(same);
+  const asIs = definitionsOf(lib.docs, question), [defined, ...others] = asIs.length ? asIs : definitionsOf(lib.docs, inTheirNames(question, (w.names ??= namesIn(w.text))));
+  if (defined) return done({ outcome: "found", quotes: [defined, ...others].map((d) => ({ heading: null, text: d.text })), absent: [], path: defined.path, lines: [defined.line], also: others.map((d) => ({ path: d.path, line: d.line, heading: null })) });
   const r = askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
   const weak = r.sure !== undefined && r.sure < SURE;
-  const outcome = r.outcome === "found" && loose && weak ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
+  const outcome = r.outcome === "found" && ((loose && weak) || lacksAmount(question, r.quotes)) ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
+  // Nobody can say the docs don't cover it when the question is in letters they don't use.
+  const theirs = outcome === "refused" ? notTheirs(question, w.text) : null;
+  if (theirs) return done({ outcome, quotes: [], absent: [], path: null, lines: [], also: [], language: theirs });
   if (outcome === "refused") return done({ outcome, quotes: [], absent: r.absent, path: null, lines: [], also: [] });
   const first = hits.find((h) => h.length)?.[0];
   if (first === undefined) return done({ outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });

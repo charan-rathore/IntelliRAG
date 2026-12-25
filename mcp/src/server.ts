@@ -63,14 +63,16 @@ function pick(id?: string): Corpus {
 function keep(c: Corpus) {
   corpora.set(c.id, c);
   current = c;
-  return { corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length };
+  return { corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length };
 }
 
 function render(answer: ReturnType<typeof ask>): string {
   const lines: string[] = [];
   if (answer.reading?.mode && answer.reading.mode !== "fresh") lines.push(`Reading: ${answer.reading.why}`);
   if (answer.refused) {
-    lines.push(`REFUSED. ${answer.reason}`, "Say the source does not establish this. Do not answer from memory.");
+    lines.push(`REFUSED. ${answer.reason}`, answer.unread
+      ? `${answer.unread} So say it wasn't found in the ${answer.files} files read, not that it doesn't exist. Do not answer from memory.`
+      : "Say the source does not establish this. Do not answer from memory.");
   } else {
     lines.push(`${answer.passages.length} supported passage${answer.passages.length === 1 ? "" : "s"} from ${answer.origin}:`);
     for (const p of answer.passages) lines.push("", `[${p.ref}] ${p.file}${p.heading ? ` › ${p.heading}` : ""}${p.symbol ? ` (${p.symbol})` : ""}`, p.text);
@@ -81,8 +83,8 @@ function render(answer: ReturnType<typeof ask>): string {
 
 async function call(name: string, a: any): Promise<{ text: string; data: unknown }> {
   switch (name) {
-    case "index_folder": { const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all")); return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.`, data: r }; }
-    case "index_github": { const r = keep(await githubCorpus(a.repo, { ref: a.ref, include: a.include, token: process.env.GITHUB_TOKEN })); return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.`, data: r }; }
+    case "index_folder": { const r = keep(folderCorpus(a.path ?? ".", a.include ?? "all")); return { text: `Indexed ${r.files} files (${r.passages} passages) as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r }; }
+    case "index_github": { const r = keep(await githubCorpus(a.repo, { ref: a.ref, include: a.include, token: process.env.GITHUB_TOKEN })); return { text: `Indexed ${r.files} files (${r.passages} passages) from ${r.origin} as ${r.corpus}.${r.unread ? ` ${r.unread}` : ""}`, data: r }; }
     case "ask": {
       if (typeof a.question !== "string") throw new Error("Missing or invalid required argument: question (a string to answer from the corpus).");
       const r = ask(pick(a.corpus), a.question, a.session);
@@ -93,7 +95,7 @@ async function call(name: string, a: any): Promise<{ text: string; data: unknown
       const r = search(pick(a.corpus), a.query, Math.min(20, Math.max(1, Number(a.limit) || 8))); return { text: r.map((p) => `[${p.ref}] ${p.score} ${p.file}${p.heading ? ` › ${p.heading}` : ""}`).join("\n") || "No candidates.", data: r }; }
     case "feedback": { const ok = feedback(String(a.session), String(a.ref), Boolean(a.helpful), current ?? undefined); return { text: ok ? "Noted. Questions worded like this one will find that passage." : "Ask something in this session first.", data: { ok } }; }
     case "new_topic": { resetSession(String(a.session)); return { text: "The next question will be searched on its own.", data: { ok: true } }; }
-    case "sources": { const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, passages: c.rows.length, current: c === current })); return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files`).join("\n") || "Nothing indexed yet.", data: r }; }
+    case "sources": { const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current })); return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r }; }
     default: throw new Error(`Unknown tool ${name}`);
   }
 }
