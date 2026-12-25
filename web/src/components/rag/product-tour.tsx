@@ -186,12 +186,3 @@ export function ProductTour({
     </div>
   );
 }
-
-export function TourLauncher({ onStart }: { onStart: () => void }) {
-  return (
-    <Button onClick={onStart} className="min-h-11" data-tour="tour-launch">
-      <Play className="size-4" />
-      Watch the guided tour
-    </Button>
-  );
-}

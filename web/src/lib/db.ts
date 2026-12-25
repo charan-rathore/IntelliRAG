@@ -39,8 +39,6 @@ export function currentDbSource(): DbSource {
   return getDatabaseUrl() ? "neon" : "pglite";
 }
 
-export const dbSource: DbSource = currentDbSource();
-
 /** Vercel/Lambda functions cannot open PGLite's wasm image. Use the memory corpus instead. */
 export function vercelWithoutDatabase() {
   if (globalEphemeral.__intelliragForceEphemeral__) return true;

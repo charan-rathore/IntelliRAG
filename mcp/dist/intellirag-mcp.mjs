@@ -2679,7 +2679,6 @@ function retrieveFromRows(opts) {
     missing: rawCoverage.missing.map((t) => surfaceTerm(query, t))
   };
   const assembleMs = performance.now() - assembleStart;
-  const packedIds = new Set(packed.map((c) => c.chunkId));
   const denseSlugRanks = firstSlugRanks(dense);
   const classified = classifyEvidence({
     query,
