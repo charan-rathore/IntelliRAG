@@ -45,12 +45,44 @@ function fromAsciiDoc(text: string): string {
   }).join("\n");
 }
 /**
+ * Two things in Markdown that aren't sentences. The block of settings at the
+ * top of a page holds its title, and the line of a fold (<summary>) is the
+ * heading of what is inside. Every line keeps its number.
+ */
+function fromMarkdown(text: string): string {
+  const fence = /^(---|\+\+\+)[ \t]*\n/.exec(text)?.[1], folds = /<summary/i.test(text);
+  if (!fence && !folds) return text;
+  const lines = text.split("\n");
+  if (fence) {
+    const end = lines.findIndex((l, i) => i > 0 && i < 80 && l.trim() === fence), block = lines.slice(1, end);
+    // A page can also open with a rule. Settings are "name: value", and nothing else.
+    if (end > 0 && block.some((l) => /^\w[\w-]*\s*[:=]/.test(l)) && block.every((l) => !l.trim() || /^\s|^[#\-\]})]|^\w[\w.-]*\s*[:=]/.test(l))) {
+      const value = (l: string, key: string) => new RegExp(`^${key}\\s*[:=]\\s*(?:"(.+)"|'(.+)'|([^"'|>\\[{].*?))\\s*$`, "i").exec(l)?.slice(1).find(Boolean);
+      let titled = lines.slice(end + 1, end + 12).some((l) => /^# /.test(l));
+      for (let i = 0; i <= end; i++) {
+        const title = titled ? undefined : value(lines[i]!, "title"), about = value(lines[i]!, "(?:description|summary)");
+        if (title) titled = true;
+        lines[i] = title ? `# ${title}` : about ?? "";
+      }
+    }
+  }
+  if (folds) {
+    let code = false;
+    for (const [i, l] of lines.entries()) {
+      if (/^\s*(?:```|~~~)/.test(l)) code = !code;
+      const said = code ? null : /^\s*(?:<details[^>]*>\s*)?<summary[^>]*>\s*(.+?)\s*<\/summary>\s*$/i.exec(l)?.[1]?.replace(/<[^>]+>/g, "").replace(/^\W+(?=[\p{L}\p{N}`])/u, "").trim();
+      if (said) lines[i] = `#### ${said.replace(/^\*\*(.+)\*\*$/, "$1")}`;
+    }
+  }
+  return lines.join("\n");
+}
+/**
  * reStructuredText (Python's docs) as the engine reads Markdown: titles marked
  * as titles, images and link targets blanked. Every line keeps its number.
  */
 export function asMarkdown(path: string, text: string): string {
   if (/\.(?:adoc|asciidoc)$/i.test(path)) return fromAsciiDoc(text);
-  if (!/\.rst$/i.test(path) && !(/\.txt$/i.test(path) && /^[=\-~^]{4,}$/m.test(text))) return text;
+  if (!/\.rst$/i.test(path) && !(/\.txt$/i.test(path) && /^[=\-~^]{4,}$/m.test(text))) return fromMarkdown(text);
   const lines = text.split("\n"), rule = (l: string | undefined) => !!l && /^([=\-~^"'*+#`.:_])\1{2,}\s*$/.test(l), marks: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
@@ -196,6 +228,30 @@ function listingAt(text: string, line: number): Answer["example"] {
   return open < 0 ? undefined : exampleAfter(lines.slice(open).join("\n"), 0) && { ...exampleAfter(lines.slice(open).join("\n"), 0)!, line: open + 2 };
 }
 
+/** The docs ask this very question in a heading, so what they say under it is the answer. */
+function askedInDocs(lib: Library, question: string): { quote: Quote; path: string; line: number } | null {
+  const want = bones(question.replace(/^(?:so|and|hey|ok|please),?\s+/i, ""));
+  if (contentTokens(question).length < 2 || want.length < 8) return null;
+  for (const d of lib.docs) {
+    const lines = asMarkdown(d.path, d.text).split("\n"); let code = false;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\s*(?:```|~~~)/.test(lines[i]!)) { code = !code; continue; }
+      if (code || !/^#{1,6}\s/.test(lines[i]!) || bones(lines[i]!.replace(/\{#[\w-]+\}\s*$/, "")) !== want) continue;
+      let shown = false;
+      for (let n = i + 1; n < Math.min(lines.length, i + 40) && !/^#{1,6}\s/.test(lines[n]!); n++) {
+        const l = lines[n]!, listing = /^\s*(?:```|~~~)/.test(l);
+        if (listing) { shown = !shown; continue; }
+        const text = shown ? l.replace(/^\s*[$>]\s+/, "").trim() : l.replace(/<[^>]+>|!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(?:[-*+>]\s+|\d+\.\s+|:::\w*\s*)/, "").trim();
+        if (shown ? !text || /^(?:#|\/\/)/.test(text) : (text.match(/\p{L}{2,}/gu)?.length ?? 0) < 3 || /^(?:import|export)\s|^\|/.test(text)) continue;
+        // A paragraph set over several lines is read to the end of its sentence.
+        let whole = text; for (let m = n + 1; !shown && !/[.!?:]["')*_`]*$/.test(whole) && lines[m]?.trim() && !/^\s*(?:[-*+>#|]|\d+\.|```)/.test(lines[m]!) && whole.length < 400; m++) whole += ` ${lines[m]!.trim()}`;
+        return { quote: { heading: null, text: shown ? whole : /^.{40,420}?[.!?](?=\s|$)/.exec(whole)?.[0] ?? whole.slice(0, 420) }, path: d.path, line: n + 1 };
+      }
+    }
+  }
+  return null;
+}
+
 const GUIDE = /(?:^|\/)contributing\.(?:md|rst|txt)$|(?:^|\/)contributing$/i;
 const RUNS = /^\s*(?:[-*]\s+|[$>]\s*|\d+\.\s*)?(?:cd \S+ && )?((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|just|make|php|vendor\/bin\/|\.\/)\s*)?(?:pytest|phpunit(?:\.phar)?|rspec|ctest|busted|bats|swift test|mix test|meson test|rake spec|tox|nox|unittest|npm (?:run )?test|npm t|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?:\w+:)?test|mvn (?:clean )?test|dotnet test|rake test|composer (?:run )?test[\w:-]*|hatch test|(?<=make |just )tests?)(?![\w./-])[^`#\n]*)/;
 const TESTING = (question: string) => /\brun(?:ning)?\b.*\btests?\b|\btests? (?:suite|locally|command)\b/i.test(question) && !contentTokens(question.replace(/\b(?:run|running|tests?|suite|local|locally|command|all|unit|project|repo)\b/gi, "")).length;
@@ -295,6 +351,8 @@ export function askRepo(lib: Library, asked: string): Answer {
     const absent = missingVersions(own.quote.text, question);
     return absent.length ? done({ outcome: "refused", quotes: [], absent, path: null, lines: [], also: [] }) : told(own);
   }
+  const same = askedInDocs(lib, question) ?? askedInDocs(lib, asked);
+  if (same) return told(same);
   const asIs = definitionsOf(lib.docs, question), [defined, ...others] = asIs.length ? asIs : definitionsOf(lib.docs, inTheirNames(question, (w.names ??= namesIn(w.text))));
   if (defined) return done({ outcome: "found", quotes: [defined, ...others].map((d) => ({ heading: null, text: d.text })), absent: [], path: defined.path, lines: [defined.line], also: others.map((d) => ({ path: d.path, line: d.line, heading: null })) });
   const r = askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
