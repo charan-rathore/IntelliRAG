@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { askFirstFor, claimingOf, testCommandIn } from "../contributing-facts";
-import { buildGuide, locateFiles, notOneTask, rankIssues, reporterHasIt, type ScoutIssue } from "./issue-scout";
+import { buildGuide, extractRepro, locateFiles, notOneTask, rankIssues, reporterHasIt, type ScoutIssue } from "./issue-scout";
 
 const now = new Date("2026-12-26T12:00:00Z");
 const issue = (over: Partial<ScoutIssue>): ScoutIssue => ({ number: 1, title: "Crash on empty input", body: "", url: "", labels: ["bug"], comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-24T00:00:00Z", assignees: [], author: "someone", ...over });
@@ -113,4 +113,46 @@ it("the project's own name is no clue to a file", () => {
 it("tells you to try it on the newest code, because an open issue may be fixed already", () => {
   const [s] = rankIssues([issue({ body: "## Steps to reproduce\n1. Run it with an empty file\n2. See the crash" })], null, {}, now);
   assert.match(buildGuide(s!, [], [], null).map((g) => g.detail).join(" "), /somebody fixed it without closing this/);
+});
+
+describe("a report written in a form with one description box (railtracks 1967)", () => {
+  const body = `### Description
+
+I expected the choices in a \`Literal\` to reach the model when the parameter is optional.
+
+Output on main (3c7609e):
+
+\`\`\`
+optional {'anyOf': [{'type': 'object'}]}
+\`\`\`
+
+### Reproduction
+
+\`\`\`python
+print(Tool.from_function(search))
+\`\`\`
+
+### System info
+
+\`\`\`shell
+Python 3.13
+\`\`\`
+`;
+  const r = extractRepro(body);
+  it("runs the code under Reproduction, not what was printed", () => {
+    assert.equal(r.codeBlocks[0], "print(Tool.from_function(search))");
+    assert.match(r.outputs[0]!, /anyOf/);
+  });
+  it("finds what was expected and what happened", () => {
+    assert.match(r.expected!, /^I expected the choices in a `Literal` to reach the model/);
+    assert.match(r.actual!, /'type': 'object'/);
+    assert.ok(!r.missing.some((m) => /expected|actually happened/.test(m)));
+  });
+  it("still says so when nothing was expected", () => assert.ok(["It crashes. An expected value is null.", "It took longer than I expected. Both had changed the same files."].every((b) => extractRepro(b).missing.some((m) => /expected/.test(m)))));
+});
+
+it("says what holds an issue up before what's good about it", () => {
+  const [s] = rankIssues([issue({ body: "I'm working on this." })], null, {}, now);
+  assert.equal(s!.reasons[0]!.sign, "-");
+  assert.match(s!.reasons[0]!.text, /already on it/);
 });
