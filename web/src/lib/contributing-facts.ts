@@ -159,6 +159,48 @@ export function barredBy(rule: LabelRule, labels: string[], all: string[]): stri
   return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project closes pull requests for issues without it.` : undefined;
 }
 
+/**
+ * What a project asks of you before the pull request, when breaking it costs you the work: wait for a yes unless the
+ * issue has a label, be assigned, review somebody else's change first, sign every commit. And the opposite, "you don't
+ * need permission", which is worth knowing too.
+ */
+const WITHOUT = new RegExp(String.raw`\b(?:don't|do not|never|please avoid)\b[^.]{0,30}\b(?:PR|pull requests?|work|start\w*)\b[^.]{0,30}\bissues? (?:without|that (?:don't|do not|doesn't) have|not label\w* (?:with )?)\s*(?:an? |the )?([^.]{2,60}?)\s*labels?\b`, "i");
+const BEFORE: RegExp[] = [
+  /\b(?:a )?maintainers? (?:will )?(?:then )?assigns? (?:it|the issue|them) to you\b|\b(?:must|need to|have to|should) be assigned\b|\bonly (?:work on|open|submit)\b[^.]{0,60}\bassigned\b/i,
+  /\bwait for (?:a |the )?maintainers?(?:'s)? (?:to )?(?:approv\w*|assign\w*|confirm\w*|go[- ]ahead)\b(?![^.]*\bnot\b)/i,
+  /\breview (?:from|by) another contributor\b|\breview (?:someone|somebody) else's (?:pull request|PR)\b/i,
+  /\b(?:at most|no more than|up to|keep to|limit\w* to|maximum of) \w+ open (?:pull requests|PRs)\b/i,
+  /\bcommits? (?:must|need to|have to|should) be (?:\w+ )?(?:signed|verified)(?! off)\b|\b(?:GPG|SSH)[- ]sign\w*|\bverified signature/i,
+];
+const FREE = /\b(?:do not|don't) (?:need|have to)\b[^.]{0,30}\b(?:permission|assign\w*|approval)\b/i;
+export type Claiming = { rules: Array<{ text: string; path: string; line: number }>; label: string | null; free: boolean };
+export function claimingOf(docs: File[]): Claiming {
+  const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
+  const plain = says.map((s) => ({ s, t: tidy(s.text).replace(/\*\*/g, "").replace(/[\u2018\u2019]/g, "'") }));
+  const label = plain.map(({ t }) => WITHOUT.exec(t.replace(/`/g, ""))?.[1]).find(Boolean)?.trim().toLowerCase() ?? null;
+  const rules: Claiming["rules"] = [];
+  for (const is of [WITHOUT, ...BEFORE]) {
+    // The label rule already says to wait for a yes; the same thing said again further down adds nothing.
+    if (is === BEFORE[1] && label) continue;
+    const hit = plain.find(({ t }) => is.test(t.replace(/`/g, "")) && !FREE.test(t));
+    if (hit && !rules.some((r) => r.line === hit.s.line)) rules.push({ text: hit.t.replace(/`/g, ""), path: hit.s.path, line: hit.s.line });
+  }
+  return { rules, label, free: !label && plain.some(({ t }) => FREE.test(t)) };
+}
+/** Why this issue needs a yes first, or nothing. A label the project doesn't use is ignored. */
+export function askFirstFor(c: Claiming, labels: string[], all: string[]): string | undefined {
+  const same = (l: string) => l.toLowerCase().replace(/[-_]/g, " ") === c.label!.replace(/[-_]/g, " ");
+  return c.label && all.some(same) && !labels.some(same) ? `It doesn't have the ${c.label} label, and this project wants a maintainer's yes before a pull request for those.` : undefined;
+}
+
+/** The test command the guide gives, which beats a guess from the build files. A guide for two languages gives two, so the guess picks between them. */
+export function testCommandIn(docs: File[], guess: string | null = null): string | null {
+  const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !THEIRS.test(s.heading));
+  const cmds = says.flatMap((s) => (s.code ? [s.text.replace(/^[$>]\s*/, "")] : [...s.text.matchAll(/`([^`]+)`/g)].map((m) => m[1]!))).map((c) => c.replace(/\s+#.*$/, "").trim());
+  const runs = cmds.filter((c) => c.length < 110 && RUNS.test(c) && !ONE.test(c)), tool = guess?.split(" ")[0];
+  return (/^(?:make|just|tox|nox)\b/.test(runs[0] ?? "") ? runs[0] : runs.find((c) => tool && c.split(/\s+/).includes(tool)) ?? runs[0]) ?? null;
+}
+
 /** What the project's rules say. Never null: when nothing is written down, that's the answer. */
 export function ruleOf(docs: File[], project: Project | undefined, rule: Rule): Fact {
   const all = new Map([...docs, ...(project?.files ?? [])].map((f) => [f.path, f])), rankOf = (p: string) => (GUIDE.test(p) ? 1 + p.split("/").length : rule === "ai" && AI_PAGE.test(p) ? 0 : rule === "ai" && AGENTS.test(p) ? 6 : PR_TEMPLATE.test(p) ? (rule === "ai" || rule === "changelog" || rule === "agreement" ? 5 : 9) : DEV.test(p) ? 7 : /^readme/i.test(p) ? 8 : 99);

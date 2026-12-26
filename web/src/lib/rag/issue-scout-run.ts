@@ -5,7 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
-import { barredBy, gateOf, labelRule, PR_TEMPLATE } from "../contributing-facts";
+import { askFirstFor, barredBy, claimingOf, gateOf, labelRule, PR_TEMPLATE, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import { GithubApiError, githubApi } from "./github";
 import {
@@ -223,7 +223,9 @@ export async function scoutRepository(input: {
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3);
   const read = await Promise.all(rules.map((path) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
     .then((r) => ({ path, text: new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0))) })).catch(() => null)));
-  const gate = gateOf(read.filter((f) => f !== null));
+  const guides = read.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
+  if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0]!.path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
+  else if (claiming.free) notes.unshift("You don't need permission to start here, its contributing guide says so. Leave a comment that you're on it, so nobody does it twice.");
   if (gate) notes.unshift(`${gate.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate.path} says: "${gate.text.replace(/[*`]/g, "")}"`);
 
   let packageJson: { scripts?: Record<string, string> } | null = null;
@@ -232,7 +234,7 @@ export async function scoutRepository(input: {
       .then((r) => (r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null))
       .catch(() => null);
   }
-  const testCommand = guessTestCommand(files, packageJson);
+  const guess = guessTestCommand(files, packageJson), testCommand = testCommandIn(guides, guess) ?? guess;
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -262,7 +264,7 @@ export async function scoutRepository(input: {
     fixes.set(n, { number: newest.number, url: newest.html_url, count: (was?.count ?? 0) + 1 });
   }
   const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
-  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), barred: barredBy(rule, i.labels, known) }));
+  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), barred: barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
@@ -308,7 +310,7 @@ export async function scoutRepository(input: {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
-  const named = ranked.map((s) => locateFiles(s.issue, files));
+  const named = ranked.map((s) => locateFiles(s.issue, files, undefined, repo));
   const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: named[i]! }))) : null;
   if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
 
