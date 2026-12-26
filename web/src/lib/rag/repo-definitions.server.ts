@@ -11,10 +11,19 @@ const MAX_FILE = 600_000, MAX_TEXT = 80_000_000;
 const KEEP_MS = 10 * 60_000, KEEP = 4;
 const kept = new Map<string, { at: number; index: DefinitionIndex }>();
 
+/** Reads under way, so asking twice at once downloads once. */
+const reading = new Map<string, Promise<DefinitionIndex | null>>();
+
 /** Null when the archive can't be read, or is too big to read in time. Callers fall back to file names. */
 export async function repoDefinitions(owner: string, repo: string, branch: string, now = Date.now()): Promise<DefinitionIndex | null> {
   const key = `${owner}/${repo}@${branch}`.toLowerCase(), was = kept.get(key);
   if (was && now - was.at < KEEP_MS) return was.index;
+  const already = reading.get(key) ?? readDefinitions(owner, repo, branch, key, now).finally(() => reading.delete(key));
+  reading.set(key, already);
+  return already;
+}
+
+async function readDefinitions(owner: string, repo: string, branch: string, key: string, now: number): Promise<DefinitionIndex | null> {
   try {
     let text = 0;
     const docs: Array<{ path: string; text: string }> = [];

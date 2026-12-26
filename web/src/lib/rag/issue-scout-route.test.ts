@@ -187,3 +187,23 @@ test("asking which files refuses anything that isn't a short list of issues", as
   const ok = await post(JSON.stringify({ repo: "o/r", branch: "main", asks: [{ title: "t", body: null, named: [null, { path: 3 }] }] }));
   assert.equal(ok.status, 200); assert.equal((await ok.json()).leads, null);
 });
+
+test("an issue the project's own rule would get closed is not a pick, and the code is fetched once, early", async () => {
+  const issue = (number: number, labels: string[]) => ({ number, title: `Crash in part ${number}`, body: "It crashes on start.", html_url: `https://github.com/rule/repo/issues/${number}`, labels, comments: 0, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-20T00:00:00Z", user: { login: "a" } });
+  const calls = stubGithub({
+    "/repos/rule/repo": () => json({ private: false, visibility: "public", default_branch: "main" }),
+    "/repos/rule/repo/issues": () => json([issue(1, ["bug", "triage:needs-repro", "good first issue"]), issue(2, ["bug"])]),
+    "/repos/rule/repo/languages": () => json({ Go: 1 }),
+    "/repos/rule/repo/git/trees": () => json({ tree: [{ path: "CONTRIBUTING.md", type: "blob" }] }),
+    "/repos/rule/repo/contents/CONTRIBUTING.md": () => json({ content: btoa("A PR that links an issue with a `triage` or `triage:*` label is closed automatically.") }),
+  });
+
+  const body = (await (await handleIssuesRequest(new Request("https://intellirag.example/api/issues?repo=rule/repo&first=1"), {})).json()) as { picks: Array<{ number: number; pickable: boolean; reasons: Array<{ text: string }> }> };
+
+  assert.equal(body.picks[0]!.number, 2, "the free issue comes first, though the other is marked for newcomers");
+  const barred = body.picks.find((p) => p.number === 1);
+  assert.ok(!barred || (!barred.pickable && barred.reasons.some((r) => /closes pull requests for those/.test(r.text))));
+
+  const code = calls.findIndex((c) => c.path.includes("codeload.github.com"));
+  assert.ok(code >= 0 && code < calls.findIndex((c) => c.path.includes("/contents/")), "the archive is asked for before the slower reads");
+});

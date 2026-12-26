@@ -17,7 +17,7 @@ const fromCode: ScoutHelp["fromCode"] = async (owner, repo, branch, asks) => {
 
 export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Record<string, string | undefined> }): Promise<ScoutResult> {
   const { env = process.env, ...rest } = input, key = tavilyKey(env);
-  return run(rest, { fromCode, ...(key ? { search: { calls: tavilyCallsPerRun(env), run: (q: string) => tavilySearch(q, key, { maxResults: 3 }) } } : {}) });
+  return run(rest, { fromCode, prepare: (owner, repo, branch) => void repoDefinitions(owner, repo, branch), ...(key ? { search: { calls: tavilyCallsPerRun(env), run: (q: string) => tavilySearch(q, key, { maxResults: 3 }) } } : {}) });
 }
 
 /** Answers for public repositories, kept a few minutes, and longer for when GitHub won't answer. Never one made for a person. */
