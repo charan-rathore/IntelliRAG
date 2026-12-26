@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ruleAsked, ruleOf, type Rule } from "./contributing-facts";
+import { gateOf, ruleAsked, ruleOf, type Rule } from "./contributing-facts";
 
 // The sentences are from real guides: Django, cJSON, Grin, Vite, Scrapy, pytest, Zulip, tokio, blockscout and multus-cni, read on 25 December 2026.
 const guide = (text: string, path = "CONTRIBUTING.md") => [{ path, text }];
@@ -79,5 +79,45 @@ describe("when nothing is written down", () => {
   });
   it("points to a guide that lives somewhere else", () => {
     assert.match(ruleOf(guide("Read the [Contributor Guide](https://github.com/kserve/community/blob/main/contribution.md)."), undefined, "ai").note!, /somewhere else, and may say: https:\/\/github\.com\/kserve/);
+  });
+});
+
+describe("rules that get a pull request closed", () => {
+  // Real guides, read on 26 December 2026. Each of these used to be answered with "one short comment on the issue is enough".
+  const gate = (text: string, path?: string) => gateOf(guide(text, path));
+  it("says when a project takes no pull requests at all (tldraw)", () => {
+    const text = "# Contributing\n\nWe are **not accepting contributions** to [tldraw](https://github.com/tldraw/tldraw) at this time. Pull requests are turned off for this repository.";
+    assert.equal(gate(text)!.kind, "shut");
+    const f = ruleOf(guide(text), undefined, "permission");
+    assert.match(f.quotes[0]!.text, /not accepting contributions/); assert.match(f.note!, /not a pull request/); assert.deepEqual(f.lines, [3]);
+  });
+  it("quotes the step that was skipped, not only that it gets closed (mem0, transformers)", () => {
+    const mem0 = gate("Every pull request must link to an issue using `Closes #<issue-number>`, and that\nissue must carry the `accepted` label. A maintainer applies `accepted` once we\nagree the change is one we want.\n\nPull requests that don't link an accepted issue are closed automatically by the\nPR Gate.")!;
+    assert.match(mem0.text, /must carry the `accepted` label\. Pull requests that don't link/); assert.deepEqual(mem0.lines, [1, 5]);
+    assert.match(gate("Other people's issues aren't open for PRs unless a maintainer has said so. PRs that link an issue you can't work on will be closed.")!.text, /^Other people's/);
+  });
+  it("knows being vouched for, and a label that means wait (Ghostty, Kyverno, TypeScript)", () => {
+    for (const t of ["If you aren't vouched, any pull requests you open will be\nautomatically closed.", "A PR that links an issue with a `triage` or `triage:*` label is closed automatically.", "Issues without assigned Milestones are not accepting PRs; these PRs will be automatically closed."]) assert.equal(gate(t)?.kind, "step", t);
+  });
+  it("reads the box you have to tick (pydantic)", () => {
+    assert.match(says("permission", "* [ ] I have read the [contributing guide](https://x.org) and I am assigned to the issue I am closing.", ".github/PULL_REQUEST_TEMPLATE.md")!, /assigned to the issue/);
+  });
+  it("isn't alarmed by ordinary closing, or by one branch being closed (scikit-learn, OpenCV, Grafana)", () => {
+    for (const t of ["Please use keywords (e.g., Fixes) to create link to the issues or pull requests you resolved, so that they will automatically be closed when your pull request is merged.", "Since 8 December 2026, `4.x` no longer accepts new patches or pull requests, apart from backports a maintainer has asked for.", "We do not currently accept contributions for translations.", "If there is no response within two weeks, the issue or PR will be closed.", "Issues labeled stale are closed automatically with their PRs."]) assert.equal(gate(t), null, t);
+  });
+  it("hears the question however it's put", () => {
+    for (const q of ["Do they accept contributions?", "Will my pull request be closed?", "Why was my PR closed?", "Are they open to outside contributions?"]) assert.equal(ruleAsked(q), "permission", q);
+    for (const q of ["Does it accept environment variables?", "Why was my connection closed?", "How do I close an issue?"]) assert.equal(ruleAsked(q), null, q);
+  });
+});
+
+describe("AI rules that are easy to miss", () => {
+  it("reads a policy page of its own, not the line that links to it (Ghostty)", () => {
+    const f = ruleOf([{ path: "CONTRIBUTING.md", text: "## AI\n\nPlease see the AI Usage Policy." }, { path: "AI_POLICY.md", text: "# AI Usage Policy\n\n- **All AI usage in any form must be disclosed.** You must state the tool.\n- If you're new, don't use AI, and we'll help you." }], undefined, "ai");
+    assert.equal(f.path, "AI_POLICY.md"); assert.match(f.quotes[0]!.text, /must be disclosed/);
+  });
+  it("counts a heading that is the rule (copyparty)", () => { assert.match(says("ai", "# do not use AI / LLM when writing code\n\ncopyparty is human-written software!")!, /do not use AI/); });
+  it("never quotes an item from a don't list without the don't (transformers)", () => {
+    assert.match(says("ai", "Please **DO NOT**:\n- Ask a code agent to search the codebase for bugs or missing features.\n- Post long reviews.")!, /DO NOT\*\*: Ask a code agent/);
   });
 });
