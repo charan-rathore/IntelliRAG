@@ -160,6 +160,16 @@ export function barredBy(rule: LabelRule, labels: string[], all: string[]): stri
 }
 
 /**
+ * Some issue forms say it outright: "I understand that the MLflow team implements the fix for this issue and that
+ * community PRs for it are closed automatically."
+ */
+const FORM_BARS = /\b(?:community|external|outside|third[- ]party) (?:PRs?|pull requests?|contributions?)\b[^.\n]{0,60}\b(?:closed|not accepted|rejected|not (?:be )?(?:merged|reviewed))\b/i;
+export function barredByForm(body: string | null): string | undefined {
+  const said = (body ?? "").split("\n").find((l) => FORM_BARS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
+  return said ? `The project's own issue form says so: “${said.replace(/^\s*[-*]\s*(?:\[[xX]\]\s*)?/, "").trim()}”` : undefined;
+}
+
+/**
  * What a project asks of you before the pull request, when breaking it costs you the work: wait for a yes unless the
  * issue has a label, be assigned, review somebody else's change first, sign every commit. And the opposite, "you don't
  * need permission", which is worth knowing too.

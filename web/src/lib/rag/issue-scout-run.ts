@@ -5,7 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
-import { askFirstFor, barredBy, claimingOf, gateOf, labelRule, PR_TEMPLATE, testCommandIn } from "../contributing-facts";
+import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import type { WebHit } from "../web-search/types";
 import { GithubApiError, githubApi } from "./github";
@@ -14,6 +14,7 @@ import {
   buildGuide,
   FRIENDLY_LABEL,
   issuesFixedBy,
+  issuesNamedBy,
   locateFiles,
   rankIssues,
   type ContributorProfile,
@@ -21,6 +22,7 @@ import {
   type FileLead,
   type ScoutIssue,
 } from "./issue-scout";
+import { issueMap, type MapIssue } from "./issue-map";
 
 /** What needs a server: the project's code, and the web. */
 export type ScoutHelp = {
@@ -28,6 +30,8 @@ export type ScoutHelp = {
   fromCode: (owner: string, repo: string, branch: string, asks: CodeAsk[]) => Promise<FileLead[][] | null>;
   /** Called as soon as the branch is known, so the code can be on its way while the issues are read. */
   prepare?: (owner: string, repo: string, branch: string) => void;
+  /** Where to keep a project that was just read. Without one, every run reads it again. */
+  shelf?: Shelf;
   search?: { calls: number; run: (error: string) => Promise<WebHit[]> };
 };
 export type CodeAsk = { title: string; body: string | null; named: FileLead[] };
@@ -36,6 +40,7 @@ export type CodeAsk = { title: string; body: string | null; named: FileLead[] };
 const PAGES = 3;
 const COMMENT_FETCH = 8;
 const MAX_TREE_FILES = 20_000;
+const HALF = "GitHub stopped answering part way, so only the most recently active issues were read.";
 
 type RawIssue = {
   number: number;
@@ -44,6 +49,7 @@ type RawIssue = {
   html_url: string;
   labels: Array<string | { name?: string }>;
   comments: number;
+  reactions?: { total_count?: number };
   created_at: string;
   updated_at: string;
   assignees?: Array<{ login: string }>;
@@ -70,6 +76,7 @@ export function toScoutIssue(raw: RawIssue): ScoutIssue {
     url: raw.html_url,
     labels: raw.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean),
     comments: raw.comments,
+    reactions: raw.reactions?.total_count ?? 0,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
     assignees: (raw.assignees ?? []).map((a) => a.login),
@@ -132,7 +139,7 @@ async function readOpen(owner: string, repo: string, token: string | undefined, 
   const add = (list: RawIssue[]) => { for (const i of list) if (!found.has(i.number)) found.set(i.number, i); };
   for (let page = 1; page <= PAGES; page += 1) {
     const list = await githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=100&sort=updated&page=${page}`, token).catch((e) => { if (page === 1) throw e; return null; });
-    if (!list) { notes.push("GitHub stopped answering part way, so only the most recently active issues were read."); break; }
+    if (!list) { notes.push(HALF); break; }
     add(list);
     if (list.length < 100) return [...found.values()];
   }
@@ -168,23 +175,19 @@ export type ScoutResult = {
     /** Web results for the issue's error message. Not evidence; leads to read. */
     seenElsewhere: WebHit[];
   }>;
+  /** Every open issue that was read, most critical first. Empty when one issue was asked about. */
+  all: MapIssue[];
   notes: string[];
 };
 
-export async function scoutRepository(input: {
-  repo: string;
-  user?: string | null;
-  first?: boolean;
-  limit?: number;
-  token?: string;
-}, help: ScoutHelp): Promise<ScoutResult> {
-  const target = parseRepoInput(input.repo);
-  if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
-  const { owner, repo, issue: asked } = target;
-  const token = input.token;
-  const notes: string[] = [];
-  const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+type ProjectRead = Awaited<ReturnType<typeof readProject>>;
+/** Projects read a moment ago, so opening a second issue doesn't read the project again. */
+export type Shelf = Map<string, { at: number; read: Promise<ProjectRead> }>;
+const SHELF_MS = 10 * 60_000, SHELF_SIZE = 6;
 
+/** Everything about a project that doesn't depend on who asks or which issue: its open work, its files, its rules. */
+async function readProject(owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]) {
+  const notes: string[] = [];
   // A deployment token may be able to read private repositories. Issue titles, bodies and comment threads from one
   // must never leave through an unauthenticated route, so the repository is checked before anything is read from it.
   // A private repository answers as if it did not exist, which is also what GitHub does for a token without access.
@@ -204,7 +207,7 @@ export async function scoutRepository(input: {
   if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
 
   const branch = visibility.default_branch ?? "main";
-  help.prepare?.(owner, repo, branch);
+  prepare?.(owner, repo, branch);
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
   else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
   const [rawIssues, repoLanguages, tree] = await Promise.all([
@@ -235,6 +238,39 @@ export async function scoutRepository(input: {
       .catch(() => null);
   }
   const guess = guessTestCommand(files, packageJson), testCommand = testCommandIn(guides, guess) ?? guess;
+  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, notes };
+}
+
+function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]): Promise<ProjectRead> {
+  const key = `${owner}/${repo}`.toLowerCase(), was = shelf?.get(key);
+  if (was && Date.now() - was.at < SHELF_MS) return was.read;
+  const read = readProject(owner, repo, token, prepare);
+  if (shelf) {
+    shelf.delete(key);
+    shelf.set(key, { at: Date.now(), read });
+    // A read that failed or stopped half way is not kept: the next try may get the rest.
+    const drop = () => { if (shelf.get(key)?.read === read) shelf.delete(key); };
+    read.then((r) => { if (r.notes.includes(HALF)) drop(); }, drop);
+    for (const old of shelf.keys()) { if (shelf.size <= SHELF_SIZE) break; shelf.delete(old); }
+  }
+  return read;
+}
+
+export async function scoutRepository(input: {
+  repo: string;
+  user?: string | null;
+  first?: boolean;
+  limit?: number;
+  token?: string;
+}, help: ScoutHelp): Promise<ScoutResult> {
+  const target = parseRepoInput(input.repo);
+  if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
+  const { owner, repo, issue: asked } = target;
+  const token = input.token;
+  const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+
+  const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
+  const { branch, repoLanguages, files, gate, claiming, testCommand } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -263,8 +299,10 @@ export async function scoutRepository(input: {
     const was = fixes.get(n), newest = !was || pr.number > was.number ? pr : { number: was.number, html_url: was.url };
     fixes.set(n, { number: newest.number, url: newest.html_url, count: (was?.count ?? 0) + 1 });
   }
+  const named = new Map<number, { number: number; url: string }>();
+  for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
   const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
-  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), barred: barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
@@ -304,14 +342,16 @@ export async function scoutRepository(input: {
     await Promise.all(unchecked.map((s) => readComments(s)));
     ranked = rank();
   }
+  // Taken before the list is cut, and after the threads that were read had their say.
+  const all = one ? [] : issueMap(ranked);
   // Nothing is returned on a thread that was never read.
   ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
   if (unreadable.size) {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
-  const named = ranked.map((s) => locateFiles(s.issue, files, undefined, repo));
-  const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: named[i]! }))) : null;
+  const byName = ranked.map((s) => locateFiles(s.issue, files, undefined, repo));
+  const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: byName[i]! }))) : null;
   if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
 
   // One run spends a fixed number of web searches; a failed search is
@@ -322,7 +362,7 @@ export async function scoutRepository(input: {
   const webFailures: string[] = [];
   const picks = await Promise.all(
     ranked.map(async (s, i) => {
-      const leads = better?.[i] ?? named[i]!;
+      const leads = better?.[i] ?? byName[i]!;
       let seenElsewhere: WebHit[] = [];
       const error = s.features.repro.errors.find((e) => !/^Traceback/.test(e));
       if (help.search && error && s.pickable) {
@@ -373,6 +413,7 @@ export async function scoutRepository(input: {
     considered: issues.length,
     alreadyBeingFixed: spoken,
     picks,
+    all,
     notes,
   };
 }

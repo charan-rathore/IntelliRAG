@@ -420,3 +420,28 @@ describe("what a name in a traceback is worth", () => {
     assert.equal(why, "it's in the stack trace, line 481");
   });
 });
+
+describe("what to run, and what was only printed", () => {
+  // ray-project/ray#64854, shortened.
+  const RAY = "### What happened\n\nread_delta gives the wrong schema.\n\n## Observed Schema (excerpt)\n\n```\nis_2_way    bool   <- last logical name\ncol-4d01    double <- should be a logical name\n```\n\n## Further diagnostics\n\nWe supplied a schema on read:\n\n```python\nds = ds.rename_columns(col_map)\n```\n\n### Reproduction script\n\nNontrivial to reproduce in isolation, it needs a table with column mapping turned on.\n";
+  it("takes a block under 'Observed' as output", () => {
+    const r = extractRepro(RAY);
+    assert.deepEqual(r.codeBlocks, ["ds = ds.rename_columns(col_map)"]);
+    assert.equal(r.outputs.length, 1);
+  });
+  it("quotes what the reporter wrote where the steps go, rather than a workaround from further up", () => {
+    const s = rankIssues([issue({ title: "read_delta gives the wrong schema", body: RAY, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /in their own words: “Nontrivial to reproduce in isolation/);
+  });
+  it("sends you to the reporter's own example when that's all they gave", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n\nhttps://github.com/jalik/vite-proxy-bug\n\n### Logs\n\n_No response_", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /^The reporter made an example that shows it: https:\/\/github\.com\/jalik\/vite-proxy-bug\nOpen it/);
+  });
+  it("cuts a long snippet between lines", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n```python\n" + "value = compute(1)\n".repeat(80) + "```", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /value = compute\(1\)\n…the rest is in the issue\n```/);
+  });
+});

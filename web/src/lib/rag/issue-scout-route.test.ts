@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleIssuesRequest, handleLeadsRequest } from "./issue-scout.server";
+import { forget, handleIssuesRequest, handleLeadsRequest } from "./issue-scout.server";
 
 type Call = { path: string };
 const realFetch = globalThis.fetch;
@@ -24,6 +24,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 test.afterEach(() => {
+  forget();
   globalThis.fetch = realFetch;
 });
 
@@ -206,4 +207,28 @@ test("an issue the project's own rule would get closed is not a pick, and the co
 
   const code = calls.findIndex((c) => c.path.includes("codeload.github.com"));
   assert.ok(code >= 0 && code < calls.findIndex((c) => c.path.includes("/contents/")), "the archive is asked for before the slower reads");
+});
+
+test("every open issue comes back sorted, with the critical ones first and why", async () => {
+  stubGithub(project("map", () => json([
+    raw(1, { title: "Add dark mode", labels: [{ name: "enhancement" }], reactions: { total_count: 40 } }),
+    raw(2, { title: "Exporter silently drops rows over 1 MB" }),
+    raw(3, { title: "Button is two pixels off", labels: [{ name: "bug" }] }),
+    raw(4, { title: "Server crashes on an empty header" }),
+    raw(5, { title: "fix: crash on an empty header", pull_request: {}, body: "Fixes #4" }),
+  ])));
+  const body = await (await ask("repo=o/map")).json();
+  assert.deepEqual(body.all.map((i: { number: number }) => i.number), [2, 4, 1, 3]);
+  assert.match(body.all[0].critical.because, /“silently drops”: it can lose or damage data/);
+  assert.match(body.all[1].held, /#5 is already open/);
+  assert.equal(body.all[2].critical, null);
+});
+
+test("opening a second issue reads only that issue, not the project again", async () => {
+  const calls = stubGithub({ ...project("shelf", () => json([raw(1), raw(2, { comments: 1 })])), "/repos/o/shelf/issues/2/comments": () => json([{ body: "I'm working on this", created_at: new Date().toISOString(), user: { login: "sam" } }]) });
+  await ask("repo=o/shelf&limit=1");
+  const api = () => calls.filter((c) => c.path.startsWith("/repos/")).length, before = api(), body = await (await ask("repo=o/shelf/issues/2")).json();
+  assert.equal(body.picks[0].pickable, false);
+  assert.deepEqual(body.all, []);
+  assert.equal(api() - before, 1);
 });

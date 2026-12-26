@@ -35,6 +35,8 @@ export type ScoutIssue = {
   url: string;
   labels: string[];
   comments: number;
+  /** Everyone who gave it a thumbs up, or any other reaction. */
+  reactions?: number;
   createdAt: string;
   updatedAt: string;
   assignees: string[];
@@ -48,6 +50,8 @@ export type ScoutIssue = {
   commentDates?: string[];
   /** The newest open pull request that says it fixes this issue, and how many do. */
   openFix?: { number: number; url: string; count: number };
+  /** An open pull request that names this issue without saying it fixes it. */
+  mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
   barred?: string;
   /** The project's own rule that this issue needs a maintainer's yes before anyone opens a pull request. */
@@ -68,6 +72,18 @@ export function issuesFixedBy(pr: { title: string; body: string | null }): numbe
   return [...found];
 }
 
+/** The issues a pull request names in any other way: "found while testing #123", or a link to it. */
+export function issuesNamedBy(pr: { title: string; body: string | null }, repo: string): number[] {
+  const fixes = new Set(issuesFixedBy(pr)), named = new Set<number>();
+  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  for (const m of body.matchAll(/(?:^|[\s([])#(\d+)\b|https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/(\d+)/g)) {
+    if (m[2] && m[2].toLowerCase() !== repo.toLowerCase()) continue;
+    const n = Number(m[1] ?? m[3]);
+    if (!fixes.has(n)) named.add(n);
+  }
+  return [...named];
+}
+
 export type ContributorProfile = {
   login: string;
   /** Language → weight (bytes or PR count share), any scale; normalised here. */
@@ -81,6 +97,8 @@ export type ContributorProfile = {
 
 export type Repro = {
   steps: string[];
+  /** What the reporter wrote where the steps go, when it's neither a list nor code. "Hard to trigger outside production." */
+  told: string | null;
   /** Code or commands a person could run. */
   codeBlocks: string[];
   /** Pasted tracebacks and logs: what it printed, never something to run. */
@@ -141,7 +159,9 @@ export function extractRepro(rawBody: string | null): Repro {
   const blocks = [...body.matchAll(/```([^\n]*)\n([\s\S]*?)```/g)].map((m) => {
     const code = m[2]!.trim(), before = body.slice(0, m.index).trimEnd().split("\n").pop() ?? "";
     // "Output on main:" and then a block with no language: that's what it printed, whatever it looks like.
-    const printed = isProgramOutput(code) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
+    // The same goes for one under "Observed schema" or "Logs".
+    const under = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
+    const printed = isProgramOutput(code) || (!m[1]!.trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under)) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
     return { code, printed, first: Boolean(stepsText?.includes(code)) };
   }).filter((b) => b.code);
   const outputs = blocks.filter((b) => b.printed).map((b) => b.code);
@@ -153,6 +173,8 @@ export function extractRepro(rawBody: string | null): Repro {
         .map((l) => l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+)/)?.[1]?.trim())
         .filter((s): s is string => Boolean(s))
     : [];
+  const words = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
+  const told = !steps.length && !stepsText?.includes("```") && words.length >= 20 && !/^_?no response_?$/i.test(words) ? words : null;
   const errorLines = new Set<string>();
   for (const line of body.split("\n")) {
     const t = stripRunner(line);
@@ -174,11 +196,11 @@ export function extractRepro(rawBody: string | null): Repro {
   if (!environment.length) environment.push(...versionsInProse(body.replace(/```[\s\S]*?```/g, " ")));
 
   const missing: string[] = [];
-  if (!steps.length && !codeBlocks.length) missing.push("steps or a code snippet that triggers the problem");
+  if (!steps.length && !codeBlocks.length && !(told && /https?:\/\//.test(told))) missing.push("steps or a code snippet that triggers the problem");
   if (!expected) missing.push("what the reporter expected to happen");
   if (!actual && !errorLines.size) missing.push("what actually happened (an error message or wrong output)");
   if (!environment.length) missing.push("versions (the library, runtime and OS)");
-  return { steps, codeBlocks, outputs, errors: [...errorLines], expected, actual, environment, missing };
+  return { steps, told, codeBlocks, outputs, errors: [...errorLines], expected, actual, environment, missing };
 }
 
 // ---------- issue features ----------
@@ -206,7 +228,7 @@ export const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|ea
 const BEGINNER_LABEL = /good[ -]first[ -]issue|first[ -]timers?|beginner|newcomer|\beasy\b|starter/i;
 const HARD_LABEL = /\b(?:hard|expert|advanced|complex|difficult)\b/i;
 const BLOCKED_LABEL = /\b(wontfix|won't fix|invalid|duplicate|question|discussion|needs[ -]design|blocked|on[ -]hold|stale)\b/i;
-const LINKED_FIX = /\b(?:fixed|closed|resolved|addressed) (?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
+const LINKED_FIX = /(?<!\b(?:not|isn't|wasn't|never) )\b(?:fixed|closed|resolved|addressed) (?:(?:on|in) (?:\w+ ){0,2}?)?(?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
 
 /**
  * "The fix was added in #894 and shipped in 2026.6.0. Could you test?" The issue
@@ -471,6 +493,10 @@ export function rankIssues(
       if (quiet) score -= 0.8; else pickable = false;
       blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
     }
+    if (issue.mentionedBy && !issue.openFix) {
+      score -= 0.6;
+      reasons.push({ sign: "-", text: `Pull request #${issue.mentionedBy.number} names this issue without saying it fixes it. Read that one first.` });
+    }
     if (issue.askFirst) {
       score -= 1;
       reasons.push({ sign: "-", text: issue.askFirst });
@@ -677,6 +703,21 @@ function sharedPrefix(path: string, dir: string[]): number {
 
 // ---------- the guide ----------
 
+/** "https://github.com/someone/vite-bug" and nothing else: they made a project that shows it, the easiest kind to start from. */
+function inTheirWords(told: string): string {
+  const link = /https?:\/\/[^\s)\]>"]+/.exec(told)?.[0], rest = told.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").trim();
+  const quote = rest.length > 500 ? `${rest.slice(0, 499).trimEnd()}…` : rest;
+  if (!link) return `The reporter says how in their own words: “${quote}”`;
+  return `The reporter made an example that shows it: ${link}\nOpen it and look for what the issue describes.${quote.length >= 20 ? ` They add: “${quote}”` : ""}`;
+}
+
+/** The start of a snippet, cut between lines and never inside one. */
+function wholeLines(code: string, max: number): string {
+  if (code.length <= max) return code;
+  const cut = code.slice(0, max), at = cut.lastIndexOf("\n");
+  return `${at > 0 ? cut.slice(0, at) : cut}\n…the rest is in the issue`;
+}
+
 export type GuideStep = { title: string; detail: string; evidence: "issue" | "repo" | "missing" };
 
 /** A plain-language, ordered plan. Steps backed by nothing say so. */
@@ -727,9 +768,11 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     });
     return steps;
   }
-  if (r.steps.length || r.codeBlocks.length) {
+  if (r.steps.length || r.told || r.codeBlocks.length) {
     const gone = "\n\nDo it on the newest code, not the last release. If it works there, somebody fixed it without closing this: say so in the thread and pick another.";
-    const how = r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n") : "Run the snippet from the issue:\n" + r.codeBlocks[0]!.slice(0, 600);
+    const how = r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")
+      : r.told ? inTheirWords(r.told)
+      : `Run the snippet from the issue:\n\`\`\`\n${wholeLines(r.codeBlocks[0]!, 900)}\n\`\`\``;
     const see = r.errors[0] ?? r.actual;
     steps.push({ title: "Reproduce it by hand", detail: `${how}${see ? `\n\nYou should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   } else {
