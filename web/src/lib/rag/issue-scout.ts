@@ -169,6 +169,8 @@ export function extractRepro(rawBody: string | null): Repro {
   const codeBlocks = blocks.filter((b) => !b.printed).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
   const steps = stepsText
     ? stepsText
+        // A manifest's "- name: hello" is a list item too, and nobody can follow it as a step.
+        .replace(/```[\s\S]*?(?:```|$)/g, "")
         .split("\n")
         .map((l) => l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+)/)?.[1]?.trim())
         .filter((s): s is string => Boolean(s))
@@ -773,7 +775,7 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     const how = r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")
       : r.told ? inTheirWords(r.told)
       : `Run the snippet from the issue:\n\`\`\`\n${wholeLines(r.codeBlocks[0]!, 900)}\n\`\`\``;
-    const see = r.errors[0] ?? r.actual;
+    const see = r.errors.find((e) => !/^Traceback/.test(e)) ?? r.actual ?? r.errors[0];
     steps.push({ title: "Reproduce it by hand", detail: `${how}${see ? `\n\nYou should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   } else {
     steps.push({

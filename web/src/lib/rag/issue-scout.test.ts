@@ -439,6 +439,15 @@ describe("what to run, and what was only printed", () => {
     const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
     assert.match(step.detail, /^The reporter made an example that shows it: https:\/\/github\.com\/jalik\/vite-proxy-bug\nOpen it/);
   });
+  it("doesn't take a manifest's list items for steps, and says which error to look for", () => {
+    // kubernetes-client/python#2380, shortened.
+    const body = "**How to reproduce it**:\n```yaml\nversions:\n- name: v1alpha1\n  served: true\n```\n```python\napi.get_namespaced_custom_object('g', 'v1', 'default', 'podr', 'hello')\n```\n\nTraceback (most recent call last):\n  File \"x.py\", line 1\nkubernetes.client.exceptions.ApiException: (404)\n";
+    const r = extractRepro(body);
+    assert.deepEqual(r.steps, []);
+    const s = rankIssues([issue({ body, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /You should see: kubernetes\.client\.exceptions\.ApiException: \(404\)/);
+  });
   it("cuts a long snippet between lines", () => {
     const s = rankIssues([issue({ body: "### Reproduction\n```python\n" + "value = compute(1)\n".repeat(80) + "```", labels: ["bug"] })], null, {}, NOW)[0]!;
     const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
