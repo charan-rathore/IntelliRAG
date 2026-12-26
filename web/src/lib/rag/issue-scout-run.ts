@@ -267,12 +267,15 @@ export async function scoutRepository(input: {
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
   const readComments = async (s: ScoredIssue) => {
-    const comments = await githubApi<Array<{ body?: string; author_association?: string }>>(
-      `/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=30`,
-      token,
-    ).catch(() => null);
+    // GitHub lists the oldest first, so a long thread is read from its last two pages: that's where the news is.
+    type Raw = { body?: string; author_association?: string; created_at?: string; user?: { login: string } | null };
+    const last = Math.max(1, Math.ceil(s.issue.comments / 100));
+    const read = (page: number) => githubApi<Raw[]>(`/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
+    const comments = await Promise.all(last > 1 ? [read(last - 1), read(last)] : [read(1)]).then((pages) => pages.flat(), () => null);
     if (comments) {
       s.issue.commentBodies = comments.map((c) => c.body ?? "");
+      s.issue.commentAuthors = comments.map((c) => c.user?.login ?? "ghost");
+      s.issue.commentDates = comments.map((c) => c.created_at ?? s.issue.updatedAt);
       s.issue.byMaintainer = comments.map((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association ?? ""));
     }
     else unreadable.add(s.issue.number);

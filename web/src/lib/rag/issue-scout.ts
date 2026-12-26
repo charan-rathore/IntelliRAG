@@ -24,6 +24,7 @@
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
+import { claimsOn, whoHasIt } from "./issue-claims";
 
 // ---------- inputs ----------
 
@@ -42,6 +43,9 @@ export type ScoutIssue = {
   commentBodies?: string[];
   /** Which of those were written by someone who can merge here. Same length as `commentBodies`. */
   byMaintainer?: boolean[];
+  /** Who wrote each one and when. Same length as `commentBodies`. */
+  commentAuthors?: string[];
+  commentDates?: string[];
   /** The newest open pull request that says it fixes this issue, and how many do. */
   openFix?: { number: number; url: string; count: number };
 };
@@ -190,7 +194,6 @@ export const FRIENDLY_LABEL = /good[ -]first[ -]issue|help[ -]wanted|beginner|ea
 const BEGINNER_LABEL = /good[ -]first[ -]issue|first[ -]timers?|beginner|newcomer|\beasy\b|starter/i;
 const HARD_LABEL = /\b(?:hard|expert|advanced|complex|difficult)\b/i;
 const BLOCKED_LABEL = /\b(wontfix|won't fix|invalid|duplicate|question|discussion|needs[ -]design|blocked|on[ -]hold|stale)\b/i;
-const CLAIM = /\b(i(?:'d| would) like to (?:work on|take|pick)|can i (?:work on|take|pick)|i(?:'ll| will) (?:work on|take|pick) (?:this|it)|assign (?:this|it) to me|i'?m working on (?:this|it))\b/i;
 const LINKED_FIX = /\b(?:fixed|closed|resolved|addressed) (?:by|in|via) (?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)|\bopened (?:a )?(?:pr|pull request)\b/i;
 
 /**
@@ -248,6 +251,8 @@ export type IssueFeatures = {
   friendlyLabel: boolean;
   blocked: boolean;
   claimed: boolean;
+  /** What the thread says about who has it, live or long quiet. */
+  taker: string | null;
   likelyHasFix: boolean;
   /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
   shipped: string | null;
@@ -267,13 +272,16 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
   const reproQuality = 1 - repro.missing.length / 4;
   const day = 86_400_000;
   const kind = issueKind(issue);
+  const thread = (issue.commentBodies ?? []).map((body, i) => ({ body, author: issue.commentAuthors?.[i], at: issue.commentDates?.[i], maintainer: issue.byMaintainer?.[i] }));
+  const taker = whoHasIt(claimsOn(thread, now));
   return {
     kind,
     isBug: kind === "bug",
     friendlyLabel: FRIENDLY_LABEL.test(labels),
     blocked: BLOCKED_LABEL.test(labels),
-    claimed: issue.assignees.length > 0 || CLAIM.test(comments),
-    reporterOffers: offersFix(issue.body),
+    claimed: issue.assignees.length > 0 || Boolean(taker?.held),
+    taker: taker?.say ?? null,
+    reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
@@ -395,7 +403,10 @@ export function rankIssues(
     let pickable = true;
     if (f.claimed) {
       pickable = false;
-      reasons.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : "Someone in the thread said they're working on it." });
+      reasons.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
+    } else if (f.taker) {
+      score -= 0.3;
+      reasons.push({ sign: "-", text: f.taker });
     }
     if (issue.openFix) {
       pickable = false;

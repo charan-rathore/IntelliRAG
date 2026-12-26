@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { claimsOn, claimsWork, whoHasIt, type ThreadComment } from "./issue-claims";
+import { issueFeatures, rankIssues, type ScoutIssue } from "./issue-scout";
+
+const NOW = new Date("2026-12-26T07:00:00Z");
+const on = (day: string) => `${day}T10:00:00Z`;
+const verdict = (thread: ThreadComment[]) => whoHasIt(claimsOn(thread, NOW));
+
+// How people ask for an issue, from Jaeger, Meshery, Layer5, Argo CD, Kyverno, Kustomize and Kubeflow threads.
+const ASKS = [
+  "Hi, I’d like to work on this issue. I’ll investigate the goroutine leak.",
+  "assign this issue to me",
+  "I want to work on this issue could you assign this to me Thanks",
+  "Hey can you please assign me this issue?",
+  "hi , i would love to take up this issue, can i be assigned this? thanks!",
+  "If possible, could i be please assigned this issue .",
+  "Hi, can I take up this issue?",
+  "I'm interested in picking this up. Happy to discuss approach if needed.",
+  "Interested in working on this. From what I can see, the v3 API is grpc-gateway based.",
+  "I'd like to contribute to this issue! I'll create a beginner-friendly template.",
+  "Hi, I’ve picked up this issue and will open a pull request.",
+  "I'd like to give this a try",
+  "/assign",
+  "take",
+  "@rustbot claim",
+];
+const NOT_ASKS = [
+  "Happy to take a look at the logs if you send them.",
+  "I'd like to take a step back here: what is this for?",
+  "Following up on the question about adding Badger: I looked at what it would take.",
+  "I tried to reproduce this on main and could not.",
+  "Are you still working on this?",
+  "> I'd like to work on this\n\nPlease go ahead.",
+  "/remove-lifecycle stale",
+  "I won't be able to take up M3 after all, so I'm freeing it up for someone else.",
+  "Is this fixed? It takes a while to start.",
+];
+for (const text of ASKS) test(`asks for it: ${text.slice(0, 60)}`, () => assert.equal(claimsWork(text), true));
+for (const text of NOT_ASKS) test(`doesn't: ${text.slice(0, 60)}`, () => assert.equal(claimsWork(text), false));
+
+test("an ask from years ago is mentioned but doesn't hold the issue", () => {
+  const v = verdict([{ body: "I would like to work on this issue", author: "MeenuyD", at: on("2023-09-10") }]);
+  assert.equal(v?.held, false);
+  assert.match(v!.say, /MeenuyD asked to take this and last wrote here 3 years ago\. Ask in the thread/);
+});
+
+test("someone who asked long ago and still writes there has it", () => {
+  const v = verdict([
+    { body: "I'd like to work on this", author: "ana", at: on("2026-09-01") },
+    { body: "Rebased, waiting on review.", author: "ana", at: on("2026-12-20") },
+  ]);
+  assert.equal(v?.held, true);
+  assert.match(v!.say, /ana .* 5 days ago/);
+});
+
+test("giving it up, or a maintainer opening it up, frees it", () => {
+  const ask = { body: "/assign", author: "ana", at: on("2026-12-20") };
+  assert.equal(verdict([ask, { body: "/unassign", author: "ana", at: on("2026-12-22") }]), null);
+  assert.equal(verdict([ask, { body: "No recent activity, unassigning to open it up for new contributors.", author: "m", maintainer: true, at: on("2026-12-24") }]), null);
+  // The same words from someone who can't decide that change nothing.
+  assert.equal(verdict([ask, { body: "Maybe unassign ana?", author: "bob", at: on("2026-12-24") }])?.held, true);
+});
+
+test("the person a maintainer names comes before the last one to ask", () => {
+  const v = verdict([
+    { body: "Thanks, but @danvau7 is already working on that here: #4308", author: "andrey", maintainer: true, at: on("2026-12-03") },
+    { body: "can i work on the issue", author: "aqua", at: on("2026-12-19") },
+  ]);
+  assert.equal(v?.say, "The project gave this to danvau7 22 days ago.");
+});
+
+test("a bot's reminder isn't a claim", () => assert.equal(verdict([{ body: "To take this, comment and I will assign it to me.", author: "github-actions[bot]", at: on("2026-12-20") }]), null));
+
+const issue = (over: Partial<ScoutIssue>): ScoutIssue => ({ number: 1, title: "Crash on start", body: "It crashes.", url: "u", labels: ["bug"], comments: 1, createdAt: on("2026-01-01"), updatedAt: on("2026-12-20"), assignees: [], author: "rep", ...over });
+
+test("a stale ask leaves an issue open to a newcomer, with the warning", () => {
+  const [s] = rankIssues([issue({ commentBodies: ["I'd like to work on this"], commentAuthors: ["old"], commentDates: [on("2024-01-05")] })], null, {}, NOW);
+  assert.equal(s!.pickable, true);
+  assert.ok(s!.reasons.some((r) => r.sign === "-" && /old asked to take this/.test(r.text)));
+});
+
+test("the reporter offering a fix in the thread counts like offering it in the report", () => {
+  const f = issueFeatures(issue({ commentBodies: ["if its valid then I can submit a PR!"], commentAuthors: ["rep"], commentDates: [on("2026-12-22")] }), NOW);
+  assert.equal(f.reporterOffers, true);
+});
