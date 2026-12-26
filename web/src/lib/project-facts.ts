@@ -210,7 +210,8 @@ function runtimeOf(p: Project, question: string): Fact | null {
 }
 
 const TESTS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|vendor\/bin\/|php|\.\/)\s*)*(?:pytest(?=\s*$|\s+[-."']|\s+\S*[/.:])|tox\b|nox\b|unittest|npm (?:run )?test|npm t\b|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?::?\w+[: ])*(?:test|check)|mvnw? .*\b(?:test|verify)|dotnet test|rake (?:test|spec)|rspec|composer (?:run )?test|phpunit|ctest|meson test|mix test|swift test|xcodebuild .*\btest|busted|bats|make (?:\w+-)?(?:test|check)|just test)(?![\w-]*:)(?:[ \t][^\n]*)?)/;
-const BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make\b(?! (?:test|check|lint)))[^\n]*)/;
+const BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make(?=(?: +-(?!C (?:docs?|website|site)\b)\S+(?: [\w./$()-]+)??)*(?: +[A-Z_]+=\S+)*(?: *$| *[|&;>\\]| +(?:all|build(?!\S*(?:image|docs?))|compile|binar|dist\b|bin\b|world\b)))\b)[^\n]*)/;
+const COMPILED = /^(?:Go|Rust|C|C\+\+|Java|Kotlin|C#|Swift|Zig|Haskell|OCaml)$/;
 /** A command the project itself runs: a named script, a Makefile target, or a step of its CI. */
 function commandOf(p: Project, what: "test" | "build"): Fact | null {
   const is = what === "test" ? TESTS : BUILDS, found: Array<{ f: File; line: number; text: string; worth: number; note: string }> = [];
@@ -220,8 +221,11 @@ function commandOf(p: Project, what: "test" | "build"): Fact | null {
       const from = lines.findIndex((l) => /^\s*"scripts"\s*:/.test(l)), n = from < 0 ? -1 : lines.findIndex((l, i) => i > from && new RegExp(`^\\s*"${what}"\\s*:`).test(l));
       if (n > 0 && !/no test specified/.test(lines[n]!)) found.push({ f, line: n + 1, text: `npm ${what === "test" ? "test" : "run build"}`, worth: 5, note: `The "${what}" script in ${f.path}` });
     } else if (/^(?:makefile|justfile)$/i.test(name) && !deep(f.path)) {
-      const n = lines.findIndex((l) => (what === "test" ? /^(?:tests?|check)(?:-unit|-all)?\s*:(?!=)/ : /^(?:build|compile)\s*:(?!=)/).test(l));
+      const n = lines.findIndex((l) => (what === "test" ? /^(?:tests?(?:-unit|-all)?|unit-?tests?|check(?:-unit|-all)?)\s*:(?!=)/ : /^(?:build|compile)\s*:(?!=)/).test(l));
       if (n >= 0) found.push({ f, line: n + 1, text: `${/^just/i.test(name) ? "just" : "make"} ${/^[\w-]+/.exec(lines[n]!)![0]}`, worth: 3, note: `The "${/^[\w-]+/.exec(lines[n]!)![0]}" target in ${f.path}` });
+      // Make's own convention for "build everything", unless it only cleans or there is nothing to compile.
+      const every = what === "build" && n < 0 && COMPILED.test(languages(p.tree).shares[0]?.name ?? "") ? lines.findIndex((l) => /^all\s*:(?!=)(?!\s*clean\s*$)/.test(l)) : -1;
+      if (every >= 0) found.push({ f, line: every + 1, text: `${/^just/i.test(name) ? "just" : "make"} all`, worth: 2.5, note: `The "all" target in ${f.path}` });
     } else if (/\.ya?ml$/i.test(name)) {
       if (/(?:pages|docs?|website|site)\.ya?ml$/i.test(name)) continue;
       lines.forEach((l, i) => {
@@ -232,6 +236,8 @@ function commandOf(p: Project, what: "test" | "build"): Fact | null {
         const cmd = is.exec(l.replace(/^\s*-?\s*(?:run:\s*[|>]?-?|script:|-)\s*/, " "))?.[1]?.trim().replace(/["']$/, "");
         if (cmd && cmd.length < 140) found.push({ f, line: i + 1, text: cmd, worth: 2 - (/ (?:-p|--package|--filter|-R) /.test(cmd) ? 1 : 0) - (/^(?:ninja|make)$/.test(cmd) ? 1 : 0) - (/\$[A-Z_{]|\\$|\|\|/.test(cmd) ? 2 : 0) - cmd.length / 90 - +/fuzz|bench|lint|docs|coverage|miri|valgrind/i.test(cmd + f.path), note: "What the project's own CI runs" });
       });
+    } else if (what === "build" && !deep(f.path) && (/^cargo\.toml$/i.test(name) || (/^go\.mod$/i.test(name) && p.tree.some((t) => /^(?:main\.go|cmd\/.+\.go)$/.test(t.path))))) {
+      found.push({ f, line: 1, text: /cargo/i.test(name) ? "cargo build" : "go build ./...", worth: -1, note: `The usual command for a project with a ${name}. The repo doesn't spell it out` });
     } else if (what === "test" && /^cargo\.toml$|^go\.mod$|^tox\.ini$|^mix\.exs$|^package\.swift$/i.test(name) && !deep(f.path)) {
       const say = /cargo/i.test(name) ? "cargo test" : /go\.mod/i.test(name) ? "go test ./..." : /tox/i.test(name) ? "tox" : /mix/i.test(name) ? "mix test" : "swift test";
       found.push({ f, line: 1, text: say, worth: -1, note: `The usual command for a project with a ${name}. The repo doesn't spell it out` });
