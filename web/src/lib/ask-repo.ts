@@ -272,7 +272,9 @@ function testsOf(lib: Library, question: string): { quote: Quote; path: string; 
       // The whole suite before one file of it, and the section on testing before a passing mention.
       if (cmd && cmd.length < 90) found.push({ cmd, line: i + 1, worth: (/test/i.test(heading) ? 4 : 0) + (code ? 1 : 0) - (/::|-k |\btest_\w|\w\/\w[\w/]*\.\w+|<|\[|test_name| -E |\btest [a-z]|\b(?:docs|lint\w*)\b/.test(cmd) ? 3 : 0) - cmd.length / 60 });
     });
-    const best = found.sort((a, b) => b.worth - a.worth || a.line - b.line)[0];
+    // A website kept in the same repo has its own npm test. One tool's page tests that tool.
+    const npm = !lib.project || lib.project.tree.some((t) => /^(?:package\.json|deno\.jsonc?)$/.test(t.path)), theirs = (cmd: string) => (!npm && /^(?:npm|pnpm|yarn|bun)\b/.test(cmd)) || (rank(d.path) > 12 && rank(d.path) < 20 && /\s\w[\w.-]*\/[\w./-]+$/.test(cmd));
+    const best = found.filter((x) => !theirs(x.cmd)).sort((a, b) => b.worth - a.worth || a.line - b.line)[0];
     if (best) return { quote: { heading: null, text: best.cmd }, path: d.path, line: best.line };
   }
   return null;
@@ -336,8 +338,10 @@ export function askRepo(lib: Library, asked: string): Answer {
     } else if (kind === "build") {
       const how = sectionOn(lib, /\b(?:build(?:ing)?|compil(?:e|ing|ation))\b(?!.*(?:status|require|prereq|depend|docs|documentation|test|block|an? |your|with \w+$))|from source|^\W*development\W*$/i, /\bbuild|\bcompil|instructions?\b/i, COMPILES);
       const listing = how && listingAt(asMarkdown(how.path, lib.docs.find((d) => d.path === how.path)!.text), how.line);
-      if (how) return told(how, [], listing?.code.includes("\n") ? listing : undefined);
-      const f = factOf(lib.project, kind, question); if (f) return fact(f);
+      const f = factOf(lib.project, kind, question);
+      // A command the project runs beats a sentence that mentions building.
+      if (how && (!f || (COMPILES.test(how.quote.text) && !/\b(?:docker|image)\b/.test(how.quote.text)))) return told(how, [], listing?.code.includes("\n") ? listing : undefined);
+      if (f) return fact(f);
     } else {
       const f = factOf(lib.project, kind, question, lib.docs.find((d) => /^readme/i.test(d.path))); if (f) return fact(f);
     }

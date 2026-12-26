@@ -6,7 +6,7 @@
  * the contribution guide and the pull request template. When neither says, the
  * answer is no, with what to do instead.
  */
-import { testCommand, type Fact, type File, type Project } from "./project-facts";
+import { languages, testCommand, type Fact, type File, type Project } from "./project-facts";
 
 export type Rule = "branch" | "agreement" | "ai" | "lint" | "oneTest" | "permission" | "changelog" | "help";
 
@@ -84,7 +84,7 @@ const AIMED = new RegExp(String.raw`\b(?:against|target(?:s|ing|ed)?|pull reques
 /** How well a sentence answers, 0 when it doesn't. */
 const FITS: Record<Exclude<Rule, "lint" | "oneTest">, (t: string, s: Said) => number> = {
   branch: (t) => (AIMED.test(t) ? (/\b(?:pull requests?|prs?|changes|contributions?|submit\w*|patch\w*|features?|fix\w*)\b/i.test(t) ? 5 : 3) : CUT.test(t) ? 3 : 0),
-  agreement: (t, s) => (/contributor licen[sc]e agreement|\bI?CLA\b|sign(?:ed)?-off|\bsign off (?:your|all|each|every|commits)\b|\bDCO\b|developer certificate/i.test(t) ? 1 + (/\b(?:must|need|required?|sign|complete|submit|accompanied|agree|accept|please|before|ask(?:ed)?|we use|made under)\b/i.test(t) ? 3 : 0) + (/\b(?:before|must|need|accompanied|required)\b/i.test(t) ? 1 : 0) - (/\b(?:corporate|employer|company|grants?|ensures?)\b/i.test(t) ? 1 : 0) - (/^signed-off-by:/i.test(t) || s.code ? 2 : 0) : 0),
+  agreement: (t, s) => (/contributor licen[sc]e agreement|\bI?CLA\b|sign(?:ed)?-off|\bsign off (?:your|all|each|every|commits)\b|\bDCO\b|developer certificate/i.test(t) ? 1 + (/\b(?:must|need|required?|sign|complete|submit|accompanied|agree|accept|please|before|ask(?:ed)?|we use|made under|signed off with|check fails|git commit -s)\b/i.test(t) ? 3 : 0) + (/\b(?:before|must|need|accompanied|required)\b/i.test(t) ? 1 : 0) - (/\b(?:corporate|employer|company|grants?|ensures?)\b/i.test(t) ? 1 : 0) - (/^signed-off-by:/i.test(t) || s.code ? 2 : 0) : 0),
   ai: (t, s) => (/\b(?:AI|A\.I\.|LLMs?|ChatGPT|Copilot|agentic|generative|(?:code|coding) agents?)\b/.test(t) && !/\b(?:api key|model|provider|sdk|prompt|server)\b/i.test(t) ? 1 + (/\b(?:welcome|disclos\w*|not accept\w*|must|allow\w*|prohibit\w*|responsib\w*|ban\w*|do not|don't|never|reject\w*|close[ds]?|used|using|own|understand|not permitted|policy)\b/i.test(t) ? 3 : 0) + (/\b(?:AI|LLM)\b/.test(s.heading) ? 1 : 0) + (/\b(?:welcome|disclosed?|not accept(?:ed)?|prohibit(?:ed)?|bann?(?:ed)?|not allow(?:ed)?|allowed|do not submit)\b/i.test(t) ? 2 : 0) + (/\b(?:do not|don't|never) use (?:any )?(?:AI|LLM)/i.test(t) && !/\bif\b/i.test(t) ? 3 : 0) + (AI_PAGE.test(s.path) ? 2 : 0) - (/^\W*no AI\b/i.test(t) ? 4 : 0) - (/^\W*(?:please )?(?:see|read|refer to|check)\b.{0,60}\b(?:policy|guidelines)\b/i.test(t) ? 4 : 0) : 0),
   permission: (t) => {
     const work = /\b(?:issues?|work\w*|cod(?:e|ing)|start\w*|pull requests?|prs?|chang\w*|features?|implement\w*|fix\w*)\b/i.test(t); if (!work) return 0;
@@ -95,7 +95,7 @@ const FITS: Record<Exclude<Rule, "lint" | "oneTest">, (t: string, s: Said) => nu
     return 0;
   },
   changelog: (t) => (/\b(?:change ?logs?|changes\.(?:md|rst|txt)|news ?fragments?|towncrier|changesets?|news (?:entry|file)|news\.(?:rst|md))\b/i.test(t) && /\b(?:add|write|creat\w*|updat\w*|includ\w*|entry|run|new|note)\b/i.test(t) && !/\b(?:release|generates?|generated|automatic\w*|tag)\b/i.test(t) ? 3 + (/\b(?:must|should|please|need|required|for (?:every|any|each)|don't|do not)\b/i.test(t) ? 1 : 0) + (/\bentry|fragment|changeset\b/i.test(t) ? 1 : 0) : 0),
-  help: (t) => (/\b(?:discord|slack|github discussions|discussions? (?:page|board|tab|forum)|discussions(?= (?:for|to)\b)|mailing list|forums?|matrix|zulip ?chat|gitter|keybase|irc|telegram|google groups?|subreddit|chat room|office hours)\b|\bStack ?Overflow\b|\bstackoverflow\.com|\/discussions\b/i.test(t.replace(/\bstack overflow\b/g, "")) && /\b(?:questions?|help|ask|support|join|chat|talk|discuss|community|reach|contact|stuck|hang out|find us)\b/i.test(t) ? 3 + (/\b(?:questions?|help|ask|stuck|support)\b/i.test(t) ? 2 : 0) - (t.length > 260 ? 1 : 0) : 0),
+  help: (t) => (/\b(?:discord|slack|github discussions|discussions? (?:page|board|tab|forum)|discussions(?= (?:for|to)\b)|mailing list|forums?|(?<!\b(?:support|compatibility|version|test|build|ci|feature) )matrix(?!\s+(?:of|build|strategy|job))|zulip ?chat|gitter|keybase|irc|telegram|google groups?|subreddit|chat room|office hours)\b|\bStack ?Overflow\b|\bstackoverflow\.com|\/discussions\b/i.test(t.replace(/\bstack overflow\b/g, "")) && /\b(?:questions?|help|ask|support|join|chat|talk|discuss|community|reach|contact|stuck|hang out|find us)\b/i.test(t) ? 3 + (/\b(?:questions?|help|ask|stuck|support)\b/i.test(t) ? 2 : 0) - (t.length > 260 ? 1 : 0) : 0),
 };
 const SILENT: Record<Rule, string> = {
   branch: "names one. GitHub points a pull request at the project's default branch by itself, which is right unless a maintainer says otherwise.",
@@ -109,7 +109,7 @@ const SILENT: Record<Rule, string> = {
 };
 
 const LINTS = /(?:^|[\s;&|(])((?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|just|make|\.\/)\s*)?(?:(?:npm|pnpm|yarn|bun) (?:run )?(?:lint|format|fmt|check:?\w*)[\w:-]*|(?<=(?:make|just) )(?:lint|format|fmt|style|check-style)[\w-]*|(?:\.\/)?(?:tools|scripts|bin|script)\/lint[\w.-]*|ruff (?:check|format)|flake8|black |eslint|prettier|biome|pre-commit run|lefthook run|tox -e (?:lint|pre-commit|style|flake8)\w*|nox -s lint\w*|cargo (?:fmt|clippy)|golangci-lint run|gofmt|go vet|(?:rake )?rubocop|gradlew? (?:spotless\w*|ktlint\w*|detekt|checkstyle\w*)|mvnw? \w*spotless[\w:]*|clang-format|dotnet format|mix format|swiftlint|phpcs|composer (?:run )?(?:lint|cs)[\w:-]*)[^`\n]*)/;
-const ONE = /(?:::\w|(?:^|\s)-k\s|\s-run[= ]\S|\s--?t(?:ests?|estNamePattern)?[= ]\S|--filter|-E ['"]|\btest\s+[\w/.-]+[/.]\w|pytest\s+\S*[/.]\w|go test \.?\/?\w+\/|cargo test (?!-)\w|<\S*(?:test|file|name|path)\S*>|TEST=|test[_-]?(?:name|file)\b|\w+_test\.\w+|\.test\.\w+|\.spec\.\w+|\[\w+\])/i;
+const ONE = /(?:::\w|(?:^|\s)-k\s|\s-run[= ]\S|\s--?t(?:ests?|estNamePattern)?[= ]\S|--filter|-E ['"]|\btest\s+[\w/.-]+[/.]\w|pytest\s+\S*\.\w|go test \.?\/?\w+\/|cargo test (?!-)\w|<\S*(?:test|file|name|path)\S*>|TEST=|test[_-]?(?:name|file)\b|\w+_test\.\w+|\.test\.\w+|\.spec\.\w+|\[\w+\])/i;
 const RUNS = /^(?:[A-Z_]+=(?:"[^"]*"|\S+)\s+)*(?:cd \S+ && )?(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|sudo|\.\/(?:\w+\/)*|tools\/|vendor\/bin\/)\s*)?(?:pytest|tox|nox|unittest|jest|vitest|mocha|(?:npm|pnpm|yarn|bun) (?:run )?test\w*|go test|cargo (?:nextest run|test)|gradlew? \S*test|mvnw? \S*test|dotnet test|rspec|rake (?:test|spec)|ctest|phpunit|mix test|swift test|make \S*test|runtests|test-(?:backend|js))(?![-:]|\w*\.dev)(?=[\s\w]|$)/i;
 /** One test, the way each tool does it. */
 const ONE_BY_TOOL: Array<[RegExp, string, string]> = [
@@ -162,7 +162,9 @@ export function ruleOf(docs: File[], project: Project | undefined, rule: Rule): 
       if (project?.tree.some((t) => t.path === ".pre-commit-config.yaml")) return { quotes: [{ heading: null, text: "pre-commit run --all-files" }], path: ".pre-commit-config.yaml", lines: [1], note: "It has a pre-commit setup, and this runs all of it. The guide doesn't mention it" };
       return silent();
     }
-    const suite = project && testCommand(project)?.quotes[0]?.text, has = (n: RegExp) => project?.tree.some((t) => n.test(t.path)), tool = suite ? ONE_BY_TOOL.find(([is]) => is.test(suite)) : ONE_BY_TOOL.find(([, , t]) => (t === "Go" && has(/^go\.mod$/)) || (t === "Cargo" && has(/^Cargo\.toml$/)) || (t === "Gradle" && has(/^gradlew$/)) || (t === "Maven" && has(/^pom\.xml$/)) || (t === "dotnet" && has(/^[^/]+\.(?:sln|slnx)$/)));
+    const suite = project && testCommand(project)?.quotes[0]?.text, has = (n: RegExp) => project?.tree.some((t) => n.test(t.path)), main = project && languages(project.tree).shares[0]?.name, tool = (suite && ONE_BY_TOOL.find(([is]) => is.test(suite)))
+      // "make test" hides the tool, so go by the file that names it, the main language's first.
+      || ONE_BY_TOOL.find(([is]) => cmds.some(({ c }) => RUNS.test(c) && is.test(c))) || ONE_BY_TOOL.find(([, , t]) => (t === "Go" && main === "Go" && has(/^go\.mod$/)) || (t === "Cargo" && main === "Rust" && has(/^Cargo\.toml$/))) || ONE_BY_TOOL.find(([, , t]) => (t === "Go" && has(/^go\.mod$/)) || (t === "Cargo" && has(/^Cargo\.toml$/)) || (t === "Gradle" && has(/^gradlew$/)) || (t === "Maven" && has(/^pom\.xml$/)) || (t === "dotnet" && has(/^[^/]+\.(?:sln|slnx)$/)));
     return tool ? { quotes: [{ heading: null, text: tool[1] }], path: null, lines: [], note: `The docs don't show it. It tests with ${tool[2]}, and this is how ${tool[2]} runs one` } : silent();
   }
   // A link's address isn't something the guide says, except where the address is the answer.
