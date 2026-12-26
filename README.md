@@ -71,6 +71,7 @@ The check comes before the model. If the model fails after that, you still get t
 | Where | What |
 | --- | --- |
 | [`web/`](web/) | The site and the engine behind it (`web/src/lib/rag`) |
+| [`web/src/lib/web-search`](web/src/lib/web-search/) | Web search, for when a project's docs don't answer. One small file per provider |
 | [`mcp/`](mcp/) | The same engine as a tool your coding agent can call |
 | [`crates/proofread`](crates/proofread/) | The answer checker, in Rust |
 | [`eval/`](eval/) | Every test set, run and result |
@@ -87,17 +88,21 @@ npm test           # unit, retrieval and landing tests
 
 You need Node 20 or newer, and no key. The database is a folder on your disk. If you want answers written by a model as well as quoted, put `OPENROUTER_API_KEY` or `GEMINI_API_KEY` in `web/.env` ([`.env.example`](web/.env.example) lists every setting).
 
+### When the docs don't say
+
+IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too. With no key, the button isn't there and nothing else changes.
+
 ### Use it from your coding agent
 
 ```sh
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG
 ```
 
-Seven tools: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. They answer the same way the site does: the line, or a plain no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+Seven tools: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. They answer the same way the site does: the line, or a plain no. Start it with `EXA_API_KEY` set and there's an eighth, `search_web`, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
 
 ## Help out
 
-Broken answer? [Open an issue](https://github.com/charan-rathore/IntelliRAG/issues/new) with the repo and the question, and that's enough to go on. Want to add a practice bug? Pick a merged fix that's under ten lines and has a test, and add it to [`bugs.ts`](web/src/lib/practice/bugs.ts).
+Broken answer? [Open an issue](https://github.com/charan-rathore/IntelliRAG/issues/new) with the repo and the question, and that's enough to go on. Want to add a practice bug? Pick a merged fix that's under ten lines and has a test, and add it to [`bugs.ts`](web/src/lib/practice/bugs.ts). [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks and where things live.
 
 ## More
 

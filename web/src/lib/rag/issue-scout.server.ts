@@ -6,7 +6,8 @@ import { GithubApiError } from "./github";
 import { leadsFromCode, type FileLead } from "./issue-scout";
 import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult } from "./issue-scout-run";
 import { repoDefinitions } from "./repo-definitions.server";
-import { tavilyCallsPerRun, tavilyKey, tavilySearch } from "./tavily.server";
+import { callsPerRun, webSearch } from "../web-search";
+import { errorSeenBefore } from "../web-search/objectives";
 
 export { guessTestCommand, parseRepoInput } from "./issue-scout-run";
 
@@ -16,8 +17,12 @@ const fromCode: ScoutHelp["fromCode"] = async (owner, repo, branch, asks) => {
 };
 
 export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Record<string, string | undefined> }): Promise<ScoutResult> {
-  const { env = process.env, ...rest } = input, key = tavilyKey(env);
-  return run(rest, { fromCode, prepare: (owner, repo, branch) => void repoDefinitions(owner, repo, branch), ...(key ? { search: { calls: tavilyCallsPerRun(env), run: (q: string) => tavilySearch(q, key, { maxResults: 3 }) } } : {}) });
+  const { env = process.env, ...rest } = input, web = webSearch(env), target = parseRepoInput(rest.repo);
+  return run(rest, {
+    fromCode,
+    prepare: (owner, repo, branch) => void repoDefinitions(owner, repo, branch),
+    ...(web && target ? { search: { calls: callsPerRun(env), run: (error: string) => web.search(errorSeenBefore(`${target.owner}/${target.repo}`, error)) } } : {}),
+  });
 }
 
 /** Answers for public repositories, kept a few minutes, and longer for when GitHub won't answer. Never one made for a person. */

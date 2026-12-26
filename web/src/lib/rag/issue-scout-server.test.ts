@@ -1,7 +1,6 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { guessTestCommand, parseRepoInput, scoutRepository } from "./issue-scout.server.ts";
-import { tavilySearch } from "./tavily.server.ts";
 
 const realFetch = globalThis.fetch;
 let routes: Record<string, unknown> = {};
@@ -117,6 +116,21 @@ describe("scoutRepository", () => {
     assert.ok(!result.notes.join(" ").includes("tvly-x"), "the key never appears in a note");
   });
 
+  it("asks Exa when it has a key, with the project's name and what the search is for", async () => {
+    githubFixture();
+    const original = globalThis.fetch;
+    let asked: { query?: string; objective?: string } = {};
+    globalThis.fetch = (async (u: any, i: any) => {
+      if (!String(u).startsWith("https://api.exa.ai")) return original(u, i);
+      asked = JSON.parse(i.body);
+      return Response.json({ results: [{ title: "Fixed in 2.1", url: "https://example.com/x", highlights: ["fixed"] }] });
+    }) as typeof fetch;
+    const result = await scoutRepository({ repo: "https://github.com/o/r/issues", env: { EXA_API_KEY: "exa-x", TAVILY_API_KEY: "tvly-x" } });
+    assert.equal(result.picks[0]!.seenElsewhere[0]!.url, "https://example.com/x");
+    assert.match(asked.query!, / r$/);
+    assert.match(asked.objective!, /o\/r reports this error/);
+  });
+
   it("caps Tavily calls per run and says how many picks went unsearched", async () => {
     githubFixture();
     const original = globalThis.fetch;
@@ -139,20 +153,5 @@ describe("scoutRepository", () => {
     const result = await scoutRepository({ repo: "o/r", user: "dev", env: {} });
     assert.equal(result.profile, null);
     assert.ok(result.notes.some((n) => /isn't personalised/.test(n)));
-  });
-});
-
-describe("tavilySearch", () => {
-  it("sends a bearer key, keeps only http(s) results, and hides the key on failure", async () => {
-    let seenAuth = "";
-    const ok = (async (_u: any, init: any) => {
-      seenAuth = init.headers.Authorization;
-      return Response.json({ results: [{ title: "a", url: "https://a.example", content: "x" }, { title: "bad", url: "javascript:alert(1)" }] });
-    }) as typeof fetch;
-    const hits = await tavilySearch("err", "tvly-secret", { fetchImpl: ok });
-    assert.equal(seenAuth, "Bearer tvly-secret");
-    assert.deepEqual(hits.map((h) => h.url), ["https://a.example"]);
-    const fail = (async () => new Response("tvly-secret invalid", { status: 401 })) as typeof fetch;
-    await assert.rejects(tavilySearch("err", "tvly-secret", { fetchImpl: fail }), (e: Error) => !e.message.includes("tvly-secret"));
   });
 });

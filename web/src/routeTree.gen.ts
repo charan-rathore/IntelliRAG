@@ -26,6 +26,7 @@ import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiLabRouteImport } from './routes/api/lab'
 import { Route as ApiQueryRouteImport } from './routes/api/query'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
+import { Route as ApiWebRouteImport } from './routes/api/web'
 import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -113,6 +114,11 @@ const ApiSearchRoute = ApiSearchRouteImport.update({
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebRoute = ApiWebRouteImport.update({
+  id: '/api/web',
+  path: '/api/web',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SourcesSlugRoute = SourcesSlugRouteImport.update({
   id: '/sources/$slug',
   path: '/sources/$slug',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRoutesByTo {
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRoutesById {
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRouteTypes {
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   id:
     | '__root__'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   ApiLabRoute: typeof ApiLabRoute
   ApiQueryRoute: typeof ApiQueryRoute
   ApiSearchRoute: typeof ApiSearchRoute
+  ApiWebRoute: typeof ApiWebRoute
   SourcesSlugRoute: typeof SourcesSlugRoute
 }
 
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/web': {
+      id: '/api/web'
+      path: '/api/web'
+      fullPath: '/api/web'
+      preLoaderRoute: typeof ApiWebRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sources/$slug': {
       id: '/sources/$slug'
       path: '/sources/$slug'
@@ -413,6 +433,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLabRoute: ApiLabRoute,
   ApiQueryRoute: ApiQueryRoute,
   ApiSearchRoute: ApiSearchRoute,
+  ApiWebRoute: ApiWebRoute,
   SourcesSlugRoute: SourcesSlugRoute,
 }
 export const routeTree = rootRouteImport

@@ -9,11 +9,15 @@
 import { createInterface } from "node:readline";
 import { folderCorpus, githubCorpus, type Corpus } from "./corpus";
 import { ask, feedback, resetSession, search } from "./engine";
+import { webSearch } from "../../web/src/lib/web-search";
 
 const VERSION = "0.1.0";
 const PROTOCOL = "2025-06-18";
 const corpora = new Map<string, Corpus>();
 let current: Corpus | null = null;
+
+/** Set by whoever runs the server (EXA_API_KEY, or TAVILY_API_KEY). Without a key the tool isn't listed. */
+const web = webSearch();
 
 const corpusArg = { type: "string", description: "Corpus id from index_folder or index_github. Defaults to the last one indexed." };
 const TOOLS = [
@@ -52,6 +56,15 @@ const TOOLS = [
     description: "The corpora indexed in this session: id, origin (path or owner/repo@sha), files and passages.",
     inputSchema: { type: "object", properties: {} },
   },
+  ...(web ? [{
+    name: "search_web",
+    description: `Search the web with ${web.name}, for what the indexed corpus doesn't cover: after ask refuses, or when the answer may have changed since your training cutoff. Results are leads from other sites, not evidence from the corpus: cite their URL and say they come from the web.`,
+    inputSchema: { type: "object", required: ["query", "objective"], properties: {
+      query: { type: "string", description: "What to search for, in plain words, with the project's name." },
+      // Exa's own wording: it tunes ranking on this field. https://exa.ai/docs/search/best-practices
+      objective: { type: "string", description: "Goal for this search turn; say which documents should rank first, which should be excluded, and what specific facts or figures to pull from them." },
+    } },
+  }] : []),
 ];
 
 function pick(id?: string): Corpus {
@@ -96,6 +109,12 @@ async function call(name: string, a: any): Promise<{ text: string; data: unknown
     case "feedback": { const ok = feedback(String(a.session), String(a.ref), Boolean(a.helpful), current ?? undefined); return { text: ok ? "Noted. Questions worded like this one will find that passage." : "Ask something in this session first.", data: { ok } }; }
     case "new_topic": { resetSession(String(a.session)); return { text: "The next question will be searched on its own.", data: { ok: true } }; }
     case "sources": { const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current })); return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r }; }
+    case "search_web": {
+      if (!web) throw new Error("Web search needs a key. Set EXA_API_KEY where this server is configured.");
+      if (typeof a.query !== "string" || !a.query.trim() || typeof a.objective !== "string" || !a.objective.trim()) throw new Error("Missing or invalid required arguments: query and objective (both strings).");
+      const hits = await web.search({ query: a.query, objective: a.objective });
+      return { text: hits.map((h) => `${h.title}\n${h.url}\n${h.snippet}`).join("\n\n") || "Nothing found on the web either. Say so.", data: { from: "web", provider: web.name, hits } };
+    }
     default: throw new Error(`Unknown tool ${name}`);
   }
 }
@@ -111,7 +130,8 @@ async function handle(msg: any) {
         protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "intellirag", version: VERSION },
-        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood.",
+        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood."
+          + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : ""),
       } });
     }
     if (method === "ping") return send({ jsonrpc: "2.0", id, result: {} });

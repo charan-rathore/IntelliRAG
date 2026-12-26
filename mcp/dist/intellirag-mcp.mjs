@@ -3208,11 +3208,91 @@ function feedback(sessionId, ref, helpful, corpus, text) {
   return true;
 }
 
+// web/src/lib/web-search/request.ts
+var TIMEOUT_MS = 12e3;
+async function postJson(name, url, headers, body, fetchImpl) {
+  let response;
+  try {
+    response = await fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+  } catch {
+    throw new Error(`${name} could not be reached.`);
+  }
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => void 0);
+    throw new Error(`${name} search failed (HTTP ${response.status}).`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`${name} sent a reply that couldn't be read.`);
+  }
+}
+function toHit(title, url, text) {
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
+  return {
+    title: (title?.trim() || url).slice(0, 200),
+    url,
+    snippet: (text ?? "").replace(/\s+/g, " ").trim().slice(0, 300)
+  };
+}
+
+// web/src/lib/web-search/exa.ts
+var exa = {
+  name: "Exa",
+  keyName: "EXA_API_KEY",
+  async search({ query, objective, limit }, key, fetchImpl = fetch) {
+    const reply = await postJson(
+      "Exa",
+      "https://api.exa.ai/search",
+      { "x-api-key": key },
+      { query, objective, type: "auto", ...limit ? { numResults: limit } : {}, contents: { highlights: true } },
+      fetchImpl
+    );
+    return (reply.results ?? []).map((r) => toHit(r.title, r.url, r.highlights?.join(" \u2026 "))).filter((hit) => hit !== null);
+  }
+};
+
+// web/src/lib/web-search/tavily.ts
+var tavily = {
+  name: "Tavily",
+  keyName: "TAVILY_API_KEY",
+  async search({ query, limit }, key, fetchImpl = fetch) {
+    const reply = await postJson(
+      "Tavily",
+      "https://api.tavily.com/search",
+      { Authorization: `Bearer ${key}` },
+      { query: query.slice(0, 400), search_depth: "basic", max_results: limit ?? 5 },
+      fetchImpl
+    );
+    return (reply.results ?? []).map((r) => toHit(r.title, r.url, r.content)).filter((hit) => hit !== null);
+  }
+};
+
+// web/src/lib/web-search/index.ts
+var PROVIDERS = [exa, tavily];
+function webSearch(env = process.env, fetchImpl) {
+  for (const provider of PROVIDERS) {
+    const key = env[provider.keyName]?.trim();
+    if (!key) continue;
+    return {
+      name: provider.name,
+      search: async (ask2) => ask2.query.trim() ? provider.search({ ...ask2, query: ask2.query.trim() }, key, fetchImpl) : []
+    };
+  }
+  return null;
+}
+
 // mcp/src/server.ts
 var VERSION = "0.1.0";
 var PROTOCOL = "2025-06-18";
 var corpora = /* @__PURE__ */ new Map();
 var current = null;
+var web = webSearch();
 var corpusArg = { type: "string", description: "Corpus id from index_folder or index_github. Defaults to the last one indexed." };
 var TOOLS = [
   {
@@ -3249,7 +3329,16 @@ var TOOLS = [
     name: "sources",
     description: "The corpora indexed in this session: id, origin (path or owner/repo@sha), files and passages.",
     inputSchema: { type: "object", properties: {} }
-  }
+  },
+  ...web ? [{
+    name: "search_web",
+    description: `Search the web with ${web.name}, for what the indexed corpus doesn't cover: after ask refuses, or when the answer may have changed since your training cutoff. Results are leads from other sites, not evidence from the corpus: cite their URL and say they come from the web.`,
+    inputSchema: { type: "object", required: ["query", "objective"], properties: {
+      query: { type: "string", description: "What to search for, in plain words, with the project's name." },
+      // Exa's own wording: it tunes ranking on this field. https://exa.ai/docs/search/best-practices
+      objective: { type: "string", description: "Goal for this search turn; say which documents should rank first, which should be excluded, and what specific facts or figures to pull from them." }
+    } }
+  }] : []
 ];
 function pick(id) {
   const c = id ? corpora.get(id) : current;
@@ -3305,6 +3394,14 @@ async function call(name, a) {
       const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current }));
       return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r };
     }
+    case "search_web": {
+      if (!web) throw new Error("Web search needs a key. Set EXA_API_KEY where this server is configured.");
+      if (typeof a.query !== "string" || !a.query.trim() || typeof a.objective !== "string" || !a.objective.trim()) throw new Error("Missing or invalid required arguments: query and objective (both strings).");
+      const hits = await web.search({ query: a.query, objective: a.objective });
+      return { text: hits.map((h) => `${h.title}
+${h.url}
+${h.snippet}`).join("\n\n") || "Nothing found on the web either. Say so.", data: { from: "web", provider: web.name, hits } };
+    }
     default:
       throw new Error(`Unknown tool ${name}`);
   }
@@ -3319,7 +3416,7 @@ async function handle(msg) {
         protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "intellirag", version: VERSION },
-        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood."
+        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood." + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : "")
       } });
     }
     if (method === "ping") return send({ jsonrpc: "2.0", id, result: {} });

@@ -7,6 +7,7 @@
  */
 import { askFirstFor, barredBy, claimingOf, gateOf, labelRule, PR_TEMPLATE, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
+import type { WebHit } from "../web-search/types";
 import { GithubApiError, githubApi } from "./github";
 import {
   type ScoredIssue,
@@ -21,14 +22,13 @@ import {
   type ScoutIssue,
 } from "./issue-scout";
 
-export type WebHit = { title: string; url: string; snippet: string };
 /** What needs a server: the project's code, and the web. */
 export type ScoutHelp = {
   /** Better leads for these issues, from the code itself. Null when it can't be read. */
   fromCode: (owner: string, repo: string, branch: string, asks: CodeAsk[]) => Promise<FileLead[][] | null>;
   /** Called as soon as the branch is known, so the code can be on its way while the issues are read. */
   prepare?: (owner: string, repo: string, branch: string) => void;
-  search?: { calls: number; run: (query: string) => Promise<WebHit[]> };
+  search?: { calls: number; run: (error: string) => Promise<WebHit[]> };
 };
 export type CodeAsk = { title: string; body: string | null; named: FileLead[] };
 
@@ -330,7 +330,7 @@ export async function scoutRepository(input: {
           webSkipped += 1;
         } else {
           webCalls += 1;
-          seenElsewhere = await help.search.run(`"${error.slice(0, 160)}" ${repo}`).catch((e: unknown) => {
+          seenElsewhere = await help.search.run(error).catch((e: unknown) => {
             webFailures.push(e instanceof Error ? e.message : "Web search failed.");
             return [];
           });
