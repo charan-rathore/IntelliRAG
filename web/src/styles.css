@@ -431,7 +431,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .sc-gate { position: relative; height: 0; margin: 8px 10px; border-top: 1.5px dashed var(--color-fg); transform-origin: left; }
 .sc-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 12px/18px var(--font-sans); }
 .sc-ev-open { overflow: hidden; padding: 0 10px; }
-.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-left: 2px solid var(--color-fg); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-radius: 8px; background: var(--color-raised); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
 .sc-ev-open mark { color: var(--color-fg); background: linear-gradient(var(--color-mark), var(--color-mark)) left / 0% 100% no-repeat; }
 .sc-src ul { list-style: none; padding: 0; margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .sc-src li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-muted); }
