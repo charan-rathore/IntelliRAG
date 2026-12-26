@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { liftLine } from "@/components/landing/lift";
 import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
+import { WebAnswer } from "@/components/ask/web-answer";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
@@ -186,13 +187,14 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
         <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.language ? `These docs aren't in ${answer.language}, so your words can't be looked up in them.` : answer.note ? answer.note : answer.absent.length ? <>{part ? "The docs read here" : "The docs"} never mention <q>{answer.absent[0]}</q>.</> : part ? "The docs read here don't say." : "The docs don't say."}</p>
-        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : part ? `Only ${lib.docs.length === 1 ? "one doc was" : `${lib.docs.length} docs were`} read${lib.left ? `, and ${lib.left} more weren't` : ""}, so the answer may be in the rest.` : `All ${lib.docs.length} docs were checked, so you get a no instead of a guess.`}</p>}
+        {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : part ? `Only ${lib.docs.length === 1 ? "one doc was" : `${lib.docs.length} docs were`} read${lib.left ? `, and ${lib.left} more weren't` : ""}, so the answer may be in the rest.` : `${lib.docs.length === 1 ? "Its one doc was" : `All ${lib.docs.length} docs were`} checked, so you get a no instead of a guess.`}</p>}
       </>}
       {!answer.language && ((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}
         </div>}
+      {answer.outcome !== "found" && !answer.language && !(answer.live && !answer.link) && <WebAnswer key={answer.question} repo={lib.repo} question={answer.question} />}
       {next.length > 0 && <div className="said-next"><h3>Ask next</h3><ul>{next.map((q) => <li key={q}><button type="button" onClick={() => ask(q)}>{q}</button></li>)}</ul></div>}
     </article>
   );
