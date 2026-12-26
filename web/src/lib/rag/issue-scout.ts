@@ -234,6 +234,17 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
 const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
 const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
 
+/** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...". */
+const UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*tracking issue\b|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
+const UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|tracking(?:[ -]issue)?)(?:\s*\/.*)?$/i;
+/** What a scanner or an update bot files. Bots also file real beginner issues, so the title has to say so too. */
+const ROBOT = /^dependency dashboard\b|\bCVE-\d{4}-\d+|\bvulnerabilit(?:y|ies) (?:detected|found|report)|\bsecurity (?:alert|scan)\b/i;
+/** Why there's nothing here for one person to pick up, or nothing. */
+export function notOneTask(issue: Pick<ScoutIssue, "title" | "labels" | "author">): string | null {
+  if (UMBRELLA.test(issue.title) || issue.labels.some((l) => UMBRELLA_LABEL.test(l))) return "It collects smaller issues rather than being one. Open it to find a piece nobody has taken.";
+  return /\[bot\]$/.test(issue.author) && ROBOT.test(issue.title) ? "A scanner filed this, not a person. Maintainers usually handle these themselves." : null;
+}
+
 export function issueKind(issue: Pick<ScoutIssue, "title" | "labels">): IssueKind {
   const said = TITLE_KIND.find(([re]) => re.test(issue.title))?.[1];
   if (said) return said;
@@ -419,6 +430,11 @@ export function rankIssues(
     } else if (f.likelyHasFix) {
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+    }
+    const many = notOneTask(issue);
+    if (many) {
+      pickable = false;
+      reasons.push({ sign: "-", text: many });
     }
     if (issue.barred) {
       pickable = false;
