@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gateOf, ruleAsked, ruleOf, type Rule } from "./contributing-facts";
+import { barredBy, gateOf, labelRule, ruleAsked, ruleOf, type Rule } from "./contributing-facts";
 
 // The sentences are from real guides: Django, cJSON, Grin, Vite, Scrapy, pytest, Zulip, tokio, blockscout and multus-cni, read on 25 December 2026.
 const guide = (text: string, path = "CONTRIBUTING.md") => [{ path, text }];
@@ -119,5 +119,26 @@ describe("AI rules that are easy to miss", () => {
   it("counts a heading that is the rule (copyparty)", () => { assert.match(says("ai", "# do not use AI / LLM when writing code\n\ncopyparty is human-written software!")!, /do not use AI/); });
   it("never quotes an item from a don't list without the don't (transformers)", () => {
     assert.match(says("ai", "Please **DO NOT**:\n- Ask a code agent to search the codebase for bugs or missing features.\n- Post long reviews.")!, /DO NOT\*\*: Ask a code agent/);
+  });
+});
+
+describe("a rule about labels", () => {
+  const ruleIn = (text: string) => labelRule(gateOf([{ path: "CONTRIBUTING.md", text }]));
+  const kyverno = "A PR that links an issue with a `triage` or `triage:*` label is closed automatically.";
+  const mem0 = "Every pull request must link to an issue using `Closes #<issue-number>`, and that\nissue must carry the `accepted` label. A maintainer applies `accepted` once we\nagree the change is one we want.\n\nPull requests that don't link an accepted issue are closed automatically by the\nPR Gate.";
+  it("keeps issues a pull request would be closed for out of the picks (Kyverno)", () => {
+    const rule = ruleIn(kyverno), all = ["bug", "triage", "triage:needs-repro", "type:cli"];
+    assert.match(barredBy(rule, ["bug", "triage:needs-repro"], all)!, /Labelled triage:needs-repro, and this project closes/);
+    assert.match(barredBy(rule, ["triage"], all)!, /Labelled triage/);
+    assert.equal(barredBy(rule, ["bug", "type:cli"], all), undefined);
+  });
+  it("wants the label an issue must have (mem0), unless no issue has it", () => {
+    const rule = ruleIn(mem0);
+    assert.match(barredBy(rule, ["bug"], ["bug", "accepted"])!, /doesn't have the accepted label yet/);
+    assert.equal(barredBy(rule, ["bug", "accepted"], ["bug", "accepted"]), undefined);
+    assert.equal(barredBy(rule, ["bug"], ["bug"]), undefined);
+  });
+  it("bars nothing when the rule isn't about a label", () => {
+    for (const t of ["If you aren't vouched, any pull requests you open will be automatically closed.", "Pull requests without a linked issue will be closed.", "PRs for issues without the right label will be closed."]) assert.equal(barredBy(ruleIn(t), ["bug"], ["bug", "right", "linked"]), undefined);
   });
 });

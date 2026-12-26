@@ -5,7 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
-import { gateOf, PR_TEMPLATE } from "../contributing-facts";
+import { barredBy, gateOf, labelRule, PR_TEMPLATE } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import { GithubApiError, githubApi } from "./github";
 import {
@@ -26,6 +26,8 @@ export type WebHit = { title: string; url: string; snippet: string };
 export type ScoutHelp = {
   /** Better leads for these issues, from the code itself. Null when it can't be read. */
   fromCode: (owner: string, repo: string, branch: string, asks: CodeAsk[]) => Promise<FileLead[][] | null>;
+  /** Called as soon as the branch is known, so the code can be on its way while the issues are read. */
+  prepare?: (owner: string, repo: string, branch: string) => void;
   search?: { calls: number; run: (query: string) => Promise<WebHit[]> };
 };
 export type CodeAsk = { title: string; body: string | null; named: FileLead[] };
@@ -202,6 +204,7 @@ export async function scoutRepository(input: {
   if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
 
   const branch = visibility.default_branch ?? "main";
+  help.prepare?.(owner, repo, branch);
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
   else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
   const [rawIssues, repoLanguages, tree] = await Promise.all([
@@ -258,7 +261,8 @@ export async function scoutRepository(input: {
     const was = fixes.get(n), newest = !was || pr.number > was.number ? pr : { number: was.number, html_url: was.url };
     fixes.set(n, { number: newest.number, url: newest.html_url, count: (was?.count ?? 0) + 1 });
   }
-  const issues = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue).map((i) => ({ ...i, openFix: fixes.get(i.number) }));
+  const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
+  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), barred: barredBy(rule, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.

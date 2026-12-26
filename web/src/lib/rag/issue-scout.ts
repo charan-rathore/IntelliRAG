@@ -48,6 +48,8 @@ export type ScoutIssue = {
   commentDates?: string[];
   /** The newest open pull request that says it fixes this issue, and how many do. */
   openFix?: { number: number; url: string; count: number };
+  /** The project's own rule against a pull request for this issue, in a sentence. */
+  barred?: string;
 };
 
 const FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|refs?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
@@ -417,6 +419,10 @@ export function rankIssues(
     } else if (f.likelyHasFix) {
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+    }
+    if (issue.barred) {
+      pickable = false;
+      reasons.push({ sign: "-", text: issue.barred });
     }
     if (f.kind === "question") {
       pickable = false;

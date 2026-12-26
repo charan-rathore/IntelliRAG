@@ -137,6 +137,28 @@ export function gateOf(docs: File[]): Gate | null {
     ?? pick("step", says.filter((s) => { const t = tidy(s.text); return CLOSES.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t); }));
 }
 
+/** The labels that decide it, when the rule names one: those that get a pull request closed, and those an issue must have. */
+export type LabelRule = { closes: string[]; needs: string[] };
+const LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
+const CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
+const MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
+const labelNames = (m: RegExpExecArray | null) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
+export function labelRule(gate: Gate | null): LabelRule {
+  if (gate?.kind !== "step") return { closes: [], needs: [] };
+  const text = gate.text.replace(/["'“”`]/g, ""), needs = labelNames(MUST_HAVE.exec(text));
+  const closing = text.split(/(?<=\.)\s+/).find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
+  return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs };
+}
+const hasLabel = (labels: string[], name: string) => labels.some((l) => (/[:*]$/.test(name) ? l.toLowerCase().startsWith(name.replace(/\*$/, "")) : l.toLowerCase() === name));
+
+/** Why a pull request for an issue with these labels would be closed, or nothing. `all` is every label seen in the project, so a word that isn't one is ignored. */
+export function barredBy(rule: LabelRule, labels: string[], all: string[]): string | undefined {
+  const bad = labels.find((l) => rule.closes.some((n) => hasLabel([l], n)));
+  if (bad) return `Labelled ${bad}, and this project closes pull requests for those. It can be fixed once a maintainer has sorted it.`;
+  const need = rule.needs.filter((n) => hasLabel(all, n));
+  return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project closes pull requests for issues without it.` : undefined;
+}
+
 /** What the project's rules say. Never null: when nothing is written down, that's the answer. */
 export function ruleOf(docs: File[], project: Project | undefined, rule: Rule): Fact {
   const all = new Map([...docs, ...(project?.files ?? [])].map((f) => [f.path, f])), rankOf = (p: string) => (GUIDE.test(p) ? 1 + p.split("/").length : rule === "ai" && AI_PAGE.test(p) ? 0 : rule === "ai" && AGENTS.test(p) ? 6 : PR_TEMPLATE.test(p) ? (rule === "ai" || rule === "changelog" || rule === "agreement" ? 5 : 9) : DEV.test(p) ? 7 : /^readme/i.test(p) ? 8 : 99);
