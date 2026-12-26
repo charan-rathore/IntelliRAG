@@ -24,7 +24,7 @@
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
-import { claimsOn, whoHasIt } from "./issue-claims";
+import { CLAIM_DAYS, claimsOn, claimsWork, whoHasIt } from "./issue-claims";
 
 // ---------- inputs ----------
 
@@ -50,6 +50,8 @@ export type ScoutIssue = {
   openFix?: { number: number; url: string; count: number };
   /** The project's own rule against a pull request for this issue, in a sentence. */
   barred?: string;
+  /** The project's own rule that this issue needs a maintainer's yes before anyone opens a pull request. */
+  askFirst?: string;
 };
 
 const FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|refs?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
@@ -234,14 +236,34 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
 const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
 const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
 
+/**
+ * The reporter already has the fix written, or asked to be given the issue: "I have a fix with tests ready",
+ * "I'm taking this one", "Could you assign this issue to me?". It looks free, since nobody is assigned yet.
+ */
+const HAS_IT = [
+  /\bI(?:'ve| have) (?:already )?(?:got )?(?:a |the )?(?:(?:tested|working|local|small|complete) )*(?:fix|patch|branch|PR)\b[^.!?\n]{0,40}\b(?:ready|with (?:a )?(?:regression )?tests?|and tests?|tested)\b/i,
+  /\bI(?:'ve| have) (?:already )?(?:got )?(?:a |the )?(?:(?:small|complete|local) )*tested (?:fix|patch)\b/i,
+  /\bI(?:'m| am) (?:already |currently )?(?:fixing|taking) this\b(?! (?:error|as|with a grain|from|into|to mean|approach))/i,
+  /\bI have this working\b/i,
+];
+export function reporterHasIt(body: string | null): string | null {
+  const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
+  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
+  if (!said) return null;
+  const quote = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
+  return quote.length > 200 ? `${quote.slice(0, 199).trimEnd()}…` : quote;
+}
+
 /** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...". */
 const UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*tracking issue\b|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
+/** "Start here with good first contributions": a list of tasks for newcomers, pinned at the top. */
+const INDEX = /^\W*(?:start here(?=\s*(?:[:|–—(-]|$))|(?:list of |a list of )?good first (?:issues|contributions|tasks)|(?:contributor|contribution) (?:guide|index|board|roadmap)|roadmap)(?![\w'])/i;
 const UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|tracking(?:[ -]issue)?)(?:\s*\/.*)?$/i;
 /** What a scanner or an update bot files. Bots also file real beginner issues, so the title has to say so too. */
 const ROBOT = /^dependency dashboard\b|\bCVE-\d{4}-\d+|\bvulnerabilit(?:y|ies) (?:detected|found|report)|\bsecurity (?:alert|scan)\b/i;
 /** Why there's nothing here for one person to pick up, or nothing. */
 export function notOneTask(issue: Pick<ScoutIssue, "title" | "labels" | "author">): string | null {
-  if (UMBRELLA.test(issue.title) || issue.labels.some((l) => UMBRELLA_LABEL.test(l))) return "It collects smaller issues rather than being one. Open it to find a piece nobody has taken.";
+  if (UMBRELLA.test(issue.title) || INDEX.test(issue.title) || issue.labels.some((l) => UMBRELLA_LABEL.test(l))) return "It collects smaller issues rather than being one. Open it to find a piece nobody has taken.";
   return /\[bot\]$/.test(issue.author) && ROBOT.test(issue.title) ? "A scanner filed this, not a person. Maintainers usually handle these themselves." : null;
 }
 
@@ -271,6 +293,8 @@ export type IssueFeatures = {
   shipped: string | null;
   /** The reporter says they have a fix, or will send one. */
   reporterOffers: boolean;
+  /** The reporter's own words that the fix is written or theirs to do. */
+  reporterHas: string | null;
   ageDays: number;
   idleDays: number;
   repro: Repro;
@@ -294,6 +318,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     blocked: BLOCKED_LABEL.test(labels),
     claimed: issue.assignees.length > 0 || Boolean(taker?.held),
     taker: taker?.say ?? null,
+    reporterHas: reporterHasIt(issue.body),
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
@@ -408,7 +433,7 @@ export function rankIssues(
       reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.` });
     }
 
-    if (f.reporterOffers && !issue.openFix) {
+    if (f.reporterOffers && !f.reporterHas && !issue.openFix) {
       score -= 0.8;
       reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start." });
     }
@@ -430,6 +455,15 @@ export function rankIssues(
     } else if (f.likelyHasFix) {
       pickable = false;
       reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+    }
+    if (f.reporterHas && !issue.openFix && !f.shipped) {
+      const quiet = f.idleDays > CLAIM_DAYS;
+      if (quiet) score -= 0.8; else pickable = false;
+      reasons.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
+    }
+    if (issue.askFirst) {
+      score -= 1;
+      reasons.push({ sign: "-", text: issue.askFirst });
     }
     const many = notOneTask(issue);
     if (many) {
@@ -486,7 +520,7 @@ function moduleFile(path: string, files: string[]): string | null {
 const sets = new WeakMap<string[], Set<string>>();
 const fileSet = (files: string[]) => { let s = sets.get(files); if (!s) sets.set(files, (s = new Set(files))); return s; };
 
-export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels?: string[] }, files: string[], limit = 5): FileLead[] {
+export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels?: string[] }, files: string[], limit = 5, project = ""): FileLead[] {
   const title = plainTitle(issue.title), text = `${title}\n${issue.body ?? ""}`;
   const leads = new Map<string, FileLead>();
   const add = (lead: FileLead) => {
@@ -546,7 +580,9 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels
     // repository size and a fixed cut-off would be arbitrary.
     // A bug is fixed in code, so a page about the feature comes after the file
     // that implements it, however similar the names.
-    const titleTerms = new Set(contentTokens(title));
+    // The project's own name is in half its titles and paths, so sharing it says nothing.
+    const itsName = new Set(contentTokens(project.replace(/[/_.-]+/g, " ")).concat(contentTokens(project)));
+    const titleTerms = new Set(contentTokens(title).filter((t) => !itsName.has(t)));
     // The title goes in as written: search() stems it itself, and stemming twice loses words ("settings" → "setting" → "sett").
     const hits = index.search(title, limit * 3);
     const pages = hits.filter((h) => isDocPath(h.id)), code = hits.filter((h) => !isDocPath(h.id));
@@ -641,6 +677,8 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
   const primary = leads[0];
   const testFile = primary ? suggestTestFile(primary.path, files) : null;
 
+  if (issue.askFirst) steps.push({ title: "Ask for it first", detail: `${issue.askFirst} Comment with what's wrong, the change you'd make and the test you'd add, ask to be assigned, and wait for a yes.`, evidence: "repo" });
+
   const look: GuideStep = leads.length
     ? {
         title: "Where to look",
@@ -650,13 +688,14 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     : { title: "Where to look", detail: "Nothing in the issue points at a file. Search the code for the error message or the function named in the title.", evidence: "missing" };
   // There's nothing to reproduce in a request or on a docs page, so those get their own plan.
   if (features.kind === "docs") return [
+    ...steps,
     { ...look, title: "Find the page" },
     { title: "Fix only what the issue names", detail: "Keep the page's wording and layout, so a maintainer can check the change in one look.", evidence: "issue" },
     { title: "Read it the way readers will", detail: "Build the docs if the contributing guide says how, or use GitHub's preview, and click every link you touched.", evidence: "missing" },
     { title: "Send it", detail: `Open a PR that says "Fixes #${issue.number}" and shows the page before and after.`, evidence: "issue" },
   ];
   const wanted = issue.labels.find((l) => FRIENDLY_LABEL.test(l));
-  if (features.kind === "feature") steps.push(wanted
+  if (features.kind === "feature" && !issue.askFirst) steps.push(wanted
     ? { title: "Say how you'd do it", detail: `It's labelled ${wanted}, so help is welcome. Describe your approach in the thread first, in two or three sentences.`, evidence: "issue" }
     : { title: "Ask before you build", detail: "No label says the maintainers want this, so read the thread. If nobody has agreed yet, say in the thread what you'd add and how it would be used, and wait for a yes.", evidence: "missing" });
 
@@ -679,9 +718,10 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
     return steps;
   }
   if (r.steps.length || r.codeBlocks.length) {
+    const gone = "\n\nDo it on the newest code, not the last release. If it works there, somebody fixed it without closing this: say so in the thread and pick another.";
     const how = r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n") : "Run the snippet from the issue:\n" + r.codeBlocks[0]!.slice(0, 600);
     const see = r.errors[0] ?? r.actual;
-    steps.push({ title: "Reproduce it by hand", detail: `${how}${see ? `\n\nYou should see: ${see.slice(0, 200)}` : ""}`, evidence: "issue" });
+    steps.push({ title: "Reproduce it by hand", detail: `${how}${see ? `\n\nYou should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   } else {
     steps.push({
       title: "Reproduce it by hand",

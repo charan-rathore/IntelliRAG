@@ -312,7 +312,9 @@ describe("issues someone is already fixing", () => {
 
   it("warns when the reporter offers the fix, but not over an unticked box in a template", () => {
     const said = (body: string) => rankIssues([issue({ body })], null, {}, now)[0]!.reasons.some((r) => /ask in the thread/.test(r.text));
-    assert.equal(said("I have a fix with a test and can open a PR."), true);
+    assert.equal(said("I can open a PR for this if you like."), true);
+    // A fix that's already written is more than an offer: see issue-real-run.test.ts.
+    assert.equal(rankIssues([issue({ body: "I have a fix with a test and can open a PR." })], null, {}, now)[0]!.pickable, false);
     assert.equal(said("- [x] I'm willing to submit a PR"), true);
     assert.equal(said("- [ ] I'm willing to submit a PR"), false);
   });
