@@ -18,7 +18,7 @@ const ASKS: Array<[Rule, RegExp]> = [
   ["branch", new RegExp(String.raw`^(?:which|what|from which|against which|to which|on which)\b.*\bbranch\b.*(?:${OURS}|\b(?:target|against|base|start|fork|work|use|branch (?:from|off))\b)|^(?:which|what) (?:is the )?(?:base|target|default|right) branch\b|^(?:where|against what) (?:do|should) (?:i|we) (?:send|open|target|submit) (?:my |a |the )?${OURS}$`, "i")],
   ["oneTest", /\brun\b.*\b(?:single|one|individual|specific|particular|only one|just one)\b.*\btests?\b|\brun\b.*\btests?\b.*\b(?:only|individually|by name|one file|single file)\b/i],
   ["lint", /^(?:how (?:do|can|should) (?:i|we)|how to|what(?:'s| is) the command to) (?:run|use|start|format|lint|check)\b.{0,20}\b(?:lint(?:er|ers|ing)?|formatter|code style|style checks?|pre-?commit|(?:the|my) code)$|^(?:which|what) (?:linter|formatter|code style)\b/i],
-  ["permission", /\b(?:ask|permission|assigned|assign|claim|tell (?:someone|anyone))\b.*\b(?:before|issue|start|work\w*|first)\b|\bjust (?:start|open)\b.*\b(?:issue|pull request|pr)\b/i],
+  ["permission", /^(?:do|does|will|are|is) (?:they|it|the project|this project|this repo|maintainers|you guys|this) (?:accept\w*|tak(?:e|ing)|want|open to|allow\w*) (?:any |new |outside |external |community )*(?:contribut\w*|pull requests?|prs?)\b|\b(?:why|will|would|what gets|what makes|can) (?:was |did |is )?(?:my |a |the )?(?:pull requests?|prs?)\b.*\bclosed?\b|\b(?:ask|permission|assigned|assign|claim|tell (?:someone|anyone))\b.*\b(?:before|issue|start|work\w*|first)\b|\bjust (?:start|open)\b.*\b(?:issue|pull request|pr)\b/i],
   ["help", /^where (?:can|do|should|could) (?:i|we) (?:ask|get help|get support|go for help|talk|chat|post)\b(?!.*\b(?:config|setting|option|file|key|token)\b)|^(?:how|where) (?:do|can) (?:i|we) (?:get help|contact|reach)\b|^is there (?:a|an) (?:discord|slack|forum|chat|community|mailing list|matrix|gitter|irc)\b/i],
 ];
 /** Which of these a question is. About the project's own rules, so "ask" and "branch" alone aren't enough. */
@@ -29,21 +29,28 @@ export function ruleAsked(question: string): Rule | null {
 
 export const PR_TEMPLATE = /(?:^|\/)pull_request_template(?:\.(?:md|txt))?$|(?:^|\/)pull_request_template\/[^/]+\.md$/i;
 const GUIDE = /(?:^|\/)(?:contributing|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i, DEV = /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|building|testing)\.(?:md|rst|txt|adoc)$/i;
+/** A page of its own for the AI rules, and the rules a project gives to coding agents. */
+const AI_PAGE = /(?:^|\/)(?:ai|llm|genai)[_-]?(?:usage|use|tool|contribution)?s?[_-]?(?:policy|guidelines|rules)\.(?:md|rst|txt)$/i, AGENTS = /^(?:\.github\/)?AGENTS\.md$/i;
+/** AGENTS.md is written to a machine. This is the part of it a person has to know. */
+const FOR_PEOPLE = /\b(?:first[- ]time|new) contributors?\b|\b(?:not|never|only) (?:be )?(?:accept\w*|allow\w*|permit\w*)\b|\bwill be (?:closed|blocked|banned|rejected)\b/i;
 const ABOUT_US = /\b(?:contribut\w*|develop(?:ment|ing)|hacking|pull requests?|support|help|community|questions?|contact|chat|getting in touch|feedback|discuss\w*)\b/i;
 /** A section for the people who cut releases, not for a newcomer. */
 const THEIRS = /\b(?:releas(?:e|es|ing)|publish\w*|maintainers?|backport\w*|cherry|triag\w*|governance|for reviewers|merging|committers?)\b/i;
 
-type Said = { text: string; line: number; path: string; heading: string; rank: number; code: boolean };
+type Said = { text: string; line: number; path: string; heading: string; rank: number; code: boolean; lead?: string };
+const NOT = /\b(?:do not|don't|never|must not|should not|shouldn't|no|not allowed|not accept(?:ed|ing)?)\b/i;
 /** The guide as sentences, each with the line it starts on. Paragraphs are wrapped by hand in most of them. */
 function sentences(f: File, rank: number, onlyAbout: boolean): Said[] {
-  const out: Said[] = [], rows = f.text.split("\n"); let heading = "", code = false, held: Array<{ t: string; n: number }> = [];
+  const out: Said[] = [], rows = f.text.split("\n"); let heading = "", lead = "", code = false, held: Array<{ t: string; n: number; item?: boolean }> = [];
   const flush = () => {
     if (!held.length) return;
     let all = ""; const at: number[] = [];
     for (const h of held) { const t = (all ? " " : "") + h.t; for (let i = 0; i < t.length; i++) at.push(h.n); all += t; }
-    let from = 0;
+    let from = 0; const item = held[0]!.item;
+    // "Please DO NOT:" and then a list. An item quoted without it says the opposite.
+    if (!item) lead = /:[*_\s]*$/.test(all) && NOT.test(all) ? all : "";
     for (const m of [...all.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|no|St|Dr))[.!?:](?:["'`*)\]]{0,3})(?=\s+(?:["'`*([_]{0,3}[A-Z0-9]))/g)].map((x) => x.index + x[0].length).concat(all.length)) {
-      const t = all.slice(from, m).trim(); if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held[0]!.n, path: f.path, heading, rank, code: false }); from = m;
+      const t = all.slice(from, m).trim(); if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held[0]!.n, path: f.path, heading, rank, code: false, ...(item && lead ? { lead } : {}) }); from = m;
     }
     held = [];
   };
@@ -54,18 +61,23 @@ function sentences(f: File, rank: number, onlyAbout: boolean): Said[] {
     if (code) { if (l.trim() && about()) out.push({ text: l.trim(), line: i + 1, path: f.path, heading, rank, code: true }); return; }
     const under = /^([=\-~^"'*+#])\1{3,}\s*$/.test(rows[i + 1] ?? "") && /^\S.{1,90}$/.test(l);
     const h = /^\s{0,3}#{1,6}\s+(.+?)\s*#*$/.exec(l)?.[1] ?? /^={1,5} (.+)$/.exec(l)?.[1] ?? (under ? l.trim() : undefined);
-    if (h) { flush(); heading = h; return; }
+    if (h) {
+      flush(); heading = h; lead = "";
+      // "# do not use AI when writing code": the title is the rule.
+      if (NOT.test(h) && /\b(?:AI|LLMs?)\b/.test(h)) out.push({ text: h, line: i + 1, path: f.path, heading, rank, code: false });
+      return;
+    }
     if (!l.trim() || /^([=\-~^"'*+#])\1{3,}\s*$/.test(l.trim()) || /^\s*(?:\.\. |:\w+: |\[[^\]]+\]:\s|\|\s*$)/.test(l)) { flush(); return; }
     if (!about()) return;
     const item = /^\s*(?:[-*+]|\d+[.)]|#\.)\s+(?:\[[ xX]\]\s*)?(.*)$/.exec(l) ?? /^\s*>\s?(?:\[!\w+\]\s*)?(.*)$/.exec(l);
     if (/^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l)) flush();
-    held.push({ t: (item?.[1] ?? l).trim(), n: i + 1 });
+    held.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held.length ? held[0]!.item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
   });
   flush();
   return out;
 }
 
-const tidy = (t: string) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/:(?:[a-z]+:)?[a-z]+:`~?([^`<]+?)(?:\s*<[^>]*>)?`/g, "$1").replace(/`([^`<]+?)\s*<https?:[^>]*>`__?/g, "$1").replace(/``/g, "`").replace(/<(https?:[^>]+)>/g, "$1").replace(/<\/?\w[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const tidy = (t: string) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/:(?:[a-z]+:)?[a-z]+:`~?([^`<]+?)(?:\s*<[^>]*>)?`/g, "$1").replace(/`([^`<]+?)\s*<https?:[^>]*>`__?/g, "$1").replace(/``/g, "`").replace(/<(https?:[^>]+)>/g, "$1").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\/?>/gi, "").replace(/\s+/g, " ").trim();
 
 const NAMED = String.raw`(?:the |our |its )?(?:latest |current |default |upstream |project's |repository's )*[\`'"*]{0,3}(?:upstream\/|origin\/)?(main|master|dev|develop|development|next|staging|trunk|unstable|canary|edge|nightly|devel|v?\d+(?:\.\d+)?\.x)(?![\w/-])[\`'"*]{0,3}`;
 const AIMED = new RegExp(String.raw`\b(?:against|target(?:s|ing|ed)?|pull requests? (?:to|on|into)|prs? (?:to|on|into)|merge[ds]? (?:in)?to|submitted to|based (?:on|off(?: of)?))\s+${NAMED}`, "i"), CUT = new RegExp(String.raw`\b(?:branch\w*|fork\w*|checkout|start\w*)\b.{0,60}?\b(?:from|off(?: of)?|on(?:to)?)\s+${NAMED}`, "i");
@@ -73,10 +85,11 @@ const AIMED = new RegExp(String.raw`\b(?:against|target(?:s|ing|ed)?|pull reques
 const FITS: Record<Exclude<Rule, "lint" | "oneTest">, (t: string, s: Said) => number> = {
   branch: (t) => (AIMED.test(t) ? (/\b(?:pull requests?|prs?|changes|contributions?|submit\w*|patch\w*|features?|fix\w*)\b/i.test(t) ? 5 : 3) : CUT.test(t) ? 3 : 0),
   agreement: (t, s) => (/contributor licen[sc]e agreement|\bI?CLA\b|sign(?:ed)?-off|\bsign off (?:your|all|each|every|commits)\b|\bDCO\b|developer certificate/i.test(t) ? 1 + (/\b(?:must|need|required?|sign|complete|submit|accompanied|agree|accept|please|before|ask(?:ed)?|we use|made under)\b/i.test(t) ? 3 : 0) + (/\b(?:before|must|need|accompanied|required)\b/i.test(t) ? 1 : 0) - (/\b(?:corporate|employer|company|grants?|ensures?)\b/i.test(t) ? 1 : 0) - (/^signed-off-by:/i.test(t) || s.code ? 2 : 0) : 0),
-  ai: (t, s) => (/\b(?:AI|A\.I\.|LLMs?|ChatGPT|Copilot|agentic|generative)\b/.test(t) && !/\b(?:api key|model|provider|sdk|prompt|server)\b/i.test(t) ? 1 + (/\b(?:welcome|disclos\w*|not accept\w*|must|allow\w*|prohibit\w*|responsib\w*|ban\w*|do not|don't|never|reject\w*|close[ds]?|used|using|own|understand|not permitted|policy)\b/i.test(t) ? 3 : 0) + (/\b(?:AI|LLM)\b/.test(s.heading) ? 1 : 0) + (/\b(?:welcome|disclosed?|not accept(?:ed)?|prohibit(?:ed)?|bann?(?:ed)?|not allow(?:ed)?|allowed|do not submit)\b/i.test(t) ? 2 : 0) - (/^\W*no AI\b/i.test(t) ? 4 : 0) : 0),
+  ai: (t, s) => (/\b(?:AI|A\.I\.|LLMs?|ChatGPT|Copilot|agentic|generative|(?:code|coding) agents?)\b/.test(t) && !/\b(?:api key|model|provider|sdk|prompt|server)\b/i.test(t) ? 1 + (/\b(?:welcome|disclos\w*|not accept\w*|must|allow\w*|prohibit\w*|responsib\w*|ban\w*|do not|don't|never|reject\w*|close[ds]?|used|using|own|understand|not permitted|policy)\b/i.test(t) ? 3 : 0) + (/\b(?:AI|LLM)\b/.test(s.heading) ? 1 : 0) + (/\b(?:welcome|disclosed?|not accept(?:ed)?|prohibit(?:ed)?|bann?(?:ed)?|not allow(?:ed)?|allowed|do not submit)\b/i.test(t) ? 2 : 0) + (/\b(?:do not|don't|never) use (?:any )?(?:AI|LLM)/i.test(t) && !/\bif\b/i.test(t) ? 3 : 0) + (AI_PAGE.test(s.path) ? 2 : 0) - (/^\W*no AI\b/i.test(t) ? 4 : 0) - (/^\W*(?:please )?(?:see|read|refer to|check)\b.{0,60}\b(?:policy|guidelines)\b/i.test(t) ? 4 : 0) : 0),
   permission: (t) => {
     const work = /\b(?:issues?|work\w*|cod(?:e|ing)|start\w*|pull requests?|prs?|chang\w*|features?|implement\w*|fix\w*)\b/i.test(t); if (!work) return 0;
     if (/\b(?:do(?:n't| not) need|no need|not necessary|needn't|not required|without)\b.{0,40}\b(?:ask\w*|permission|assign\w*|claim\w*|wait\w*)\b/i.test(t)) return 7;
+    if (/\bI(?:'m| am| was| have been) assigned to\b.{0,20}\bissue\b/i.test(t)) return 6;
     if (/\b(?:claim|assign(?:ed)?|comment on)\b.{0,50}\b(?:issue|it|yourself|you|before)\b/i.test(t) && /\b(?:before|please|should|must|only|need)\b/i.test(t)) return 5;
     if (/\b(?:before|first|prior to)\b/i.test(t) && /\b(?:open(?:ing)?|creat(?:e|ing)|fil(?:e|ing)|rais(?:e|ing)|start(?:ing)?)\s+(?:(?:an?|the|new|github|a new)\s+)*(?:issue|discussion|ticket)\b|\bdiscuss(?:ed)?\b(?! board)|\bask\b(?! you)/i.test(t) && !/\bquestion\b|\bautomatically\b|\bbefore (?:you )?(?:creat|open|submit|fil)\w* (?:an? |the )?(?:new )?issue\b/i.test(t)) return 4;
     return 0;
@@ -104,11 +117,35 @@ const ONE_BY_TOOL: Array<[RegExp, string, string]> = [
   [/\bgradlew?\b/, "./gradlew test --tests \"ClassName.testName\"", "Gradle"], [/\bmvnw?\b/, "mvn test -Dtest=ClassName#testName", "Maven"], [/\brspec\b/, "bundle exec rspec spec/path_spec.rb:42", "RSpec"], [/\bctest\b/, "ctest -R part_of_the_test_name", "CTest"], [/\bphpunit\b/, "vendor/bin/phpunit --filter testName", "PHPUnit"], [/\bmix test\b/, "mix test test/path_test.exs:42", "Mix"], [/\bswift test\b/, "swift test --filter TestName", "Swift"],
 ];
 
+/**
+ * The rule that decides whether a stranger's pull request is read at all: the project takes none, or it closes
+ * the ones that skipped a step (an issue with the right label, being assigned, being vouched for).
+ * More and more projects have one, and the friendly advice ("comment and start") is wrong there.
+ */
+export type Gate = { kind: "shut" | "step"; text: string; path: string; lines: number[] };
+const SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests are (?:turned off|disabled|closed to)\b/i;
+const CLOSES = /\b(?:(?:will|may|are|is|be|get|gets) (?:be )?(?:automatically |immediately )?(?:closed|rejected)\b|automatically closed|closed (?:automatically|without review|immediately))/i;
+const STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b/i;
+export function gateOf(docs: File[]): Gate | null {
+  const files = docs.filter((f) => GUIDE.test(f.path) || PR_TEMPLATE.test(f.path) || /^readme/i.test(f.path) || AGENTS.test(f.path));
+  const says = files.flatMap((f) => sentences(f, GUIDE.test(f.path) ? f.path.split("/").length : 9, /^readme/i.test(f.path))).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
+  const pick = (kind: Gate["kind"], hits: Said[]): Gate | null => { const s = [...hits].sort((a, b) => a.rank - b.rank || a.line - b.line)[0]; if (!s) return null;
+    // "Your pull request will be closed" helps nobody without the sentence before it, which says what was missing.
+    const at = says.indexOf(s), why = kind === "step" ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : undefined;
+    return { kind, text: tidy(why ? `${why.text} ${s.text}` : s.text), path: s.path, lines: why && why.line !== s.line ? [why.line, s.line] : [s.line] }; };
+  return pick("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b/i.test(tidy(s.text))))
+    ?? pick("step", says.filter((s) => { const t = tidy(s.text); return CLOSES.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t); }));
+}
+
 /** What the project's rules say. Never null: when nothing is written down, that's the answer. */
 export function ruleOf(docs: File[], project: Project | undefined, rule: Rule): Fact {
-  const all = new Map([...docs, ...(project?.files ?? [])].map((f) => [f.path, f])), rankOf = (p: string) => (GUIDE.test(p) ? 1 + p.split("/").length : PR_TEMPLATE.test(p) ? (rule === "ai" || rule === "changelog" || rule === "agreement" ? 5 : 9) : DEV.test(p) ? 7 : /^readme/i.test(p) ? 8 : 99);
+  const all = new Map([...docs, ...(project?.files ?? [])].map((f) => [f.path, f])), rankOf = (p: string) => (GUIDE.test(p) ? 1 + p.split("/").length : rule === "ai" && AI_PAGE.test(p) ? 0 : rule === "ai" && AGENTS.test(p) ? 6 : PR_TEMPLATE.test(p) ? (rule === "ai" || rule === "changelog" || rule === "agreement" ? 5 : 9) : DEV.test(p) ? 7 : /^readme/i.test(p) ? 8 : 99);
   const files = [...all.values()].filter((f) => rankOf(f.path) < 99), says = files.flatMap((f) => sentences(f, rankOf(f.path), /^readme/i.test(f.path) && rule !== "help"));
-  const found = (s: Said, text = tidy(s.text)): Fact => ({ quotes: [{ heading: null, text }], path: s.path, lines: [s.line] });
+  if (rule === "permission") {
+    const gate = gateOf([...all.values()]);
+    if (gate) return { quotes: [{ heading: null, text: gate.text }], path: gate.path, lines: gate.lines, note: gate.kind === "shut" ? "So an issue is the way to help here, not a pull request" : "Do that first, even for a small fix" };
+  }
+  const found = (s: Said, text = tidy(s.lead ? `${s.lead} ${s.text}` : s.text)): Fact => ({ quotes: [{ heading: null, text }], path: s.path, lines: [s.line] });
   // Some guides are one line that sends you to the project's website, which isn't read here.
   const guide = files.find((f) => GUIDE.test(f.path)), away = guide && guide.text.length < 1500 ? /https?:\/\/[^\s)>\]"']*contribut[^\s)>\]"']*/i.exec(guide.text)?.[0] : undefined;
   const silent = (): Fact => ({ quotes: [], path: null, lines: [], note: away ? `Its contribution guide is somewhere else, and may say: ${away}` : `${guide ? "Nothing in its contribution guide" : `It has no contribution guide, and nothing in its ${files.some((f) => PR_TEMPLATE.test(f.path)) ? "pull request template" : "README"}`} ${SILENT[rule]}` });
@@ -129,7 +166,7 @@ export function ruleOf(docs: File[], project: Project | undefined, rule: Rule): 
     return tool ? { quotes: [{ heading: null, text: tool[1] }], path: null, lines: [], note: `The docs don't show it. It tests with ${tool[2]}, and this is how ${tool[2]} runs one` } : silent();
   }
   // A link's address isn't something the guide says, except where the address is the answer.
-  const best = says.filter((s) => !THEIRS.test(s.heading) && s.text.length < 420 && (!s.code || rule === "agreement")).map((s) => ({ s, worth: rule === "help" ? ((tidy(s.text).match(/[a-z]{2,}/gi)?.length ?? 0) > 1 ? FITS.help(s.text, s) : 0) : FITS[rule](tidy(s.text), s) })).filter((x) => x.worth >= 3).sort((a, b) => b.worth - a.worth || a.s.rank - b.s.rank || a.s.line - b.s.line)[0];
+  const best = says.filter((s) => (!AGENTS.test(s.path) || FOR_PEOPLE.test(s.text)) && !THEIRS.test(s.heading) && s.text.length < 420 && (!s.code || rule === "agreement")).map((s) => ({ s, worth: rule === "help" ? ((tidy(s.text).match(/[a-z]{2,}/gi)?.length ?? 0) > 1 ? FITS.help(s.text, s) : 0) : FITS[rule](tidy(s.lead ? `${s.lead} ${s.text}` : s.text), s) })).filter((x) => x.worth >= 3).sort((a, b) => b.worth - a.worth || a.s.rank - b.s.rank || a.s.line - b.s.line)[0];
   if (!best) return silent();
   // "Fixes go to master. Everything else goes to develop." Half of that sends someone the wrong way.
   const next = rule === "branch" && AIMED.test(tidy(best.s.text)) ? says[says.indexOf(best.s) + 1] : undefined;

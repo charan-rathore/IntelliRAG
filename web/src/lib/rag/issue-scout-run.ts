@@ -5,6 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
+import { gateOf, PR_TEMPLATE } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import { GithubApiError, githubApi } from "./github";
 import {
@@ -213,6 +214,14 @@ export async function scoutRepository(input: {
   ]);
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
+
+  // Some projects close a stranger's pull request unless its issue has the right label, and a few take none at all.
+  // That matters more than which issue is easiest, so it's the first thing said.
+  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3);
+  const read = await Promise.all(rules.map((path) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
+    .then((r) => ({ path, text: new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0))) })).catch(() => null)));
+  const gate = gateOf(read.filter((f) => f !== null));
+  if (gate) notes.unshift(`${gate.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate.path} says: "${gate.text.replace(/[*`]/g, "")}"`);
 
   let packageJson: { scripts?: Record<string, string> } | null = null;
   if (files.includes("package.json")) {
