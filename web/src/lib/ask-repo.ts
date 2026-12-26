@@ -416,7 +416,7 @@ export async function askedBefore(repo: string, question: string): Promise<Threa
   // The longest words are the rarest, near enough. They keep the order they were asked in.
   const rare = [...words].sort((a, b) => b.length - a.length), tries = [words.slice(0, 6), words.filter((w) => rare.slice(0, 3).includes(w)), words.filter((w) => rare.slice(0, 2).includes(w))].filter((t, i, all) => t.length && all.findIndex((o) => o.join() === t.join()) === i);
   for (const t of tries) {
-    const found = await fetch(`https://api.github.com/search/issues?per_page=5&q=${encodeURIComponent(`repo:${repo} is:issue ${t.join(" ")}`)}`).then((r) => (r.ok ? (r.json() as Promise<{ items: Array<{ number: number; title: string; html_url: string; state: string; pull_request?: unknown }> }>) : null)).catch(() => null);
+    const found = await fetch(`https://api.github.com/search/issues?per_page=5&q=${encodeURIComponent(`repo:${repo} is:issue ${t.join(" ")}`)}`, { signal: AbortSignal.timeout(8_000) }).then((r) => (r.ok ? (r.json() as Promise<{ items: Array<{ number: number; title: string; html_url: string; state: string; pull_request?: unknown }> }>) : null)).catch(() => null);
     if (!found) return [];
     if (found.items.length) return found.items.map((i) => ({ number: i.number, title: i.title, url: i.html_url, open: i.state === "open", pull: !!i.pull_request }));
   }

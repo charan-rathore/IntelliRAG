@@ -91,7 +91,9 @@ export async function handleIssuesRequest(
           ? "That repository doesn't exist or isn't public."
           : limited
             ? "GitHub's rate limit was hit. Try again in a few minutes."
-            : `GitHub returned HTTP ${error.status}.`;
+            : error.status === 504
+              ? "GitHub took too long to answer. Try again in a minute."
+              : `GitHub returned HTTP ${error.status}.`;
       return Response.json(
         { error: message, ...(limited ? { code: "rate_limited" } : {}) },
         { status: error.status === 404 ? 404 : 502, headers: { "Cache-Control": "no-store" } },
