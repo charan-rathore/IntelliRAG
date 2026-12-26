@@ -124,7 +124,7 @@ function Issues() {
             {state.status === "loading" ? <Reading what={state.what} /> : null}
             {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
-            {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} /> : null}
+            {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} /> : null}
             {state.status === "idle" || state.status === "error" ? (
               <section className="start" aria-labelledby="start-h">
                 <div className="start-top"><h2 id="start-h">Or start from one of these</h2><div role="group" aria-label="Language">{LANGUAGES.map((l) => <button key={l} type="button" aria-pressed={l === language} onClick={() => setLanguage(l)}>{l}</button>)}</div></div>
@@ -159,7 +159,18 @@ function Names({ asked, found, go }: { asked: string; found: Array<{ repo: strin
 /** `names` in backticks, set as code. */
 const ticks = (text: string) => text.split(/`([^`\n]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t));
 
-function Found({ result, kept }: { result: ScoutResult; kept: ReturnType<typeof useKept> }) {
+/** Said before the list, so nobody reads six plans to learn that none can be started. */
+function NoneFree({ result, go }: { result: ScoutResult; go: (r: string) => void }) {
+  const one = result.picks.length === 1, others = START.filter(([name]) => name.toLowerCase() !== result.repo.toLowerCase()).slice(0, 4);
+  return (
+    <div className="found-none">
+      <p><b>{one ? "This issue isn't free right now." : `None of the ${result.picks.length} closest issues in ${result.repo} is free right now.`}</b> {one ? "The first line below says what is holding it up." : "Each one says what is holding it up. You can keep an eye on one, or try another project:"}</p>
+      {!one && <div>{others.map(([name]) => <button key={name} type="button" onClick={() => go(name)}>{name.split("/")[1]}</button>)}</div>}
+    </div>
+  );
+}
+
+function Found({ result, kept, go }: { result: ScoutResult; kept: ReturnType<typeof useKept>; go: (r: string) => void }) {
   const [at, setAt] = useState(0), [copied, setCopied] = useState(false);
   const pick = result.picks[at], plan = useRef<HTMLDivElement>(null);
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
@@ -167,6 +178,7 @@ function Found({ result, kept }: { result: ScoutResult; kept: ReturnType<typeof 
     <section className="found" aria-label={`Issues in ${result.repo}`}>
       <p className="found-sum">Read <b>{result.considered}</b> open issues in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> Left out <b>{result.alreadyBeingFixed}</b> that already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
       {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
+      {pick && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
       {!pick ? <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
         <div className="mac found-win">
           <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
