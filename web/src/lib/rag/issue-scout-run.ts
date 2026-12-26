@@ -386,7 +386,7 @@ export async function scoutRepository(input: {
         reasons: s.reasons,
         leads,
         guide: buildGuide(s, leads, files, testCommand),
-        missing: s.features.kind === "feature" || s.features.kind === "docs" ? [] : s.features.repro.missing,
+        missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
         seenElsewhere,
       };
     }),
