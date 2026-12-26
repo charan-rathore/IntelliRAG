@@ -36,10 +36,10 @@ function Check() {
     setState({ status: "reading", repo });
     if (window.innerWidth < 1000) sheet.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     try {
-      const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, answer: text }) });
+      const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, answer: text }), signal: AbortSignal.timeout(45_000) });
       const body = (await res.json().catch(() => ({ error: "The checker didn't answer. Try again." }))) as Checked & { error?: string };
       done(res.ok ? { status: "done", answer: text, result: body } : { status: "failed", message: body.error ?? "Something went wrong." });
-    } catch { done({ status: "failed", message: "Couldn't reach the checker. Are you online?" }); }
+    } catch (e) { done({ status: "failed", message: e instanceof Error && e.name === "TimeoutError" ? "The checker took too long. Try again in a minute." : "Couldn't reach the checker. Are you online?" }); }
   }
   const shown = state.status === "done" ? state.result : EXAMPLE, wrong = shown.marks.some((m) => m.verdict === "missing" || m.verdict === "elsewhere");
   const copy = async () => { try { await navigator.clipboard.writeText(correction(shown)); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };

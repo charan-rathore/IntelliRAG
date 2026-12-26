@@ -72,7 +72,8 @@ function Issues() {
       const params = new URLSearchParams({ repo: text, limit: "6" });
       if (who.trim()) params.set("user", who.trim());
       if (beginner) params.set("first", "1");
-      const res = await fetch(`/api/issues?${params}`), body = (await res.json()) as ScoutResult & { error?: string; code?: string };
+      const res = await fetch(`/api/issues?${params}`, { signal: AbortSignal.timeout(45_000) }).catch((e: unknown) => { throw new Error(e instanceof Error && e.name === "TimeoutError" ? "GitHub is slow to answer right now. Try again in a minute." : "Couldn't reach IntelliRAG. Are you online?"); });
+      const body = (await res.json().catch(() => ({ error: "That took too long. Try again in a minute." }))) as ScoutResult & { error?: string; code?: string };
       if (res.ok) return done({ status: "done", result: body });
       if (body.code !== "rate_limited") throw new Error(body.error ?? "Something went wrong.");
       const { scoutHere } = await import("@/lib/rag/issue-scout.browser");
