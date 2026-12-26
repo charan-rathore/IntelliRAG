@@ -137,10 +137,16 @@ function versionsInProse(text: string): string[] {
 
 export function extractRepro(rawBody: string | null): Repro {
   const body = (rawBody ?? "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
-  const blocks = [...body.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]!.trim()).filter(Boolean);
-  const outputs = blocks.filter(isProgramOutput);
-  const codeBlocks = blocks.filter((b) => !isProgramOutput(b));
   const stepsText = section(body, "steps to reproduce|reproduction|to reproduce|repro|how to reproduce|minimal reproduction");
+  const blocks = [...body.matchAll(/```([^\n]*)\n([\s\S]*?)```/g)].map((m) => {
+    const code = m[2]!.trim(), before = body.slice(0, m.index).trimEnd().split("\n").pop() ?? "";
+    // "Output on main:" and then a block with no language: that's what it printed, whatever it looks like.
+    const printed = isProgramOutput(code) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
+    return { code, printed, first: Boolean(stepsText?.includes(code)) };
+  }).filter((b) => b.code);
+  const outputs = blocks.filter((b) => b.printed).map((b) => b.code);
+  // The one under "Reproduction" is the one to run, even when others come before it.
+  const codeBlocks = blocks.filter((b) => !b.printed).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
   const steps = stepsText
     ? stepsText
         .split("\n")
@@ -158,8 +164,10 @@ export function extractRepro(rawBody: string | null): Repro {
       errorLines.add(t.slice(0, 300));
     }
   }
-  const expected = section(body, "expected(?: behaviou?r| result| output)?");
-  const actual = section(body, "actual(?: behaviou?r| result| output)?|current behaviou?r|what happened|observed");
+  // Forms with one "Description" box get both in a sentence: "I expected it to call the tool, but it didn't."
+  const prose = body.replace(/```[\s\S]*?```/g, " ");
+  const expected = section(body, "expected(?: behaviou?r| result| output)?") ?? /\b(?:I|we)(?:'d| would)? (?:have )?expect(?:ed)?\b(?=[:*]*\s+\w)[^\n]{15,}?(?:[.!](?=\s|$)|$)/im.exec(prose)?.[0] ?? null;
+  const actual = section(body, "actual(?: behaviou?r| result| output)?|current behaviou?r|what happened|observed") ?? outputs.find((o) => !isProgramOutput(o)) ?? null;
   const environment = [
     ...body.matchAll(/^\s*[-*]?\s*(?:\*\*)?((?:os|platform|node|python|rust|go|java|browser|version|[\w.-]+ version)(?:\*\*)?\s*[:=]\s*[^\n]{1,80})/gim),
   ].map((m) => m[1]!.replace(/\*\*/g, "").trim());
@@ -439,27 +447,29 @@ export function rankIssues(
     }
 
     let pickable = true;
+    // What holds it up is said before what's good about it.
+    const blockers: ScoredIssue["reasons"] = [];
     if (f.claimed) {
       pickable = false;
-      reasons.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
+      blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
     } else if (f.taker) {
       score -= 0.3;
       reasons.push({ sign: "-", text: f.taker });
     }
     if (issue.openFix) {
       pickable = false;
-      reasons.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
+      blockers.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
     } else if (f.shipped) {
       pickable = false;
-      reasons.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.` });
+      blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.` });
     } else if (f.likelyHasFix) {
       pickable = false;
-      reasons.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+      blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
     }
     if (f.reporterHas && !issue.openFix && !f.shipped) {
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8; else pickable = false;
-      reasons.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
+      blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
     }
     if (issue.askFirst) {
       score -= 1;
@@ -468,21 +478,21 @@ export function rankIssues(
     const many = notOneTask(issue);
     if (many) {
       pickable = false;
-      reasons.push({ sign: "-", text: many });
+      blockers.push({ sign: "-", text: many });
     }
     if (issue.barred) {
       pickable = false;
-      reasons.push({ sign: "-", text: issue.barred });
+      blockers.push({ sign: "-", text: issue.barred });
     }
     if (f.kind === "question") {
       pickable = false;
-      reasons.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet." });
+      blockers.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet." });
     }
     if (f.blocked) {
       pickable = false;
-      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.` });
+      blockers.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.` });
     }
-    return { issue, features: f, score: Math.round(score * 100) / 100, reasons, pickable };
+    return { issue, features: f, score: Math.round(score * 100) / 100, reasons: [...blockers, ...reasons], pickable };
   });
 
   return scored.sort((a, b) => Number(b.pickable) - Number(a.pickable) || b.score - a.score || a.issue.number - b.issue.number);
