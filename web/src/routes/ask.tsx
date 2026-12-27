@@ -31,17 +31,23 @@ const COMMON = ["What does it do?", "How do I install it?", "How do I run the te
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
 type Loaded = { status: "none" } | { status: "reading"; repo: string; done: number; of: number } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library };
 
+/** The repo and question on screen, so a refresh, a shared link and Back all show the same thing. */
+function address(repo: string, q?: string) {
+  const to = `/ask?${new URLSearchParams({ repo, ...(q ? { q } : {}) })}`;
+  try { if (to !== window.location.pathname + window.location.search) window.history.pushState(window.history.state, "", to); } catch { /* the page still works without its own link */ }
+}
+
 function Ask() {
   const [repo, setRepo] = useState(""), [state, setState] = useState<Loaded>({ status: "none" }), [recent, setRecent] = useState<string[]>([]);
   const [question, setQuestion] = useState(""), [asked, setAsked] = useState<Answer[]>([]), [at, setAt] = useState(0), [open, setOpen] = useState<{ path: string; line: number } | null>(null), [threads, setThreads] = useState<Record<string, Thread[] | "looking">>({});
   const box = useRef<HTMLInputElement>(null), ticket = useRef(0), lib = state.status === "ready" ? state.lib : null, answer = asked[at] ?? null;
 
-  const ask = useCallback(async (text: string, from: Library) => {
+  const ask = useCallback(async (text: string, from: Library, push = true) => {
     const q = text.trim().slice(0, 500); if (!q) return;
     const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, read = askRepo(from, q);
     let a = read;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
-    try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: from.repo, q })}`); } catch { /* the page still works without its own link */ }
+    if (push) address(from.repo, q);
     if (read.live) {
       // What the files say is up already. GitHub adds to it when it answers.
       a = await fromGitHub(from, read);
@@ -55,7 +61,7 @@ function Ask() {
     }
   }, []);
 
-  const load = useCallback(async (text: string, first?: string) => {
+  const load = useCallback(async (text: string, first?: string, push = true) => {
     const name = repoFrom(text), mine = ++ticket.current;
     if (!name) return setState({ status: "failed", repo: text });
     setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, done: 0, of: 0 });
@@ -64,16 +70,24 @@ function Ask() {
     if (typeof got === "string") return setState({ status: "failed", repo: name, why: got });
     setState({ status: "ready", lib: got }); setOpen({ path: got.docs[0]!.path, line: 1 });
     setRecent((was) => { const next = [name, ...was.filter((r) => r.toLowerCase() !== name.toLowerCase())].slice(0, 6); try { window.localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* lasts as long as the page */ } return next; });
-    try { window.history.replaceState(window.history.state, "", `/ask?${new URLSearchParams({ repo: name, ...(first ? { q: first } : {}) })}`); } catch { /* as above */ }
-    if (first) void ask(first, got); else box.current?.focus({ preventScroll: true });
+    if (push) address(name, first);
+    if (first) void ask(first, got, false); else box.current?.focus({ preventScroll: true });
   }, [ask]);
 
-  const arrived = useRef(false);
+  const now = useRef({ lib, asked }); now.current = { lib, asked };
   useEffect(() => {
-    if (arrived.current) return; arrived.current = true;
     try { const r = JSON.parse(window.localStorage.getItem(RECENT) ?? "[]") as unknown; if (Array.isArray(r)) setRecent(r.filter((x): x is string => typeof x === "string" && !!repoFrom(x)).slice(0, 6)); } catch { /* none yet */ }
-    const p = new URL(window.location.href).searchParams, from = p.get("repo")?.slice(0, 200); if (from) { setRepo(from); void load(from, p.get("q")?.slice(0, 500) ?? undefined); }
-  }, [load]);
+    const read = () => {
+      const p = new URL(window.location.href).searchParams, from = p.get("repo")?.slice(0, 200), q = p.get("q")?.slice(0, 500), { lib: has, asked: before } = now.current;
+      if (!from) { ticket.current += 1; setRepo(""); setQuestion(""); return setState({ status: "none" }); }
+      if (has?.repo.toLowerCase() !== repoFrom(from)?.toLowerCase()) { setRepo(from); return void load(from, q ?? undefined, false); }
+      const i = q ? before.findIndex((x) => x.question === q) : -1;
+      if (i >= 0) { setAt(i); if (before[i]!.path) setOpen({ path: before[i]!.path!, line: before[i]!.lines[0] ?? 1 }); } else if (q) void ask(q, has!, false);
+    };
+    if (new URL(window.location.href).searchParams.has("repo")) read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, [load, ask]);
 
   // The file has scrolled to the line by now (Reader's effect runs first), so the line can leave it and land as the answer.
   const desk = useRef<HTMLElement>(null);
@@ -138,7 +152,7 @@ function Ask() {
             {lib.unlisted && <p className="side-sum">This repo is so big that GitHub didn't list all of it. Missing: files in {someOf(lib.unlisted)}.</p>}
             <Files lib={lib} open={open?.path ?? null} cited={answer?.path ?? null} also={answer?.also.map((a) => a.path) ?? []} choose={choose} />
           </>
-          {asked.length > 1 && <div className="side-more"><h2>Asked here</h2><ul>{asked.map((a, i) => <li key={a.question}><button type="button" aria-current={i === at || undefined} data-no={a.outcome === "refused" || undefined} onClick={() => { setAt(i); if (a.path) choose(a.path, a.lines[0]); }}>{a.question}</button></li>)}</ul></div>}
+          {asked.length > 1 && <div className="side-more"><h2>Asked here</h2><ul>{asked.map((a, i) => <li key={a.question}><button type="button" aria-current={i === at || undefined} data-no={a.outcome === "refused" || undefined} onClick={() => { setAt(i); address(lib.repo, a.question); if (a.path) choose(a.path, a.lines[0]); }}>{a.question}</button></li>)}</ul></div>}
           {recent.length > 1 && <div className="side-more"><h2>Your repos</h2><ul>{recent.filter((r) => r !== lib?.repo).map((r) => <li key={r}><button type="button" onClick={() => void load(r)}>{r}</button></li>)}</ul></div>}
         </aside>}
 

@@ -64,18 +64,28 @@ function Issues() {
   const [state, setState] = useState<State>({ status: "idle" });
   const board = useKept(), ticket = useRef(0), answer = useRef<HTMLDivElement>(null);
 
-  // /issues?repo=owner/name (the landing's box, and "Check again") runs that search on arrival.
-  const arrived = useRef(false);
+  // The address says what was searched, so a refresh, a shared link and Back all show the same thing.
+  // /issues?repo=owner/name also comes from the landing's box.
   useEffect(() => {
-    if (arrived.current) return;
-    arrived.current = true;
-    const asked = new URL(window.location.href).searchParams.get("repo")?.trim().slice(0, 200);
-    if (asked) void look(asked, "", true);
+    const read = () => {
+      const p = new URL(window.location.href).searchParams, asked = p.get("repo")?.trim().slice(0, 200) ?? "", who = p.get("user")?.trim().slice(0, 60) ?? "", beginner = p.get("new") !== "0";
+      setUser(who); setFirst(beginner);
+      if (asked) return void look(asked, who, beginner, false);
+      ticket.current += 1; setRepo(""); setState({ status: "idle" });
+    };
+    if (new URL(window.location.href).searchParams.has("repo")) read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
   }, []);
 
-  async function look(ask = repo, who = user, beginner = first) {
-    const mine = ++ticket.current, text = ask.trim(), done = (s: State) => { if (ticket.current === mine) setState(s); };
+  async function look(ask = repo, who = user, beginner = first, push = true) {
+    const text = ask.trim();
     if (!text) return;
+    const mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
+    if (push) {
+      const to = `/issues?${new URLSearchParams({ repo: text, ...(who.trim() ? { user: who.trim() } : {}), ...(beginner ? {} : { new: "0" }) })}`;
+      try { if (to !== window.location.pathname + window.location.search) window.history.pushState(window.history.state, "", to); } catch { /* the search still runs without its own link */ }
+    }
     setRepo(text); setState({ status: "loading", what: repoFrom(text) ?? text });
     if (window.innerWidth < 1000) answer.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     try {
