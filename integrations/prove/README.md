@@ -27,6 +27,24 @@ Use `on: pull_request`, never `pull_request_target`. It runs the pull request's 
 
 On your own machine, before you open one: `node prove.mjs --base origin/main --run "pytest {tests}"`.
 
+## Found a bug, don't want to argue about a fix
+
+Plenty of real bugs go unreported because the person who found one with an AI expects the fix to be called slop. So leave the fix out. Commit only a test that fails, and run the same command:
+
+```text
+### These tests fail on the code as it is
+
+There's no fix here, only a way to see the problem:
+
+- `tests/test_remediation_and_completeness.py`
+...
+SUBFAILED(target='payment-adapter:1.4 (alpine 3.22.8)') - AssertionError: False is not true
+```
+
+Paste that in an issue with the test, and say how you met the bug. That was [a real one](https://github.com/OWASP/DockSec/pull/412): an Alpine image got `apt-get` advice because "adapter" contains "apt".
+
+A failing test shows what the code does. Whether it should do something else is for the maintainer to say.
+
 ## Stop it at the source
 
 Maintainers report that coding agents mostly follow a project's rules when they're written down plainly. This goes in your `AGENTS.md` or `CONTRIBUTING.md`:

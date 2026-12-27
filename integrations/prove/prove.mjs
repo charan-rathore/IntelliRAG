@@ -50,6 +50,17 @@ function runTests(dir, command, files, seconds) {
   return { end: r.error?.code === "ETIMEDOUT" ? "slow" : r.status === 0 ? "pass" : r.status === 127 ? "absent" : "fail", said };
 }
 
+/** One at a time when the command takes names, so a good test can't vouch for the one beside it. */
+const grouped = (command, run) => (command.includes("{tests}") && run.length <= 12 ? run.map((f) => [f]) : [run]);
+
+/** Tests and no fix: a bug report anyone can run. `shown`: at least one fails today. */
+function reproduce(dir, command, run, seconds) {
+  const before = grouped(command, run).map((files) => ({ files, ...runTests(dir, command, files, seconds) }));
+  const odd = before.find((b) => b.end === "absent" || b.end === "slow");
+  if (odd) return { verdict: odd.end, said: odd.said, run };
+  return { verdict: before.some((b) => b.end === "fail") ? "shown" : "no-code", run, before };
+}
+
 /**
  * `proven`: every test file fails without the change. `partly`: some do.
  * `unproven`: they all pass without it. Anything else means nothing was learnt.
@@ -57,12 +68,11 @@ function runTests(dir, command, files, seconds) {
 export function prove({ dir, base, command, seconds = 600 }) {
   if (git(dir, "status", "--porcelain", "--untracked-files=no").trim()) return { verdict: "dirty" };
   const from = git(dir, "merge-base", base, "HEAD").trim(), { run, code } = sort(changesSince(dir, from));
-  if (!code.length) return { verdict: "no-code" };
+  if (!code.length) return run.length ? reproduce(dir, command, run, seconds) : { verdict: "no-code" };
   if (!run.length) return { verdict: "no-tests", code };
   const now = runTests(dir, command, run, seconds);
   if (now.end !== "pass") return { verdict: now.end === "fail" ? "broken" : now.end, said: now.said, run };
-  // One at a time when the command takes names, so a good test can't vouch for the one beside it.
-  const groups = command.includes("{tests}") && run.length <= 12 ? run.map((f) => [f]) : [run], before = [];
+  const groups = grouped(command, run), before = [];
   try {
     for (const c of code) git(dir, ...(c.how === "A" ? ["rm", "-q", "-f", "--", c.path] : ["checkout", from, "--", c.path]));
     for (const files of groups) before.push({ files, ...runTests(dir, command, files, seconds) });
@@ -82,6 +92,7 @@ export function report(r) {
     case "proven": return `### The tests fail without this change\n\nSo they do check it.${shown}`;
     case "partly": return `### Some of the tests pass without this change\n\nThese pass on the old code too, so they don't show that it was fixed:\n\n${list(passing)}${shown}`;
     case "unproven": return `### The tests pass without this change\n\nThey pass on the old code too, so they don't show that anything was fixed:\n\n${list(passing)}\n\nThat's expected for a refactor. For a bug fix, ask for a test that fails first.`;
+    case "shown": return `### These tests fail on the code as it is\n\nThere's no fix here, only a way to see the problem:\n\n${list(r.before.filter((b) => b.end === "fail").flatMap((b) => b.files))}\n\n\`\`\`\n${failing.said.replaceAll("```", "'''")}\n\`\`\`\n\nTwo things only a person can answer: is what the test expects right, and would anyone run into this?`;
     case "no-tests": return "### No test came with this change\n\nCode changed, and no test file did.";
     case "no-code": return "### Nothing to check\n\nOnly tests or docs changed.";
     case "broken": return `### The tests don't pass yet\n\nSo there's nothing to compare.\n\n\`\`\`\n${r.said}\n\`\`\``;

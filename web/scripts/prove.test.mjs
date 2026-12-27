@@ -44,6 +44,12 @@ test("says so when no test came, when only tests changed, and when they fail as 
   assert.equal(repo(t, { "add.js": ADD("a + b") }, { "add.test.js": CHECK(1, 2, 3), "README.md": "hi" }).go().verdict, "no-code");
   assert.equal(repo(t, { "add.js": ADD("a - b") }, { "add.js": ADD("a * b"), "add.test.js": CHECK(1, 2, 3) }).go().verdict, "broken");
 });
+test("a failing test without a fix is a bug report, and a passing one isn't", (t) => {
+  const got = repo(t, { "add.js": ADD("a - b") }, { "add.test.js": CHECK(1, 2, 3), "zero.test.js": CHECK(1, 0, 1) }).go(), said = report(got);
+  assert.equal(got.verdict, "shown");
+  assert.match(said, /`add\.test\.js`/); assert.doesNotMatch(said, /`zero\.test\.js`/); assert.match(said, /only a person can answer/);
+  assert.equal(repo(t, { "add.js": ADD("a - b") }, { "add.test.js": CHECK(1, 2, 3) }).go("no-such-runner {tests}").verdict, "absent");
+});
 test("never touches work that isn't committed", (t) => {
   const r = repo(t, { "add.js": ADD("a - b") }, { "add.js": ADD("a + b"), "add.test.js": CHECK(1, 2, 3) });
   writeFileSync(join(r.dir, "add.js"), "// half done\n");
