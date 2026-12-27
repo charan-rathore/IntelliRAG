@@ -289,6 +289,7 @@ const HAS_IT = [
   /\bI(?:'ve| have) (?:already )?(?:got )?(?:a |the )?(?:(?:small|complete|local) )*tested (?:fix|patch)\b/i,
   /\bI(?:'m| am) (?:already |currently )?(?:fixing|taking) this\b(?! (?:error|as|with a grain|from|into|to mean|approach))/i,
   /\bI have this working\b/i,
+  /\b(?:fix|patch) (?:is )?attached\b|\battached (?:a |the )?patch\b/i,
 ];
 export function reporterHasIt(body: string | null): string | null {
   const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
@@ -299,7 +300,7 @@ export function reporterHasIt(body: string | null): string | null {
 }
 
 /** "#746 changes the same function, so please start after it merges": the issue itself says it isn't time yet. */
-const LATER = /\b(?:start|begin|do this|work on this|pick this up|land this)\b[^.\n]{0,30}\b(?:after|once|when)\b[^.\n]{0,50}\b(?:merges?|merged|lands?|landed)\b|\bwait (?:for|until) [^.\n]{0,40}\b(?:to )?(?:lands?|landed|merges?|merged)\b|\b(?:blocked|waiting) (?:by|on) (?:PR )?#\d+/i;
+const LATER = /\b(?:start|begin|do this|work on this|pick this up|land this)\b[^.\n]{0,30}\b(?:after|once|when)\b[^.\n]{0,50}\b(?:merges?|merged|lands?|landed)\b|\bwait (?:for|until) [^.\n]{0,40}\b(?:to )?(?:lands?|landed|merges?|merged)\b|\b(?:blocked|waiting) (?:by|on) (?:PR )?#\d+|\bwill be (?:fixed|resolved|solved|closed|done|gone) (?:when|once|after|by|in|with)\b[^.\n]{0,40}#\d+/i;
 /** What it waits for, when that's still open. `open` has the numbers of the project's open issues and pull requests. */
 export function waitsFor(issue: Pick<ScoutIssue, "number" | "body">, open: ReadonlySet<number>): string | null {
   const text = (issue.body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ");

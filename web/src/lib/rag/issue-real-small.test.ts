@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { claimsOn, whoHasIt } from "./issue-claims.ts";
-import { extractRepro, rankIssues, suggestTestFile, waitsFor, type ScoutIssue } from "./issue-scout.ts";
+import { extractRepro, rankIssues, reporterHasIt, suggestTestFile, waitsFor, type ScoutIssue } from "./issue-scout.ts";
 import { type ClosedPull, welcomeOf } from "./welcome.ts";
 
 const DAY = 86_400_000;
@@ -23,6 +23,13 @@ describe("code quoted from the project", () => {
   it("leaves ordinary snippets alone", () => {
     for (const first of ["import requests", "# test.py", "// see https://example.com:8080/x", "docker run -p 8080:80 nginx", "assert parse('a.py:3') == 3"])
       assert.ok(extractRepro(`This crashes:\n\n\`\`\`\n${first}\nrun()\n\`\`\``).codeBlocks[0], first);
+  });
+});
+
+describe("a patch in the report", () => {
+  it("means its author has the fix", () => {
+    assert.match(reporterHasIt("Fix (patch attached, `create_huggingface_dataset.patch`): strip trailing whitespace first.") ?? "", /patch attached/);
+    assert.equal(reporterHasIt("A log is attached. The patch release broke it."), null);
   });
 });
 
@@ -49,8 +56,8 @@ describe("an issue that waits for something else", () => {
     assert.equal(held!.pickable, false);
   });
   it("reads the usual ways of saying it, and not its own number", () => {
-    for (const t of ["Blocked by #746.", "Wait for #746 to land.", "Waiting on PR #746"]) assert.ok(waitsFor({ number: 1, body: t }, new Set([746])), t);
-    for (const t of ["Follow-up to #746.", "The page waits until the image is merged into the sprite, see #746.", "Blocked by #1"]) assert.equal(waitsFor({ number: 1, body: t }, new Set([1, 746])), null, t);
+    for (const t of ["Blocked by #746.", "Wait for #746 to land.", "Waiting on PR #746", "#746 replaces this parser, so this will be fixed when #746 is merged."]) assert.ok(waitsFor({ number: 1, body: t }, new Set([746])), t);
+    for (const t of ["Follow-up to #746.", "The page waits until the image is merged into the sprite, see #746.", "Blocked by #1", "This was fixed by #746 but came back."]) assert.equal(waitsFor({ number: 1, body: t }, new Set([1, 746])), null, t);
   });
 });
 
