@@ -13,8 +13,8 @@ export type ClosedPull = {
 };
 
 export type Welcome = {
-  /** Pull requests from outside among the last ones closed, newest first: merged or not. */
-  recent: Array<{ number: number; merged: boolean }>;
+  /** Pull requests from outside among the last ones closed. */
+  outside: number;
   merged: number;
   people: number;
   /** Half of the merged ones took less than this, from opening to merging. */
@@ -47,5 +47,5 @@ export function welcomeOf(closed: ClosedPull[], waiting: number): Welcome | null
     : mood === "shut"
       ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.`
       : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours!)}.${queue}`;
-  return { recent: outside.slice(0, 60).map((p) => ({ number: p.number, merged: Boolean(p.merged_at) })), merged: merged.length, people, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting, mood, say };
+  return { outside: outside.length, merged: merged.length, people, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting, mood, say };
 }

@@ -70,7 +70,7 @@ describe("how it treats newcomers", () => {
   const many = (n: number, over?: Partial<ClosedPull>) => Array.from({ length: n }, (_, i) => pull(i + 1, over));
   it("counts outsiders only", () => {
     const w = welcomeOf([...many(6), pull(90, { author_association: "MEMBER" }), pull(91, { user: { login: "dependabot[bot]", type: "Bot" } })], 3)!;
-    assert.equal(w.recent.length, 6);
+    assert.equal(w.outside, 6);
     assert.equal(w.mood, "good");
     assert.match(w.say, /6 of the last 6 .* from 6 people, half of them within 10 hours\./);
   });
@@ -81,5 +81,5 @@ describe("how it treats newcomers", () => {
     assert.equal(welcomeOf(many(2), 0)!.mood, "few");
     assert.equal(welcomeOf([], 0), null);
   });
-  it("copes with a deleted account", () => assert.equal(welcomeOf([pull(1, { user: null })], 0)!.recent.length, 0));
+  it("copes with a deleted account", () => assert.equal(welcomeOf([pull(1, { user: null })], 0)!.outside, 0));
 });
