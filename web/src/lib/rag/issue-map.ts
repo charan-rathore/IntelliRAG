@@ -49,7 +49,7 @@ const plain = (title: string) => title.replace(/`[^`]*`/g, (m) => " ".repeat(m.l
 /** Why this issue is among the most critical, or null. */
 export function criticalBecause(issue: Pick<ScoutIssue, "title" | "labels">, kind = issueKind(issue)): Critical | null {
   // Someone can want a feature urgently, and a label for that isn't about anyone being hurt.
-  if (kind === "feature" || kind === "docs" || kind === "question") return null;
+  if (kind === "feature" || kind === "docs" || kind === "question" || kind === "try") return null;
   const urgent = issue.labels.find((l) => URGENT_LABEL.test(l) || SECURITY_LABEL.test(l));
   const title = plain(issue.title);
   const at = harmIn(title);

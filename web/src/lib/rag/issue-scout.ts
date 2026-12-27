@@ -155,7 +155,7 @@ function versionsInProse(text: string): string[] {
 
 export function extractRepro(rawBody: string | null): Repro {
   const body = (rawBody ?? "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
-  const stepsText = section(body, "steps to reproduce|reproduction|to reproduce|repro|how to reproduce|minimal reproduction");
+  const stepsText = section(body, "steps to reproduce|reproduction|to reproduce|repro|how to reproduce|minimal reproduction|steps");
   const blocks = [...body.matchAll(/```([^\n]*)\n([\s\S]*?)```/g)].map((m) => {
     const code = m[2]!.trim(), before = body.slice(0, m.index).trimEnd().split("\n").pop() ?? "";
     // "Output on main:" and then a block with no language: that's what it printed, whatever it looks like.
@@ -212,7 +212,8 @@ export function extractRepro(rawBody: string | null): Repro {
  * ("[Feature]", "DOC:") before a word further on can mislead: "[Feature]
  * Optional portable Edit regression traces" is not a regression.
  */
-export type IssueKind = "bug" | "feature" | "docs" | "question" | "unclear";
+/** "try" is a task to run something and say what happened, with no code to change. */
+export type IssueKind = "bug" | "feature" | "docs" | "try" | "question" | "unclear";
 const TAG = (names: string) => new RegExp(String.raw`^[^\w\[(]*(?:[\[(](?:[^\])]*\W)?(?:${names})\b[^\])]*[\])]|(?:${names})(?:\([^)]*\))?\s*[:/])`, "i");
 const TITLE_KIND: Array<[RegExp, IssueKind]> = [
   [TAG("bug|regression|crash"), "bug"],
@@ -289,13 +290,16 @@ export function reporterHasIt(body: string | null): string | null {
 /** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...". */
 const UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*tracking issue\b|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
 /** "Start here with good first contributions": a list of tasks for newcomers, pinned at the top. */
-const INDEX = /^\W*(?:start here(?=\s*(?:[:|–—(-]|$))|(?:list of |a list of )?good first (?:issues|contributions|tasks)|(?:contributor|contribution) (?:guide|index|board|roadmap)|roadmap)(?![\w'])/i;
+const SCOPE = /^\w+(?:\([^)]*\))?!?:\s*/;
+const INDEX = /^\W*(?:start here(?=\s*(?:[:|–—(-]|with\b|$))|(?:list of |a list of )?good first (?:issues|contributions|tasks)|(?:contributor|contribution) (?:guide|index|board|roadmap)|roadmap)(?![\w'])/i;
 const UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|tracking(?:[ -]issue)?)(?:\s*\/.*)?$/i;
 /** What a scanner or an update bot files. Bots also file real beginner issues, so the title has to say so too. */
 const ROBOT = /^dependency dashboard\b|\bCVE-\d{4}-\d+|\bvulnerabilit(?:y|ies) (?:detected|found|report)|\bsecurity (?:alert|scan)\b/i;
 /** Why there's nothing here for one person to pick up, or nothing. */
 export function notOneTask(issue: Pick<ScoutIssue, "title" | "labels" | "author">): string | null {
-  if (UMBRELLA.test(issue.title) || INDEX.test(issue.title) || issue.labels.some((l) => UMBRELLA_LABEL.test(l))) return "It collects smaller issues rather than being one. Open it to find a piece nobody has taken.";
+  // "docs(contributing): start here with good first contributions" is still an index.
+  const title = issue.title.replace(SCOPE, "");
+  if (UMBRELLA.test(title) || UMBRELLA.test(issue.title) || INDEX.test(title) || issue.labels.some((l) => UMBRELLA_LABEL.test(l))) return "It collects smaller issues rather than being one. Open it to find a piece nobody has taken.";
   return /\[bot\]$/.test(issue.author) && ROBOT.test(issue.title) ? "A scanner filed this, not a person. Maintainers usually handle these themselves." : null;
 }
 
@@ -311,6 +315,11 @@ export function issueKind(issue: Pick<ScoutIssue, "title" | "labels">): IssueKin
 
 /** The title without the tag that says what kind of issue it is, so "[Feature]" can't match feature_request.md. */
 const plainTitle = (title: string) => TITLE_KIND.reduce((t, [re]) => t.replace(re, ""), title).trim() || title;
+
+const TRY_TITLE = /^(?:\w+(?:\([^)]*\))?:\s*)?(?:try|test|verify|run|check)\b.*\b(?:real|live|physical)\s+(?:[\w.-]+\s+){0,4}?(?:sessions?|machines?|devices?|computers?|phones?|exports?|accounts?|clusters?|hardware|tool calls?)\b/i;
+const NO_CODE = /\bno code (?:changes? )?(?:is |are )?(?:needed|required|necessary)\b/i;
+/** Does it ask for someone who has the machine, the account or the app, and not for a change? */
+export const asksToTry = (issue: Pick<ScoutIssue, "title" | "body">) => TRY_TITLE.test(issue.title) || NO_CODE.test((issue.body ?? "").slice(0, 3000));
 
 export type IssueFeatures = {
   kind: IssueKind;
@@ -340,7 +349,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
   const repro = extractRepro(issue.body);
   const reproQuality = 1 - repro.missing.length / 4;
   const day = 86_400_000;
-  const kind = issueKind(issue);
+  const kind = asksToTry(issue) ? "try" : issueKind(issue);
   const thread = (issue.commentBodies ?? []).map((body, i) => ({ body, author: issue.commentAuthors?.[i], at: issue.commentDates?.[i], maintainer: issue.byMaintainer?.[i] }));
   const taker = whoHasIt(claimsOn(thread, now));
   return {
@@ -414,6 +423,10 @@ export function rankIssues(
     if (f.kind === "feature") {
       score -= newcomer ? 1 : 0.4;
       reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it." });
+    } else if (f.kind === "try") {
+      // Good to do, but it isn't the pull request most people come here for, and only some can do it.
+      score -= 1;
+      reasons.push({ sign: "-", text: "It asks you to try something and report what happens, not to change code. Read what it needs first: a certain machine, account or app." });
     } else if (f.kind === "docs") {
       score += newcomer ? 0.8 : 0.3;
       reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase." });
@@ -731,6 +744,14 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
   const testFile = primary ? suggestTestFile(primary.path, files) : null;
 
   if (issue.askFirst) steps.push({ title: "Ask for it first", detail: `${issue.askFirst} Comment with what's wrong, the change you'd make and the test you'd add, ask to be assigned, and wait for a yes.`, evidence: "repo" });
+
+  if (features.kind === "try") return [
+    ...steps,
+    { title: "Check you have what it needs", detail: `The title says it: “${issue.title.replace(SCOPE, "")}”. If you don't have that, pick another one.`, evidence: "issue" },
+    { title: "Follow its steps exactly", detail: r.steps.length ? r.steps.map((s, i) => `${i + 1}. ${s}`).join("\n") : "Open the issue and go through it in order. Write down each command and what it printed.", evidence: r.steps.length ? "issue" : "missing" },
+    { title: "Report in the thread", detail: "Say your system and versions, what you ran, what you expected and what you saw, also when it all worked. Leave out anything private.", evidence: "missing" },
+    { title: "Then ask about a fix", detail: "If something broke, you're the one who can reproduce it. Offer to fix it, and that becomes your pull request.", evidence: "missing" },
+  ];
 
   const look: GuideStep = leads.length
     ? {

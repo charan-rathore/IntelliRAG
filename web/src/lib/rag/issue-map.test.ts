@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { barredByForm } from "../contributing-facts";
 import { criticalBecause, issueMap } from "./issue-map";
-import { issueFeatures, issuesNamedBy, rankIssues } from "./issue-scout";
+import { asksToTry, buildGuide, issueFeatures, issuesNamedBy, notOneTask, rankIssues } from "./issue-scout";
 
 const why = (title: string, ...labels: string[]) => criticalBecause({ title, labels })?.because ?? null;
 
@@ -55,4 +55,24 @@ test("someone saying it's already fixed on main counts", () => {
   const says = (c: string) => issueFeatures({ number: 1, title: "x", body: "", url: "", labels: [], comments: 1, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", commentBodies: [c] }, new Date("2026-12-27T00:00:00Z")).likelyHasFix;
   assert.equal(says("This looks already fixed on master by #8067 (merged 2026-12-23), which closed #8031 for the same bug."), true);
   assert.equal(says("Sadly it is not fixed by #8067."), false);
+});
+
+// wuisabel-gif/MemWhale: 38 open issues, and most ask for a person with the right machine.
+test("a task to try something isn't sold as a fix", () => {
+  const task = { number: 602, title: "test(sync): try mw push and mw pull between two real computers", body: "## Goal\n\nTry both directions between two real machines and report. No code needed.\n\n## Steps\n\n1. Install it on both.\n2. Run `mw push`.\n", url: "", labels: ["documentation", "good first issue"], comments: 0, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a" };
+  const s = rankIssues([task], null, {}, new Date("2026-12-27T00:00:00Z"), true)[0]!;
+  assert.equal(s.features.kind, "try");
+  assert.ok(s.reasons.some((r) => /not to change code/.test(r.text)));
+  const guide = buildGuide(s, [], [], "cargo test");
+  assert.match(guide[0]!.detail, /“try mw push and mw pull between two real computers”/);
+  assert.match(guide[1]!.detail, /^1\. Install it on both\./);
+  assert.ok(!guide.some((g) => /failing test/.test(g.title)));
+});
+
+test("real bugs about live or real things are still bugs", () => {
+  for (const title of ["Test hangs when using mp.Pool", "fix: live reload runs twice", "Check fails for real numbers below zero", "Verify command prints nothing"]) assert.equal(asksToTry({ title, body: "Steps: run it." }), false, title);
+});
+
+test("an index is an index with a commit-style prefix too", () => {
+  assert.match(notOneTask({ title: "docs(contributing): start here with good first contributions", labels: [], author: "a" })!, /collects smaller issues/);
 });

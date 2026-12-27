@@ -181,10 +181,11 @@ function NoneFree({ result, go }: { result: ScoutResult; go: (r: string) => void
   );
 }
 
-type Tab = "best" | "critical" | "bug" | "feature" | "docs" | "all";
+type Tab = "best" | "critical" | "bug" | "feature" | "docs" | "try" | "all";
 const TABS: Array<[Tab, string, (i: MapIssue) => boolean]> = [
   ["best", "Best for you", () => false], ["critical", "Most critical", (i) => i.critical !== null], ["bug", "Bugs", (i) => i.kind === "bug"],
-  ["feature", "Features", (i) => i.kind === "feature"], ["docs", "Docs", (i) => i.kind === "docs"], ["all", "All open", () => true],
+  ["feature", "Features", (i) => i.kind === "feature"], ["docs", "Docs", (i) => i.kind === "docs"],
+  ["try", "Try and report", (i) => i.kind === "try"], ["all", "All open", () => true],
 ];
 /** Rows shown before "Show more": enough to fill the window beside a plan. */
 const ROWS = 12;
