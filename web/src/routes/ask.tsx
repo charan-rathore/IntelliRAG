@@ -43,7 +43,7 @@ function Ask() {
   const box = useRef<HTMLInputElement>(null), ticket = useRef(0), lib = state.status === "ready" ? state.lib : null, answer = asked[at] ?? null;
 
   const ask = useCallback(async (text: string, from: Library, push = true) => {
-    const q = text.trim().slice(0, 500); if (!q) return;
+    const q = text.trim().slice(0, 500); if (!/[\p{L}\p{N}]/u.test(q)) return; // "?" has nothing to look up
     const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, read = askRepo(from, q);
     let a = read;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
@@ -80,9 +80,9 @@ function Ask() {
     const read = () => {
       const p = new URL(window.location.href).searchParams, from = p.get("repo")?.slice(0, 200), q = p.get("q")?.slice(0, 500), { lib: has, asked: before } = now.current;
       if (!from) { ticket.current += 1; setRepo(""); setQuestion(""); return setState({ status: "none" }); }
-      if (has?.repo.toLowerCase() !== repoFrom(from)?.toLowerCase()) { setRepo(from); return void load(from, q ?? undefined, false); }
+      if (!has || has.repo.toLowerCase() !== repoFrom(from)?.toLowerCase()) { setRepo(from); return void load(from, q ?? undefined, false); }
       const i = q ? before.findIndex((x) => x.question === q) : -1;
-      if (i >= 0) { setAt(i); if (before[i]!.path) setOpen({ path: before[i]!.path!, line: before[i]!.lines[0] ?? 1 }); } else if (q) void ask(q, has!, false);
+      if (i >= 0) { setAt(i); if (before[i]!.path) setOpen({ path: before[i]!.path!, line: before[i]!.lines[0] ?? 1 }); } else if (q) void ask(q, has, false);
     };
     if (new URL(window.location.href).searchParams.has("repo")) read();
     window.addEventListener("popstate", read);
