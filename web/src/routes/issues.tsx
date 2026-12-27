@@ -64,18 +64,28 @@ function Issues() {
   const [state, setState] = useState<State>({ status: "idle" });
   const board = useKept(), ticket = useRef(0), answer = useRef<HTMLDivElement>(null);
 
-  // /issues?repo=owner/name (the landing's box, and "Check again") runs that search on arrival.
-  const arrived = useRef(false);
+  // The address says what was searched, so a refresh, a shared link and Back all show the same thing.
+  // /issues?repo=owner/name also comes from the landing's box.
   useEffect(() => {
-    if (arrived.current) return;
-    arrived.current = true;
-    const asked = new URL(window.location.href).searchParams.get("repo")?.trim().slice(0, 200);
-    if (asked) void look(asked, "", true);
+    const read = () => {
+      const p = new URL(window.location.href).searchParams, asked = p.get("repo")?.trim().slice(0, 200) ?? "", who = p.get("user")?.trim().slice(0, 60) ?? "", beginner = p.get("new") !== "0";
+      setUser(who); setFirst(beginner);
+      if (asked) return void look(asked, who, beginner, false);
+      ticket.current += 1; setRepo(""); setState({ status: "idle" });
+    };
+    if (new URL(window.location.href).searchParams.has("repo")) read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
   }, []);
 
-  async function look(ask = repo, who = user, beginner = first) {
-    const mine = ++ticket.current, text = ask.trim(), done = (s: State) => { if (ticket.current === mine) setState(s); };
+  async function look(ask = repo, who = user, beginner = first, push = true) {
+    const text = ask.trim();
     if (!text) return;
+    const mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
+    if (push) {
+      const to = `/issues?${new URLSearchParams({ repo: text, ...(who.trim() ? { user: who.trim() } : {}), ...(beginner ? {} : { new: "0" }) })}`;
+      try { if (to !== window.location.pathname + window.location.search) window.history.pushState(window.history.state, "", to); } catch { /* the search still runs without its own link */ }
+    }
     setRepo(text); setState({ status: "loading", what: repoFrom(text) ?? text });
     if (window.innerWidth < 1000) answer.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     try {
@@ -128,7 +138,7 @@ function Issues() {
 
           <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
             {state.status === "loading" ? <Reading what={state.what} /> : null}
-            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
+            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && !/doesn't exist/.test(state.message) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
             {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} who={user.trim()} first={first} /> : null}
             {state.status === "idle" || state.status === "error" ? (
@@ -224,11 +234,11 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
 
   return (
     <section className="found" aria-label={`Issues in ${result.repo}`}>
-      <p className="found-sum">Read <b>{result.considered}</b> open issues in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
+      <p className="found-sum">Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
       {result.welcome && <p className="found-sum">{result.welcome.say}</p>}
       {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
-      {!result.picks.length ? <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
+      {!result.picks.length ? /doesn't take issues|archived/.test(result.notes.join(" ")) ? null : <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
         <div className="mac found-win">
           <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
           {all.length > 0 && <div className="found-tabs" role="group" aria-label="Which issues to show">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => turnTo(t.id)}>{t.name}<span>{t.n}</span></button>)}</div>}
