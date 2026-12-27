@@ -90,12 +90,20 @@ export function issuesNamedBy(pr: { title: string; body: string | null }, repo: 
 
 export type Attempt = { number: number; url: string; by: string };
 
-/** Who already tried each issue and didn't get it merged. Reading why is the fastest way to not be the next one. */
+const TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+/**
+ * Who already tried each issue and didn't get it merged. Reading why is the
+ * fastest way to not be the next one. "Refs #12" isn't a try, and neither is
+ * fixing number 12 of another project.
+ */
 export function triedOn(pulls: Array<{ number: number; title?: string; body?: string | null; html_url?: string; merged_at?: string | null; pull_request?: { merged_at?: string | null }; user?: { login: string; type?: string } | null }>): Map<number, Attempt[]> {
   const out = new Map<number, Attempt[]>();
   for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
     if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
-    for (const n of issuesFixedBy({ title: pr.title, body: pr.body ?? null })) {
+    const said = `${pr.title}\n${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    const here = pr.html_url.split("/pull/")[0]!.toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
+    for (const m of said.matchAll(TRIES)) for (const n of m[1]!.matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
+    for (const n of numbers) {
       const was = out.get(n) ?? [];
       if (n !== pr.number && !was.some((a) => a.number === pr.number)) out.set(n, [...was, { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
     }
