@@ -7,7 +7,7 @@
  */
 
 export type ThreadComment = { body: string; author?: string; at?: string; maintainer?: boolean };
-export type Claim = { by: string | null; /** Named by a maintainer or the project's bot, rather than only asking. */ given?: boolean; /** Days since that person last wrote here; null when no date is known. */ days: number | null };
+export type Claim = { by: string | null; /** Named by a maintainer or the project's bot, rather than only asking. */ given?: boolean; /** A maintainer asked them if they want it. */ offered?: boolean; /** Days since that person last wrote here; null when no date is known. */ days: number | null };
 
 /** Days of silence after which an ask no longer holds the issue. Layer5's bot asks "still working on it?" after 30. */
 export const CLAIM_DAYS = 30;
@@ -26,6 +26,8 @@ const CLAIMS: RegExp[] = [
 const COMMAND = /^\s*(?:\/assign(?:\s+@?(\S+))?|\/(?:take|claim)|\.?take|@rustbot claim)\s*$/im;
 /** A maintainer answering the next person who asks: "@danvau7 is already working on that". */
 const POINTS_TO = /@([A-Za-z0-9-]+)\b[^.!?\n]{0,20}\bis (?:already |currently |still )?(?:working on|on it|handling|taking)\b/i;
+/** A maintainer keeping it for someone: "@ana, this is yours if you want it", "@ana would you like to take this?". */
+const OFFERS_TO = /@([A-Za-z0-9-]+)\b(?:(?!@)[\s\S]){0,200}?(?:\b(?:it|this|this one)(?:'s| is) yours if you\b|\b(?:would|do) you (?:like|want) to (?:take|work on|pick up|have a go|try|send|open)\b|\b(?:are you|if you're) (?:still )?interested in (?:taking|working|sending|fixing)\b)/i;
 const GIVES_UP = /^\s*\/unassign\b|\b(?:won't|will not|can't|cannot|not|no longer) (?:be )?(?:able to )?(?:work|working|continue|continuing|take|finish)\b|\bfree(?:ing)? (?:it|this) up\b|\bunassign(?:ing)? (?:me|myself)\b/im;
 const OPENS_UP = /\bunassign(?:ing|ed)?\b(?!\s+(?:issue|people|contributors))|\b(?:open(?:ing)? (?:it|this) (?:back )?up|up for grabs|available again)\b/i;
 const BOT = /\[bot\]$|^(?:stale|github-actions|k8s-ci-robot|codecov)$/i;
@@ -39,7 +41,7 @@ const isLive = (c: Claim) => c.days === null || c.days <= CLAIM_DAYS;
 
 /** Everyone who asked for the issue and hasn't given it up, whoever the project named first, then the most recent. */
 export function claimsOn(thread: ThreadComment[], now: Date): Claim[] {
-  const open = new Map<string, { by: string | null; at?: string; given?: boolean }>();
+  const open = new Map<string, { by: string | null; at?: string; given?: boolean; offered?: boolean }>();
   thread.forEach((c, i) => {
     if (c.author && BOT.test(c.author)) return;
     const text = own(c.body), who = c.author ?? `#${i}`;
@@ -47,11 +49,13 @@ export function claimsOn(thread: ThreadComment[], now: Date): Claim[] {
     if (GIVES_UP.test(text)) return void open.delete(who);
     const named = COMMAND.exec(text)?.[1] ?? (c.maintainer ? POINTS_TO.exec(text)?.[1] : undefined);
     if (named) return void open.set(named, { by: named, at: c.at, given: true });
+    const offered = c.maintainer ? OFFERS_TO.exec(text)?.[1] : undefined;
+    if (offered) return void open.set(offered, { by: offered, at: c.at, given: true, offered: true });
     // Someone who asked and writes again is still at it, whatever they say.
     if (claimsWork(c.body) || open.has(who)) open.set(who, { by: c.author ?? null, at: c.at, given: open.get(who)?.given });
   });
   const days = (at?: string) => (at ? Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 86_400_000)) : null);
-  return [...open.values()].map((c) => ({ by: c.by, days: days(c.at), ...(c.given ? { given: true } : {}) }))
+  return [...open.values()].map((c) => ({ by: c.by, days: days(c.at), ...(c.given ? { given: true } : {}), ...(c.offered ? { offered: true } : {}) }))
     .sort((a, b) => Number(isLive(b) && Boolean(b.given)) - Number(isLive(a) && Boolean(a.given)) || (a.days ?? 0) - (b.days ?? 0));
 }
 
@@ -63,7 +67,7 @@ export function whoHasIt(claims: Claim[]): { held: boolean; say: string } | null
   if (!last) return null;
   const who = last.by ?? "Someone", more = claims.length > 1 ? ` ${claims.length} people have asked in all.` : "";
   if (last.days === null) return { held: true, say: "Someone in the thread said they're working on it." };
-  if (last.given && isLive(last)) return { held: true, say: `The project gave this to ${who} ${ago(last.days)}.` };
+  if (last.given && isLive(last)) return { held: true, say: last.offered ? `A maintainer offered this to ${who} ${ago(last.days)}. If they don't answer, ask in the thread if you can have it.` : `The project gave this to ${who} ${ago(last.days)}.` };
   return isLive(last)
     ? { held: true, say: `${who} asked to take this and last wrote here ${ago(last.days)}.${more}` }
     : { held: false, say: `${who} asked to take this and last wrote here ${ago(last.days)}.${more} Ask in the thread if it's free before you start.` };

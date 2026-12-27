@@ -112,6 +112,10 @@ describe("rules that get a pull request closed", () => {
 });
 
 describe("AI rules that are easy to miss", () => {
+  it("quotes the rule that gets a pull request closed before the one about disclosing", () => {
+    const f = ruleOf([{ path: "AI_POLICY.md", text: "# AI Usage Policy\n\n- **All AI usage in any form must be disclosed.** You must state the tool.\n- **Pull requests created in any way by AI can only be for accepted issues.** Drive-by pull requests will be closed." }], undefined, "ai");
+    assert.match(f.quotes[0]!.text, /only be for accepted issues/);
+  });
   it("reads a policy page of its own, not the line that links to it (Ghostty)", () => {
     const f = ruleOf([{ path: "CONTRIBUTING.md", text: "## AI\n\nPlease see the AI Usage Policy." }, { path: "AI_POLICY.md", text: "# AI Usage Policy\n\n- **All AI usage in any form must be disclosed.** You must state the tool.\n- If you're new, don't use AI, and we'll help you." }], undefined, "ai");
     assert.equal(f.path, "AI_POLICY.md"); assert.match(f.quotes[0]!.text, /must be disclosed/);

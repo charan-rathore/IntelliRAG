@@ -225,6 +225,7 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
   return (
     <section className="found" aria-label={`Issues in ${result.repo}`}>
       <p className="found-sum">Read <b>{result.considered}</b> open issues in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
+      {result.welcome && <p className="found-sum">{result.welcome.say}</p>}
       {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
       {!result.picks.length ? <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (

@@ -5,7 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
-import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, testCommandIn } from "../contributing-facts";
+import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, ruleOf, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import type { WebHit } from "../web-search/types";
 import { GithubApiError, githubApi } from "./github";
@@ -21,7 +21,9 @@ import {
   type GuideStep,
   type FileLead,
   type ScoutIssue,
+  waitsFor,
 } from "./issue-scout";
+import { type ClosedPull, type Welcome, welcomeOf } from "./welcome";
 import { issueMap, type MapIssue } from "./issue-map";
 
 /** What needs a server: the project's code, and the web. */
@@ -177,6 +179,8 @@ export type ScoutResult = {
   }>;
   /** Every open issue that was read, most critical first. Empty when one issue was asked about. */
   all: MapIssue[];
+  /** How it treats pull requests from outside. Null when that couldn't be read. */
+  welcome: Welcome | null;
   notes: string[];
 };
 
@@ -210,26 +214,32 @@ async function readProject(owner: string, repo: string, token: string | undefine
   prepare?.(owner, repo, branch);
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
   else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
-  const [rawIssues, repoLanguages, tree] = await Promise.all([
+  const [rawIssues, repoLanguages, tree, closed] = await Promise.all([
     readOpen(owner, repo, token, notes),
     githubApi<Record<string, number>>(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
     githubApi<{ tree: Array<{ path: string; type: string }>; truncated?: boolean }>(
       `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
       token,
     ).catch(() => ({ tree: [], truncated: true })),
+    githubApi<ClosedPull[]>(`/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token).catch(() => []),
   ]);
+  const welcome = visibility.archived ? null : welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
 
   // Some projects close a stranger's pull request unless its issue has the right label, and a few take none at all.
   // That matters more than which issue is easiest, so it's the first thing said.
-  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3);
+  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   const read = await Promise.all(rules.map((path) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
     .then((r) => ({ path, text: new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0))) })).catch(() => null)));
   const guides = read.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
   if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0]!.path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
   else if (claiming.free) notes.unshift("You don't need permission to start here, its contributing guide says so. Leave a comment that you're on it, so nobody does it twice.");
   if (gate) notes.unshift(`${gate.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate.path} says: "${gate.text.replace(/[*`]/g, "")}"`);
+
+  // Breaking this one gets a pull request closed however good it is, and most people learn it afterwards.
+  const ai = ruleOf(guides, undefined, "ai");
+  if (ai.quotes.length && ai.path && ai.quotes[0]!.text !== gate?.text) notes.push(`If you use AI: ${ai.path} says "${ai.quotes[0]!.text.replace(/[*`]/g, "")}"`);
 
   let packageJson: { scripts?: Record<string, string> } | null = null;
   if (files.includes("package.json")) {
@@ -238,7 +248,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
       .catch(() => null);
   }
   const guess = guessTestCommand(files, packageJson), testCommand = testCommandIn(guides, guess) ?? guess;
-  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, notes };
+  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes };
 }
 
 function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]): Promise<ProjectRead> {
@@ -270,7 +280,7 @@ export async function scoutRepository(input: {
   const limit = Math.max(1, Math.min(10, input.limit ?? 5));
 
   const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-  const { branch, repoLanguages, files, gate, claiming, testCommand } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+  const { branch, repoLanguages, files, gate, claiming, testCommand, welcome } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -302,7 +312,8 @@ export async function scoutRepository(input: {
   const named = new Map<number, { number: number; url: string }>();
   for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
   const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
-  const issues = open.map((i) => ({ ...i, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+  const stillOpen = new Set(rawIssues.map((i) => i.number));
+  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? undefined, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
@@ -414,6 +425,7 @@ export async function scoutRepository(input: {
     alreadyBeingFixed: spoken,
     picks,
     all,
+    welcome,
     notes,
   };
 }
