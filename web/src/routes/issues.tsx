@@ -138,7 +138,7 @@ function Issues() {
 
           <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
             {state.status === "loading" ? <Reading what={state.what} /> : null}
-            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
+            {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && !/doesn't exist/.test(state.message) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
             {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} who={user.trim()} first={first} /> : null}
             {state.status === "idle" || state.status === "error" ? (
@@ -234,11 +234,11 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
 
   return (
     <section className="found" aria-label={`Issues in ${result.repo}`}>
-      <p className="found-sum">Read <b>{result.considered}</b> open issues in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
+      <p className="found-sum">Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
       {result.welcome && <p className="found-sum">{result.welcome.say}</p>}
       {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
-      {!result.picks.length ? <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
+      {!result.picks.length ? /doesn't take issues|archived/.test(result.notes.join(" ")) ? null : <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
         <div className="mac found-win">
           <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
           {all.length > 0 && <div className="found-tabs" role="group" aria-label="Which issues to show">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => turnTo(t.id)}>{t.name}<span>{t.n}</span></button>)}</div>}

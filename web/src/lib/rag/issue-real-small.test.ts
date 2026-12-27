@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { claimsOn, whoHasIt } from "./issue-claims.ts";
 import { extractRepro, rankIssues, reporterHasIt, suggestTestFile, waitsFor, type ScoutIssue } from "./issue-scout.ts";
+import { parseRepoInput } from "./issue-scout-run.ts";
 import { type ClosedPull, welcomeOf } from "./welcome.ts";
 
 const DAY = 86_400_000;
@@ -89,4 +90,12 @@ describe("how it treats newcomers", () => {
     assert.equal(welcomeOf([], 0), null);
   });
   it("copes with a deleted account", () => assert.equal(welcomeOf([pull(1, { user: null })], 0)!.outside, 0));
+});
+
+describe("a pasted link", () => {
+  it("keeps the number of an issue or a pull request", () => {
+    assert.equal(parseRepoInput("https://github.com/o/r/issues/12#issuecomment-3")?.issue, 12);
+    assert.equal(parseRepoInput("https://github.com/o/r/pull/7/files")?.issue, 7);
+    assert.equal(parseRepoInput("https://github.com/o/r/pulls")?.issue, undefined);
+  });
 });

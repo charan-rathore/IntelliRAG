@@ -66,7 +66,7 @@ const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98})$/;
 export function parseRepoInput(input: string): { owner: string; repo: string; issue?: number } | null {
   const name = repoFrom(input);
   if (!name) return null;
-  const [owner, repo] = name.split("/") as [string, string], issue = /\/issues\/(\d{1,9})(?:\D|$)/.exec(input)?.[1];
+  const [owner, repo] = name.split("/") as [string, string], issue = /\/(?:issues|pull)\/(\d{1,9})(?:\D|$)/.exec(input)?.[1];
   return { owner, repo, ...(issue ? { issue: Number(issue) } : {}) };
 }
 
@@ -313,7 +313,7 @@ export async function scoutRepository(input: {
   for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
   const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
   const stillOpen = new Set(rawIssues.map((i) => i.number));
-  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? undefined, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? undefined, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
@@ -421,7 +421,7 @@ export async function scoutRepository(input: {
           mergedPrCount: profile.mergedPrCount,
         }
       : null,
-    considered: issues.length,
+    considered: issues.length - (one?.state === "closed" ? 1 : 0),
     alreadyBeingFixed: spoken,
     picks,
     all,
