@@ -31,6 +31,18 @@ To test your own idea or tool, add one line to `RULES`.
 - **Good newcomers often fix what bit them.** They're four times as likely to have reported the bug themselves. Asking that somebody else confirms it first would turn those people away. We expected the opposite.
 - **The usual tells flag good work about as often as bad.**
 
+## If you're choosing an issue
+
+The same data answers a newcomer's question: is an issue still worth taking when somebody tried and was closed? Every closed pull request that names an issue, from people's first three in a project since September 2025:
+
+| Other people who tried and were closed | Merged |
+| --- | --- |
+| Nobody | 357 of 968, 37% |
+| One | 20 of 187, 11% |
+| Two or more | 10 of 367, 3% |
+
+With every project weighing the same it's 33% against 6%, and lower in 10 of 10. It doesn't say why. Some of those issues are hard, some aren't wanted, and some were fixed another way, which is what the closed pull requests will tell you. So read them first. The [issue finder](https://intellirag-live-own-track.vercel.app/issues) does the looking.
+
 ## What else we tried
 
 From the diffs of 820 pull requests in the same projects. None of these singles out slop:

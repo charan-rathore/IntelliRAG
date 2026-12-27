@@ -59,6 +59,7 @@ def newcomers(repo, cache):
         for i in p["issues"]: trying[i].append(p)
         if p["bot"]: continue
         seen[p["who"]] += 1
+        if p["shut"] and p["issues"] and seen[p["who"]] <= 3: yield "next try", p
         side = "merged" if p["merged"] else "labelled" if p["shut"] and LABELS & set(p["labels"]) else None
         if side and seen[p["who"]] <= 3 and p["at"] >= "2026": yield side, p
 
@@ -77,3 +78,12 @@ if __name__ == "__main__":
         x, y = (sum(r[i] for r in rates) / len(rates) for i in (0, 1))
         same_way = sum((r[0] > r[1]) == (x > y) and r[0] != r[1] for r in rates)
         print(f"{name:32}{100 * x:8.0f}%{100 * y:7.0f}%   {same_way} of {len(rates)}{'   (of those naming an issue)' if name in ONLY_WITH_ISSUE else ''}")
+
+    print("\nA newcomer's chance of being merged, by how many other people had tried the issue and been closed")
+    failed = lambda p: len({q["who"] for q in p["earlier"] if q["shut"] and not q["merged"] and q["shut"] <= p["at"]})
+    chance = lambda tries: sum(p["merged"] for p in tries) / len(tries)
+    both = [(chance(fresh), chance(tried)) for s in sides.values() for fresh, tried in [([p for p in s["next try"] if not failed(p)], [p for p in s["next try"] if failed(p)])] if min(len(fresh), len(tried)) >= 5]
+    print(f"nobody {100 * sum(a for a, _ in both) / len(both):.0f}%, somebody {100 * sum(b for _, b in both) / len(both):.0f}%, lower in {sum(b < a for a, b in both)} of {len(both)} projects")
+    for name, some in (("nobody", lambda n: n == 0), ("one person", lambda n: n == 1), ("two or more", lambda n: n > 1)):
+        tries = [p for s in sides.values() for p in s["next try"] if some(failed(p))]
+        print(f"  {name:12}{sum(p['merged'] for p in tries):4} of {len(tries):4} = {100 * chance(tries):.0f}%")
