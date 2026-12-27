@@ -41,7 +41,7 @@ These are the rules people usually write. We read 820 diffs from the same projec
 
 ## Names in the description
 
-We also ran our [answer checker](../../crates/proofread/) over 263 descriptions, at each pull request's own commit. It found 1,848 names of files, functions and options, and 98.8% were real or removed by the change. Most of the 23 left belonged to a library. Two pull requests described an edit to something that isn't in the code. That's too rare to be worth a check on every pull request, so we didn't add one.
+We also ran our [answer checker](../../crates/proofread/) over 263 descriptions, at each pull request's own commit. Of 1,848 names of files, functions and options, 1,781 exist, 13 were removed by the change, 31 we couldn't settle and 23 weren't there. Most of those 23 belonged to a library. Two pull requests described an edit to something that isn't in the code. That's too rare to be worth a check on every pull request, so we didn't add one.
 
 ## What to watch once it runs
 
