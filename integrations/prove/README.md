@@ -27,6 +27,18 @@ Use `on: pull_request`, never `pull_request_target`. It runs the pull request's 
 
 On your own machine, before you open one: `node prove.mjs --base origin/main --run "pytest {tests}"`.
 
+## Stop it at the source
+
+Maintainers report that coding agents mostly follow a project's rules when they're written down plainly. This goes in your `AGENTS.md` or `CONTRIBUTING.md`:
+
+```markdown
+Before you open a pull request:
+1. Search closed pull requests for the issue number, not just open ones: `gh pr list --state all --search "<number>"`.
+   If someone tried before, say what's different this time.
+2. Say how you hit the problem and what you were building. If you found it by reading the code, say that.
+3. For a bug fix, add a test that fails without the fix.
+```
+
 ## What it won't do
 
 - **Say whether AI wrote it.** Nothing we measured could tell, and the usual signs point at honest newcomers just as often ([the numbers](../../eval/slop/README.md)).

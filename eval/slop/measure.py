@@ -1,51 +1,79 @@
 #!/usr/bin/env python3
-"""What do pull requests that maintainers label as slop have in common?
+"""A benchmark for anything that claims to spot slop.
 
     python3 eval/slop/measure.py cache/     # needs the `gh` command line tool, signed in
 
-Compares closed pull requests carrying a slop or spam label with merged ones from
-the same repositories. Only each person's first three in a repository count, on
-both sides, so regulars don't stand in for newcomers. Prints totals and nothing
-about anyone: the pull requests belong to real people.
+Every rule gets two scores: how much of what maintainers labelled as slop or spam
+it flags, and how much of what they merged. A rule that can't tell scores the same
+twice. Add yours to RULES: it gets a pull request and returns True to flag it.
+
+Only each person's first three pull requests in a project count, on both sides, so
+regulars don't stand in for newcomers, and every project weighs the same. Prints
+totals and nothing about anyone: the pull requests belong to real people.
 """
 import collections, datetime, json, pathlib, re, subprocess, sys, time
 
 REPOS = "scrapy/scrapy scrapinghub/dateparser louislam/uptime-kuma tauri-apps/tauri iv-org/invidious stackernews/stacker.news D4Vinci/Scrapling the-tcpdump-group/libpcap luau-lang/luau freqtrade/freqtrade jelmer/dulwich pypa/pip-tools falconry/falcon juice-shop/juice-shop".split()
 LABELS = {"ai-slop", "slop", "ai slop", "ai spam", "ai-spam", "spam", "low-quality"}
 WINDOWS = ["2025-09-01..2025-12-31", "2026-01-01..2026-03-31", "2026-04-01..2026-06-30", "2026-07-01..2026-09-30", "2026-10-01..2026-12-27"]
-cache = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "cache"); cache.mkdir(exist_ok=True)
+FEWEST = 10  # a project needs this many on each side to say anything about a rule
 
-def pulls(repo):
-    kept = cache / f"{repo.replace('/', '_')}.json"
+words = lambda p: len(re.findall(r"\w+", p["said"]))
+RULES = {
+    "tried before": lambda p: bool(p["earlier"]),
+    "tried before, one still open": lambda p: any(q["shut"] is None or when(q["shut"]) > when(p["at"]) for q in p["earlier"]),
+    "names no issue": lambda p: not p["issues"],
+    "reported the bug themselves": lambda p: bool(p["reports"]) and all(i["who"] == p["who"] for i in p["reports"]),
+    "description over 350 words": lambda p: words(p) > 350,
+    "description under 20 words": lambda p: words(p) < 20,
+    "has an em dash": lambda p: "\u2014" in p["said"],
+    "has an emoji": lambda p: bool(re.search("[\U0001F300-\U0001FAFF\u2705\u274C\u26A0]", p["said"])),
+    "three headings or more": lambda p: len(re.findall(r"^#+ ", p["said"], flags=re.M)) >= 3,
+    "says an AI helped": lambda p: bool(re.search(r"(?i)generated (?:with|by) \[?(?:claude|codex|copilot|cursor|devin|chatgpt)|co-authored-by: (?:claude|cursor|copilot|codex)|\bAI[- ](?:assisted|generated)|\b(?:claude code|codex|copilot|chatgpt)\b", p["said"])),
+}
+ONLY_WITH_ISSUE = {"tried before", "tried before, one still open", "reported the bug themselves"}
+
+def search(repo, kind, cache):
+    kept = cache / f"{repo.replace('/', '_')}.{kind}.json"
     if kept.exists(): return json.loads(kept.read_text())
     out = []
     for w in WINDOWS:
         for page in range(1, 11):
-            got = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f", f"q=repo:{repo} is:pr created:{w}", "-f", "sort=created", "-f", "per_page=100", "-f", f"page={page}"], capture_output=True, text=True, check=True)
+            got = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f", f"q=repo:{repo} is:{kind} created:{w}", "-f", "sort=created", "-f", "per_page=100", "-f", f"page={page}"], capture_output=True, text=True, check=True)
             items = json.loads(got.stdout)["items"]; time.sleep(2.2)  # thirty searches a minute
             out += [dict(n=p["number"], who=p["user"]["login"], bot=p["user"]["type"] == "Bot", at=p["created_at"], shut=p["closed_at"], merged=bool((p.get("pull_request") or {}).get("merged_at")), labels=[l["name"].lower() for l in p["labels"]], text=f"{p['title']}\n{p.get('body') or ''}") for p in items]
             if len(items) < 100: break
     kept.write_text(json.dumps(out)); return out
 
-def issues(p, repo):
-    said = re.sub(r"<!--.*?-->", "", p["text"], flags=re.S)
-    return {int(n) for n in re.findall(r"(?i)\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\b:?\s*(?:https://github\.com/" + re.escape(repo) + r"/issues/|#)(\d+)", said)}
-
-total, by_repo = collections.defaultdict(collections.Counter), collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
 when = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
-for repo in REPOS:
-    seen, trying = collections.Counter(), collections.defaultdict(list)
-    for p in sorted(pulls(repo), key=lambda p: p["at"]):
-        mine, earlier = issues(p, repo), []
-        for i in mine: earlier += [q for q in trying[i] if q["who"] != p["who"]]; trying[i].append(p)
+
+def newcomers(repo, cache):
+    """(side, pull request) for each person's first three, with what was known when they opened it."""
+    reports, seen, trying = {i["n"]: i for i in search(repo, "issue", cache)}, collections.Counter(), collections.defaultdict(list)
+    closing = re.compile(r"(?i)\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\b:?\s*(?:https://github\.com/" + re.escape(repo) + r"/issues/|#)(\d+)")
+    for p in sorted(search(repo, "pr", cache), key=lambda p: p["at"]):
+        p["said"] = re.sub(r"<!--.*?-->", "", p["text"], flags=re.S)
+        p["issues"] = {int(n) for n in closing.findall(p["said"])}
+        p["earlier"] = [q for i in p["issues"] for q in trying[i] if q["who"] != p["who"]]
+        p["reports"] = [reports[i] for i in p["issues"] if i in reports]
+        for i in p["issues"]: trying[i].append(p)
         if p["bot"]: continue
         seen[p["who"]] += 1
         side = "merged" if p["merged"] else "labelled" if p["shut"] and LABELS & set(p["labels"]) else None
-        if not side or seen[p["who"]] > 3 or p["at"] < "2026": continue
-        for c in (total[side], by_repo[repo][side]):
-            c["all"] += 1; c["names an issue"] += bool(mine); c["tried before"] += bool(earlier)
-            c["one still open"] += any(q["shut"] is None or when(q["shut"]) > when(p["at"]) for q in earlier)
-share = lambda c, k: f"{c[k]} of {c['names an issue']} ({100 * c[k] / max(1, c['names an issue']):.0f}%)"
-for side, c in total.items(): print(f"{side}: {c['all']} pull requests, {c['names an issue']} name an issue ({100 * c['names an issue'] / c['all']:.0f}%); tried before {share(c, 'tried before')}; one still open {share(c, 'one still open')}")
-enough = [(r, a) for r, a in by_repo.items() if min(a[s]["names an issue"] for s in ("labelled", "merged")) >= 5]
-print(f"tried before is more common among the labelled in {sum(a['labelled']['tried before'] / a['labelled']['names an issue'] > a['merged']['tried before'] / a['merged']['names an issue'] for _, a in enough)} of {len(enough)} repositories with five or more on each side")
+        if side and seen[p["who"]] <= 3 and p["at"] >= "2026": yield side, p
+
+if __name__ == "__main__":
+    cache = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "cache"); cache.mkdir(exist_ok=True)
+    sides = {r: collections.defaultdict(list) for r in REPOS}
+    for repo in REPOS:
+        for side, p in newcomers(repo, cache): sides[repo][side].append(p)
+    print(f"{sum(len(s['labelled']) for s in sides.values())} labelled, {sum(len(s['merged']) for s in sides.values())} merged\n")
+    print(f"{'rule':32}{'labelled':>9}{'merged':>8}   agrees   projects")
+    for name, rule in RULES.items():
+        rates = []
+        for s in sides.values():
+            a, b = ([p for p in s[k] if p["issues"] or name not in ONLY_WITH_ISSUE] for k in ("labelled", "merged"))
+            if min(len(a), len(b)) >= (5 if name in ONLY_WITH_ISSUE else FEWEST): rates.append([sum(map(rule, x)) / len(x) for x in (a, b)])
+        x, y = (sum(r[i] for r in rates) / len(rates) for i in (0, 1))
+        same_way = sum((r[0] > r[1]) == (x > y) and r[0] != r[1] for r in rates)
+        print(f"{name:32}{100 * x:8.0f}%{100 * y:7.0f}%   {same_way} of {len(rates)}{'   (of those naming an issue)' if name in ONLY_WITH_ISSUE else ''}")
