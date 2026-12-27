@@ -1,3 +1,4 @@
+import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { liftLine } from "@/components/landing/lift";
@@ -127,6 +128,7 @@ function Ask() {
           <section className="start asks" aria-labelledby="asks-h">
             <div className="start-top"><h2 id="asks-h">Or open one of these questions</h2>{recent.length > 0 && <div role="group" aria-label="Repos you opened before">{recent.slice(0, 4).map((r) => <button key={r} type="button" onClick={() => void load(r)}>{r}</button>)}</div>}</div>
             <ul>{TRY.map(([r, q]) => <li key={r}><button type="button" onClick={() => void load(r, q)}><i className="gh" aria-hidden="true" /><em>{r.split("/")[1]}</em><b>{q}</b></button></li>)}</ul>
+            <Held of="li button" />
           </section>
         </div>
       </main>

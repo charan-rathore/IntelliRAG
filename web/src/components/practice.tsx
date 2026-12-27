@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BUGS, type Bug } from "@/lib/practice/bugs";
 import CODE from "@/lib/practice/code.json";
+import { Held } from "@/components/held";
 import { usePractice } from "@/components/practice-marks";
 import { nextBug, numbered, talk, type Code, type Mark } from "@/lib/practice/rows";
 
@@ -28,7 +29,7 @@ export function Practice() {
             <li key={b.id}><button type="button" aria-current={b.id === id || undefined} data-mark={marks[b.id]?.how} onClick={() => go(b.id)} title={b.title}><b>{b.repo.split("/")[1]}</b><em>{b.language}</em></button></li>
           ))}</ol></div>
         ))}
-        <p aria-live="polite">{found.length} of {BUGS.length} found{alone ? `, ${alone} unaided` : ""}</p>
+        <p aria-live="polite">{found.length} of {BUGS.length}{alone ? `, ${alone} unaided` : " found"}</p>
       </nav>
       <One key={`${id}-${marks[id] ? "done" : "open"}`} bug={bug} mark={marks[id]} fresh={fresh === id} keep={(m) => { setFresh(id); keep(id, m); }} next={nextBug(marks, id)} go={go} />
     </div>
@@ -73,6 +74,7 @@ function One({ bug, mark, fresh, keep, next, go }: { bug: Bug; mark?: Mark; fres
               ? <div key={i} className="ln" data-sign={mark ? l.sign : undefined} data-quiet={quiet || undefined}><i>{l.n ?? ""}</i><code>{l.text || " "}</code></div>
               : <button key={i} type="button" className="ln" data-no={tries.includes(l.n) || undefined} onClick={() => guess(l.n!)} aria-label={`Line ${l.n}: ${l.text.trim()}`}><i>{l.n}</i><code>{l.text}</code></button>;
           })}
+          <Held of="button.ln" on="code" rest={mark ? '.ln[data-sign="-"]' : undefined} />
         </div>
       </div>
     </div>
