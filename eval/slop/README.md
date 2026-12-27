@@ -33,14 +33,14 @@ To test your own idea or tool, add one line to `RULES`.
 
 ## What else we tried
 
-From the diffs of 722 pull requests that change code, in the same projects. None of these is a signal:
+From the diffs of 820 pull requests in the same projects. None of these singles out slop:
 
 | | Labelled | Merged |
 | --- | --- | --- |
 | Changes code, brings no test | 39% | 33% |
-| Only adds a small guard, like a null check | 4% | 5% |
-| Its tests use mocks | 16% | 32% |
-| Its tests call private functions | 20% | 20% |
+| Of those that change code: only adds a small guard, like a null check | 4% | 5% |
+| Of those with tests: uses mocks | 16% | 32% |
+| Of those with tests: calls private functions | 20% | 20% |
 
 The second one matters. Maintainers say much of the load is [fixes for bugs that can't happen](https://x.com/andimarafioti/status/2133510331569983967), and we can't spot those from the code. The Go team [asks the author](https://go.dev/blog/llm-era) whether the impact is real or hypothetical. We think that's right: it needs a person to answer.
 
