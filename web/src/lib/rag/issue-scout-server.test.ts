@@ -54,6 +54,29 @@ function githubFixture() {
   };
 }
 
+describe("issues other people already tried", () => {
+  const pull = (number: number, body: string, login: string, more = {}) => ({ number, title: `try ${number}`, body, html_url: `p${number}`, created_at: "2026-11-01T00:00:00Z", closed_at: "2026-11-02T00:00:00Z", merged_at: null, user: { login }, ...more });
+  const said = (r: Awaited<ReturnType<typeof scoutRepository>>, n: number) => r.picks.find((p) => p.number === n)!.reasons.map((x) => x.text).join("\n");
+  const project = (closed: unknown[], found: unknown) => { githubFixture(); routes = { "/repos/o/r/pulls": closed, ...routes, "/search/issues": found }; };
+
+  it("says who tried before, from the search that goes further back", async () => {
+    project([], { items: [pull(5, "Fixes #11", "ann"), pull(6, "Closes #11", "bob"), pull(7, "see 11", "cy"), pull(8, "Fixes #11", "dependabot[bot]", { user: { login: "dependabot[bot]", type: "Bot" } })] });
+    const r = await scoutRepository({ repo: "o/r", env: {} });
+    assert.match(said(r, 11), /2 people have tried this and it wasn't merged\. Before you start, read why #6 and #5 were closed\./);
+    assert.equal(calls.filter((c) => c.includes("/search/issues")).length, 1);
+    assert.equal(r.picks.find((p) => p.number === 11)!.pickable, true, "tried before is a warning, not a no");
+  });
+  it("uses the closed pull requests it already read when the search has no answer", async () => {
+    project([pull(9, "Fixes #11", "ann"), pull(4, "Fixes #11", "bob", { merged_at: "2026-11-02T00:00:00Z" })], () => new Response("slow down", { status: 403 }));
+    const r = await scoutRepository({ repo: "o/r", env: {} });
+    assert.match(said(r, 11), /Someone has tried this and it wasn't merged\. Before you start, read why #9 was closed\./);
+  });
+  it("says nothing when nobody tried", async () => {
+    project([], { items: [] });
+    assert.doesNotMatch(said(await scoutRepository({ repo: "o/r", env: {} }), 11), /tried this/);
+  });
+});
+
 describe("parseRepoInput", () => {
   it("accepts owner/name and github URLs, rejects junk", () => {
     assert.deepEqual(parseRepoInput("o/r"), { owner: "o", repo: "r" });
