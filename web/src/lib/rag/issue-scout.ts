@@ -54,6 +54,8 @@ export type ScoutIssue = {
   mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
   barred?: string;
+  /** Another change it has to wait for, in a sentence. */
+  waits?: string;
   /** The project's own rule that this issue needs a maintainer's yes before anyone opens a pull request. */
   askFirst?: string;
 };
@@ -141,6 +143,13 @@ export function isProgramOutput(block: string): boolean {
   );
 }
 
+/**
+ * Code copied out of the project to show where the bug is, not something to run: it starts with where it's from
+ * ("# automem/api/graph.py:241-248"), or sits under "Cause" or "Proposed fix".
+ */
+const FROM_FILE = /^\s*(?:\/\/|#|--|\/\*|<!--|;)?\s*(?:in |from |see )?[`"]?(?:[\w.@-]+\/)*[\w.@-]+\.\w{1,5}[`"]?(?::|#L| lines? | L)\d+(?:\s*[-–]\s*L?\d+)?\W*(?:\*\/|-->)?\s*$/i;
+const EXPLAINS = /^(?:\W|\d)*(?:(?:root |likely |probable |possible |the )*causes?|(?:proposed|suggested|possible|potential|expected)\s+(?:fix|solution|change|patch|behaviou?r|result|output)|fix|solution|workaround|analysis|why (?:it|this) happens|where (?:to|the))\b/i;
+
 /** Versions people state in a sentence ("Windows 10 …", "with pytest 6.2.2") instead of a form field. */
 function versionsInProse(text: string): string[] {
   const found = new Map<string, string>();
@@ -162,11 +171,13 @@ export function extractRepro(rawBody: string | null): Repro {
     // The same goes for one under "Observed schema" or "Logs".
     const under = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
     const printed = isProgramOutput(code) || (!m[1]!.trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under)) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
-    return { code, printed, first: Boolean(stepsText?.includes(code)) };
+    const first = Boolean(stepsText?.includes(code));
+    const quoted = FROM_FILE.test(code.split("\n")[0]!) || (!first && EXPLAINS.test(under));
+    return { code, printed, quoted, first };
   }).filter((b) => b.code);
-  const outputs = blocks.filter((b) => b.printed).map((b) => b.code);
+  const outputs = blocks.filter((b) => b.printed && !b.quoted).map((b) => b.code);
   // The one under "Reproduction" is the one to run, even when others come before it.
-  const codeBlocks = blocks.filter((b) => !b.printed).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
+  const codeBlocks = blocks.filter((b) => !b.printed && !b.quoted).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
   const steps = stepsText
     ? stepsText
         // A manifest's "- name: hello" is a list item too, and nobody can follow it as a step.
@@ -285,6 +296,21 @@ export function reporterHasIt(body: string | null): string | null {
   if (!said) return null;
   const quote = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
   return quote.length > 200 ? `${quote.slice(0, 199).trimEnd()}…` : quote;
+}
+
+/** "#746 changes the same function, so please start after it merges": the issue itself says it isn't time yet. */
+const LATER = /\b(?:start|begin|do this|work on this|pick this up|land this)\b[^.\n]{0,30}\b(?:after|once|when)\b[^.\n]{0,50}\b(?:merges?|merged|lands?|landed)\b|\bwait (?:for|until) [^.\n]{0,40}\b(?:to )?(?:lands?|landed|merges?|merged)\b|\b(?:blocked|waiting) (?:by|on) (?:PR )?#\d+/i;
+/** What it waits for, when that's still open. `open` has the numbers of the project's open issues and pull requests. */
+export function waitsFor(issue: Pick<ScoutIssue, "number" | "body">, open: ReadonlySet<number>): string | null {
+  const text = (issue.body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ");
+  for (const block of text.split(/\n\s*\n|\n(?=\s*[-*] )/)) {
+    const said = block.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z#])/).find((t) => LATER.test(t));
+    if (!said) continue;
+    // The number is in the sentence, or in the one before it.
+    const on = [...(/#\d/.test(said) ? said : block).matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => n !== issue.number && open.has(n));
+    if (on) return `It has to wait for #${on}, which is still open. The issue says: “${said.replace(/^[\s*-]+/, "").trim().slice(0, 240)}”`;
+  }
+  return null;
 }
 
 /** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...". */
@@ -521,6 +547,10 @@ export function rankIssues(
       pickable = false;
       blockers.push({ sign: "-", text: many });
     }
+    if (issue.waits) {
+      pickable = false;
+      blockers.push({ sign: "-", text: issue.waits });
+    }
     if (issue.barred) {
       pickable = false;
       blockers.push({ sign: "-", text: issue.barred });
@@ -693,10 +723,20 @@ export function isTestPath(path: string): boolean {
   return /(^|\/)(tests?|__tests__|spec|testing)(\/|$)|[._-](test|spec)\.\w+$|(^|\/)test_[^/]+\.py$|_test\.(go|py|rs)$/i.test(path);
 }
 
+/** Shared set-up and sample data live among the tests, and nobody adds a test case there, unless the file is named as a test. */
+const NAMED_TEST = /(?:^|\/)(?:test[_-][^/]*|[^/]*(?:[._-](?:test|spec)|Tests?))\.\w+$/;
+const TEST_HELPER = /(?:^|\/)(?:common|helpers?|utils?|support|fixtures?|testdata|test_?data|snapshots?|__snapshots__|golden|mocks?|__mocks__)\/|(?:^|\/)(?:conftest\.py|__init__\.py|mod\.rs)$/i;
+/** Names every folder has. The folder says what the code is about. */
+const NAMELESS = /^(?:mod|index|main|lib|__init__|init)$/;
+
 /** The existing test file a reproduction test most naturally goes in. */
 export function suggestTestFile(source: string, files: string[]): string | null {
-  const base = source.split("/").pop()!.replace(/\.\w+$/, "").toLowerCase();
-  const tests = files.filter(isTestPath);
+  const parts = source.split("/"), own = parts.pop()!.replace(/\.\w+$/, "").toLowerCase();
+  const tests = files.filter((f) => isTestPath(f) && (NAMED_TEST.test(f) || !TEST_HELPER.test(f)));
+  const folder = parts.pop()?.toLowerCase() ?? "";
+  // "src/index.ts" has no folder to go by either, so only a test with that very name will do.
+  if (NAMELESS.test(own) && /^(?:src|source|app|lib|)$/.test(folder)) return tests.find((t) => t.split("/").pop()!.toLowerCase().replace(/\.\w+$/, "").replace(/^test[_-]|[._-](?:test|spec)$/g, "") === own) ?? null;
+  const base = NAMELESS.test(own) ? folder : own;
   const byName = tests.filter((t) => {
     const tb = t.split("/").pop()!.toLowerCase();
     return tb.includes(base) && base.length >= 3;
