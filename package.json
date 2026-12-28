@@ -1,9 +1,26 @@
 {
   "name": "intellirag",
   "version": "0.1.0",
-  "private": true,
-  "description": "IntelliRAG as an MCP server: cited evidence or a refusal, for coding agents (Claude Code, Codex, Hermes).",
+  "mcpName": "io.github.charan-rathore/intellirag",
+  "description": "MCP server that answers questions about a GitHub repo or folder with the exact line that proves it, or says it does not know.",
   "license": "MIT",
+  "homepage": "https://intellirag-live-own-track.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/charan-rathore/IntelliRAG.git"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "modelcontextprotocol",
+    "claude-code",
+    "codex",
+    "code-search",
+    "rag",
+    "citations",
+    "github",
+    "open-source"
+  ],
   "type": "module",
   "bin": {
     "intellirag-mcp": "mcp/dist/intellirag-mcp.mjs"
