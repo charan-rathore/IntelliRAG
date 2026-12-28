@@ -317,6 +317,9 @@ describe("issues someone is already fixing", () => {
     assert.equal(rankIssues([issue({ body: "I have a fix with a test and can open a PR." })], null, {}, now)[0]!.pickable, false);
     assert.equal(said("- [x] I'm willing to submit a PR"), true);
     assert.equal(said("- [ ] I'm willing to submit a PR"), false);
+    // How people really put it, in 4,339 reports from 60 projects.
+    for (const b of ["I would be happy to submit a PR to fix this.", "Splitting on `;` would fix it. Happy to send a PR.", "I would be happy to implement the fix once assigned.", "I\u2019d be happy to contribute a PR.", "I\u2019m interested in contributing a fix, and would like some guidance on where to start.", "### Would you like to implement a fix?\n\nYes"]) assert.equal(said(b), true, b);
+    for (const b of ["### Would you like to implement a fix?\n\nNo", "### Would you like to implement a fix?\n\n_No response_", "<!-- Happy to send a PR? Say so. -->", "Would be great if somebody could send a PR.", "We are happy to review a PR."]) assert.equal(said(b), false, b);
   });
 
   it("puts an issue set aside for newcomers first for someone new", () => {
