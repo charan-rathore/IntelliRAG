@@ -3,8 +3,10 @@ import { repoFrom } from "./landing-repo";
 import { RepoReader, type Asked, type Neighbours } from "./pr-review";
 import { archiveFiles, ArchiveError } from "./rag/repo-archive.server";
 
+/** Read as it streams, one file at a time, so a big repo costs time and not memory. */
+const MOST = 300 << 20;
 export async function neighbours(repo: string, head: string, names: Asked[], touched: string[], timeMs = 25_000): Promise<Neighbours> {
-  const reader = new RepoReader(names, touched), until = Date.now() + timeMs, archive = archiveFiles(repo, head, (p, size) => reader.wants(p, size), timeMs);
+  const reader = new RepoReader(names, touched), until = Date.now() + timeMs, archive = archiveFiles(repo, head, (p, size) => reader.wants(p, size), timeMs, MOST);
   let next = await archive.next();
   for (; !next.done; next = await archive.next()) { if (Date.now() > until) throw new ArchiveError("slow"); reader.look(next.value.path, next.value.text); }
   return reader.answer(next.value.commit);
@@ -24,6 +26,6 @@ export async function handleReviewRequest(request: Request): Promise<Response> {
   try { return reply(await neighbours(repo, b.head, b.asked, b.touched as string[])); }
   catch (e) {
     const why = e instanceof ArchiveError ? e.why : "failed";
-    return reply({ error: why === "big" ? "This repo is over 60 MB packed, so the rest of it wasn't read." : why === "slow" ? "GitHub took too long to send this repo, so the rest of it wasn't read." : "GitHub didn't send this repo, so the rest of it wasn't read." }, why === "big" ? 413 : 502);
+    return reply({ error: why === "big" ? "This repo is over 300 MB packed, too big to read here." : why === "slow" ? "This repo is too big to read in time." : "GitHub didn't send this repo. Try again in a minute." }, why === "big" ? 413 : 502);
   } finally { running--; }
 }
