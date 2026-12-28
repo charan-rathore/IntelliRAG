@@ -4,6 +4,21 @@ Every other question set here was written by the project, which means the author
 
 Each is labelled against the pinned README. 37 are covered, with a phrase from the passage that settles it. 26 are not, and the right answer is no.
 
+## What the README reader shows
+
+The landing page calls `askDocument` with the full repository name and quotes one section. It scores **33 of 63** on these titles. The table below measures the separate retrieval pipeline, which can draw on several passages and scores **35 of 63**. Neither number measures visits or user satisfaction.
+
+| Pinned README | Matching quote | Correct refusal |
+| --- | ---: | ---: |
+| p-queue | 13 / 20 | 3 / 11 |
+| node-redis | 8 / 17 | 9 / 15 |
+
+For example, [p-queue #183](https://github.com/sindresorhus/p-queue/issues/183) gets a quote about overriding a timeout, missing its definition. Run `npx tsx scripts/real-questions-eval.ts --split dev` from `web` to see each miss. The same phrase matcher and labels score both paths. A match is a proxy for a useful answer.
+
+CI checks each previously correct reader response by issue URL, so gaining a quote elsewhere cannot hide a loss. To update the baseline after reviewing the changed cases, run the script with `--write` alone, then `npx tsx scripts/landing-hero.ts` and review the generated diff.
+
+## Retrieval pipeline
+
 | | Before | After |
 |---|---:|---:|
 | Right passage reached the answer, p-queue (development) | 16 / 20 | 16 / 20 |

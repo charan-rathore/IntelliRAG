@@ -83,7 +83,7 @@ function CandidateRow({
               {candidate.usedInContext ? "Used" : "Inspect only"}
             </span>
             {candidate.corpusId && (
-              <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-subtle">
+              <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[12px] text-subtle">
                 {candidate.corpusId}
               </span>
             )}
@@ -136,7 +136,7 @@ function CandidateRow({
             <p className="mb-2 text-xs leading-relaxed text-warn">{candidate.dropReason}</p>
           )}
           {candidate.ranks && (
-            <p className="mb-2 font-mono text-[10px] tabular-nums text-subtle">
+            <p className="mb-2 font-mono text-[12px] tabular-nums text-subtle">
               ranks dense={candidate.ranks.dense ?? ", "} bm25={candidate.ranks.keyword ?? ", "} rrf=
               {candidate.ranks.fused ?? ", "} rerank={candidate.ranks.rerank}
               {candidate.ranks.dense != null &&

@@ -92,7 +92,7 @@ export type CoveragePackInput = {
   /** chunkIds that passed the support gate. Others are coverage-only. */
   primary: Set<string>;
   terms: string[];
-  idf: Map<string, number>;
+  idf: ReadonlyMap<string, number>;
   budget: number;
   maxSources?: number;
   lambda?: number;
@@ -135,7 +135,7 @@ export function paragraphUnits(text: string): Array<[number, number]> {
   }
   const out: Array<[number, number]> = [];
   for (let i = 0; i < raw.length; i++) {
-    let [a, b] = raw[i]!;
+    const a = raw[i]![0]; let b = raw[i]![1];
     const fences = () => (text.slice(a, b).match(/^\s*```/gm) ?? []).length;
     const headingOnly = () => /^\s*#{1,6}\s/.test(text.slice(a, b)) && !text.slice(a, b).trim().includes("\n");
     while (i + 1 < raw.length && (fences() % 2 === 1 || headingOnly())) b = raw[++i]![1];
@@ -378,7 +378,7 @@ export function packByCoverage(input: CoveragePackInput): { packed: RetrievedChu
 export function coverageReportOf(
   packed: RetrievedChunk[],
   terms: string[],
-  idf: Map<string, number>,
+  idf: ReadonlyMap<string, number>,
   budget: number,
 ): CoverageReport {
   const uniq = [...new Set(terms)];
@@ -412,7 +412,7 @@ export function coverageReportOf(
  * to use ("writes a final report") are often absent from a source that still
  * answers it, which the evaluation showed.
  */
-export function absentSubject(query: string, vocab: Set<string>): string[] {
+export function absentSubject(query: string, vocab: ReadonlySet<string>): string[] {
   const named: string[] = [];
   for (const sentence of askedPart(query).split(/(?<=[.?!:;])\s+/)) {
     const words = sentence.match(/[A-Za-z][\w.-]*[\w]|[A-Za-z]/g) ?? [];

@@ -39,6 +39,19 @@ function startsInCode(lines: string[]): boolean {
   return before.filter((l) => CODEISH.test(l)).length >= before.length / 2;
 }
 
+/**
+ * An options table is where a flag, a setting or a limit is explained, so its
+ * rows are quoted like sentences: "`--port`: Port the server listens on". The
+ * header names the columns and the rule under it says nothing; neither is one.
+ */
+function tableRow(line: string, next: string | undefined): string | null {
+  const rule = (l: string | undefined) => !!l && /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  if (rule(line) || rule(next)) return null;
+  const cells = line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => cleanInline(c.replace(/\\\|/g, '|')).trim()).filter((c) => c && !/^[-–—]$/.test(c));
+  // One cell, or cells of ticks and numbers, is data without a statement in it.
+  return cells.length > 1 && cells.slice(1).some((c) => /[a-z]{3,}\s+\S*[a-z]{2}/i.test(c)) ? `${cells[0]}: ${cells.slice(1).join('; ')}` : null;
+}
+
 function unitsOf(text: string, source: number, start: number): Unit[] {
   const out: Unit[] = [];
   let heading: string | null = null;
@@ -56,7 +69,7 @@ function unitsOf(text: string, source: number, start: number): Unit[] {
       if (t.length >= 12 && /[a-z]{3}/i.test(t) && !CODEISH.test(t) && !codeOutsideTicks(t) && /\s/.test(t)) out.push({ kind: 'sentence', text: t, heading, source, order: order++ });
     }
   };
-  for (const raw of all) {
+  for (const [at, raw] of all.entries()) {
     // Callouts ("> [!NOTE]") and quote markers are presentation, not words.
     const line = raw.replace(/\s+$/, '').replace(/^\s*>\s?/, '').replace(/^\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*/i, '');
     if (code) {
@@ -70,7 +83,7 @@ function unitsOf(text: string, source: number, start: number): Unit[] {
     if (!line.trim()) { flush(); continue; }
     // Bullets and table rows read as their own sentences.
     if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) { flush(); para.push(line.replace(/^\s*([-*+]|\d+[.)])\s+/, '')); flush(); continue; }
-    if (/^\s*\|/.test(line)) continue;
+    if (/^\s*\|/.test(line)) { flush(); const row = tableRow(line, all[at + 1]); if (row) out.push({ kind: 'sentence', text: row, heading, source, order: order++ }); continue; }
     para.push(line.trim());
   }
   flush();

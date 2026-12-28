@@ -10,9 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AskRouteImport } from './routes/ask'
+import { Route as CheckRouteImport } from './routes/check'
+import { Route as FirstContributionRouteImport } from './routes/first-contribution'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
+import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiEvalRouteImport } from './routes/api/eval'
 import { Route as ApiGraphRouteImport } from './routes/api/graph'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -21,11 +26,27 @@ import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiLabRouteImport } from './routes/api/lab'
 import { Route as ApiQueryRouteImport } from './routes/api/query'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
+import { Route as ApiWebRouteImport } from './routes/api/web'
 import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AskRoute = AskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckRoute = CheckRouteImport.update({
+  id: '/check',
+  path: '/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirstContributionRoute = FirstContributionRouteImport.update({
+  id: '/first-contribution',
+  path: '/first-contribution',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssuesRoute = IssuesRouteImport.update({
@@ -38,9 +59,19 @@ const LabRoute = LabRouteImport.update({
   path: '/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticeRoute = PracticeRouteImport.update({
+  id: '/practice',
+  path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WalkthroughRoute = WalkthroughRouteImport.update({
   id: '/walkthrough',
   path: '/walkthrough',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCheckRoute = ApiCheckRouteImport.update({
+  id: '/api/check',
+  path: '/api/check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEvalRoute = ApiEvalRouteImport.update({
@@ -83,6 +114,11 @@ const ApiSearchRoute = ApiSearchRouteImport.update({
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebRoute = ApiWebRouteImport.update({
+  id: '/api/web',
+  path: '/api/web',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SourcesSlugRoute = SourcesSlugRouteImport.update({
   id: '/sources/$slug',
   path: '/sources/$slug',
@@ -91,9 +127,14 @@ const SourcesSlugRoute = SourcesSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/check': typeof CheckRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
+  '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
@@ -102,13 +143,19 @@ export interface FileRoutesByFullPath {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/check': typeof CheckRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
+  '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
@@ -117,14 +164,20 @@ export interface FileRoutesByTo {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ask': typeof AskRoute
+  '/check': typeof CheckRoute
+  '/first-contribution': typeof FirstContributionRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/practice': typeof PracticeRoute
   '/walkthrough': typeof WalkthroughRoute
+  '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
   '/api/graph': typeof ApiGraphRoute
   '/api/health': typeof ApiHealthRoute
@@ -133,15 +186,21 @@ export interface FileRoutesById {
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
   '/api/search': typeof ApiSearchRoute
+  '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ask'
+    | '/check'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
+    | '/api/check'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
@@ -150,13 +209,19 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ask'
+    | '/check'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
+    | '/api/check'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
@@ -165,13 +230,19 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   id:
     | '__root__'
     | '/'
+    | '/ask'
+    | '/check'
+    | '/first-contribution'
     | '/issues'
     | '/lab'
+    | '/practice'
     | '/walkthrough'
+    | '/api/check'
     | '/api/eval'
     | '/api/graph'
     | '/api/health'
@@ -180,14 +251,20 @@ export interface FileRouteTypes {
     | '/api/lab'
     | '/api/query'
     | '/api/search'
+    | '/api/web'
     | '/sources/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AskRoute: typeof AskRoute
+  CheckRoute: typeof CheckRoute
+  FirstContributionRoute: typeof FirstContributionRoute
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
+  PracticeRoute: typeof PracticeRoute
   WalkthroughRoute: typeof WalkthroughRoute
+  ApiCheckRoute: typeof ApiCheckRoute
   ApiEvalRoute: typeof ApiEvalRoute
   ApiGraphRoute: typeof ApiGraphRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -196,6 +273,7 @@ export interface RootRouteChildren {
   ApiLabRoute: typeof ApiLabRoute
   ApiQueryRoute: typeof ApiQueryRoute
   ApiSearchRoute: typeof ApiSearchRoute
+  ApiWebRoute: typeof ApiWebRoute
   SourcesSlugRoute: typeof SourcesSlugRoute
 }
 
@@ -206,6 +284,27 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ask': {
+      id: '/ask'
+      path: '/ask'
+      fullPath: '/ask'
+      preLoaderRoute: typeof AskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check': {
+      id: '/check'
+      path: '/check'
+      fullPath: '/check'
+      preLoaderRoute: typeof CheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/first-contribution': {
+      id: '/first-contribution'
+      path: '/first-contribution'
+      fullPath: '/first-contribution'
+      preLoaderRoute: typeof FirstContributionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issues': {
@@ -222,11 +321,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practice': {
+      id: '/practice'
+      path: '/practice'
+      fullPath: '/practice'
+      preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/walkthrough': {
       id: '/walkthrough'
       path: '/walkthrough'
       fullPath: '/walkthrough'
       preLoaderRoute: typeof WalkthroughRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/check': {
+      id: '/api/check'
+      path: '/api/check'
+      fullPath: '/api/check'
+      preLoaderRoute: typeof ApiCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/eval': {
@@ -285,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/web': {
+      id: '/api/web'
+      path: '/api/web'
+      fullPath: '/api/web'
+      preLoaderRoute: typeof ApiWebRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sources/$slug': {
       id: '/sources/$slug'
       path: '/sources/$slug'
@@ -297,9 +417,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AskRoute: AskRoute,
+  CheckRoute: CheckRoute,
+  FirstContributionRoute: FirstContributionRoute,
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
+  PracticeRoute: PracticeRoute,
   WalkthroughRoute: WalkthroughRoute,
+  ApiCheckRoute: ApiCheckRoute,
   ApiEvalRoute: ApiEvalRoute,
   ApiGraphRoute: ApiGraphRoute,
   ApiHealthRoute: ApiHealthRoute,
@@ -308,6 +433,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLabRoute: ApiLabRoute,
   ApiQueryRoute: ApiQueryRoute,
   ApiSearchRoute: ApiSearchRoute,
+  ApiWebRoute: ApiWebRoute,
   SourcesSlugRoute: SourcesSlugRoute,
 }
 export const routeTree = rootRouteImport

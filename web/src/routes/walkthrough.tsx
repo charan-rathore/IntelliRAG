@@ -23,19 +23,19 @@ function Walkthrough() {
   return <main className="min-h-dvh bg-bg px-4 py-6 text-fg sm:px-8 sm:py-10">
     <div className="mx-auto max-w-6xl">
       <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Walkthrough navigation">
-        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">← Back to the live lab</Link>
+        <Link to="/lab" className="inline-flex min-h-11 items-center text-primary">Back to the lab</Link>
         <span className="font-mono text-xs text-muted">INTELLIRAG / FIELD NOTES 001</span>
       </nav>
       <header className="mb-7 mt-10 grid gap-6 sm:mt-14 lg:grid-cols-[1.1fr_1fr] lg:items-end">
-        <div><p className="text-sm font-medium text-primary">A small experiment</p>
-          <h1 className="mt-4 font-display text-5xl leading-[1.02] tracking-[-0.05em] sm:text-7xl">One issue.<br /><span className="text-primary">Two questions.</span></h1>
+        <div>
+          <h1 className="mt-4 font-display text-5xl leading-[1.02] tracking-[-0.05em] sm:text-7xl">One issue.<br />Two questions.</h1>
         </div>
         <div><p className="max-w-lg text-base leading-relaxed text-muted">Can we tell evidence from guesswork? Give the lab one GitHub issue. Ask what the source says, then something it cannot know.</p>
           <p id="demo-context" className="mt-4 max-w-lg text-sm leading-relaxed text-muted">The point is simple: an answer is easier to trust when you can inspect its source and see where its knowledge ends.</p>
         </div>
       </header>
       <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-xs text-muted sm:px-5"><span className="text-primary">● RECORDED ON THE PUBLIC LAB</span><span>{walkthrough.durationLabel}, voice + music, captions included</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-xs text-muted sm:px-5"><span>Recorded on the public lab</span><span>{walkthrough.durationLabel}, voice + music, captions included</span></div>
         <video ref={player} className="aspect-[36/25] w-full bg-black" controls playsInline preload="metadata" poster="/demo/intellirag-walkthrough-poster.jpg" onError={() => setFailed(true)} aria-label="IntelliRAG experiment with visible explanatory captions" aria-describedby="demo-context">
           <source src="/demo/intellirag-walkthrough-narrated.mp4" type="video/mp4" />
           <track kind="captions" src="/demo/intellirag-walkthrough.vtt" srcLang="en" label="English" />

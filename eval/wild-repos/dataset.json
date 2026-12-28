@@ -1,0 +1,1269 @@
+{
+ "about": "35 public repos: 34 drawn at random from GitHub search by language and star band, and one whose maintainer reported a wrong answer. `facts` holds, for each question, a pattern the answer must match, or null when no file or page says it and a no is right. `strangers` are issue titles, word for word.",
+ "questions": {
+  "v": "whats the latest version",
+  "l": "What license is it under?",
+  "g": "What language is it written in?",
+  "d": "What are its dependencies?",
+  "b": "How do I build it from source?",
+  "i": "How do I install it?",
+  "t": "How do I run the tests?",
+  "w": "What does it do?"
+ },
+ "repos": [
+  {
+   "repo": "allankoechke/mantisbase",
+   "commit": "b4237dc17c0eee56e9a05a56d503c1730e873e0c",
+   "group": "reported by its maintainer",
+   "facts": {
+    "v": "0\\.5\\.0",
+    "l": "MIT",
+    "g": "C\\+\\+",
+    "d": null,
+    "b": "git clone|cmake",
+    "i": "mantisbase",
+    "t": "ctest",
+    "w": "BaaS|backend"
+   },
+   "strangers": []
+  },
+  {
+   "repo": "graphite-project/carbon",
+   "commit": "97e2edc4bf8ed7954897f8ef3c46148d3cc33da9",
+   "group": "tuned on",
+   "facts": {
+    "v": "1\\.2\\.0",
+    "l": "Apache",
+    "g": "Python",
+    "d": "Twisted",
+    "b": null,
+    "i": "readthedocs|pip install carbon",
+    "t": "tox|pytest|nose",
+    "w": "Graphite"
+   },
+   "strangers": [
+    {
+     "question": "[Q] Does aggregation-rule works with tagged metrics?",
+     "issue": 887
+    },
+    {
+     "question": "[Q] Is development dead on this?  Can't find it in the RHEL8 EPEL repo",
+     "issue": 952
+    },
+    {
+     "question": "Migrating to travis-ci.com?",
+     "issue": 920
+    },
+    {
+     "question": "[Q] What is the dummy.txt used for?",
+     "issue": 897
+    },
+    {
+     "question": "[Q] Flush a carbon-cache to see what metrics were in it waiting to be written?",
+     "issue": 949
+    }
+   ]
+  },
+  {
+   "repo": "mrmlnc/fast-glob",
+   "commit": "bfe4a68733806774da2cc7a558d3f017cc471db7",
+   "group": "tuned on",
+   "facts": {
+    "v": "4\\.0\\.0",
+    "l": "MIT",
+    "g": "TypeScript",
+    "d": "braces",
+    "b": "npm run (build|compile)",
+    "i": "npm install fast-glob",
+    "t": "npm (t\\b|test)",
+    "w": "glob"
+   },
+   "strangers": [
+    {
+     "question": "How to include the base (root directory) to the results?",
+     "issue": 270
+    },
+    {
+     "question": "Doesn't match specific filepath on Windows",
+     "issue": 237
+    },
+    {
+     "question": "Can not find anything if the glob pattern contains brace(s)",
+     "issue": 111
+    },
+    {
+     "question": "How are circular symlinks handled?",
+     "issue": 74
+    },
+    {
+     "question": "How to match files under special directory with duplicated multiple level path rule",
+     "issue": 306
+    }
+   ]
+  },
+  {
+   "repo": "google/go-cmp",
+   "commit": "d48f6b5daa4acf1fa41cd641c703d4986c5870f8",
+   "group": "tuned on",
+   "facts": {
+    "v": null,
+    "l": "BSD",
+    "g": "Go",
+    "d": "^module|None",
+    "b": null,
+    "i": "go get",
+    "t": "go test",
+    "w": "DeepEqual|equal"
+   },
+   "strangers": [
+    {
+     "question": "Should Transformers be recursive?",
+     "issue": 17
+    },
+    {
+     "question": "What's the deal with trying the Equal() method",
+     "issue": 61
+    },
+    {
+     "question": "How to ignore date fields in JSON",
+     "issue": 156
+    },
+    {
+     "question": "Question: How do I apply a transformer to a child field of a struct depending on the value of another field in the struct?",
+     "issue": 146
+    },
+    {
+     "question": "How to compare int to int64?",
+     "issue": 286
+    }
+   ]
+  },
+  {
+   "repo": "pgcentralfoundation/pgrx",
+   "commit": "357d7580436f0b637d81741aa68fdb1a4c3d394d",
+   "group": "tuned on",
+   "facts": {
+    "v": "0\\.20\\.1",
+    "l": "MIT",
+    "g": "Rust",
+    "d": "cargo_metadata|libc|eyre",
+    "b": "cargo build",
+    "i": "cargo install.*cargo-pgrx",
+    "t": "cargo (test|nextest)",
+    "w": "Postgres"
+   },
+   "strangers": [
+    {
+     "question": "Safety against \"FromDatum twice\"?",
+     "issue": 1221
+    },
+    {
+     "question": "Can this be used to create custom text search parser?",
+     "issue": 38
+    },
+    {
+     "question": "How to call a Postgres extern function, specifically txid_current_snapshot()",
+     "issue": 565
+    },
+    {
+     "question": "Fixed-size types without length prefix?",
+     "issue": 143
+    },
+    {
+     "question": "Any reason why PostgresType couldn't be an enum?",
+     "issue": 726
+    }
+   ]
+  },
+  {
+   "repo": "supercollider/supercollider",
+   "commit": "0f84e2cffc4c08410d7d841715d93128fa1cb3f6",
+   "group": "tuned on",
+   "facts": {
+    "v": "MAJOR 3|3\\.15",
+    "l": "General Public|GPL",
+    "g": "C\\+\\+",
+    "d": "find_package|libsndfile|Boost",
+    "b": "git clone|cmake",
+    "i": "supercollider",
+    "t": "ctest",
+    "w": "audio synthesis"
+   },
+   "strangers": [
+    {
+     "question": "What changed in SinOsc, Osc, or Saw between 3.6.6 and 3.7.2?",
+     "issue": 2417
+    },
+    {
+     "question": "Deprecate schedBundle?",
+     "issue": 2831
+    },
+    {
+     "question": "GrainTap - phantom ugen?",
+     "issue": 2229
+    },
+    {
+     "question": "Is it possible to run supercollider scripts on a server without GUI like CentOS?",
+     "issue": 5400
+    },
+    {
+     "question": "branch for pull requests: develop?",
+     "issue": 3205
+    }
+   ]
+  },
+  {
+   "repo": "DaveGamble/cJSON",
+   "commit": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+   "group": "tuned on",
+   "facts": {
+    "v": "1\\.7\\.19",
+    "l": "MIT",
+    "g": "\\bC\\b",
+    "d": null,
+    "b": "cmake|make",
+    "i": "make install|copy",
+    "t": "make test|ctest|ENABLE_CJSON_TEST",
+    "w": "JSON parser"
+   },
+   "strangers": [
+    {
+     "question": "Why is Object implemented as a Linked List instead of Hash Table?",
+     "issue": 436
+    },
+    {
+     "question": "Limit on length valuestring?",
+     "issue": 268
+    },
+    {
+     "question": "how to handle \"long long int \" in cJSON?",
+     "issue": 348
+    },
+    {
+     "question": "What am I overlooking in my usage of cJSON ?",
+     "issue": 274
+    },
+    {
+     "question": "How to compare two json objects?",
+     "issue": 277
+    }
+   ]
+  },
+  {
+   "repo": "kalessil/phpinspectionsea",
+   "commit": "6d5ec92b7a4a2ccaabe9a5abb427725e4663f1ea",
+   "group": "tuned on",
+   "facts": {
+    "v": "6\\.4\\.1",
+    "l": "Lesser|LGPL",
+    "g": "Java",
+    "d": null,
+    "b": "gradlew.*build",
+    "i": null,
+    "t": "gradlew.*test",
+    "w": "Static Code Analysis"
+   },
+   "strangers": [
+    {
+     "question": "Any way to disable an inspection on a specific parent method?",
+     "issue": 1782
+    },
+    {
+     "question": "How do I activate the plugin if I got it through an educational license (free)?",
+     "issue": 1740
+    },
+    {
+     "question": "Is this plugin still being maintained?",
+     "issue": 1688
+    }
+   ]
+  },
+  {
+   "repo": "sds/overcommit",
+   "commit": "a13e287a2a6209622c791a59e4dbc2b7292bec58",
+   "group": "tuned on",
+   "facts": {
+    "v": "0\\.76\\.0",
+    "l": "MIT",
+    "g": "Ruby",
+    "d": "childprocess|third-party",
+    "b": null,
+    "i": "gem install overcommit",
+    "t": "rspec",
+    "w": "Git hooks"
+   },
+   "strangers": [
+    {
+     "question": "undefined method `match?' for \"BowerInstall\":String",
+     "issue": 663
+    },
+    {
+     "question": "How can we use a tab character in a spec file?",
+     "issue": 608
+    },
+    {
+     "question": "Rspec only on Modified files?",
+     "issue": 703
+    },
+    {
+     "question": "What are valid commit types for `PrepareCommitMsg.ReplaceBranch.skipped_commit_types`?",
+     "issue": 724
+    },
+    {
+     "question": "Overcommit 0.48.0 has dependency on mini_racer 0.2.4 compilation issue to solve an overcommit dependency on Fedora 31?",
+     "issue": 712
+    }
+   ]
+  },
+  {
+   "repo": "web-push-libs/web-push-php",
+   "commit": "fcb702e486beabfca1d17bdc95d90531dcb78cfc",
+   "group": "tuned on",
+   "facts": {
+    "v": null,
+    "l": "MIT",
+    "g": "PHP",
+    "d": "\"php\"|ext-curl",
+    "b": null,
+    "i": "composer require minishlink/web-push",
+    "t": "phpunit",
+    "w": "Web Push"
+   },
+   "strangers": [
+    {
+     "question": "What push service is used?",
+     "issue": 99
+    },
+    {
+     "question": "How to set notification's tag property",
+     "issue": 98
+    },
+    {
+     "question": "Exists there a changelog file ?",
+     "issue": 52
+    },
+    {
+     "question": "Does statusCode \"400\" mean the subscription has expired?",
+     "issue": 101
+    },
+    {
+     "question": "How to generate UserAuthToken",
+     "issue": 81
+    }
+   ]
+  },
+  {
+   "repo": "AzureAD/microsoft-authentication-library-for-dotnet",
+   "commit": "fa1bb90e1b3c8e4f6e4f6b98b564c8dc932d7c42",
+   "group": "tuned on",
+   "facts": {
+    "v": "4\\.94\\.0",
+    "l": "MIT",
+    "g": "C#",
+    "d": "PackageReference.*System",
+    "b": "SDK|dotnet build|msbuild",
+    "i": "dotnet add package Microsoft.Identity.Client|nuget",
+    "t": "dotnet test",
+    "w": "identity"
+   },
+   "strangers": [
+    {
+     "question": "[Bug] When will Proof of Possession be released?",
+     "issue": 4665
+    },
+    {
+     "question": "Bug? Consent web site does not show name of Entra ID application",
+     "issue": 4772
+    },
+    {
+     "question": "[Bug] AcquireTokenSilent silently discards MFA claim?",
+     "issue": 4908
+    },
+    {
+     "question": "How to authenticate Extended (Outlook) MAPI application with MSAL ?",
+     "issue": 5100
+    },
+    {
+     "question": "Does MSAL.net handle nonce validation by default?",
+     "issue": 4935
+    }
+   ]
+  },
+  {
+   "repo": "JohnEstropia/CoreStore",
+   "commit": "4cf205a57b57eda24d88571a9aee4023b5c3981b",
+   "group": "tuned on",
+   "facts": {
+    "v": "9\\.3\\.0",
+    "l": "MIT",
+    "g": "Swift",
+    "d": null,
+    "b": null,
+    "i": "pod 'CoreStore'|CoreStore",
+    "t": "swift test",
+    "w": "Core Data"
+   },
+   "strangers": [
+    {
+     "question": "Automatic Lightweight Migration without explicitly create model versions?",
+     "issue": 466
+    },
+    {
+     "question": "Correct way to combine where clauses?",
+     "issue": 380
+    },
+    {
+     "question": "model versions rollback\uff0cthen how to migrate ???",
+     "issue": 434
+    },
+    {
+     "question": "Is it possible to have multiple ImportableUniqueObjects for the same NSManageObject?",
+     "issue": 469
+    },
+    {
+     "question": "POLL: Are you using CoreStore's Objective-C API?",
+     "issue": 347
+    }
+   ]
+  },
+  {
+   "repo": "ONLYOFFICE/DocumentServer",
+   "commit": "9d8ece172a2375d88b7170719d4e698155b66a10",
+   "group": "tuned on",
+   "facts": {
+    "v": "10\\.0\\.0",
+    "l": "AGPL|Affero",
+    "g": null,
+    "d": null,
+    "b": "instructions for building|build",
+    "i": "docker run|Docker",
+    "t": null,
+    "w": "office suite"
+   },
+   "strangers": [
+    {
+     "question": "Change number of connections is legal?",
+     "issue": 3017
+    },
+    {
+     "question": "How do I use a generator to insert content at the top and bottom of a page",
+     "issue": 2952
+    },
+    {
+     "question": "how to setup WOPI HOST?",
+     "issue": 3108
+    },
+    {
+     "question": "how to get selected text and send to a parent or Outside the OnlyOffice selected Text",
+     "issue": 3534
+    },
+    {
+     "question": "how to get selected text\uff1f",
+     "issue": 3358
+    }
+   ]
+  },
+  {
+   "repo": "aio-libs/yarl",
+   "commit": "f99ee77fa8b130ec28252b6dbbccd7ca4a3e73b3",
+   "group": "second",
+   "facts": {
+    "v": "1\\.25\\.2",
+    "l": "Apache",
+    "g": "Python",
+    "d": "multidict",
+    "b": null,
+    "i": "pip install yarl",
+    "t": "make test|pytest",
+    "w": "URL"
+   },
+   "strangers": [
+    {
+     "question": "Why can't URL.build() accept a non-empty scheme with an empty host?",
+     "issue": 464
+    },
+    {
+     "question": "1.6.3: test suite is failing under some (undefined/untested?) environments",
+     "issue": 576
+    },
+    {
+     "question": "Is it possible to not treat semicolons as query delimiter?",
+     "issue": 473
+    },
+    {
+     "question": "Question: how could I join to URL list path parts?",
+     "issue": 138
+    }
+   ]
+  },
+  {
+   "repo": "kieler/elkjs",
+   "commit": "ac0e4e26958683be9b4cfd99a7c3f8f7c7a29300",
+   "group": "second",
+   "facts": {
+    "v": "0\\.13\\.0",
+    "l": "Eclipse|EPL",
+    "g": "Java",
+    "d": null,
+    "b": "npm run build",
+    "i": "npm install elkjs",
+    "t": "npm (run )?test",
+    "w": "layout|Layout"
+   },
+   "strangers": [
+    {
+     "question": "[Question] How to disable automatic wrapping?",
+     "issue": 310
+    },
+    {
+     "question": "[Question] How to enforce good layout of nested graphs using layered algorithm for very low (<10) dimensions?",
+     "issue": 366
+    },
+    {
+     "question": "[Question] Best approach for getting components laid out in parallel?",
+     "issue": 341
+    },
+    {
+     "question": "[Question] Does ELKjs support automatic port selection?",
+     "issue": 350
+    },
+    {
+     "question": "[Question] Native Mobile Implementation?",
+     "issue": 340
+    }
+   ]
+  },
+  {
+   "repo": "gomods/athens",
+   "commit": "7a63cdf83769b2e7d7567846bb0540db3da41329",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "MIT",
+    "g": "Go",
+    "d": "cloud.google|github.com",
+    "b": "make build|go build|build",
+    "i": "athens",
+    "t": "make test|go test",
+    "w": "proxy|Go module|module"
+   },
+   "strangers": [
+    {
+     "question": "how can i use it in offline environment and store my custom gomod",
+     "issue": 1780
+    },
+    {
+     "question": "Specify IP address to bind to?",
+     "issue": 2070
+    },
+    {
+     "question": "Should we create new repositories in the gomods organization for deployment artifacts?",
+     "issue": 726
+    },
+    {
+     "question": "Can we merge the cdn storage and pkg/storage interfaces?",
+     "issue": 299
+    },
+    {
+     "question": "Can we pass loggers down the stack via closures?",
+     "issue": 809
+    }
+   ]
+  },
+  {
+   "repo": "mimblewimble/grin",
+   "commit": "dbaff34f7751ee23316fbbfe5806b47c546776ca",
+   "group": "second",
+   "facts": {
+    "v": "5\\.5\\.2",
+    "l": "Apache",
+    "g": "Rust",
+    "d": "chrono|clap",
+    "b": "cargo build|git clone",
+    "i": "grin",
+    "t": "cargo test",
+    "w": "Mimblewimble"
+   },
+   "strangers": [
+    {
+     "question": "PMMR false positive test?",
+     "issue": 2666
+    },
+    {
+     "question": "[2.x.x] \"C32 phase out on hold\" included in 2.x.x?",
+     "issue": 2967
+    },
+    {
+     "question": "Should our hooks be triggered during sync?",
+     "issue": 2692
+    },
+    {
+     "question": "Could you upload a stable tarball at release?",
+     "issue": 2933
+    },
+    {
+     "question": "We ignore port when identifying peers - what happens if a peer changes its port?",
+     "issue": 2618
+    }
+   ]
+  },
+  {
+   "repo": "flashlight/wav2letter",
+   "commit": "b1e19bad8bdb64eeaadd6fc1b929b94740c42d7d",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "BSD|Redistribution",
+    "g": "C\\+\\+",
+    "d": "flashlight",
+    "b": "cmake|make",
+    "i": "Flashlight|build|cmake",
+    "t": null,
+    "w": "speech|moved|Flashlight"
+   },
+   "strangers": [
+    {
+     "question": "What is the supervised algorithm in the slimIPL paper?",
+     "issue": 994
+    },
+    {
+     "question": "[How can I do live transcription from my microphone ?]",
+     "issue": 938
+    },
+    {
+     "question": "How to calculate 500ms_context from am_500ms_future_context.arch?",
+     "issue": 985
+    },
+    {
+     "question": "How can I resolve this ArrayFire error with Flashlight ASR?",
+     "issue": 997
+    },
+    {
+     "question": "How to deal with model checkpoint compatibility issue?   ",
+     "issue": 963
+    }
+   ]
+  },
+  {
+   "repo": "SoftEtherVPN/SoftEtherVPN",
+   "commit": "b930bfa4cde79b63e582694a89aa0f33d0e2c2a4",
+   "group": "second",
+   "facts": {
+    "v": "5\\.02",
+    "l": "Apache",
+    "g": "\\bC\\b",
+    "d": "openssl|libsodium",
+    "b": "cmake|make|configure|git clone|build",
+    "i": "softether",
+    "t": null,
+    "w": "VPN"
+   },
+   "strangers": [
+    {
+     "question": "is possible to use softether in different tabs with the same browser with different ip's in each tab?",
+     "issue": 456
+    },
+    {
+     "question": "how can we use this client to connect globalprotect vpn? ",
+     "issue": 908
+    },
+    {
+     "question": "SoftEtherVPN - WireGuard integration. Possible?",
+     "issue": 604
+    },
+    {
+     "question": "Enabling SecureNAT dhcp server in virtual hub exposes DHCP requests in local bridge?",
+     "issue": 325
+    },
+    {
+     "question": "What's \"hamcore.se2\"?",
+     "issue": 401
+    }
+   ]
+  },
+  {
+   "repo": "iberianpig/fusuma",
+   "commit": "47256a50384b11017e0581a3bad8921307296866",
+   "group": "second",
+   "facts": {
+    "v": "3\\.12\\.0",
+    "l": "MIT",
+    "g": "Ruby",
+    "d": null,
+    "b": null,
+    "i": "gem install fusuma",
+    "t": "rspec",
+    "w": "gesture"
+   },
+   "strangers": [
+    {
+     "question": "Can fusuma Execute before or after gesture actions",
+     "issue": 305
+    },
+    {
+     "question": "Fusuma suddenly not working. Ruby 3 related?",
+     "issue": 234
+    },
+    {
+     "question": "Can fusuma use flatpak: `device=input|all` permission instead of requiring `input` group?",
+     "issue": 335
+    },
+    {
+     "question": "What is fusuma-plugin-tap",
+     "issue": 345
+    },
+    {
+     "question": "Is GNOME a requirement?",
+     "issue": 107
+    }
+   ]
+  },
+  {
+   "repo": "dustin10/VichUploaderBundle",
+   "commit": "ef0dae596677c668eb5a7adc83db3aaa160bdd85",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "MIT|Permission is hereby",
+    "g": "PHP",
+    "d": "\"php\"|symfony",
+    "b": null,
+    "i": "composer require vich/uploader-bundle",
+    "t": "make test|phpunit",
+    "w": "upload"
+   },
+   "strangers": [
+    {
+     "question": "How to use metadata with VichUploader",
+     "issue": 1440
+    },
+    {
+     "question": "How to get ImageFile - informations after Upload in Service",
+     "issue": 1304
+    },
+    {
+     "question": "How to get the \"upload_destination\" variable from a service ?",
+     "issue": 1181
+    },
+    {
+     "question": "How to use upload file as email attachment",
+     "issue": 1325
+    },
+    {
+     "question": "Warning: file_exists(): open_basedir restriction in effect. Use relative paths?",
+     "issue": 1412
+    }
+   ]
+  },
+  {
+   "repo": "googleapis/google-api-dotnet-client",
+   "commit": "85534254ca3a215f4782055585ca29b08a1545dc",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "Apache",
+    "g": "C#",
+    "d": "PackageReference(?!.*Analyzer)",
+    "b": "dotnet",
+    "i": "nuget|NuGet|Install-Package|dotnet add",
+    "t": "dotnet test",
+    "w": "Google|client librar"
+   },
+   "strangers": [
+    {
+     "question": "Is it ok to have a static BaseClientService inherited service instance in a .NET 4.8 ASP.NET app?",
+     "issue": 2902
+    },
+    {
+     "question": "How to create a code block?",
+     "issue": 2685
+    },
+    {
+     "question": "Token not refreshing automatically ?",
+     "issue": 2827
+    },
+    {
+     "question": "How to make the redirect page automatically close after logging in\uff1f",
+     "issue": 2782
+    },
+    {
+     "question": "When will Google Drive release an SDK that supports MAUI?",
+     "issue": 2813
+    }
+   ]
+  },
+  {
+   "repo": "ob-f/OpenBot",
+   "commit": "75e7f8323c3be0e3e9360f5ca57d511eedbd34a6",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "MIT",
+    "g": "Swift|Java",
+    "d": null,
+    "b": "gradlew.*build|build",
+    "i": null,
+    "t": "gradlew.*test",
+    "w": "smartphones"
+   },
+   "strangers": [
+    {
+     "question": "[help wanted] Where can I get the pre-trained models (or detailed instructions)?",
+     "issue": 248
+    },
+    {
+     "question": "Bot react on voice commands ?",
+     "issue": 320
+    },
+    {
+     "question": "Do you plan to support multicopters? ",
+     "issue": 290
+    },
+    {
+     "question": "How to custom train ssd tflite object detection",
+     "issue": 236
+    },
+    {
+     "question": "Where precisely is ESP32 being used in the DIY bot ?",
+     "issue": 295
+    }
+   ]
+  },
+  {
+   "repo": "magicmonty/bash-git-prompt",
+   "commit": "8fd8cb066993c3d2e154075743e74c09b8a06065",
+   "group": "second",
+   "facts": {
+    "v": null,
+    "l": "BSD",
+    "g": "Shell",
+    "d": null,
+    "b": null,
+    "i": "brew install bash-git-prompt|git clone",
+    "t": null,
+    "w": "prompt"
+   },
+   "strangers": [
+    {
+     "question": "How do I change the remote?",
+     "issue": 95
+    },
+    {
+     "question": "What is the second line of the prompt?",
+     "issue": 396
+    },
+    {
+     "question": "Possibly unintended check mark in the prompt?",
+     "issue": 318
+    },
+    {
+     "question": "Check / X icon before directory path - error indicator?",
+     "issue": 172
+    }
+   ]
+  },
+  {
+   "repo": "Nandaka/PixivUtil2",
+   "commit": "46bb910cd60c213c9199d939859670a044450239",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "BSD",
+    "g": "Python",
+    "d": "beautifulsoup|certifi",
+    "b": null,
+    "i": "docker|pip install|uv",
+    "t": "pytest",
+    "w": "ixiv"
+   },
+   "strangers": [
+    {
+     "question": "[feature request?] Fanbox post directory",
+     "issue": 1163
+    },
+    {
+     "question": "QUESTION: How do I use this thing, in simplest terms for a total noob?",
+     "issue": 728
+    },
+    {
+     "question": "What does dayLastUpdated do?",
+     "issue": 1158
+    },
+    {
+     "question": "[User related?] pximg.net, fanbox.cc, booth.pm unresponsive after fanbox.cc transition, breaks PixivUtil and browsers",
+     "issue": 686
+    },
+    {
+     "question": "Is there anyway to seperate fanbox downloads into it's own directory",
+     "issue": 1250
+    }
+   ]
+  },
+  {
+   "repo": "alam00000/bentopdf",
+   "commit": "6436bf48791fd260d28735ed357ca5aed1d4aba5",
+   "group": "third",
+   "facts": {
+    "v": "2\\.8\\.12",
+    "l": "AFFERO|AGPL",
+    "g": "TypeScript",
+    "d": "fontsource|pdf",
+    "b": "npm run build|docker build",
+    "i": "docker run.*bentopdf",
+    "t": "npm (run )?test",
+    "w": "PDF"
+   },
+   "strangers": [
+    {
+     "question": "(Question) After opening the Custom settings dropdown in the Compress tool, how do I switch back to a preset compression level?",
+     "issue": 673
+    },
+    {
+     "question": "(Question) Stamp in Multi-Page-PDF can only be on first page?",
+     "issue": 470
+    },
+    {
+     "question": "(Question) How to properly move a text object?",
+     "issue": 509
+    },
+    {
+     "question": "Does it work with caddy-docker-proxy reverse proxy? 502 error.",
+     "issue": 6
+    },
+    {
+     "question": "(Question) How to set the default language?",
+     "issue": 474
+    }
+   ]
+  },
+  {
+   "repo": "k8snetworkplumbingwg/multus-cni",
+   "commit": "92c0cbf1a15a5b14b08ae1fdc98460734cf256a3",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "Apache",
+    "g": "Go",
+    "d": "containernetworking",
+    "b": "git clone|build",
+    "i": "kubectl|clone|quick",
+    "t": "make test|go test|test-go",
+    "w": "network interfaces"
+   },
+   "strangers": [
+    {
+     "question": "Is there a way to integrate with kubeDNS?",
+     "issue": 133
+    },
+    {
+     "question": "Can you please provide image for windows Server Containers ",
+     "issue": 1000
+    },
+    {
+     "question": "How to allocate different static IP addresses for pod replicas of statefulset using multus",
+     "issue": 1309
+    },
+    {
+     "question": "How to understand the output path of auto config file?",
+     "issue": 1406
+    },
+    {
+     "question": "How to use metrics",
+     "issue": 1304
+    }
+   ]
+  },
+  {
+   "repo": "eranif/codelite",
+   "commit": "fb6a8143b298f53d8a1da8b658eb3e8f53f5150c",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "GENERAL PUBLIC|GPL",
+    "g": "C\\+\\+",
+    "d": "find_package",
+    "b": "git clone|cmake",
+    "i": "codelite|CodeLite",
+    "t": "ctest",
+    "w": "IDE"
+   },
+   "strangers": [
+    {
+     "question": "How to add MSVC compiler?",
+     "issue": 3083
+    },
+    {
+     "question": "Stale bot: closing feature requests and issues ?",
+     "issue": 2474
+    },
+    {
+     "question": "[Question]: Why no completion is shown for \"flo\" word even when math.h is included?",
+     "issue": 3081
+    },
+    {
+     "question": "[Question] Is it possible to compile in a single project multiple .c/.cpp files simultaneously with Codelite Makefile Generator?",
+     "issue": 3107
+    },
+    {
+     "question": "Where is project search path for code completion?",
+     "issue": 3598
+    }
+   ]
+  },
+  {
+   "repo": "libratbag/libratbag",
+   "commit": "f77322f9c8fa3d6ef27685628a5bed8080954ac9",
+   "group": "third",
+   "facts": {
+    "v": "0\\.18",
+    "l": "MIT",
+    "g": "\\bC\\b",
+    "d": null,
+    "b": "meson|git clone",
+    "i": "package|meson|ninja install",
+    "t": "meson test|ninja test",
+    "w": "gaming mice"
+   },
+   "strangers": [
+    {
+     "question": "How to reset to factory settings?",
+     "issue": 1302
+    },
+    {
+     "question": "[Question] Possible to loop/repeat macro while holding?",
+     "issue": 1153
+    },
+    {
+     "question": "Is there any way to assign ENTER on mice?",
+     "issue": 1041
+    },
+    {
+     "question": "Asus rog gladius II and Cooler master masterkeys pro L support ?",
+     "issue": 632
+    },
+    {
+     "question": "Rename logitech-g900-wireless.device to logitech-lightspeed.device?",
+     "issue": 614
+    }
+   ]
+  },
+  {
+   "repo": "test-kitchen/test-kitchen",
+   "commit": "62d7d940ed27ac268e7b16f731643f319c7470c5",
+   "group": "third",
+   "facts": {
+    "v": "4\\.3\\.0",
+    "l": "Apache",
+    "g": "Ruby",
+    "d": "activesupport",
+    "b": null,
+    "i": "gem install test-kitchen",
+    "t": "rake|rspec",
+    "w": "infrastructure"
+   },
+   "strangers": [
+    {
+     "question": "Is it possible to specify alternate user for all test-kitchen interaction with a vagrant/virtualbox host?",
+     "issue": 582
+    },
+    {
+     "question": "Can test-kitchen be used for black-box testing",
+     "issue": 1200
+    },
+    {
+     "question": "How should one best test an application's response to configuration?",
+     "issue": 541
+    },
+    {
+     "question": "Best Solutions for Referencing Node Data In Test Kitchen Tests?",
+     "issue": 858
+    },
+    {
+     "question": "Can we capture the output message of chef in test-kitchen?",
+     "issue": 679
+    }
+   ]
+  },
+  {
+   "repo": "openspout/openspout",
+   "commit": "c25e8e02357e4eb3e7e9d5546e89cd72d7915b75",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "Apache|MIT",
+    "g": "PHP",
+    "d": "\"php\"|ext-",
+    "b": null,
+    "i": "composer require openspout/openspout",
+    "t": "make test|phpunit",
+    "w": "spreadsheet"
+   },
+   "strangers": [
+    {
+     "question": "How to write to certain column or cell ?",
+     "issue": 163
+    },
+    {
+     "question": "[QUESTION] - Is there a possibility to detect if a cell contains a hyperlink?",
+     "issue": 131
+    },
+    {
+     "question": "Can we set column or cell width in OpenSpout?",
+     "issue": 344
+    },
+    {
+     "question": "Row class does not accept associative array. why ?",
+     "issue": 348
+    },
+    {
+     "question": "How to create Excel file with autofilter?",
+     "issue": 138
+    }
+   ]
+  },
+  {
+   "repo": "mikependon/RepoDB",
+   "commit": "1e243f451bde5cd0b3015c4f9314881d3942fd27",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "Apache",
+    "g": "C#",
+    "d": "PackageReference.*System|Microsoft",
+    "b": "dotnet build",
+    "i": "(Install-Package|dotnet add package) RepoDb(\\s|$)|RepoDb",
+    "t": "dotnet test",
+    "w": "data access|ORM"
+   },
+   "strangers": [
+    {
+     "question": "Question: How to perform Identity Inserts when inserting an entity?",
+     "issue": 1135
+    },
+    {
+     "question": "Is it possible to map private fields to table columns?",
+     "issue": 1149
+    },
+    {
+     "question": "How to use ExecuteQueryMultiple cache?",
+     "issue": 1044
+    },
+    {
+     "question": "How to use Merge",
+     "issue": 1291
+    },
+    {
+     "question": "Question: How is inheritance working in RepoDB?",
+     "issue": 955
+    }
+   ]
+  },
+  {
+   "repo": "InsertKoinIO/koin",
+   "commit": "992804d6198c38d23115a558eb062ec73b66a948",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "Apache",
+    "g": "Kotlin",
+    "d": null,
+    "b": "build|gradlew",
+    "i": "io.insert-koin|implementation",
+    "t": "gradlew.*test|test",
+    "w": "dependency injection"
+   },
+   "strangers": [
+    {
+     "question": "How to achieve lazy module loading when using Koin Annotations?",
+     "issue": 2422
+    },
+    {
+     "question": "How to use Verify API with single using expressions",
+     "issue": 2243
+    },
+    {
+     "question": "Can not read value from Private backing field of property declared in module <org.jetbrains.viewmodel-compose> can not be accessed in module <koin-compose-viewmodel>",
+     "issue": 2156
+    },
+    {
+     "question": "Question: Why is 'stacked parameters' behavior not documented?",
+     "issue": 2268
+    },
+    {
+     "question": "ANR in startKoin (workmanager?)",
+     "issue": 2266
+    }
+   ]
+  },
+  {
+   "repo": "blockscout/blockscout",
+   "commit": "3326adfa878e0b929e85bea4e052c4ab1084cd46",
+   "group": "third",
+   "facts": {
+    "v": "12\\.2\\.0",
+    "l": "Blockscout|GENERAL",
+    "g": "Elixir",
+    "d": "\\{:",
+    "b": null,
+    "i": "documentation|docker",
+    "t": "mix test",
+    "w": "lock.*xplorer"
+   },
+   "strangers": [
+    {
+     "question": "Able to run migrations without having to drop all tables?",
+     "issue": 2202
+    },
+    {
+     "question": "Can this explorer be used on a private geth blockchain for a different blockchain than the POA mainnet??",
+     "issue": 504
+    },
+    {
+     "question": "Can not parse block timestamp of quorum Raft private chain,invalid Unix time 1600178177994719000.",
+     "issue": 3294
+    },
+    {
+     "question": "Is it possible to disable api requests logs?",
+     "issue": 2116
+    }
+   ]
+  },
+  {
+   "repo": "luanti-org/minetest_game",
+   "commit": "2617ea9081882955f16a98bb0298fab656e351eb",
+   "group": "third",
+   "facts": {
+    "v": null,
+    "l": "LESSER|LGPL",
+    "g": "Lua",
+    "d": null,
+    "b": null,
+    "i": "installation|games/|place",
+    "t": null,
+    "w": "sandbox game"
+   },
+   "strangers": [
+    {
+     "question": "Should door replacement be using LBM?",
+     "issue": 1037
+    },
+    {
+     "question": "why does default:glass have paramtype2 = \"glasslikeliquidlevel\"?",
+     "issue": 2962
+    },
+    {
+     "question": "Question - When Is It Planned to Break minetest_game Compatibility with MT 0.4.x in Favor of MT 0.5.x?",
+     "issue": 1797
+    },
+    {
+     "question": "Why is the skeleton key a skeleton key? And whats so special about it? ",
+     "issue": 2985
+    },
+    {
+     "question": "What kinds of new gameplay belongs in MTG?",
+     "issue": 1999
+    }
+   ]
+  }
+ ]
+}

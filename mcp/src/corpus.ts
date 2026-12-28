@@ -8,6 +8,8 @@ import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { chunkDocument } from "../../web/src/lib/rag/chunking";
 import type { SearchRow } from "../../web/src/lib/rag/retrieve-core";
+import { currentDocs } from "../../web/src/lib/doc-versions";
+import { someOf, wholeTree, type Listing } from "../../web/src/lib/repo-tree";
 import type { ChunkKind } from "../../web/src/lib/rag/types";
 
 export interface Corpus {
@@ -17,6 +19,8 @@ export interface Corpus {
   origin: string;
   rows: SearchRow[];
   files: number;
+  /** What was left out of the index and why, or null when everything was read. */
+  unread: string | null;
   indexedAt: string;
 }
 
@@ -88,8 +92,31 @@ export function rowsFor(corpusId: string, files: Array<{ path: string; text: str
   return rows;
 }
 
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+/**
+ * The files an index leaves out, in words. Search that covered part of a
+ * source must not say "not found" as if it had covered all of it.
+ */
+export function unreadNote(left: { over?: number; big?: number; failed?: number; stopped?: string; unlisted?: string[]; older?: string[] }): string | null {
+  const parts = [
+    left.over ? `${many(left.over, "file")} past the size of one index` : "",
+    left.big ? `${many(left.big, "file")} over ${LIMITS.bytesPerFile / 1000} KB` : "",
+    left.failed ? `${many(left.failed, "file")} that didn't load` : "",
+    left.stopped ?? "",
+    left.unlisted?.length ? `files in ${someOf(left.unlisted, 5)}, which GitHub didn't list in full because the repository is so large` : "",
+    left.older?.length ? `docs for older versions (${someOf(left.older, 5)}), so they can't answer for the current one` : "",
+  ].filter(Boolean);
+  return parts.length ? `Not read: ${parts.join("; ")}.` : null;
+}
+
+/** READMEs first, then docs before code, then what is nearest the top. */
+export function readFirst(paths: string[]): string[] {
+  const rank = (p: string) => (/^readme(?:\.|$)/i.test(p) ? 0 : /^(?:\.github\/|docs?\/)?contributing(?:\.|$)/i.test(p) ? 1 : kindOf(p)?.kind === "prose" ? 2 : 3);
+  return [...paths].sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Walk a folder for docs and source files, skipping build output and dependencies. */
-export function readFolder(root: string, include: "docs" | "all" = "all"): Array<{ path: string; text: string }> {
+export function readFolder(root: string, include: "docs" | "all" = "all", left: Parameters<typeof unreadNote>[0] = {}): Array<{ path: string; text: string }> {
   const out: Array<{ path: string; text: string }> = [];
   let total = 0;
   const tree = realpathSync(root);
@@ -97,7 +124,7 @@ export function readFolder(root: string, include: "docs" | "all" = "all"): Array
     let names: string[];
     try { names = readdirSync(dir).sort(); } catch { return; }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) return;
+      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) { left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`; return; }
       if (name.startsWith(".") && name !== ".github") continue;
       // Resolved through symlinks and confined to the tree: a link out of it is
       // skipped rather than followed.
@@ -107,7 +134,8 @@ export function readFolder(root: string, include: "docs" | "all" = "all"): Array
       try { st = statSync(full); } catch { continue; }
       if (st.isDirectory()) { if (!SKIP_DIRS.has(name)) walk(full); continue; }
       const k = kindOf(name);
-      if (!k || (include === "docs" && k.kind !== "prose") || st.size > LIMITS.bytesPerFile) continue;
+      if (!k || (include === "docs" && k.kind !== "prose")) continue;
+      if (st.size > LIMITS.bytesPerFile) { left.big = (left.big ?? 0) + 1; continue; }
       const text = readFileSync(full, "utf8");
       if (text.includes("\u0000")) continue;
       total += text.length;
@@ -126,9 +154,9 @@ export function folderCorpus(path: string, include: "docs" | "all" = "all"): Cor
       `index_folder reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`,
     );
   }
-  const files = readFolder(dir, include);
+  const left = {}, files = readFolder(dir, include, left);
   const id = `local:${hash(dir).slice(0, 10)}`;
-  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, indexedAt: new Date().toISOString() };
+  return { id, label: dir.split(/[\\/]/).filter(Boolean).at(-1) ?? dir, origin: dir, rows: rowsFor(id, files), files: files.length, unread: unreadNote(left), indexedAt: new Date().toISOString() };
 }
 
 const GH = "https://api.github.com";
@@ -141,26 +169,38 @@ export async function githubCorpus(repo: string, opts: { ref?: string; include?:
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`Expected owner/repo, got "${repo}"`);
   const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "intellirag-mcp" };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  // The list of a very large repository can take over twenty seconds to arrive.
   const get = async (url: string) => {
-    const r = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
     if (!r.ok) throw new Error(`GitHub ${r.status} for ${url.replace(GH, "")}${r.status === 403 || r.status === 429 ? " (rate limited or blocked: set GITHUB_TOKEN)" : ""}`);
     return r.json() as Promise<any>;
   };
   const sha: string = (await get(`${GH}/repos/${repo}/commits/${encodeURIComponent(opts.ref ?? "HEAD")}`)).sha;
-  const tree = await get(`${GH}/repos/${repo}/git/trees/${sha}?recursive=1`);
+  const list = (ref: string, deep: boolean): Promise<Listing> => get(`${GH}/repos/${repo}/git/trees/${ref === "HEAD" ? sha : ref}${deep ? "?recursive=1" : ""}`);
+  const tree = await wholeTree(await list(sha, true), repo, (ref, deep) => list(ref, deep).catch(() => null));
   const include = opts.include ?? "docs";
-  const wanted = (tree.tree as Array<{ path: string; type: string; size?: number }>)
-    .filter((n) => n.type === "blob" && (n.size ?? 0) <= LIMITS.bytesPerFile && !n.path.split("/").some((p) => SKIP_DIRS.has(p)))
-    .filter((n) => { const k = kindOf(n.path); return k && (include === "all" || k.kind === "prose"); })
-    .slice(0, include === "all" ? 800 : 300);
+  const kept = tree.tree.filter((n) => {
+    if (n.type !== "blob" || n.path.split("/").some((p) => SKIP_DIRS.has(p))) return false;
+    const k = kindOf(n.path);
+    return !!k && (include === "all" || k.kind === "prose");
+  });
+  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p: string) => kindOf(p)?.kind === "prose";
+  const { now, older } = currentDocs(small.filter(prose)), current = new Set(now);
+  const fits = readFirst(small.filter((p) => !prose(p) || current.has(p)));
+  const wanted = fits.slice(0, include === "all" ? 800 : 300);
   const files: Array<{ path: string; text: string }> = [];
   for (let i = 0; i < wanted.length; i += 8) {
-    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (n) => {
-      const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${n.path}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(20_000) });
-      return r.ok ? { path: n.path, text: await r.text() } : null;
+    const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {
+      // One slow file costs that file, not the whole index.
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`, { headers: { "User-Agent": "intellirag-mcp" }, signal: AbortSignal.timeout(20_000) });
+        return r.ok ? { path, text: await r.text() } : null;
+      } catch { return null; }
     }));
     for (const f of batch) if (f) files.push(f);
   }
+  if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
-  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, indexedAt: new Date().toISOString() };
+  return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: new Date().toISOString() };
 }

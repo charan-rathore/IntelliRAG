@@ -25,7 +25,7 @@ from libs.rag.context.service import ContextAssemblyService
 from libs.rag.evaluation.adversarial import AdversarialProbe
 from libs.rag.evaluation.baseline import BaselineStore
 from libs.rag.evaluation.context_benchmark import ContextBenchmark
-from libs.rag.evaluation.faithfulness import FaithfulnessEvaluator
+from libs.rag.evaluation.faithfulness import FaithfulnessEvaluator, answer_relevancy
 from libs.rag.evaluation.generation_benchmark import GenerationBenchmark
 from libs.rag.evaluation.metrics import LayerMetrics, compute_distribution
 from libs.rag.evaluation.models import EvaluationDataset
@@ -344,7 +344,11 @@ class EvaluationPlatform:
                 baseline = self.baseline_store.load(baseline_filename)
 
             gate_result = self.quality_gate.evaluate(
-                aggregate, distributions, baseline, per_sample
+                aggregate,
+                distributions,
+                baseline,
+                per_sample,
+                best_possible=self._best_possible(retrieval_result.best_precision_at_k),
             )
             if gen_result.total_claims:
                 gate_result.notes.append(
@@ -378,6 +382,18 @@ class EvaluationPlatform:
 
         logger.info(f"Evaluation complete in {duration_ms:.0f}ms")
         return report
+
+    def _best_possible(self, best_precision: float) -> Dict[str, float]:
+        """What a perfect system would score here, for metrics it can't max out."""
+        references = [
+            answer_relevancy(s.question, s.ground_truth)
+            for s in self.dataset.samples
+            if s.ground_truth
+        ]
+        best = {"retrieval_precision": best_precision}
+        if references:
+            best["answer_relevancy"] = sum(references) / len(references)
+        return best
 
     def save_baseline(
         self,

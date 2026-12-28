@@ -1,4 +1,4 @@
-import { GenerationError } from "./generation-result";
+import { GenerationError, recordedModel, sameModel } from "./generation-result";
 /**
  * Query orchestration. classifyIntent only routes greetings and capability
  * questions. Off-topic / ungrounded questions are decided after retrieval via
@@ -576,8 +576,10 @@ export async function runQueryStream(
   const { system, user } = buildContext(promptQuestion, retrieved.chunks, promptKind);
   const genStart = performance.now();
   let answer = "";
+  const served = new Set<string>();
   try {
     answer = await streamGenerate({
+      onServed: (model) => served.add(model),
       system,
       user,
       signal,
@@ -615,12 +617,13 @@ export async function runQueryStream(
     generate: generateMs,
   };
   const modelUsed = generationModelLabel(runtime.generate.provider);
+  if ([...served].some((m) => !sameModel(modelUsed, m))) console.warn("[generation]", JSON.stringify({ outcome: "different_model", asked: modelUsed, served: [...served] }));
   await recordQueryTrace({
     question,
     retrievalMode: retrieved.actualMode,
     answer,
     refused: ungrounded,
-    model: modelUsed,
+    model: recordedModel(modelUsed, served),
     embeddingModel: embeddingModel ?? "none",
     layerLatencies: latencies,
     citationCount: citations.length,

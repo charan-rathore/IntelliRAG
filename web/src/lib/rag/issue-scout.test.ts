@@ -1,6 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildGuide, extractRepro, isTestPath, issueFeatures, locateFiles, rankIssues, suggestTestFile, type ScoutIssue } from "./issue-scout.ts";
+import { shippedFix,
+  buildGuide,
+  extractRepro,
+  isTestPath,
+  issueFeatures,
+  locateFiles,
+  rankIssues,
+  suggestTestFile,
+  type ScoutIssue,
+  issuesFixedBy,
+  isCodePath,
+  isProgramOutput,
+  issueKind,
+  leadsFromCode,
+} from "./issue-scout.ts";
 
 const NOW = new Date("2026-12-16T00:00:00Z");
 
@@ -90,6 +104,47 @@ describe("issueFeatures", () => {
     const blocked = issueFeatures(issue({ labels: ["needs design"] }), NOW);
     assert.equal(blocked.blocked, true);
     assert.equal(issueFeatures(issue({}), NOW).claimed, false);
+  });
+});
+
+describe("shippedFix", () => {
+  const says = (...c: Array<[string, boolean]>) => shippedFix({ commentBodies: c.map(([b]) => b), byMaintainer: c.map(([, m]) => m) });
+  /** Shapes taken from real threads: fsspec/gcsfs, tronweb3, nauthilus, reolink-cli, ONLYOFFICE, acme.sh, PowerToys. */
+  it("sees that a maintainer says the fix has shipped", () => {
+    for (const said of [
+      "The chunk alignment fix (rounding non-final chunks) was added in #894 (for #886)\nand shipped in example 2026.6.0 through 2026.10.1 and main.",
+      "Thanks for the report. The issues described here have been fixed in v1.3.5.",
+      "This was fixed in #520 and first released in v4.3.0.",
+      "Fixed in 3f2a9bc.",
+      "Please upgrade to 0.24.3 and rerun the same search. Leaving this open until you confirm.",
+      "This is fixed in the images 10.0.5-1: the proxy now treats wss as https.",
+      "It's fixed in the dev branch, please try it.",
+      "Could you try the 0.103 preview and let us know whether it works?",
+    ]) assert.ok(says([said, true]), said);
+  });
+  it("keeps the version in the quote", () => {
+    const said = "The chunk alignment fix (rounding non-final chunks in `File._upload_chunk`\ndown to multiples of 256 KiB) was added in #894 (for #886) and shipped in\n`example` 2026.6.0 through 2026.10.1 and `main`:";
+    assert.match(says([said, true])!, /2026\.6\.0 through 2026\.10\.1/);
+  });
+  it("isn't fooled by the look-alikes", () => {
+    for (const said of [
+      "The failing test was added in #4410 (commit 1a2b3c4). Could you take a look?",
+      "This will be fixed in 2.4.0.",
+      "This isn't fixed in 2.3.1 yet.",
+      "I can reproduce this on 3.12.1 and on main.",
+      "Happy to review a fix. It started in 1.8.0.",
+      "```\nfixed in 1.2.3\n```\nIs this from your changelog?",
+    ]) assert.equal(says([said, true]), null, said);
+    assert.equal(says(["I fixed this in 2.1.0 by adding a middleware to my config", false]), null, "a user's workaround");
+  });
+  it("believes the person who came back and said it still happens", () => {
+    assert.equal(says(["Fixed in v2.0.1, please upgrade.", true], ["Upgraded, still happening on 2.0.1 for me.", false]), null);
+    assert.ok(says(["Still seeing this.", false], ["Fixed in v2.0.1, please upgrade.", true]));
+  });
+  it("keeps it out of the picks and quotes the maintainer", () => {
+    const [s] = rankIssues([issue({ comments: 1, commentBodies: ["Fixed in v2.0.1. Could you confirm?"], byMaintainer: [true] })], null, {}, NOW);
+    assert.equal(s!.pickable, false);
+    assert.match(s!.reasons.map((r) => r.text).join(" "), /already fixed: “Fixed in v2\.0\.1\.”/);
   });
 });
 
@@ -233,5 +288,172 @@ describe("a report with a traceback and a separate recipe", () => {
   it("puts the source file before the page that documents it", () => {
     const leads = locateFiles({ title: "tmpdir creation fails", body: null }, ["doc/en/tmpdir.rst", "src/_pytest/tmpdir.py"]);
     assert.deepEqual(leads.map((l) => l.path), ["src/_pytest/tmpdir.py", "doc/en/tmpdir.rst"]);
+  });
+});
+
+describe("issues someone is already fixing", () => {
+  it("reads the issues a pull request is for, not the ones it mentions", () => {
+    assert.deepEqual(issuesFixedBy({ title: "Headers equality", body: "Fixes #3899. Similar in spirit to #12." }), [3899]);
+    assert.deepEqual(issuesFixedBy({ title: "Fix lookups and equality (#3898, #3899)", body: null }), [3898, 3899]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "closes https://github.com/pytest-dev/pytest/issues/15180" }), [15180]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "This fixes issue #7 and #8" }), [7, 8]);
+    assert.deepEqual(issuesFixedBy({ title: "x", body: "<!-- Fixes #1234 -->\nSee the comment in issue #55" }), []);
+  });
+
+  const issue = (over: object) => ({ number: 1, title: "parse crashes on empty input", body: "", url: "u", labels: ["bug"], comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", ...over });
+  const now = new Date("2026-12-23T00:00:00Z");
+
+  it("takes an issue with an open pull request out of the running, and says which", () => {
+    const [free, taken] = rankIssues([issue({ number: 2, openFix: { number: 9, url: "p", count: 3 } }), issue({ number: 3 })], null, {}, now);
+    assert.equal(free!.issue.number, 3);
+    assert.equal(taken!.pickable, false);
+    assert.match(taken!.reasons.map((r) => r.text).join(" "), /3 pull requests are already open for it, the newest #9/);
+  });
+
+  it("warns when the reporter offers the fix, but not over an unticked box in a template", () => {
+    const said = (body: string) => rankIssues([issue({ body })], null, {}, now)[0]!.reasons.some((r) => /ask in the thread/.test(r.text));
+    assert.equal(said("I can open a PR for this if you like."), true);
+    // A fix that's already written is more than an offer: see issue-real-run.test.ts.
+    assert.equal(rankIssues([issue({ body: "I have a fix with a test and can open a PR." })], null, {}, now)[0]!.pickable, false);
+    assert.equal(said("- [x] I'm willing to submit a PR"), true);
+    assert.equal(said("- [ ] I'm willing to submit a PR"), false);
+    // How people really put it, in 4,339 reports from 60 projects.
+    for (const b of ["I would be happy to submit a PR to fix this.", "Splitting on `;` would fix it. Happy to send a PR.", "I would be happy to implement the fix once assigned.", "I\u2019d be happy to contribute a PR.", "I\u2019m interested in contributing a fix, and would like some guidance on where to start.", "### Would you like to implement a fix?\n\nYes"]) assert.equal(said(b), true, b);
+    for (const b of ["### Would you like to implement a fix?\n\nNo", "### Would you like to implement a fix?\n\n_No response_", "<!-- Happy to send a PR? Say so. -->", "Would be great if somebody could send a PR.", "We are happy to review a PR."]) assert.equal(said(b), false, b);
+  });
+
+  it("puts an issue set aside for newcomers first for someone new", () => {
+    const set = [issue({ number: 5 }), issue({ number: 6, labels: ["good first issue"] })];
+    const first = (merged: number) => rankIssues(set, { login: "x", languages: {}, mergedPrTitles: [], mergedPrCount: merged }, {}, now)[0]!.issue.number;
+    assert.equal(first(0), 6);
+    assert.equal(first(40), 5);
+  });
+
+  it("never sends anyone to a layout file, or tells them to test next to one", () => {
+    const files = ["examples/keyboard/numeric.json", "kivy/uix/settings.py", "kivy/uix/slider.py"];
+    const report = issue({ title: "Can't set numeric settings value below 0.0001" });
+    assert.deepEqual(locateFiles(report, files).map((l) => l.path), ["kivy/uix/settings.py"]);
+    assert.equal(isCodePath("kivy/data/keyboards/en_US.json"), false);
+  });
+});
+
+describe("what someone new is offered first", () => {
+  const now = new Date("2026-12-23T00:00:00Z");
+  const issue = (number: number, labels: string[], updatedAt = "2026-12-20T00:00:00Z") => ({ number, title: "parse crashes", body: "", url: "u", labels, comments: 0, createdAt: "2020-01-01T00:00:00Z", updatedAt, assignees: [], author: "a" });
+  const order = (first: boolean, ...set: ReturnType<typeof issue>[]) => rankIssues(set, null, {}, now, first).map((s) => s.issue.number);
+
+  it("prefers a recent bug to an easy one nobody has touched in three years", () => {
+    assert.deepEqual(order(true, issue(1, ["easy", "bug"], "2023-11-01T00:00:00Z"), issue(2, ["bug"])), [2, 1]);
+    assert.deepEqual(order(true, issue(1, ["easy", "bug"]), issue(2, ["bug"])), [1, 2]);
+  });
+  it("doesn't start them on one labelled hard, though it stays open to others", () => {
+    assert.deepEqual(order(true, issue(1, ["bug", "help wanted", "Hard"]), issue(2, ["bug"])), [2, 1]);
+    assert.deepEqual(order(false, issue(1, ["bug", "help wanted", "Hard"]), issue(2, ["bug"])), [1, 2]);
+  });
+  it("knows a notebook's traceback is output, not something to run", () => {
+    assert.equal(isProgramOutput("---------------------------\nAttributeError                            Traceback (most recent call last)\n--> 374         all_columns = X.columns"), true);
+    assert.equal(isProgramOutput("from sklearn import x\nx.fit()"), false);
+  });
+});
+
+// Found on 25 December 2026 by running the live finder on urwid and pytest.
+describe("an issue that isn't a bug", () => {
+  const now = new Date("2026-12-23T00:00:00Z");
+  const make = (title: string, labels: string[] = [], over: object = {}) => ({ number: 1, title, body: "", url: "u", labels, comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", ...over });
+
+  it("goes by the title's tag before a word further on", () => {
+    const kinds: Array<[string, string[], string]> = [
+      ["[Feature] Optional portable Edit regression traces", [], "feature"],
+      ["DOC: Broken links in documentation", ["Docs"], "docs"],
+      ["[Doc]: Broken links to fix in docs", ["Documentation"], "docs"],
+      ["[Bug]: The width of arrow is wrong", ["Documentation"], "bug"],
+      ["BUG: Scatter plot has a hardcoded default value", ["Enhancement"], "bug"],
+      ["Tooltip has no grey background", ["bug", "enhancement"], "bug"],
+      ["Full diff thinks ANY fails equality check", ["type: enhancement"], "feature"],
+      ["[Question] A better approach for keypress?", ["Feature"], "question"],
+      ["🚀 Roadmap", [], "feature"],
+      ["Animation.cancel_all(None, property) crashes in a Sequence", [], "bug"],
+      ["Helper function returns the wrong value", [], "bug"],
+      ["Document upload times out", [], "unclear"],
+      ["Featured images are cropped", [], "unclear"],
+    ];
+    for (const [title, labels, kind] of kinds) assert.equal(issueKind({ title, labels }), kind, title);
+  });
+
+  it("never calls a request a bug, and puts real bugs first for someone new", () => {
+    const [first, second] = rankIssues([make("[Feature] Portable regression traces", [], { number: 1 }), make("parse crashes", [], { number: 2 })], null, {}, now, true);
+    assert.equal(first!.issue.number, 2);
+    const said = second!.reasons.map((r) => r.text).join(" ");
+    assert.doesNotMatch(said, /It's a bug|steps or a code snippet/);
+    assert.match(said, /asks for something new/);
+  });
+
+  it("asks before building a request, unless a label already says yes", () => {
+    const plan = (labels: string[]) => buildGuide(rankIssues([make("[Feature] deque support", labels)], null, {}, now)[0]!, [], [], "pytest");
+    assert.equal(plan([])[0]!.title, "Ask before you build");
+    assert.equal(plan(["help wanted"])[0]!.title, "Say how you'd do it");
+    assert.ok(plan([]).every((g) => !/reproduc/i.test(g.title + g.detail)));
+  });
+
+  it("sends a docs issue to the page, not to a failing test", () => {
+    const report = make("DOC: broken links in install guide", ["Docs"]), files = ["pkg/install.py", "doc/install.rst"];
+    const leads = locateFiles(report, files);
+    assert.equal(leads[0]!.path, "doc/install.rst");
+    assert.ok(buildGuide(rankIssues([report], null, {}, now)[0]!, leads, files, "pytest").every((g) => !/failing test/.test(g.title + g.detail)));
+  });
+
+  it("doesn't offer a question as something to fix", () => {
+    assert.equal(rankIssues([make("[Question] How do I bind a key?")], null, {}, now)[0]!.pickable, false);
+  });
+
+  it("doesn't match the tag, or GitHub's own templates, to a file", () => {
+    assert.deepEqual(locateFiles(make("[Feature] Faster startup"), [".github/ISSUE_TEMPLATE/feature_request.md", "src/feature_flags.py"]), []);
+  });
+});
+
+describe("what a name in a traceback is worth", () => {
+  const code = { definedIn: (n: string) => (({ basename: ["src/path.py"], file: ["src/path.py"], parse_headers: ["src/headers.py"] }) as Record<string, string[]>)[n] ?? [] };
+  it("skips ordinary words, and keeps names and words set as code", () => {
+    assert.deepEqual(leadsFromCode({ title: "Fails at random", body: "os.path.basename(x) and file(y)" }, [], code), []);
+    assert.equal(leadsFromCode({ title: "Fails", body: "parse_headers(x)" }, [], code)[0]!.path, "src/headers.py");
+    assert.equal(leadsFromCode({ title: "Fails", body: "calling `basename` twice" }, [], code)[0]!.path, "src/path.py");
+  });
+  it("gives the line of a stack frame, and never cuts a path in half", () => {
+    const why = locateFiles({ title: "x", body: 'File "/home/someone/.local/lib/python3.11/site-packages/kivy/uix/behaviors/focus.py", line 481, in f' }, ["kivy/uix/behaviors/focus.py"])[0]!.why;
+    assert.equal(why, "it's in the stack trace, line 481");
+  });
+});
+
+describe("what to run, and what was only printed", () => {
+  // ray-project/ray#64854, shortened.
+  const RAY = "### What happened\n\nread_delta gives the wrong schema.\n\n## Observed Schema (excerpt)\n\n```\nis_2_way    bool   <- last logical name\ncol-4d01    double <- should be a logical name\n```\n\n## Further diagnostics\n\nWe supplied a schema on read:\n\n```python\nds = ds.rename_columns(col_map)\n```\n\n### Reproduction script\n\nNontrivial to reproduce in isolation, it needs a table with column mapping turned on.\n";
+  it("takes a block under 'Observed' as output", () => {
+    const r = extractRepro(RAY);
+    assert.deepEqual(r.codeBlocks, ["ds = ds.rename_columns(col_map)"]);
+    assert.equal(r.outputs.length, 1);
+  });
+  it("quotes what the reporter wrote where the steps go, rather than a workaround from further up", () => {
+    const s = rankIssues([issue({ title: "read_delta gives the wrong schema", body: RAY, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /in their own words: “Nontrivial to reproduce in isolation/);
+  });
+  it("sends you to the reporter's own example when that's all they gave", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n\nhttps://github.com/jalik/vite-proxy-bug\n\n### Logs\n\n_No response_", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /^The reporter made an example that shows it: https:\/\/github\.com\/jalik\/vite-proxy-bug\nOpen it/);
+  });
+  it("doesn't take a manifest's list items for steps, and says which error to look for", () => {
+    // kubernetes-client/python#2380, shortened.
+    const body = "**How to reproduce it**:\n```yaml\nversions:\n- name: v1alpha1\n  served: true\n```\n```python\napi.get_namespaced_custom_object('g', 'v1', 'default', 'podr', 'hello')\n```\n\nTraceback (most recent call last):\n  File \"x.py\", line 1\nkubernetes.client.exceptions.ApiException: (404)\n";
+    const r = extractRepro(body);
+    assert.deepEqual(r.steps, []);
+    const s = rankIssues([issue({ body, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /You should see: kubernetes\.client\.exceptions\.ApiException: \(404\)/);
+  });
+  it("cuts a long snippet between lines", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n```python\n" + "value = compute(1)\n".repeat(80) + "```", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /value = compute\(1\)\n…the rest is in the issue\n```/);
   });
 });

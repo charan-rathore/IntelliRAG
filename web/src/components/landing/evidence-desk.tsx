@@ -347,6 +347,12 @@ export function EvidenceDesk({
     return () => ro.disconnect();
   }, [stage, run, layout]);
 
+  // While the next question is typed, the last result stays on the stage, dimmed.
+  const [past, setPast] = useState<DeskRun>(DESK_RUNS[0]!);
+  useEffect(() => {
+    if (stage === "answer") setPast(run);
+  }, [stage, run]);
+
   const kept = run.passages.filter((p) => p.kept).length;
   return (
     <figure
@@ -405,6 +411,11 @@ export function EvidenceDesk({
               <Answer run={r} />
             </div>
           ))}
+          <div className="dk-past" data-on={stage === "ask" || undefined}>
+            <p className="dk-q" />
+            <Ranking run={past} />
+            <Answer run={past} />
+          </div>
           <div className="dk-live">
             <p className="dk-q">
               {run.question.slice(0, typed)}

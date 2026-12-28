@@ -1,11 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
+import { SiteBar } from "@/components/site-bar";
 import { Hero } from "./hero";
+import { More } from "./more";
+import { EightTabs } from "./tabs";
 import { Evals } from "./evals";
-import { Bento, WorksWith } from "./bento";
-import { Pipeline } from "./pipeline";
+import { WorksWith } from "./works-with";
+import { Band, Journey, Win } from "./squares/blocks";
+import { Spine } from "./squares/spine";
 import { Closing, Proof } from "./proof";
 import { IssueTrail } from "./issue-trail";
 import { Tried } from "./tried";
@@ -22,29 +26,25 @@ import {
  * real bug report followed to its fix, how an answer earns its citations, what
  * we tried and dropped, the measurements, how to wire it into an agent, and an
  * honest FAQ. Every number is generated from the product or from the runs in
- * eval/, never typed in. Dark by default; follows a light system setting.
+ * eval/, never typed in. Pitch dark for everyone.
  */
 export function Landing() {
   return (
     <div className="lp">
-      <Nav />
+      <SiteBar at="home" action={<a className="bar-go" href="/ask">Ask your repo</a>} />
       <main>
+        <Spine />
         <Hero />
-        <div className="lp-frame">
-          <WorksWith />
-          <Bento />
-          <Pipeline />
-          <OnCode />
-          <IssueTrail />
-          <Proof />
-          <details className="pr">
-            <summary>See every run, and the ideas that lost</summary>
-            <Evals />
-            <Tried />
-          </details>
-          <Agents />
-          <Faq />
-        </div>
+        <WorksWith />
+        <Journey />
+        <EightTabs />
+        <More items={[
+          { id: "bug", label: "A real bug, traced", body: <IssueTrail /> },
+          { id: "choose", label: "How it chooses", body: <OnCode /> },
+          { id: "scores", label: "How often it's right", body: <><Proof /><details className="pr"><summary>See every run, and the ideas that lost</summary><Evals /><Tried /></details></> },
+          { id: "agent", label: "In your agent", body: <Agents /> },
+          { id: "questions", label: "Questions", body: <Faq /> },
+        ]} />
         <Closing />
       </main>
       <Footer />
@@ -52,57 +52,12 @@ export function Landing() {
   );
 }
 
-function Nav() {
-  return (
-    <header className="lp-nav-wrap">
-      <nav className="lp-nav" aria-label="Primary">
-        <a href="/" className="lp-brand" aria-label="IntelliRAG home">
-          <LogoMark className="lp-brand-mark" />
-          <Wordmark />
-        </a>
-        <div className="lp-nav-links">
-          <a href="#run">How it works</a>
-          <a href="#code">On code</a>
-          <a href="#issue">Fix an issue</a>
-          <a href="#results">Evals</a>
-          <a href="#agents">Agents</a>
-          <a href="#faq">FAQ</a>
-        </div>
-        <div className="lp-nav-cta">
-          <a className="lp-btn lp-btn-quiet" href={LINKS.repo}>
-            GitHub
-          </a>
-          <a className="lp-btn lp-btn-solid" href="/lab">
-            Open the lab
-          </a>
-        </div>
-      </nav>
-    </header>
-  );
-}
-
 function OnCode() {
   return (
-    <section id="code" className="lp-section" aria-labelledby="lp-code">
-      <SectionHead
-        id="lp-code"
-        title="Watch it choose"
-        lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted."
-      />
-      <EvidenceDesk />
-      <a className="lp-link" href="/lab">Try it on this README in the lab</a>
+    <section id="code" aria-labelledby="lp-code">
+      <Band id="lp-code" title="Watch it choose." lede="Every passage gets a score. The weak ones are dropped, and only what's left may be quoted." more={{ href: "/lab", label: "Try it in the lab" }} />
+      <div className="in"><Win title="p-queue / readme.md"><EvidenceDesk /></Win></div>
     </section>
-  );
-}
-
-function SectionHead({ id, title, lede }: { id: string; title: string; lede?: ReactNode }) {
-  return (
-    <div className="lp-head">
-      <h2 id={id} className="lp-h2">
-        {title}
-      </h2>
-      {lede && <p className="lp-sub">{lede}</p>}
-    </div>
   );
 }
 
@@ -127,7 +82,7 @@ function Agents() {
     }
   };
   return (
-    <section id="agents" className="lp-section lp-agents" aria-labelledby="lp-agents">
+    <section id="agents" className="in lp-agents" aria-labelledby="lp-agents">
       <div className="lp-agents-copy">
         <h2 id="lp-agents" className="lp-h2">
           Give your agent a source check.
@@ -144,8 +99,9 @@ function Agents() {
           ))}
         </ul>
       </div>
-      <div className="lp-window lp-term">
-        <div className="lp-window-bar">
+      <div className="win lp-term">
+        <div className="win-bar">
+          <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="lp-tabs lp-tabs-flat" role="tablist" aria-label="Agent">
             {AGENT_TABS.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="lp-tab" onClick={() => setTab(t.id)}>
@@ -157,7 +113,7 @@ function Agents() {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="lp-oncode" key={tab}>
+        <pre className="lp-code" key={tab}>
           <code>{body}</code>
         </pre>
         <p className="lp-term-foot lp-mono lp-faint">
@@ -175,7 +131,7 @@ function Faq() {
   const groups = Object.keys(FAQ);
   const [group, setGroup] = useState(groups[0]);
   return (
-    <section id="faq" className="lp-section lp-faq" aria-labelledby="lp-faq">
+    <section id="faq" className="in lp-faq" aria-labelledby="lp-faq">
       <div className="lp-faq-head">
         <h2 id="lp-faq" className="lp-h2">
           Frequently asked questions
@@ -222,8 +178,11 @@ function Footer() {
         </div>
         <nav aria-label="Product">
           <p className="lp-foot-h">Product</p>
+          <a href="/ask">Ask a repo</a>
+          <a href="/practice">Practice</a>
+          <a href="/issues">Find an issue</a>
+          <a href="/first-contribution">First pull request</a>
           <a href="/lab">The lab</a>
-          <a href="/issues">Bug → file</a>
           <a href="/walkthrough">Walkthrough</a>
         </nav>
         <nav aria-label="Developers">
@@ -234,7 +193,7 @@ function Footer() {
         </nav>
         <nav aria-label="Evidence">
           <p className="lp-foot-h">Evidence</p>
-          <a href={LINKS.githubIssues}>GitHub issues eval</a>
+          <a href={LINKS.githubIssues}>Real issues eval</a>
           <a href={LINKS.repoSupport}>Repo support eval</a>
           <a href={LINKS.codeSearch}>CoSQA code search</a>
           <a href={LINKS.ciQuality}>CI runs</a>
@@ -242,7 +201,7 @@ function Footer() {
       </div>
       <div className="lp-footer-base">
         <span>© 2026 IntelliRAG · MIT licence</span>
-        <a href={LINKS.repo}>github.com/charan-rathore/IntelliRAG</a>
+        <a className="lp-foot-gh" href={LINKS.repo} aria-label="IntelliRAG on GitHub"><i className="gh" aria-hidden="true" /></a>
       </div>
     </footer>
   );

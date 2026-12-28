@@ -4,6 +4,7 @@
  * without a model: an agent is the model, so it gets the evidence, the
  * question terms nothing covers, and a refusal when nothing supports an answer.
  */
+import { plainQuestion } from "../../web/src/lib/rag/plain-question";
 import { retrieveFromRows } from "../../web/src/lib/rag/retrieve-core";
 import { buildIdf, type IdF } from "../../web/src/lib/rag/ranking";
 import { mustRefuse, planTurn, type SessionTurn, type TurnPlan } from "../../web/src/lib/rag/session-intent";
@@ -57,6 +58,9 @@ export interface Answer {
   reading: { mode: TurnPlan["mode"]; why: string; about: string[] } | null;
   refused: boolean;
   reason: string;
+  /** How many files were searched, and what the index left out. */
+  files: number;
+  unread: string | null;
   passages: Passage[];
   coverage: { covered: string[]; missing: string[] } | null;
 }
@@ -81,7 +85,7 @@ export function resetSession(id: string) { sessions.delete(id); }
 
 function run(corpus: Corpus, query: string, topK: number) {
   return retrieveFromRows({
-    query, queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
+    query: plainQuestion(query), queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
     storage: STORAGE as never, corpusScope: { kind: "corpus", corpusId: corpus.id }, experience: experienceOf(corpus),
   });
 }
@@ -121,7 +125,7 @@ export function ask(corpus: Corpus, question: string, sessionId?: string): Answe
   return {
     corpus: corpus.id, origin: corpus.origin, question, searched,
     reading: plan ? { mode: plan.mode, why: plan.why, about: plan.carried.map((c) => c.term) } : null,
-    refused, reason, passages,
+    refused, reason, files: corpus.files, unread: corpus.unread, passages,
     coverage: r.coverage && !refused ? { covered: r.coverage.covered, missing: r.coverage.missing } : null,
   };
 }

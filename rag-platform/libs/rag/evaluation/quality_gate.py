@@ -51,6 +51,8 @@ class GateCheck:
     message: str
     p10: Optional[float] = None
     p10_enforced: bool = False
+    # The highest score this dataset allows, when that is below 1.
+    best_possible: Optional[float] = None
 
     def to_dict(self) -> dict:
         return {
@@ -61,6 +63,9 @@ class GateCheck:
             "message": self.message,
             "p10": round(self.p10, 4) if self.p10 is not None else None,
             "p10_enforced": self.p10_enforced,
+            "best_possible": (
+                round(self.best_possible, 4) if self.best_possible is not None else None
+            ),
         }
 
 
@@ -92,6 +97,8 @@ class QualityGateResult:
                 p10_str = f" P10={check.p10:.3f}"
                 if not check.p10_enforced:
                     p10_str += " (diagnostic)"
+            if check.best_possible is not None:
+                p10_str += f" best possible={check.best_possible:.3f}"
             lines.append(
                 f"  [{marker}] {check.metric}: {check.value:.4f} "
                 f"({check.level.value}){p10_str}"
@@ -137,8 +144,15 @@ class QualityGate:
         baseline: Optional[BaselineMetrics] = None,
         per_sample: Optional[Dict[str, List[float]]] = None,
         check_deltas: bool = True,
+        best_possible: Optional[Dict[str, float]] = None,
     ) -> QualityGateResult:
-        """Run all gate checks against current metrics."""
+        """Run all gate checks against current metrics.
+
+        `best_possible` holds the score a perfect system would get on this dataset,
+        for metrics where that is below 1. Such a metric is judged as a share of
+        what was possible: asking for five chunks when only one is relevant caps
+        precision at 0.20, and a 0.50 floor on the raw number fails everybody.
+        """
         checks: List[GateCheck] = []
         failures: List[str] = []
         warnings: List[str] = []
@@ -148,7 +162,14 @@ class QualityGate:
             if value is None:
                 continue
 
-            level = threshold.evaluate(value)
+            ceiling = (best_possible or {}).get(name)
+            if ceiling is not None and not (threshold.higher_is_better and 0 < ceiling < 1):
+                ceiling = None
+
+            def judged(score: float, ceiling: Optional[float] = ceiling) -> float:
+                return score if ceiling is None else min(score / ceiling, 1.0)
+
+            level = threshold.evaluate(judged(value))
             mean_critical = level == ThresholdLevel.CRITICAL
             p10 = None
             p10_enforced = False
@@ -161,7 +182,7 @@ class QualityGate:
                 # golden set is large enough for the floor to mean something.
                 p10_enforced = stats.count >= self.config.tail_min_samples
                 if p10 is not None and p10_enforced:
-                    p10_level = threshold.evaluate(p10)
+                    p10_level = threshold.evaluate(judged(p10))
                     if p10_level == ThresholdLevel.CRITICAL:
                         level = ThresholdLevel.CRITICAL
                         warnings.append(
@@ -172,13 +193,18 @@ class QualityGate:
                 verdict = GateVerdict.FAIL
                 # Say which number failed: the mean, or only the worst-10% tail.
                 if mean_critical:
-                    failures.append(failure_text(name, value, threshold))
+                    text = failure_text(name, judged(value), threshold)
+                    if ceiling is not None:
+                        text += f" (raw {value:.4f} of a possible {ceiling:.4f})"
+                    failures.append(text)
                 else:
-                    failures.append(failure_text(name, value, threshold, p10))
+                    failures.append(
+                        failure_text(name, judged(value), threshold, judged(p10))
+                    )
             elif level == ThresholdLevel.WARNING:
                 verdict = GateVerdict.WARNING
                 warnings.append(
-                    f"{name}={value:.4f} in warning zone "
+                    f"{name}={judged(value):.4f} in warning zone "
                     f"({threshold.warning}-{threshold.good})"
                 )
             else:
@@ -194,6 +220,7 @@ class QualityGate:
                     message=f"{name}={value:.4f} → {level.value}",
                     p10=p10,
                     p10_enforced=p10_enforced,
+                    best_possible=ceiling,
                 )
             )
 

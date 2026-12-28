@@ -187,15 +187,30 @@ export class GithubApiError extends Error {
   }
 }
 
-export async function githubApi<T>(path: string, token?: string): Promise<T> {
+/**
+ * One request that never answers used to hang the whole page. A stuck
+ * connection is usually fine the second time, so it gets one more try, and
+ * then counts as an answer of 504 like any other.
+ */
+export async function githubApi<T>(path: string, token?: string, waitMs = 8_000): Promise<T> {
+  const stuck = (e: unknown) => e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+  try {
+    return await askGithub<T>(path, token, waitMs);
+  } catch (e) {
+    if (!stuck(e)) throw e;
+    return askGithub<T>(path, token, waitMs).catch((again) => { throw stuck(again) ? new GithubApiError(504, path) : again; });
+  }
+}
+
+async function askGithub<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG",
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers });
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
-    return githubApi<T>(path);
+    return askGithub<T>(path, undefined, waitMs);
   }
   if (!res.ok) {
     throw new GithubApiError(res.status, path);

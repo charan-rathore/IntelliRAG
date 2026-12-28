@@ -112,6 +112,8 @@ export function htmlToText(html: string): string {
     .replace(TAG, " ");
   text = decodeEntities(text).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
   return text
+    // A page can't contain NUL, so it marks where each <pre> was taken out.
+    // eslint-disable-next-line no-control-regex
     .replace(/\u0000pre(\d+)\u0000/g, (_match, index: string) => `\n${preBlocks[Number(index)] ?? ""}\n`)
     .replace(/\n{3,}/g, "\n\n")
     .trim();

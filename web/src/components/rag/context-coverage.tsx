@@ -39,7 +39,7 @@ export function ContextCoverageLine({ coverage, className }: { coverage?: Contex
         <>
           <span className="text-subtle">not found:</span>
           {coverage.missing.slice(0, 6).map((t) => (
-            <span key={t} className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted">
+            <span key={t} className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[12px] text-muted">
               {t}
             </span>
           ))}

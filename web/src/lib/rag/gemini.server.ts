@@ -1,4 +1,4 @@
-import { decodeCompletion, validateCompletion, readGenerationStream } from "./generation-result";
+import { decodeCompletion, readGenerationStream, validateCompletion } from "./generation-result";
 import { completeAnswer, continuationPrompt } from "./answer-completion";
 import { localModel, streamLocal } from "./ollama.server";
 import {
@@ -222,11 +222,19 @@ function generationBody(system: string, user: string, withThinking: boolean) {
   };
 }
 
+/** A whole reply: note who answered, then judge whether it finished. */
+function finished(body: unknown, provider: "google" | "openai", onServed?: (model: string) => void): string {
+  const reply = decodeCompletion(body, provider);
+  if (reply.served) onServed?.(reply.served);
+  return validateCompletion(reply);
+}
+
 async function generateGoogle(opts: {
   apiKey: string;
   system: string;
   user: string;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const run = async (withThinking: boolean) => {
     const res = await fetch(geminiUrl(`${GENERATION_MODEL}:generateContent`, opts.apiKey), {
@@ -238,7 +246,7 @@ async function generateGoogle(opts: {
         : AbortSignal.timeout(45000),
     });
     if (!res.ok) throw new GeminiError(await readError(res), res.status, { fromProviderResponse: true });
-    return validateCompletion(decodeCompletion(await res.json(), "google"));
+    return finished(await res.json(), "google", opts.onServed);
   };
   try {
     return await run(true);
@@ -253,6 +261,7 @@ async function generateOpenRouter(opts: {
   system: string;
   user: string;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const send = async (pinProvider: boolean) =>
     fetch(`${OPENROUTER_ROOT}/chat/completions`, {
@@ -278,7 +287,7 @@ async function generateOpenRouter(opts: {
   let res = await send(true);
   if (!res.ok && (res.status === 400 || res.status === 404)) res = await send(false);
   if (!res.ok) throw new GeminiError(await readError(res), res.status, { fromProviderResponse: true });
-  return validateCompletion(decodeCompletion(await res.json(), "openai"));
+  return finished(await res.json(), "openai", opts.onServed);
 }
 
 async function streamGoogle(opts: {
@@ -287,6 +296,7 @@ async function streamGoogle(opts: {
   user: string;
   onToken: (text: string) => void;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const run = async (withThinking: boolean) => {
     const res = await fetch(
@@ -303,7 +313,7 @@ async function streamGoogle(opts: {
     if (!res.ok) throw new GeminiError(await readError(res), res.status, { fromProviderResponse: true });
     if (!res.body) return generateGoogle(opts);
 
-    return readGenerationStream(res.body, "google", opts.onToken);
+    return readGenerationStream(res.body, "google", opts.onToken, opts.onServed);
   };
   try {
     return await run(true);
@@ -319,6 +329,7 @@ async function streamOpenRouter(opts: {
   user: string;
   onToken: (text: string) => void;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const bodyFor = (pinProvider: boolean) =>
     JSON.stringify({
@@ -352,6 +363,7 @@ async function streamOpenRouter(opts: {
   if (!res.body) {
     const text = await generateOpenRouter({
       apiKey: opts.apiKey,
+      onServed: opts.onServed,
       system: opts.system,
       user: opts.user,
       signal: opts.signal
@@ -362,7 +374,7 @@ async function streamOpenRouter(opts: {
     return text;
   }
 
-  return readGenerationStream(res.body, "openai", opts.onToken);
+  return readGenerationStream(res.body, "openai", opts.onToken, opts.onServed);
 }
 
 async function generateXai(opts: {
@@ -370,6 +382,7 @@ async function generateXai(opts: {
   system: string;
   user: string;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const res = await fetch(`${XAI_ROOT}/chat/completions`, {
     method: "POST",
@@ -392,7 +405,7 @@ async function generateXai(opts: {
       : AbortSignal.timeout(45000),
   });
   if (!res.ok) throw new GeminiError(await readError(res), res.status, { fromProviderResponse: true });
-  return validateCompletion(decodeCompletion(await res.json(), "openai"));
+  return finished(await res.json(), "openai", opts.onServed);
 }
 
 async function streamXai(opts: {
@@ -401,6 +414,7 @@ async function streamXai(opts: {
   user: string;
   onToken: (text: string) => void;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const res = await fetch(`${XAI_ROOT}/chat/completions`, {
     method: "POST",
@@ -427,6 +441,7 @@ async function streamXai(opts: {
   if (!res.body) {
     const text = await generateXai({
       apiKey: opts.apiKey,
+      onServed: opts.onServed,
       system: opts.system,
       user: opts.user,
       signal: opts.signal
@@ -437,7 +452,7 @@ async function streamXai(opts: {
     return text;
   }
 
-  return readGenerationStream(res.body, "openai", opts.onToken);
+  return readGenerationStream(res.body, "openai", opts.onToken, opts.onServed);
 }
 
 /**
@@ -449,6 +464,7 @@ export async function streamGenerate(opts: {
   user: string;
   onToken: (text: string) => void;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const result = await completeAnswer({
     turn: (soFar) => streamGenerateOnce({ ...opts, user: soFar ? continuationPrompt(opts.user, soFar) : opts.user }),
@@ -463,6 +479,7 @@ async function streamGenerateOnce(opts: {
   user: string;
   onToken: (text: string) => void;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const runtime = resolveRuntime();
   if (!runtime.generate) {
@@ -482,6 +499,7 @@ export async function completeOnce(opts: {
   system: string;
   user: string;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const result = await completeAnswer({ turn: (soFar) => completeOnceRaw({ ...opts, user: soFar ? continuationPrompt(opts.user, soFar) : opts.user }) });
   return result.text;
@@ -491,6 +509,7 @@ async function completeOnceRaw(opts: {
   system: string;
   user: string;
   signal?: AbortSignal;
+  onServed?: (model: string) => void;
 }): Promise<string> {
   const runtime = resolveRuntime();
   if (!runtime.generate) {

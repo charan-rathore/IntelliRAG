@@ -18,14 +18,6 @@ export const LINKS = {
   citedWrongAnswers: "https://arxiv.org/abs/2608.26385",
 } as const;
 
-/** Questions the pinned p-queue README can answer, and one it can't. */
-export const HERO_PROMPTS = [
-  "How do I cancel or remove a queued task?",
-  "Does onIdle wait for tasks that are already running?",
-  "How do I allow four starts per second but two at a time?",
-  "What production database password does it specify?",
-] as const;
-
 /** The checks every push runs (.github/workflows). */
 export const GATES = [
   { name: "Retrieval and storage tests", detail: "about 600 cases on every push", ok: true },
@@ -60,7 +52,7 @@ export const FAQ: Record<string, { q: string; a: string }[]> = {
   ],
   Accuracy: [
     { q: "How does it decide to refuse?", a: "Before any model runs, each passage must clear a keyword-match floor, share enough of the question's distinctive words, and score at least 62% of the best passage. If none pass, you get a refusal and no citations." },
-    { q: "Where does the refusal fall short?", a: "On questions that borrow the source's own words. We wrote 24 the source can't answer: it refuses 14, up from 3 before December's fix. It also wrongly refuses 4 of 24 it could answer. Every one is listed in eval/refusals." },
+    { q: "Where does the refusal fall short?", a: "On questions that borrow the source's own words. We wrote 24 the source can't answer: it refuses 15, up from 3 before December's fix. It also wrongly refuses 4 of 24 it could answer. Every one is listed in eval/refusals." },
     { q: "Are the benchmarks independent?", a: "SWE-bench Lite and CoSQA are external datasets. The repo-support set is one README with project-written questions, so treat it as exploratory. Every run is checked into eval/." },
   ],
   "Self-hosting": [
