@@ -85,7 +85,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
   const [copied, setCopied] = useState(false), ask = questions(r), all = KINDS.reduce((n, [k]) => n + r.lines[k], 0) || 1, blob = `https://github.com/${r.repo}/blob/${r.head}`;
   const copy = async () => { try { await navigator.clipboard.writeText(ask.map((q) => `- ${q}`).join("\n")); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   const at = (p: Place) => <a href={`${blob}/${p.path}#L${p.line}`} target="_blank" rel="noreferrer">{p.path}:{p.line}</a>;
-  const reads = r.touched.some((p) => familyOf(p)), unread = why ?? "The rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
+  const reads = r.touched.some((p) => familyOf(p)), unread = "Not checked, because the rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
   const tried = r.earlier?.length ?? 0;
   return (
     <article className="rv" aria-label={`Pull request ${r.number} in ${r.repo}, checked`}>
@@ -98,8 +98,8 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
           <ul>{KINDS.map(([k, label]) => r.lines[k] > 0 && <li key={k}><i data-k={k} />{r.lines[k].toLocaleString("en-US")} {label}</li>)}</ul>
         </div>
       </header>
-      <div className="rv-body">
-        {r.around ? <ReviewMap map={r.around.map} /> : <p className="rv-none">{unread}</p>}
+      <div className="rv-body" data-alone={!r.around || undefined}>
+        {r.around ? <ReviewMap map={r.around.map} /> : <p className="rv-none">{why ?? "The rest of the repo couldn't be read."} Two of the four checks need it. On your own copy, <a href={`${REPO}#use-it-from-your-coding-agent`}><code>check_changes</code></a> has no size limit.</p>}
         <dl>
           <Row q="Has somebody tried this before?" hit={tried > 0}>
             {r.earlier === null ? "GitHub wouldn't search just now, so this is unknown." : tried ? <>{tried === 1 ? "Once." : `${tried} times.`} <ul>{r.earlier.slice(0, 5).map((e) => <li key={e.number}><a href={e.url} target="_blank" rel="noreferrer">#{e.number}</a> for #{e.issue}, {said[e.state]}</li>)}</ul></> : r.issues.length ? `Nobody else, for ${r.issues.map((i) => `#${i}`).join(" and ")}.` : "It names no issue it closes, so there's nothing to look up."}
@@ -117,7 +117,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
       </div>
       <footer>
         {ask.length ? <><div><h3>Ask the author</h3><ul>{ask.map((q) => <li key={q}>{q.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</li>)}</ul></div><button type="button" className="pg-go" onClick={() => void copy()}>{copied ? "Copied" : "Copy as a comment"}</button></>
-          : <p>Nothing to ask from these checks. Read it for what it does.</p>}
+          : <p>{r.around || !reads ? "Nothing to ask from these checks. Read it for what it does." : "Nothing to ask from the checks that ran."}</p>}
         {r.unread > 0 && <small>GitHub didn't show the changes in {r.unread} {r.unread === 1 ? "file" : "files"}, so {r.unread === 1 ? "it wasn't" : "they weren't"} checked.</small>}
       </footer>
     </article>

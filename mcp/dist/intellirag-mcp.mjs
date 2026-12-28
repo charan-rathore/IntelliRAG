@@ -3568,7 +3568,7 @@ async function* tarFiles(stream, want) {
     if (read) yield { path, text: body.toString("utf8") };
   }
 }
-async function* archiveFiles(repo, ref, want, timeMs = 12e3) {
+async function* archiveFiles(repo, ref, want, timeMs = 12e3, most = MAX_PACKED) {
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeMs);
   try {
     const res = await fetch(`https://codeload.github.com/${repo}/tar.gz/${encodeURIComponent(ref)}`, { signal: abort.signal, headers: { "User-Agent": "IntelliRAG" } });
@@ -3576,7 +3576,7 @@ async function* archiveFiles(repo, ref, want, timeMs = 12e3) {
       await res.body?.cancel();
       throw new ArchiveError(res.status === 404 ? "missing" : "failed");
     }
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_PACKED) {
+    if (Number(res.headers.get("content-length") ?? 0) > most) {
       await res.body.cancel();
       throw new ArchiveError("big");
     }
@@ -3584,7 +3584,7 @@ async function* archiveFiles(repo, ref, want, timeMs = 12e3) {
     const counted = Readable.fromWeb(res.body), plain = createGunzip();
     counted.on("data", (c) => {
       packed += c.length;
-      if (packed > MAX_PACKED) counted.destroy(new ArchiveError("big"));
+      if (packed > most) counted.destroy(new ArchiveError("big"));
     });
     counted.on("error", (e) => plain.destroy(e));
     const end = yield* tarFiles(counted.pipe(plain), want);
@@ -3606,8 +3606,9 @@ var ArchiveError = class extends Error {
 };
 
 // web/src/lib/pr-review.server.ts
+var MOST = 300 << 20;
 async function neighbours(repo, head, names, touched, timeMs = 25e3) {
-  const reader = new RepoReader(names, touched), until = Date.now() + timeMs, archive = archiveFiles(repo, head, (p, size) => reader.wants(p, size), timeMs);
+  const reader = new RepoReader(names, touched), until = Date.now() + timeMs, archive = archiveFiles(repo, head, (p, size) => reader.wants(p, size), timeMs, MOST);
   let next = await archive.next();
   for (; !next.done; next = await archive.next()) {
     if (Date.now() > until) throw new ArchiveError("slow");
@@ -3719,7 +3720,7 @@ async function checkPull(link, token) {
   const pull = await readPull(pr.repo, pr.number, (p) => githubApi(p, token));
   let why = "";
   const near = await neighbours(pr.repo, pull.head, pull.asked, pull.touched).catch((e) => {
-    why = e.why === "big" ? "it's over 60 MB packed" : "GitHub didn't send it";
+    why = e.why === "big" ? "it's over 300 MB packed" : "GitHub didn't send it";
     return null;
   });
   const r = { ...pull, around: near }, ask2 = questions(r), l = r.lines;

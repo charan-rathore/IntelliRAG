@@ -46,7 +46,7 @@ export async function checkPull(link: string, token?: string) {
   const pr = pullFrom(link);
   if (!pr) throw new Error("Give the pull request's link, or owner/name#12.");
   const pull = await readPull(pr.repo, pr.number, (p) => githubApi(p, token));
-  let why = ""; const near = await neighbours(pr.repo, pull.head, pull.asked, pull.touched).catch((e: { why?: string }) => { why = e.why === "big" ? "it's over 60 MB packed" : "GitHub didn't send it"; return null; });
+  let why = ""; const near = await neighbours(pr.repo, pull.head, pull.asked, pull.touched).catch((e: { why?: string }) => { why = e.why === "big" ? "it's over 300 MB packed" : "GitHub didn't send it"; return null; });
   const r: Review = { ...pull, around: near }, ask = questions(r), l = r.lines;
   const text = [
     `${r.title} (${r.repo}#${r.number}, ${r.state})`, `${r.files} files. Lines changed: ${l.code} code, ${l.tests} tests, ${l.docs} docs, ${l.made} written by a tool.`,

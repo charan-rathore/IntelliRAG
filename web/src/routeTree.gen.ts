@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as CheckRouteImport } from './routes/check'
 import { Route as FirstContributionRouteImport } from './routes/first-contribution'
+import { Route as GitRouteImport } from './routes/git'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as PracticeRouteImport } from './routes/practice'
@@ -49,6 +50,11 @@ const CheckRoute = CheckRouteImport.update({
 const FirstContributionRoute = FirstContributionRouteImport.update({
   id: '/first-contribution',
   path: '/first-contribution',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GitRoute = GitRouteImport.update({
+  id: '/git',
+  path: '/git',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssuesRoute = IssuesRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
   '/first-contribution': typeof FirstContributionRoute
+  '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
   '/first-contribution': typeof FirstContributionRoute
+  '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
   '/first-contribution': typeof FirstContributionRoute
+  '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/check'
     | '/first-contribution'
+    | '/git'
     | '/issues'
     | '/lab'
     | '/practice'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/check'
     | '/first-contribution'
+    | '/git'
     | '/issues'
     | '/lab'
     | '/practice'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/check'
     | '/first-contribution'
+    | '/git'
     | '/issues'
     | '/lab'
     | '/practice'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   AskRoute: typeof AskRoute
   CheckRoute: typeof CheckRoute
   FirstContributionRoute: typeof FirstContributionRoute
+  GitRoute: typeof GitRoute
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
   PracticeRoute: typeof PracticeRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/first-contribution'
       fullPath: '/first-contribution'
       preLoaderRoute: typeof FirstContributionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/git': {
+      id: '/git'
+      path: '/git'
+      fullPath: '/git'
+      preLoaderRoute: typeof GitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issues': {
@@ -460,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   AskRoute: AskRoute,
   CheckRoute: CheckRoute,
   FirstContributionRoute: FirstContributionRoute,
+  GitRoute: GitRoute,
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
   PracticeRoute: PracticeRoute,

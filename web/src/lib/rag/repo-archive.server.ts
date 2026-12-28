@@ -59,16 +59,16 @@ export async function* tarFiles(stream: AsyncIterable<Uint8Array>, want: (path: 
  * over 60 MB packed, or takes longer than `timeMs`: half a repository would let
  * a caller say "nowhere" about something it never reached.
  */
-export async function* archiveFiles(repo: string, ref: string, want: (path: string, size: number) => boolean, timeMs = 12_000): AsyncGenerator<{ path: string; text: string }, { commit: string | null }> {
+export async function* archiveFiles(repo: string, ref: string, want: (path: string, size: number) => boolean, timeMs = 12_000, most = MAX_PACKED): AsyncGenerator<{ path: string; text: string }, { commit: string | null }> {
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeMs);
   try {
     // No token: only public repositories can be reached this way.
     const res = await fetch(`https://codeload.github.com/${repo}/tar.gz/${encodeURIComponent(ref)}`, { signal: abort.signal, headers: { "User-Agent": "IntelliRAG" } });
     if (!res.ok || !res.body) { await res.body?.cancel(); throw new ArchiveError(res.status === 404 ? "missing" : "failed"); }
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_PACKED) { await res.body.cancel(); throw new ArchiveError("big"); }
+    if (Number(res.headers.get("content-length") ?? 0) > most) { await res.body.cancel(); throw new ArchiveError("big"); }
     let packed = 0;
     const counted = Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]), plain = createGunzip();
-    counted.on("data", (c: Uint8Array) => { packed += c.length; if (packed > MAX_PACKED) counted.destroy(new ArchiveError("big")); });
+    counted.on("data", (c: Uint8Array) => { packed += c.length; if (packed > most) counted.destroy(new ArchiveError("big")); });
     counted.on("error", (e) => plain.destroy(e));
     const end = yield* tarFiles(counted.pipe(plain), want);
     if (!end) throw new ArchiveError("failed");
