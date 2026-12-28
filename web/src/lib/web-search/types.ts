@@ -11,6 +11,10 @@ export type WebQuery = {
   /** What the search is for: what should rank first, what to leave out, which facts to pull. */
   objective: string;
   limit?: number;
+  /** owner/name, when only pages about this project will do. */
+  project?: string;
+  /** The quoted part has to be on the page, word for word. */
+  exact?: boolean;
 };
 
 /** One company's search API. Adding another means writing one of these and listing it in index.ts. */
