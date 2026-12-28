@@ -17,6 +17,7 @@ import {
   issuesNamedBy,
   locateFiles,
   rankIssues,
+  triedOn,
   type ContributorProfile,
   type GuideStep,
   type FileLead,
@@ -248,7 +249,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
       .catch(() => null);
   }
   const guess = guessTestCommand(files, packageJson), testCommand = testCommandIn(guides, guess) ?? guess;
-  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes };
+  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
 }
 
 function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]): Promise<ProjectRead> {
@@ -280,7 +281,7 @@ export async function scoutRepository(input: {
   const limit = Math.max(1, Math.min(10, input.limit ?? 5));
 
   const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-  const { branch, repoLanguages, files, gate, claiming, testCommand, welcome } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+  const { branch, repoLanguages, files, gate, claiming, testCommand, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -313,7 +314,7 @@ export async function scoutRepository(input: {
   for (const pr of rawIssues) if (pr.pull_request) for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
   const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
   const stillOpen = new Set(rawIssues.map((i) => i.number));
-  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? undefined, openFix: fixes.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? undefined, openFix: fixes.get(i.number), tried: tried.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
@@ -359,6 +360,19 @@ export async function scoutRepository(input: {
   ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
   if (unreadable.size) {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
+  }
+
+  // The closed pull requests read above only go back a few weeks in a busy project, so the picks get a search of their own.
+  // Six is as many as one search takes. Without an answer the picks stand as they are.
+  const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
+  if (chosen.length) {
+    const older = await githubApi<{ items?: Parameters<typeof triedOn>[0] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
+    if (older?.size) {
+      for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
+      // The same picks in the same order, now saying it.
+      const again = rank();
+      ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+    }
   }
 
   const byName = ranked.map((s) => locateFiles(s.issue, files, undefined, repo));

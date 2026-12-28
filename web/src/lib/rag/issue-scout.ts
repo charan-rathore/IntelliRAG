@@ -50,6 +50,8 @@ export type ScoutIssue = {
   commentDates?: string[];
   /** The newest open pull request that says it fixes this issue, and how many do. */
   openFix?: { number: number; url: string; count: number };
+  /** Pull requests that said they'd fix it and were closed without being merged, newest first. */
+  tried?: Attempt[];
   /** An open pull request that names this issue without saying it fixes it. */
   mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
@@ -84,6 +86,29 @@ export function issuesNamedBy(pr: { title: string; body: string | null }, repo: 
     if (!fixes.has(n)) named.add(n);
   }
   return [...named];
+}
+
+export type Attempt = { number: number; url: string; by: string };
+
+const TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+/**
+ * Who already tried each issue and didn't get it merged. Reading why is the
+ * fastest way to not be the next one. "Refs #12" isn't a try, and neither is
+ * fixing number 12 of another project.
+ */
+export function triedOn(pulls: Array<{ number: number; title?: string; body?: string | null; html_url?: string; merged_at?: string | null; pull_request?: { merged_at?: string | null }; user?: { login: string; type?: string } | null }>): Map<number, Attempt[]> {
+  const out = new Map<number, Attempt[]>();
+  for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+    if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
+    const said = `${pr.title}\n${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    const here = pr.html_url.split("/pull/")[0]!.toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
+    for (const m of said.matchAll(TRIES)) for (const n of m[1]!.matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
+    for (const n of numbers) {
+      const was = out.get(n) ?? [];
+      if (n !== pr.number && !was.some((a) => a.number === pr.number)) out.set(n, [...was, { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+    }
+  }
+  return out;
 }
 
 export type ContributorProfile = {
@@ -534,6 +559,12 @@ export function rankIssues(
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8; else pickable = false;
       blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
+    }
+    if (issue.tried?.length && !issue.openFix) {
+      const people = new Set(issue.tried.map((a) => a.by)).size, last = issue.tried.slice(0, 3).map((a) => `#${a.number}`);
+      score -= people > 1 ? 1 : 0.5;
+      // Said among what holds it up: where maintainers label slop, much of it is one more try at an issue like this.
+      blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.` });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
