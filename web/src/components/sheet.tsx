@@ -1,28 +1,25 @@
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import type { Mark } from "@/lib/proofread";
 
 /**
- * An answer, marked. Right things get a tick you
- * can follow to the line. Wrong ones are ringed, with a note in the margin.
+ * An answer, marked. Real names are links to their line. Invented ones are
+ * struck out, with the nearest real thing written beside them. The squares on
+ * top are the same names in reading order: point at one and its word lights up.
  */
-export function Sheet({ answer, marks, repo, commit, by }: { answer: string; marks: Mark[]; repo: string; commit: string | null; by?: string }) {
-  const right = marks.filter((m) => m.verdict === "found").length, sure = marks.filter((m) => m.verdict !== "unsure").length;
+export function Sheet({ answer, marks, repo, commit, by, children }: { answer: string; marks: Mark[]; repo: string; commit: string | null; by?: string; children?: ReactNode }) {
+  const [on, setOn] = useState<number | null>(null);
+  const sure = marks.filter((m) => m.verdict !== "unsure"), right = sure.filter((m) => m.verdict === "found").length;
   return (
     <article className="sheet" aria-label={`The answer about ${repo}, marked`}>
       <header>
         <p>{repo}{commit ? <> at <a href={`https://github.com/${repo}/tree/${commit}`} target="_blank" rel="noreferrer">{commit.slice(0, 7)}</a></> : null}{by ? <><br />{by}</> : null}</p>
-        {sure > 0 && <strong className="grade" aria-label={`${right} of ${sure} found`}>{right}/{sure}<Stroke d={RINGS[1]!} order={marks.length} /></strong>}
+        {sure.length > 0 && <div className="tally">
+          <strong>{right} of {sure.length} {right === 1 ? "is" : "are"} real</strong>
+          <span aria-hidden="true" onPointerLeave={() => setOn(null)}>{sure.map((m, i) => <i key={m.at[0]} data-v={m.verdict} data-on={on === m.at[0] || undefined} title={m.text} style={{ "--o": i } as CSSProperties} onPointerEnter={() => setOn(m.at[0])} />)}</span>
+        </div>}
       </header>
-      {blocks(answer).map((b) => {
-        const notes = marks.map((m, order) => ({ ...m, order })).filter((m) => m.at[0] >= b.from && m.at[0] < b.to && worthANote(m));
-        return (
-          <div className="sheet-row" key={b.from}>
-            <Block b={b} answer={answer} marks={marks} repo={repo} commit={commit} />
-            {notes.length > 0 && <ul>{notes.map((m) => <li key={m.at[0]} data-v={m.verdict} style={{ "--o": m.order } as CSSProperties}><Note m={m} repo={repo} commit={commit} /></li>)}</ul>}
-          </div>
-        );
-      })}
-      <footer>{verdictOn(marks)}</footer>
+      {blocks(answer).map((b) => <Block key={b.from} b={b} answer={answer} marks={marks} repo={repo} commit={commit} on={on} setOn={setOn} />)}
+      <footer><p>{verdictOn(marks)}</p>{children}</footer>
     </article>
   );
 }
@@ -32,20 +29,18 @@ function verdictOn(marks: Mark[]): string {
   const gone = marks.filter((m) => m.verdict === "missing").length, moved = marks.filter((m) => m.verdict === "elsewhere").length;
   if (!marks.length) return "Nothing here names a file, function or command, so there was nothing to look up.";
   if (!gone && !moved) return "Everything I could look up is real. Whether the reasoning is right is still yours to judge.";
-  return [gone && `${gone === 1 ? "The one in red isn't" : `The ${gone} in red aren't`} in the repo.`, moved && `${moved} ${moved === 1 ? "is" : "are"} in another file.`, "Ask it to look again."].filter(Boolean).join(" ");
+  return [gone && `${gone === 1 ? "The one struck out isn't" : `The ${gone} struck out aren't`} in the repo.`, moved && `${moved} ${moved === 1 ? "is" : "are"} in another file.`, "Ask it to look again."].filter(Boolean).join(" ");
 }
 
-/** A ring already says "not here". A note is for what the ring can't say. */
-const worthANote = (m: Mark) => m.verdict === "elsewhere" || m.verdict === "unsure" || (m.verdict === "missing" && (!!m.closest || m.rule === "quote"));
 const short = (path: string) => (path.length > 34 ? `…/${path.split("/").slice(-2).join("/")}` : path);
+/** What the strike-out can't say by itself. Nothing, when there is nothing to add. */
 function Note({ m, repo, commit }: { m: Mark; repo: string; commit: string | null }): ReactNode {
-  const name = short(m.text.replace(/\(.*$/s, "()"));
-  if (m.verdict === "missing") {
-    const real = m.closest && !m.closest.includes(" ") && (m.rule === "path" ? <a href={lineOf(repo, commit, { path: m.closest })} target="_blank" rel="noreferrer">{short(m.closest)}</a> : m.closest);
-    return m.rule === "quote" ? "The docs don't say this." : m.closest?.includes(" ends at ") ? `${short(m.closest)}.` : <>did it mean {real}?</>;
-  }
-  if (m.verdict === "elsewhere") return <>{name} is in <a href={lineOf(repo, commit, m.place)} target="_blank" rel="noreferrer">{short(m.place.path)}</a></>;
-  return m.verdict === "unsure" ? <>{m.why}</> : null;
+  if (m.verdict === "elsewhere") return <small>it's in <a href={lineOf(repo, commit, m.place)} target="_blank" rel="noreferrer">{short(m.place.path)}</a></small>;
+  if (m.verdict !== "missing") return null;
+  if (m.rule === "quote") return <small>the docs don't say this</small>;
+  if (!m.closest) return null;
+  if (m.closest.includes(" ends at ")) return <small>{short(m.closest)}</small>;
+  return <small>{m.rule === "path" && !m.closest.includes(" ") ? <a href={lineOf(repo, commit, { path: m.closest })} target="_blank" rel="noreferrer">{short(m.closest)}</a> : m.closest}?</small>;
 }
 const lineOf = (repo: string, commit: string | null, p: { path: string; line?: number }) => `https://github.com/${repo}/blob/${commit ?? "HEAD"}/${p.path}${p.line ? `#L${p.line}` : ""}`;
 
@@ -68,9 +63,9 @@ function blocks(answer: string): B[] {
   return out;
 }
 
-function Block({ b, answer, marks, repo, commit }: { b: B; answer: string; marks: Mark[]; repo: string; commit: string | null }) {
+function Block({ b, answer, marks, repo, commit, on, setOn }: { b: B; answer: string; marks: Mark[]; repo: string; commit: string | null; on: number | null; setOn: (at: number | null) => void }) {
   const lead = b.kind === "h" ? /^#{1,6}\s+/ : b.kind === "li" ? /^\s*[-*+]\s+/ : b.kind === "quote" ? /^\s*>\s?/ : /^/, from = b.from + (lead.exec(answer.slice(b.from, b.to))?.[0].length ?? 0);
-  const show = (text: string, m?: Mark, key?: number) => (m ? <Marked key={key} m={m} order={marks.indexOf(m)} repo={repo} commit={commit}>{text}</Marked> : <Fragment key={key}>{text}</Fragment>);
+  const show = (text: string, m?: Mark, key?: number) => (m ? <Marked key={key} m={m} order={marks.indexOf(m)} repo={repo} commit={commit} on={on === m.at[0]} setOn={setOn}>{text}</Marked> : <Fragment key={key}>{text}</Fragment>);
   const quote = marks.find((m) => m.rule === "quote" && m.at[0] >= b.from && m.at[0] < b.to);
   let inside: ReactNode;
   if (b.kind === "pre" || quote) {
@@ -96,27 +91,15 @@ function Block({ b, answer, marks, repo, commit }: { b: B; answer: string; marks
   return b.kind === "h" ? <h2>{inside}</h2> : b.kind === "pre" ? <pre>{inside}</pre> : b.kind === "quote" ? <blockquote>{inside}</blockquote> : <p data-li={b.kind === "li" || undefined}>{inside}</p>;
 }
 
-/* ---------------------------------------------------------- the pencil ---- */
+/* ----------------------------------------------------------- a name ---- */
 
-/** Drawn by hand, then scaled to the word. A pen never closes a ring exactly where it began. */
-const RINGS = [
-  "M14 6C40 1 74 1 92 8 101 13 101 27 88 33 66 40 24 40 9 33-2 27 0 12 18 5 30 1 48 1 60 3",
-  "M20 4C48 0 80 2 94 11 103 19 97 32 80 36 54 41 20 39 6 30-4 21 4 8 26 4 36 2 44 2 52 4",
-  "M8 14C16 2 62-1 86 5 104 11 102 28 86 34 60 41 20 38 7 31-3 24 2 12 14 7",
-  "M24 3C54-1 88 3 96 14 101 26 84 36 54 38 26 39 2 34 1 21 1 11 12 5 34 3 50 1 66 3 76 6",
-];
-const TICKS = ["M2 9C4 11 5 13 6 16 9 9 13 4 19 1", "M1 10C3 11 5 14 6 17 8 10 12 5 18 2", "M2 8C4 10 6 13 7 15 9 9 14 3 20 1"];
-const Stroke = ({ d, order }: { d: string; order: number }) => <svg className="loop" viewBox="-4 -4 108 50" preserveAspectRatio="none" aria-hidden="true" style={{ "--o": order } as CSSProperties}><path d={d} pathLength={1} /></svg>;
-
-function Marked({ m, order, repo, commit, children }: { m: Mark; order: number; repo: string; commit: string | null; children: string }) {
-  // A ring only goes round one line. Longer things are underlined instead.
-  const long = children.length > 30 || undefined;
+function Marked({ m, order, repo, commit, on, setOn, children }: { m: Mark; order: number; repo: string; commit: string | null; on: boolean; setOn: (at: number | null) => void; children: string }) {
   const text = m.rule === "quote" ? <span>{children}</span> : <code>{children}</code>;
-  if (m.verdict !== "found") return <mark data-v={m.verdict} data-long={long}>{text}{m.verdict === "unsure" || long ? m.verdict === "unsure" && <i aria-hidden="true">?</i> : <Stroke d={RINGS[order % RINGS.length]!} order={order} />}</mark>;
-  const where = `${m.place.path}${m.place.line ? `:${m.place.line}` : ""}`;
-  return (
-    <a className="ok" data-long={long} href={lineOf(repo, commit, m.place)} target="_blank" rel="noreferrer" title={where}>
-      {text}{"\u2060"}<svg viewBox="0 0 21 18" role="img" aria-label={`found at ${where}`} style={{ "--o": order } as CSSProperties}><path d={TICKS[order % TICKS.length]} pathLength={1} /></svg>
-    </a>
-  );
+  const same = { "data-on": on || undefined, style: { "--o": order } as CSSProperties, onPointerEnter: () => setOn(m.at[0]), onPointerLeave: () => setOn(null) };
+  if (m.verdict === "found") {
+    const where = `${m.place.path}${m.place.line ? `:${m.place.line}` : ""}`;
+    return <a className="ok" {...same} href={lineOf(repo, commit, m.place)} target="_blank" rel="noreferrer" title={where}>{text}<span className="sr-only"> (found at {where})</span></a>;
+  }
+  if (m.verdict === "unsure") return <mark {...same} data-v="unsure" title={m.why}>{text}<span className="sr-only"> (not sure: {m.why})</span></mark>;
+  return <><mark {...same} data-v={m.verdict}>{text}<span className="sr-only">{m.verdict === "missing" ? " (not in the repo)" : " (somewhere else)"}</span></mark><Note m={m} repo={repo} commit={commit} /></>;
 }

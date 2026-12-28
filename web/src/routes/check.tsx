@@ -61,8 +61,9 @@ function Check() {
         <div ref={sheet} className="check-main" aria-live="polite" aria-busy={state.status === "reading"}>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
           {state.status === "reading" ? <div className="sheet sheet-wait"><p>Reading every file in {state.repo}. A big one takes about ten seconds.</p></div> : <>
-            <Sheet key={state.status} answer={state.status === "done" ? state.answer : EXAMPLE.answer} marks={shown.marks} repo={shown.repo} commit={shown.commit} by={state.status === "done" ? undefined : "Written from memory by Claude Opus 5.6"} />
-            {wrong && <p className="check-next"><button type="button" className="pg-line" onClick={() => void copy()}>{copied ? "Copied" : "Copy the corrections to send back"}</button></p>}
+            <Sheet key={state.status} answer={state.status === "done" ? state.answer : EXAMPLE.answer} marks={shown.marks} repo={shown.repo} commit={shown.commit} by={state.status === "done" ? undefined : "Written from memory by Claude Opus 5.6"}>
+              {wrong && <button type="button" className="pg-line" onClick={() => void copy()}>{copied ? "Copied" : "Copy the corrections to send back"}</button>}
+            </Sheet>
           </>}
         </div>
       </main>
