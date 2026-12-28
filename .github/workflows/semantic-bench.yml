@@ -13,6 +13,8 @@ on:
       - 'web/src/lib/rag/ranking.ts'
       - 'web/scripts/semantic-bench.ts'
       - 'web/scripts/beir/**'
+      - 'web/scripts/titles-bench.ts'
+      - 'web/scripts/cross-encoder.ts'
       - '.github/workflows/semantic-bench.yml'
 permissions:
   contents: read
@@ -55,6 +57,11 @@ jobs:
         run: npx --yes tsx scripts/semantic-bench.ts --data .cache/beir --datasets ${{ matrix.dataset }} --out semantic-bench-${{ matrix.dataset }}.json | tee bench.md | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           RAG_MODEL_CACHE: .cache/models
+      - name: Real issue titles, with and without a model (#288)
+        if: matrix.dataset == 'scifact'
+        run: npx --yes tsx scripts/titles-bench.ts | tee titles.md | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          RAG_MODEL_CACHE: .cache/models
       - name: Pooling ablation, mean instead of CLS (SciFact only)
         if: matrix.dataset == 'scifact'
         continue-on-error: true
@@ -72,5 +79,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          { echo "### Semantic search bench, ${{ matrix.dataset }} ($(git rev-parse --short HEAD))"; cat bench.md; if [ -s mean.md ]; then echo; echo "#### Pooling ablation: mean (SciFact)"; cat mean.md; fi; } > comment.md
+          { echo "### Semantic search bench, ${{ matrix.dataset }} ($(git rev-parse --short HEAD))"; cat bench.md; if [ -s titles.md ]; then echo; cat titles.md; fi; if [ -s mean.md ]; then echo; echo "#### Pooling ablation: mean (SciFact)"; cat mean.md; fi; } > comment.md
           gh api repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -F body=@comment.md >/dev/null
