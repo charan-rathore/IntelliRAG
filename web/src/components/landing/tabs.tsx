@@ -1,10 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { EXAMPLE } from "@/lib/check-example";
 import { HERO_RUNS } from "./hero-data";
 import { TRAIL } from "./issue-data";
 import { LOOKED, TAKEN } from "./squares/scenes";
 
 const run = HERO_RUNS[0]!, line = run.view.find((l) => l.hit)!.n, base = (p: string) => p.split("/").pop()!;
 /** The tabs a first fix usually leaves open, and what comes back in place of each. Every answer is from a real run. */
+/** A square for each thing looked at. The dark ones dropped out. */
+const Squares = ({ of, out, few }: { of: number; out: (i: number) => boolean; few?: boolean }) => <div className="tb-sq" data-few={few || undefined}>{Array.from({ length: of }, (_, i) => <i key={i} data-out={out(i) || undefined} style={{ "--i": i } as CSSProperties} />)}</div>;
+const Peek = ({ name, rows, hit }: { name: string; rows: Array<[string | number, string]>; hit?: number | string }) => <div className="jn-code"><header><i className="gh" /><span>{name}</span></header><pre>{rows.map(([n, t], i) => <code key={i} data-hit={n === hit || undefined}><b>{n}</b>{t || " "}{"\n"}</code>)}</pre></div>;
+const wrong = EXAMPLE.marks.filter((m) => m.verdict === "missing"), judged = EXAMPLE.marks.filter((m) => m.verdict !== "unsure");
+const near = run.view.filter((l) => Math.abs(l.n - line) < 4).map((l): [number, string] => [l.n, l.text]);
+const PEEK: ReactNode[] = [
+  <Squares of={LOOKED} out={(i) => (i * 29) % LOOKED < TAKEN} />,
+  <Squares of={LOOKED} out={(i) => (i * 29) % LOOKED >= TAKEN} />,
+  <Peek name={run.file} rows={near} hit={line} />,
+  <Peek name={`the report, #${TRAIL.number}`} rows={TRAIL.commands.map((c) => ["$", c])} />,
+  <Peek name={`${TRAIL.filesSearched} files, in this order`} rows={TRAIL.leads.map((l, i) => [i + 1, l.path])} hit={1} />,
+  <><Squares of={judged.length} few out={(i) => judged[i]!.verdict === "missing"} /><ul className="tb-names">{wrong.map((m) => <li key={m.at[0]}>{m.text}</li>)}</ul></>,
+  <Peek name="testing/" rows={[["", "test_threadexception.py"], ["✓", base(TRAIL.testFile!)], ["", "test_unittest.py"]]} hit="✓" />,
+];
 const TABS: Array<{ tab: string; asks: string; got: string; how: string; href: string }> = [
   { tab: "Issues", asks: "Which of these can I actually take?", got: `${LOOKED - TAKEN} of ${LOOKED} were free`, how: `The other ${TAKEN} looked free and already had a fix waiting. That's across 16 projects.`, href: "/issues" },
   { tab: "Pull requests", asks: "Is somebody already on it?", got: "Checked before you see it", how: "Up to 100 open pull requests a project, read for the issue they mention.", href: "/issues" },
@@ -46,7 +61,7 @@ export function EightTabs() {
           </div>
           <div className="tb-page">
             <div className="tb-now" aria-hidden="true" key={at}>
-              {now ? <><p>{now.asks}</p><strong>{now.got}</strong><span>{now.how}</span></>
+              {now ? <><p>{now.asks}</p><strong>{now.got}</strong><span>{now.how}</span><div className="tb-peek">{PEEK[at]}</div></>
                 : <><p>Just this one left.</p><pre>{CODE.map((l, i) => <code key={i} data-cut={l.cut || undefined}>{l.text || " "}{l.cut ? <i /> : null}{"\n"}</code>)}</pre><span>This line in pytest is the bug. Writing the fix is yours, or your agent's.</span></>}
             </div>
             <ol className="tb-got">{TABS.map((t, i) => <li key={t.tab} data-in={i < at || undefined}><i aria-hidden="true" /><a href={t.href}><span>{t.asks}</span> <b>{t.got}</b></a></li>)}</ol>
