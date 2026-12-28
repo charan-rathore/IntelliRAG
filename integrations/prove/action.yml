@@ -1,5 +1,5 @@
 name: Prove the test
-description: Says whether a pull request's new tests fail without its fix, and whether someone already tried the same issue. Judges the change, not the person.
+description: Says whether a pull request's new tests fail without its fix, whether someone already tried the same issue, and which files to read first. Judges the change, not the person.
 inputs:
   run:
     description: 'How to run some test files. {tests} becomes their names, for example: pytest {tests}'
@@ -21,6 +21,10 @@ runs:
       env:
         GITHUB_TOKEN: ${{ github.token }}
       run: node "$GITHUB_ACTION_PATH/attempts.mjs"
+    - shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha }}
+      run: node "$GITHUB_ACTION_PATH/order.mjs" --base "$BASE"
     - id: prove
       shell: bash
       env:

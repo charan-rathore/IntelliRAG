@@ -1,9 +1,10 @@
 # Prove the test
 
-Two questions a reviewer has to answer by hand, answered on every pull request.
+Three questions a reviewer has to answer by hand, answered on every pull request.
 
 1. **Has this issue been tried before?** The earlier pull requests for it, and how each one ended.
 2. **Do the new tests fail without the change?** It puts the old code back, runs the new tests, and says which ones still pass. Those would have passed before the bug was fixed.
+3. **Which file should I read first?** The code that has needed the most fixes before. In 13 projects, the file that went on to need a fix came first 63% of the time this way, and 47% of the time in the usual order by name ([how we measured](../../eval/review-order/README.md)).
 
 ```yaml
 # .github/workflows/prove.yml
