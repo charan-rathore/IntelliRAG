@@ -67,6 +67,26 @@ describe("Tavily", () => {
     assert.equal(calls[0]!.body.query.length, 400);
     assert.deepEqual(hits, [{ title: "a", url: "https://a.example", snippet: "x" }]);
   });
+  // Scores and pages as Tavily gave them on 28 December 2026.
+  const deno = { ...ask, query: "does it support Deno", project: "redis/node-redis" };
+  it("looks through the project's own pages first, and stops there when one answers", async () => {
+    const { calls, fetchImpl } = network(() => Response.json({ results: [{ title: "Release v10", url: "https://github.com/o/r/releases/1", score: 0.78, content: "# Repository navigation\n- Use [...] `.clear()` now rejects the promises of the removed tasks [...] # Migration" }] }));
+    const hits = await webSearch(TAVILY, fetchImpl)!.search({ ...ask, query: "does clear reject removed tasks", project: "o/r" });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0]!.body.include_domains, ["github.com/o/r"]);
+    assert.equal(hits[0]!.snippet, "`.clear()` now rejects the promises of the removed tasks", "the piece that answers, not the page's menu");
+  });
+  it("says nothing rather than offer another project's page", async () => {
+    let n = 0;
+    const { calls, fetchImpl } = network(() => Response.json({ results: n++ ? [{ title: "Redis client for Deno", url: "https://github.com/denodrivers/redis", score: 0.62, content: "deno add" }, { title: "Deno and Redis", url: "https://b.example", score: 0.5, content: "redis/node-redis runs on Deno" }] : [{ title: "Activity", url: "https://github.com/redis/node-redis/activity", score: 0.08, content: "Skip to content" }] }));
+    assert.deepEqual((await webSearch(TAVILY, fetchImpl)!.search(deno)).map((h) => h.url), ["https://b.example"]);
+    assert.equal(calls[1]!.body.include_domains, undefined);
+  });
+  it("asks for the exact words of an error", async () => {
+    const { calls, fetchImpl } = network(() => Response.json({ results: [] }));
+    await webSearch(TAVILY, fetchImpl)!.search(errorSeenBefore("o/r", "TypeError: x"));
+    assert.equal(calls[0]!.body.exact_match, true);
+  });
 });
 
 describe("when the search breaks", () => {

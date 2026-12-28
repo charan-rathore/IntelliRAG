@@ -12,6 +12,7 @@ export function unansweredQuestion(repo: string, question: string): WebQuery {
       "Exclude other projects with a similar name and general tutorials. " +
       "Pull the sentence that answers it and the version it applies to.",
     limit: 4,
+    project: repo,
   };
 }
 
@@ -25,5 +26,6 @@ export function errorSeenBefore(repo: string, error: string): WebQuery {
       "Exclude pages that only list error messages. " +
       "Pull the cause and the version that fixed it.",
     limit: 3,
+    exact: true,
   };
 }

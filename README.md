@@ -95,7 +95,7 @@ You need Node 20 or newer, and no key. The database is a folder on your disk. If
 
 ### When the docs don't say
 
-IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too. With no key, the button isn't there and nothing else changes.
+IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too: it looks through the project's own issues, releases and discussions first, and says nothing when the best page it finds is a poor one. With no key, the button isn't there and nothing else changes.
 
 ### Use it from your coding agent
 
@@ -103,7 +103,7 @@ IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key i
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG
 ```
 
-Seven tools: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. They answer the same way the site does: the line, or a plain no. Start it with `EXA_API_KEY` set and there's an eighth, `search_web`, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+Seven tools answer questions the way the site does, with the line or a plain no: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. Two check changes: `check_changes` before you open a pull request, `check_pull_request` when you review one. Neither uses a model. Start it with `EXA_API_KEY` or `TAVILY_API_KEY` set and there's `search_web` too, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
 
 ## Help out
 
