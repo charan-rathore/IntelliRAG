@@ -34,7 +34,8 @@
 | 3 | Find something to fix | [**Find an issue**](https://intellirag-live-own-track.vercel.app/issues): only ones without an open pull request, with the files to open first |
 | 4 | Get it merged, then do it again | [**First pull request**](https://intellirag-live-own-track.vercel.app/first-contribution): every command filled in for your project, and what to do after |
 | | Know if an AI made something up | [**Check an answer**](https://intellirag-live-own-track.vercel.app/check): every file, function and command it named, looked up in the code |
-| | Review pull requests without reading them blind | [**Prove the test**](integrations/prove/): a GitHub Action that says if the issue was tried before, and if the new tests fail without the fix |
+| | See what a pull request missed | [**Review a PR**](https://intellirag-live-own-track.vercel.app/review): who tried before, what still calls the old code, what was already written |
+| | Get those checks on every pull request | [**Prove the test**](integrations/prove/): a GitHub Action that says if the issue was tried before, and if the new tests fail without the fix |
 
 ### Practise on bugs that are already fixed
 
@@ -59,6 +60,7 @@ Paste any answer and get this back, with every real name linked to its line. No 
 | Says no when the docs don't cover it, 48 real questions | 1 of 48 (plain search) | **25 of 48** |
 | Same answer however the question is worded, 1,980 rewordings | 88% (before we fixed it) | **100%** |
 | Wrong names caught by the checker, planted on purpose | | **287 of 287** |
+| Calls left behind when a function is taken away, planted in 10 projects | | **1,771 of 1,868** |
 
 Being careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many. [Every result, including the ones we lost](eval/README.md), can be rerun, and the main ones run on every push.
 

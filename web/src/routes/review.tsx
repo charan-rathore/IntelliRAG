@@ -1,0 +1,128 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ReviewMap } from "@/components/review-map";
+import { SiteBar } from "@/components/site-bar";
+import { SiteFoot } from "@/components/site-foot";
+import { familyOf, type Neighbours, type Place } from "@/lib/pr-review";
+import { pullFrom, questions, readPull, type Kind, type Review } from "@/lib/pr-review-run";
+import { GithubApiError, githubApi } from "@/lib/rag/github";
+import { REVIEW_EXAMPLE } from "@/lib/review-example";
+import { page } from "@/lib/seo";
+
+export const Route = createFileRoute("/review")({
+  head: () => page({
+    path: "/review",
+    title: "Check a pull request against the whole repo | IntelliRAG",
+    description: "Paste a GitHub pull request. See who tried the same issue before, what still calls the code it changed, which helpers the repo already had, and which file to read first. No AI, no sign-in.",
+  }),
+  component: ReviewPage,
+});
+
+type State = { status: "example" } | { status: "reading"; what: string } | { status: "failed"; message: string } | { status: "done"; review: Review; why?: string };
+const REPO = "https://github.com/charan-rathore/IntelliRAG";
+
+/** GitHub is asked from here, on the visitor's own allowance. Our server only reads the repo's archive. */
+async function review(repo: string, number: number): Promise<{ review: Review; why?: string }> {
+  const pull = await readPull(repo, number, (p) => githubApi(p));
+  try {
+    const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: pull.head, asked: pull.asked, touched: pull.touched.slice(0, 300) }), signal: AbortSignal.timeout(45_000) });
+    const body = (await res.json()) as Neighbours & { error?: string };
+    return res.ok ? { review: { ...pull, around: body } } : { review: { ...pull, around: null }, why: body.error };
+  } catch { return { review: { ...pull, around: null }, why: "The rest of the repo couldn't be read. Try again in a minute." }; }
+}
+const WHY: Record<number, string> = { 404: "GitHub has no public pull request at that address.", 403: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 429: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 504: "GitHub took too long to answer. Try again in a minute." };
+
+function ReviewPage() {
+  const [text, setText] = useState(""), [state, setState] = useState<State>({ status: "example" }), ticket = useRef(0), out = useRef<HTMLDivElement>(null);
+  async function look(ask: string, push = true) {
+    const pr = pullFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
+    if (!pr) return done({ status: "failed", message: "Paste a pull request's link, or write it as owner/name#12." });
+    if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr.repo}/pull/${pr.number}`); } catch { /* it still runs without its own link */ }
+    setState({ status: "reading", what: `${pr.repo} #${pr.number}` });
+    if (window.innerWidth < 1000) out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    try { done({ status: "done", ...(await review(pr.repo, pr.number)) }); }
+    catch (e) { done({ status: "failed", message: (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
+  }
+  useEffect(() => {
+    const read = () => { const asked = new URL(window.location.href).searchParams.get("pr")?.slice(0, 300); if (asked) { setText(asked); void look(asked, false); } else { ticket.current++; setState({ status: "example" }); } };
+    if (new URL(window.location.href).searchParams.has("pr")) read();
+    window.addEventListener("popstate", read); return () => window.removeEventListener("popstate", read);
+  }, []);
+  const submit = (e: FormEvent) => { e.preventDefault(); void look(text); };
+  return (
+    <div className="pg">
+      <SiteBar at="review" action={<a className="bar-go" href={`${REPO}/tree/main/integrations/prove#readme`}>Add to your repo</a>} />
+      <main className="pg-in">
+        <header className="rv-head">
+          <h1>What did this<br />pull request miss?</h1>
+          <form onSubmit={submit}>
+            <label htmlFor="pr">Paste one, and it gets checked against the rest of the repo.</label>
+            <div><input id="pr" value={text} onChange={(e) => setText(e.target.value)} required placeholder="github.com/owner/name/pull/12" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go" disabled={state.status === "reading"}>{state.status === "reading" ? "Checking…" : "Check it"}</button></div>
+          </form>
+        </header>
+        <div ref={out} className="rv-out" aria-live="polite" aria-busy={state.status === "reading"}>
+          {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
+          {state.status === "reading" ? <div className="rv rv-wait"><p>Reading {state.what}, then every file around it. A big repo takes about ten seconds.</p></div>
+            : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
+        </div>
+        <section className="how" aria-labelledby="how-h">
+          <h2 id="how-h">What it won't say</h2>
+          <div>
+            <p><b>Whether AI wrote it.</b> We measured 2,069 pull requests. Long text, emoji and em dashes turn up in good work about as often. <a href={`${REPO}/tree/main/eval/slop#readme`}>The numbers</a></p>
+            <p><b>Anything about the author.</b> Not their account, their history or their country. A newcomer gets the same four checks as you.</p>
+            <p><b>That it's good.</b> It finds what a diff can't show. Whether the idea is right is still yours to judge. <a href={`${REPO}/tree/main/eval/pull-review#readme`}>How often it's wrong</a></p>
+          </div>
+        </section>
+      </main>
+      <SiteFoot />
+    </div>
+  );
+}
+
+const KINDS: Array<[Kind, string]> = [["code", "code"], ["tests", "tests"], ["docs", "docs"], ["made", "written by a tool"]];
+const said = { open: "still open", closed: "closed, not merged", merged: "merged" };
+function Result({ r, why, example }: { r: Review; why?: string; example: boolean }) {
+  const [copied, setCopied] = useState(false), ask = questions(r), all = KINDS.reduce((n, [k]) => n + r.lines[k], 0) || 1, blob = `https://github.com/${r.repo}/blob/${r.head}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(ask.map((q) => `- ${q}`).join("\n")); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
+  const at = (p: Place) => <a href={`${blob}/${p.path}#L${p.line}`} target="_blank" rel="noreferrer">{p.path}:{p.line}</a>;
+  const reads = r.touched.some((p) => familyOf(p)), unread = why ?? "The rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
+  const tried = r.earlier?.length ?? 0;
+  return (
+    <article className="rv" aria-label={`Pull request ${r.number} in ${r.repo}, checked`}>
+      <header>
+        <p>{example ? "One of our own, and it caught us" : r.repo}<span>{r.state}</span></p>
+        <h2><a href={r.url} target="_blank" rel="noreferrer">{r.title} <em>#{r.number}</em></a></h2>
+        <div className="rv-read">
+          <strong>{r.lines.code.toLocaleString("en-US")} of {all.toLocaleString("en-US")} lines are code to read</strong>
+          <div aria-hidden="true">{KINDS.map(([k]) => r.lines[k] > 0 && <i key={k} data-k={k} style={{ flexGrow: Math.max(r.lines[k] / all, 0.015) }} />)}</div>
+          <ul>{KINDS.map(([k, label]) => r.lines[k] > 0 && <li key={k}><i data-k={k} />{r.lines[k].toLocaleString("en-US")} {label}</li>)}</ul>
+        </div>
+      </header>
+      <div className="rv-body">
+        {r.around ? <ReviewMap map={r.around.map} /> : <p className="rv-none">{unread}</p>}
+        <dl>
+          <Row q="Has somebody tried this before?" hit={tried > 0}>
+            {r.earlier === null ? "GitHub wouldn't search just now, so this is unknown." : tried ? <>{tried === 1 ? "Once." : `${tried} times.`} <ul>{r.earlier.slice(0, 5).map((e) => <li key={e.number}><a href={e.url} target="_blank" rel="noreferrer">#{e.number}</a> for #{e.issue}, {said[e.state]}</li>)}</ul></> : r.issues.length ? `Nobody else, for ${r.issues.map((i) => `#${i}`).join(" and ")}.` : "It names no issue it closes, so there's nothing to look up."}
+          </Row>
+          <Row q="Does anything still use the old code?" hit={Boolean(r.around?.left.length)}>
+            {!reads ? none : !r.around ? unread : r.around.left.length ? <ul>{r.around.left.slice(0, 4).map((l) => <li key={l.name}><code>{l.name}()</code> {l.how === "gone" ? "is gone" : "takes something new"}, and {l.count === 1 ? "one place still calls it" : `${l.count} places still call it`}:{l.places.slice(0, 3).map((p) => <Fragment key={`${p.path}${p.line}`}><br />{at(p)}</Fragment>)}</li>)}</ul> : "Nothing outside it calls a function it took away or changed."}
+          </Row>
+          <Row q="Was some of it already written?" hit={Boolean(r.around?.twins.length)}>
+            {!reads ? none : !r.around ? unread : r.around.twins.length ? <ul>{r.around.twins.slice(0, 4).map((t) => <li key={t.name}>It adds <code>{t.name}()</code>. The repo has one:<br />{at(t.place)}</li>)}</ul> : "No function it adds shares a name with one the repo has."}
+          </Row>
+          <Row q="Where do I start reading?" go>
+            {r.first.length ? <ol>{r.first.slice(0, 3).map((f) => <li key={f.path}><a href={`${blob}/${f.path}`} target="_blank" rel="noreferrer">{f.path}</a><br />{f.fixes} {f.fixes === 1 ? "fix" : "fixes"} in {f.changes === 100 ? "its last 100" : f.changes} changes</li>)}</ol> : "Too few files, or too few past fixes, for the order to matter."}
+          </Row>
+        </dl>
+      </div>
+      <footer>
+        {ask.length ? <><div><h3>Ask the author</h3><ul>{ask.map((q) => <li key={q}>{q.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</li>)}</ul></div><button type="button" className="pg-go" onClick={() => void copy()}>{copied ? "Copied" : "Copy as a comment"}</button></>
+          : <p>Nothing to ask from these checks. Read it for what it does.</p>}
+        {r.unread > 0 && <small>GitHub didn't show the changes in {r.unread} {r.unread === 1 ? "file" : "files"}, so {r.unread === 1 ? "it wasn't" : "they weren't"} checked.</small>}
+      </footer>
+    </article>
+  );
+}
+function Row({ q, hit, go, children }: { q: string; hit?: boolean; go?: boolean; children: ReactNode }) {
+  return <div data-hit={hit || undefined} data-go={go || undefined}><dt>{q}</dt><dd>{children}</dd></div>;
+}

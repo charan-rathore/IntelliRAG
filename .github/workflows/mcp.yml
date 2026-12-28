@@ -2,9 +2,9 @@ name: MCP server
 on:
   push:
     branches: [main]
-    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
+    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
   pull_request:
-    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
+    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
   workflow_dispatch:
   workflow_call:
 jobs:
@@ -32,6 +32,7 @@ jobs:
           node mcp/test/experience-files.mjs
           node mcp/test/partial-index.mjs
           node mcp/test/web-search.mjs
+          node mcp/test/check-changes.mjs
       - name: Runs through npx, as agents start it
         run: |
           npm pack --silent >/dev/null

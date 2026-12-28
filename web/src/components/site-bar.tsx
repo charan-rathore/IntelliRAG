@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 
-export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first";
+export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review";
 const PAGES: Array<{ id: SitePage; href: string; label: string; short: string }> = [
   { id: "home", href: "/", label: "What it does", short: "Home" },
   { id: "ask", href: "/ask", label: "Ask a repo", short: "Ask" },
@@ -10,6 +10,7 @@ const PAGES: Array<{ id: SitePage; href: string; label: string; short: string }>
   { id: "practice", href: "/practice", label: "Practice", short: "Practice" },
   { id: "issues", href: "/issues", label: "Find an issue", short: "Issues" },
   { id: "first", href: "/first-contribution", label: "First pull request", short: "First PR" },
+  { id: "review", href: "/review", label: "Review a PR", short: "Review" },
 ];
 const REPO = "https://github.com/charan-rathore/IntelliRAG";
 

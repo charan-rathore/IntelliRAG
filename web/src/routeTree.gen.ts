@@ -16,6 +16,7 @@ import { Route as FirstContributionRouteImport } from './routes/first-contributi
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiEvalRouteImport } from './routes/api/eval'
@@ -25,6 +26,7 @@ import { Route as ApiIssuesRouteImport } from './routes/api/issues'
 import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiLabRouteImport } from './routes/api/lab'
 import { Route as ApiQueryRouteImport } from './routes/api/query'
+import { Route as ApiReviewRouteImport } from './routes/api/review'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as ApiWebRouteImport } from './routes/api/web'
 import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
@@ -62,6 +64,11 @@ const LabRoute = LabRouteImport.update({
 const PracticeRoute = PracticeRouteImport.update({
   id: '/practice',
   path: '/practice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WalkthroughRoute = WalkthroughRouteImport.update({
@@ -109,6 +116,11 @@ const ApiQueryRoute = ApiQueryRouteImport.update({
   path: '/api/query',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiReviewRoute = ApiReviewRouteImport.update({
+  id: '/api/review',
+  path: '/api/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSearchRoute = ApiSearchRouteImport.update({
   id: '/api/search',
   path: '/api/search',
@@ -133,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
+  '/review': typeof ReviewRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -142,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
+  '/api/review': typeof ApiReviewRoute
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
@@ -154,6 +168,7 @@ export interface FileRoutesByTo {
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
+  '/review': typeof ReviewRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -163,6 +178,7 @@ export interface FileRoutesByTo {
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
+  '/api/review': typeof ApiReviewRoute
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
@@ -176,6 +192,7 @@ export interface FileRoutesById {
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
+  '/review': typeof ReviewRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
   '/api/eval': typeof ApiEvalRoute
@@ -185,6 +202,7 @@ export interface FileRoutesById {
   '/api/keys': typeof ApiKeysRoute
   '/api/lab': typeof ApiLabRoute
   '/api/query': typeof ApiQueryRoute
+  '/api/review': typeof ApiReviewRoute
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
@@ -199,6 +217,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/lab'
     | '/practice'
+    | '/review'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -208,6 +227,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
+    | '/api/review'
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
@@ -220,6 +240,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/lab'
     | '/practice'
+    | '/review'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -229,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
+    | '/api/review'
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
@@ -241,6 +263,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/lab'
     | '/practice'
+    | '/review'
     | '/walkthrough'
     | '/api/check'
     | '/api/eval'
@@ -250,6 +273,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/lab'
     | '/api/query'
+    | '/api/review'
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
@@ -263,6 +287,7 @@ export interface RootRouteChildren {
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
   PracticeRoute: typeof PracticeRoute
+  ReviewRoute: typeof ReviewRoute
   WalkthroughRoute: typeof WalkthroughRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiEvalRoute: typeof ApiEvalRoute
@@ -272,6 +297,7 @@ export interface RootRouteChildren {
   ApiKeysRoute: typeof ApiKeysRoute
   ApiLabRoute: typeof ApiLabRoute
   ApiQueryRoute: typeof ApiQueryRoute
+  ApiReviewRoute: typeof ApiReviewRoute
   ApiSearchRoute: typeof ApiSearchRoute
   ApiWebRoute: typeof ApiWebRoute
   SourcesSlugRoute: typeof SourcesSlugRoute
@@ -326,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/practice'
       fullPath: '/practice'
       preLoaderRoute: typeof PracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/walkthrough': {
@@ -391,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiQueryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/review': {
+      id: '/api/review'
+      path: '/api/review'
+      fullPath: '/api/review'
+      preLoaderRoute: typeof ApiReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/search': {
       id: '/api/search'
       path: '/api/search'
@@ -423,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
   PracticeRoute: PracticeRoute,
+  ReviewRoute: ReviewRoute,
   WalkthroughRoute: WalkthroughRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiEvalRoute: ApiEvalRoute,
@@ -432,6 +473,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKeysRoute: ApiKeysRoute,
   ApiLabRoute: ApiLabRoute,
   ApiQueryRoute: ApiQueryRoute,
+  ApiReviewRoute: ApiReviewRoute,
   ApiSearchRoute: ApiSearchRoute,
   ApiWebRoute: ApiWebRoute,
   SourcesSlugRoute: SourcesSlugRoute,
