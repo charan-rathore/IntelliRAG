@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Cells } from "@/components/landing/squares/cells";
 import { ship } from "@/components/landing/squares/scenes";
 import { usePractice } from "@/components/practice-marks";
+import { Rehearsal } from "@/components/rehearsal";
 import { StartBox } from "@/components/start-box";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
@@ -12,10 +13,11 @@ import { page, SITE } from "@/lib/seo";
 
 const TITLE = "How to make your first open source contribution (step by step)";
 const ABOUT = "A practical guide to your first open source pull request: pick a project, find an issue nobody is fixing, set it up, write a failing test, open the PR and get it merged. With the exact git commands for your project.";
-const PUBLISHED = "2026-12-23", UPDATED = "2026-12-25";
+const PUBLISHED = "2026-12-23", UPDATED = "2026-12-28";
 
 /** The questions people type into a search box, answered in the first sentence. */
 const FAQ: Array<[string, string]> = [
+  ["I've never used GitHub. Where do I start?", "With one small fix in the browser, because it needs nothing installed. Make a free GitHub account, open a project you like, find a spelling mistake or an unclear sentence in its README, and press the pencil to edit it. GitHub makes your own copy and walks you to a pull request. You can rehearse the whole thing at the top of this page first."],
   ["Do I need to be a good programmer to contribute to open source?", "No. You need to be able to read code patiently and follow instructions. Many first pull requests fix a confusing sentence in the docs, add a missing test, or correct an error message. Those get reviewed and merged like anything else."],
   ["How do I find a good first issue that isn't already taken?", "Search the issue number in the project's pull requests tab before you start. Labels like \"good first issue\" are often out of date: when we checked 72 issues that looked free across 16 popular projects, 30 already had an open pull request. The issue finder on this site does that check for you."],
   ["Do I have to ask before I start working on an issue?", "Read the project's CONTRIBUTING file first, because projects differ. Some assign issues, some ask you to comment, and many are happy for you to just open a pull request. If it isn't written down, one short comment saying what you plan to do is enough. For Google Summer of Code, always talk to the project first: Google says pull requests sent without that will likely get you rejected."],
@@ -121,6 +123,7 @@ function Guide() {
           <Cells scene={ship} still={7} className="pg-count" label="A branch leaves main, a failing test goes green, and it merges." />
         </header>
         <StartBox />
+        <Rehearsal />
         <ol className="path" aria-label="From your first line to a regular">{path.map((p) => (
           <li key={p.name} data-on={p.got ? "" : undefined} data-done={p.of && p.got === p.of ? "" : undefined}>
             <a href={p.to}>{p.name}</a><p>{p.what}</p>{!!p.got && <em>{p.got} of {p.of}</em>}
