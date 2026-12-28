@@ -40,13 +40,15 @@
 
 Each one is shown as it was the day before the fix. You click the line you'd change. Hints are about that exact code, and the answer waits until you've tried. Then you see the real fix, the test that came with it, and why it happened.
 
-<a href="https://intellirag-live-own-track.vercel.app/practice"><img alt="A real pytest bug. On the left, the report, a wrong guess with a note saying why it's wrong, and a first hint. On the right, the code before the fix, with line numbers." src="docs/images/readme/practice.jpg"></a>
+<a href="https://intellirag-live-own-track.vercel.app/practice"><img alt="A real pytest bug, played through. A wrong guess at line 126 gets a note saying why it's wrong, a hint narrows it down, line 124 is right, and the real fix appears with the reason it happened." src="docs/images/readme/practice.gif"></a>
 
 ### Catch what an AI invented
 
-We asked an AI about Ollama from memory. It named 20 files, functions and settings, and 5 of them don't exist. No AI does the marking: a small [Rust program](crates/proofread/) reads the repo and looks each name up.
+We asked an AI how Ollama works, from memory. It sounded right. 5 of the 20 files and functions it named don't exist.
 
-<a href="https://intellirag-live-own-track.vercel.app/check"><img alt="An AI's answer about Ollama marked like homework: 15 of 20 names ticked, 5 circled in red because they aren't in the repo, with a guess at what one of them meant." src="docs/images/readme/check.jpg"></a>
+<a href="https://intellirag-live-own-track.vercel.app/check"><img alt="An AI's answer about Ollama, checked. A row of 20 squares, 15 green and 5 red. In the text, real names are green and link to their line, and the five invented ones are struck out." src="docs/images/readme/check.jpg"></a>
+
+Paste any answer and get this back, with every real name linked to its line. No AI does the marking: a small [Rust program](crates/proofread/) looks each name up in the code as it is today.
 
 ## Does it work?
 
