@@ -21,24 +21,25 @@ import {
 export const SCORE_SEMANTICS =
   "Dense = raw cosine. Keyword = raw BM25. Hybrid = raw RRF (1/(60+rank)). Rerank = calibrated mix (not a cross-encoder, not confidence). The context gate is calibrated-score floor 0.24 AND 62% of rank-1, not an absolute 0.55 cosine threshold.";
 
-export type IdF = Map<string, number>;
+export type IdF = ReadonlyMap<string, number>;
 
 export function buildIdf(corpusTexts: string[]): IdF {
   const df = new Map<string, number>();
-  const n = Math.max(1, corpusTexts.length);
-  for (const text of corpusTexts) {
-    const seen = new Set(contentTokens(text));
-    for (const t of seen) df.set(t, (df.get(t) ?? 0) + 1);
-  }
-  const idf = new Map<string, number>();
-  for (const [t, c] of df) {
+  for (const text of corpusTexts) for (const t of new Set(contentTokens(text))) df.set(t, (df.get(t) ?? 0) + 1);
+  return idfOf(df, corpusTexts.length);
+}
+
+/** The same weights from counts an index already holds. */
+export function idfOf(passagesWith: Iterable<[term: string, passages: number]>, passages: number): IdF {
+  const n = Math.max(1, passages), idf = new Map<string, number>();
+  for (const [t, c] of passagesWith) {
     const raw = Math.log(1 + (n - c + 0.5) / (c + 0.5));
     idf.set(t, GENERIC_OPS_TERMS.has(t) ? raw * 0.2 : raw);
   }
   return idf;
 }
 
-export function queryTerms(query: string, vocab: Set<string>): string[] {
+export function queryTerms(query: string, vocab: ReadonlySet<string>): string[] {
   const base = contentTokens(query);
   const extra = expandTypos(base, vocab);
   return [...new Set([...base, ...extra])];
@@ -56,9 +57,8 @@ function termWeight(term: string, idf: IdF): number {
   return (idf.get(term) ?? Math.log(8)) * generic;
 }
 
-export function weightedRecall(terms: string[], text: string, idf: IdF): number {
+function recallOf(terms: string[], doc: ReadonlySet<string>, idf: IdF): number {
   if (!terms.length) return 0;
-  const doc = new Set(contentTokens(text));
   let num = 0;
   let den = 0;
   for (const t of terms) {
@@ -71,13 +71,16 @@ export function weightedRecall(terms: string[], text: string, idf: IdF): number 
 }
 
 export function phraseBoost(query: string, text: string): number {
+  return phraseOf(query, text, contentTokens(text));
+}
+
+function phraseOf(query: string, text: string, words: string[]): number {
   const q = contentTokens(query);
   const grams = bigrams(q).filter((g) => {
     const [a, b] = g.split(" ");
     return Boolean(a && b && !GENERIC_OPS_TERMS.has(a) && !GENERIC_OPS_TERMS.has(b));
   });
-  const hay = contentTokens(text).join(" ");
-  const hayRaw = text.toLowerCase();
+  const hay = grams.length ? words.join(" ") : "";
   let hits = 0;
   let den = grams.length;
   for (const g of grams) {
@@ -85,6 +88,7 @@ export function phraseBoost(query: string, text: string): number {
   }
   const named = query.match(/\bnode\s+[a-z0-9]\b/gi) ?? [];
   den += named.length;
+  const hayRaw = named.length ? text.toLowerCase() : "";
   for (const n of named) {
     if (hayRaw.includes(n.toLowerCase())) hits += 1;
   }
@@ -247,16 +251,18 @@ export function rerankCalibrated(opts: {
   codeLinks?: Map<string, number>;
 }): { ranked: RetrievedChunk[]; scores: Map<string, number>; signals: Map<string, RerankSignals> } {
   const bm25Raw = opts.candidates.map((c) => opts.keywordScores.get(c.chunkId) ?? 0);
-  const signals = new Map<string, RerankSignals>();
+  const signals = new Map<string, RerankSignals>(), ents = entityTermsInQuery(opts.query);
   const scored = opts.candidates.map((c) => {
     const dense = opts.denseScores.has(c.chunkId) ? (opts.denseScores.get(c.chunkId) ?? null) : null;
     const bm25 = opts.keywordScores.get(c.chunkId) ?? 0;
     // Learned wordings find a passage (BM25 fusion in retrieve-core) and lift it
     // (learnedBoost below); they never stand in for what its text says, so
     // recall and phrase are measured on the passage alone.
-    const idfRecall = weightedRecall(opts.terms, `${c.title}\n${c.heading ?? ""}\n${c.text}`, opts.idf);
-    const titleRecall = weightedRecall(opts.terms, `${c.title} ${c.heading ?? ""}`, opts.idf);
-    const phrase = phraseBoost(opts.query, `${c.title}\n${c.text}`);
+    // Each passage is split into words once, however many signals read them.
+    const title = contentTokens(c.title), text = contentTokens(c.text), titleTok = new Set([...title, ...contentTokens(c.heading ?? "")]);
+    const idfRecall = recallOf(opts.terms, new Set([...titleTok, ...text]), opts.idf);
+    const titleRecall = recallOf(opts.terms, titleTok, opts.idf);
+    const phrase = phraseOf(opts.query, `${c.title}\n${c.text}`, [...title, ...text]);
     // Demo-tuned topical boost applies only to the seed corpus it was tuned on.
     const topical = (c.corpusId ?? SEED_CORPUS_ID) === SEED_CORPUS_ID ? topicalBoost(opts.query, c.title, c.text) : 0;
     let score = Math.min(
@@ -269,8 +275,6 @@ export function rerankCalibrated(opts: {
         phrase,
       }) + topical,
     );
-    const ents = entityTermsInQuery(opts.query);
-    const titleTok = new Set(contentTokens(`${c.title} ${c.heading ?? ""}`));
     if ((c.corpusId ?? SEED_CORPUS_ID) === SEED_CORPUS_ID && ents.some((e) => tokenSetMatches(e, titleTok))) score = Math.min(1, score + 0.12);
     if (opts.preferredSlugs?.includes(c.slug)) score = Math.min(1, score + 0.03);
     const link = opts.codeLinks?.get(c.slug);
@@ -673,7 +677,7 @@ export function payloadQuery(query: string): string {
   return query;
 }
 
-export function retrievalQuery(query: string, vocab: Set<string>): string {
+export function retrievalQuery(query: string, vocab: ReadonlySet<string>): string {
   const extra = expandTypos(contentTokens(query), vocab);
   if (!extra.length) return query;
   return `${query} ${extra.join(" ")}`;

@@ -2,7 +2,7 @@
 //   cd web && npx tsx scripts/smoke-local-embed.mts
 // Downloads the bge-small model (~30MB q8) on first run, uses an isolated
 // throwaway file-backed PGLite under /tmp, and needs no API key or account.
-(globalThis as any).__intelliragPgliteTestDir = "/tmp/smoke-pglite-" + Date.now();
+(globalThis as { __intelliragPgliteTestDir?: string }).__intelliragPgliteTestDir = "/tmp/smoke-pglite-" + Date.now();
 const { ingestText, embedPendingBatch } = await import("../src/lib/rag/ingest.server.ts");
 const { retrieve } = await import("../src/lib/rag/retrieve.server.ts");
 const { localEmbed, LOCAL_EMBED_MODEL } = await import("../src/lib/rag/local-embed.server.ts");

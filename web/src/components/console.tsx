@@ -526,13 +526,6 @@ export function Console({ initial }: { initial: Snapshot }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const runDemo = (q: string) => {
-    setView("lab");
-    setCorpus(SEED_CORPUS_ID);
-    window.localStorage.setItem(VIEW_MODE_STORAGE, "lab");
-    void ask(q, SEED_CORPUS_ID);
-  };
-
   const runRepositoryDemo = async () => {
     if (busy || ingestBusy) return;
     setIngestError(null);

@@ -203,10 +203,6 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
   a.cite-chip:hover { transform: none; }
 }
 
-.ir-feature-card {
-  background: var(--color-surface);
-}
-
 /* Jumping to a citation (answer chip -> #cite-N) outlines the target card. */
 [id^="cite-"]:target {
   border-color: var(--color-primary);
@@ -435,7 +431,7 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .sc-gate { position: relative; height: 0; margin: 8px 10px; border-top: 1.5px dashed var(--color-fg); transform-origin: left; }
 .sc-gate span { position: absolute; right: 0; top: -9px; padding: 0 6px; background: var(--color-bg); font: 500 12px/18px var(--font-sans); }
 .sc-ev-open { overflow: hidden; padding: 0 10px; }
-.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-left: 2px solid var(--color-fg); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.sc-ev-open p { padding: 8px 12px; margin-top: 4px; border-radius: 8px; background: var(--color-raised); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
 .sc-ev-open mark { color: var(--color-fg); background: linear-gradient(var(--color-mark), var(--color-mark)) left / 0% 100% no-repeat; }
 .sc-src ul { list-style: none; padding: 0; margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .sc-src li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-muted); }
@@ -521,15 +517,14 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 
 .ir-hnav { align-items: center; gap: 2px; }
 /* Display is left to the utility classes (hidden sm:inline-flex …). */
-.ir-htab, .ir-hlink {
+.ir-htab {
   position: relative; min-height: 36px; align-items: center; white-space: nowrap; padding: 0 9px;
   font-size: 14px; color: var(--color-muted); border-radius: 8px;
   transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .ir-htab { font-weight: 500; color: var(--color-fg); }
-.ir-hlink { text-decoration: none; }
-.ir-htab:hover, .ir-hlink:hover { background: var(--color-surface); color: var(--color-fg); }
-.ir-htab:focus-visible, .ir-hlink:focus-visible {
+.ir-htab:hover { background: var(--color-surface); color: var(--color-fg); }
+.ir-htab:focus-visible {
   outline: 2px solid var(--color-primary); outline-offset: 1px;
 }
 .ir-htab::after {
@@ -542,7 +537,6 @@ a.cite-chip:hover { transform: translateY(-1px); background: color-mix(in oklab,
 .ir-htab[aria-expanded="true"]::after { transform: rotate(-1.2deg) scaleX(1); }
 .ir-htab[aria-expanded="true"] { background: transparent; }
 .ir-hnav { isolation: isolate; }
-.ir-hsep { width: 1px; height: 18px; background: var(--color-border); }
 
 @media (prefers-reduced-motion: reduce) {
   .ir-htab::after { transition: none; }

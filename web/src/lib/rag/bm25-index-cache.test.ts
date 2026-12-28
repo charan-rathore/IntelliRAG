@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { BM25Index } from './bm25.ts';
-import { retrieveFromRows, retrieveIndexStats, type SearchRow } from './retrieve-core.ts';
+import { retrieveFromRows, resetIndexCacheForTests, retrieveIndexStats, type SearchRow } from './retrieve-core.ts';
 
 // Reference implementation: the previous per-query recount, kept here so the
 // inverted index is proven score-identical, not just "close".
@@ -80,5 +80,30 @@ describe('retrieval index cache', () => {
     const other = [row(4, 'invoice for corpus two', 'c2')];
     const mixed = [...rows, ...other];
     assert.ok(run(mixed, 'invoice', 'c2').chunks.every((c) => c.chunkId === 'ch4'), 'scope-specific index');
+  });
+
+  it('keeps the index when a request loads the same passages into a new array', () => {
+    resetIndexCacheForTests();
+    const load = () => texts.slice(0, 40).map((t, i) => row(i, t));
+    const first = run(load(), 'fee deadline').chunks.map((c) => [c.chunkId, c.score]);
+    for (let i = 0; i < 5; i++) assert.deepEqual(run(load(), 'fee deadline').chunks.map((c) => [c.chunkId, c.score]), first);
+    assert.deepEqual([retrieveIndexStats().builds, retrieveIndexStats().hits], [1, 5]);
+  });
+
+  it('sees a changed passage even when nobody gave it a content hash', () => {
+    resetIndexCacheForTests();
+    const plain = (text: string) => { const r = row(1, text); r.chunk.content_hash = ''; return [r]; };
+    assert.equal(run(plain('the fee is due monday'), 'invoice').chunks.length, 0);
+    assert.equal(run(plain('invoices are due monday'), 'invoice').chunks.length, 1);
+  });
+
+  it('drops the least recently used corpus instead of growing without end', () => {
+    resetIndexCacheForTests();
+    const big = (n: number) => { const r = row(n, `corpus ${n} ${'x'.repeat(9_000_000)}`); r.chunk.content_hash = `big${n}`; return [r]; };
+    for (let n = 0; n < 5; n++) run(big(n), 'corpus');
+    const now = retrieveIndexStats();
+    assert.ok(now.chars <= 32_000_000, `${now.chars} characters kept`);
+    assert.equal(now.entries + now.evictions, 5);
+    resetIndexCacheForTests();
   });
 });

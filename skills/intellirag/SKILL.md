@@ -25,7 +25,7 @@ Answers questions about a codebase or its documentation from the passages that a
 
 ## Prerequisites
 
-The `intellirag` MCP server, with Node 20 or newer. It has no API keys and no other dependencies.
+The `intellirag` MCP server, with Node 20 or newer. It needs no API key and no other dependencies. `EXA_API_KEY` in its `env` adds the `search_web` tool.
 
 ```yaml
 # ~/.hermes/config.yaml
@@ -46,7 +46,8 @@ Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", 
 2. Ask with one `session` id per task: `ask(question, session)`. Reuse the id for follow-ups.
 3. Write the answer only from the returned passages, citing `file › heading`.
 4. If the result says **REFUSED**, tell the user the source doesn't establish it. Don't answer from memory.
-5. Optionally call `feedback(session, ref, helpful)` on a passage, so later follow-ups lean toward the right part of the docs.
+5. If `search_web` is listed, call it after a refusal, with the query and the goal of the search. Say its results come from the web and cite their URLs. They don't change what the source establishes.
+6. Optionally call `feedback(session, ref, helpful)` on a passage, so later follow-ups lean toward the right part of the docs.
 
 ## Quick Reference
 

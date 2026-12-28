@@ -1,7 +1,8 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { repoDefinitions, tarFiles } from "./repo-definitions.server.ts";
+import { tarFiles } from "./repo-archive.server.ts";
+import { repoDefinitions } from "./repo-definitions.server.ts";
 import { leadsFromCode } from "./issue-scout.ts";
 
 const entry = (path: string, text: string, type = "0") => {

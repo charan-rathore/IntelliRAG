@@ -61,7 +61,7 @@ export const MAX_DREAMS_PER_PASSAGE = 3;
 
 /** Keep the newest links, evicting dreams before anything a person said. */
 function trim(asked: AskedAs[]): AskedAs[] {
-  let dreams = asked.filter((a) => a.by === "dream");
+  const dreams = asked.filter((a) => a.by === "dream");
   if (dreams.length > MAX_DREAMS_PER_PASSAGE) {
     const drop = new Set(dreams.slice(0, dreams.length - MAX_DREAMS_PER_PASSAGE));
     asked = asked.filter((a) => !drop.has(a));

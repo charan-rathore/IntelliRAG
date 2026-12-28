@@ -1,0 +1,1414 @@
+{
+ "vite-17467": {
+  "date": "2026-09-10",
+  "sha": "ef0dc17ada53d1169ae5a89cb8f6482831466755",
+  "rows": [
+   [
+    " ",
+    "export function isNodeLikeBuiltin(id: string): boolean {"
+   ],
+   [
+    " ",
+    "  return isBuiltin(nodeLikeBuiltins, id)"
+   ],
+   [
+    " ",
+    "}"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "export function isNodeBuiltin(id: string): boolean {"
+   ],
+   [
+    " ",
+    "  if (id.startsWith(NODE_BUILTIN_NAMESPACE)) return true"
+   ],
+   [
+    " ",
+    "  return nodeBuiltins.includes(id)"
+   ],
+   [
+    " ",
+    "}"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "+",
+    "const inNodeModulesRE = /(?:^|[\\\\/])node_modules(?:[\\\\/]|$)/"
+   ],
+   [
+    "+",
+    ""
+   ],
+   [
+    " ",
+    "export function isInNodeModules(id: string): boolean {"
+   ],
+   [
+    "-",
+    "  return id.includes('node_modules')"
+   ],
+   [
+    "+",
+    "  return inNodeModulesRE.test(id)"
+   ],
+   [
+    " ",
+    "}"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "export function moduleListContains("
+   ],
+   [
+    " ",
+    "  moduleList: string[] | undefined,"
+   ],
+   [
+    " ",
+    "  id: string,"
+   ],
+   [
+    " ",
+    "): boolean | undefined {"
+   ],
+   [
+    " ",
+    "  return moduleList?.some("
+   ],
+   [
+    " ",
+    "    (m) => m === id || id.startsWith(withTrailingSlash(m)),"
+   ],
+   [
+    " ",
+    "  )"
+   ],
+   [
+    " ",
+    "}"
+   ]
+  ],
+  "test": "test('should not match node_modules as part of a directory name', () => {\n  expect(isInNodeModules('/project/node_modules_bug/src/main.js')).toBe(false)\n  expect(isInNodeModules('/project/my_node_modules/src/main.js')).toBe(false)\n  expect(isInNodeModules('/project/src/node_modules.js')).toBe(false)\n  expect(isInNodeModules('C:\\\\node_modules_bug\\\\src\\\\main.js')).toBe(false)\n})"
+ },
+ "pytest-14492": {
+  "date": "2026-05-30",
+  "sha": "f976bb67b293cf358e2fbd0352638e2f5a9da8e0",
+  "rows": [
+   [
+    " ",
+    "    def getargs(self, var: bool = False) -> tuple[str, ...]:"
+   ],
+   [
+    " ",
+    "        \"\"\"Return a tuple with the argument names for the code object."
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        If 'var' is set True also return the names of the variable and"
+   ],
+   [
+    " ",
+    "        keyword arguments when present."
+   ],
+   [
+    " ",
+    "        \"\"\""
+   ],
+   [
+    " ",
+    "        # Handy shortcut for getting args."
+   ],
+   [
+    " ",
+    "        raw = self.raw"
+   ],
+   [
+    " ",
+    "        argcount = raw.co_argcount"
+   ],
+   [
+    " ",
+    "        if var:"
+   ],
+   [
+    "-",
+    "            argcount += raw.co_flags & CO_VARARGS"
+   ],
+   [
+    "-",
+    "            argcount += raw.co_flags & CO_VARKEYWORDS"
+   ],
+   [
+    "+",
+    "            argcount += raw.co_kwonlyargcount"
+   ],
+   [
+    "+",
+    "            argcount += bool(raw.co_flags & CO_VARARGS)"
+   ],
+   [
+    "+",
+    "            argcount += bool(raw.co_flags & CO_VARKEYWORDS)"
+   ],
+   [
+    " ",
+    "        return raw.co_varnames[:argcount]"
+   ]
+  ],
+  "test": "def f5(x, *y, **z):\n    a1 = a2 = a3 = a4 = a5 = a6 = 1  # noqa: F841\n\nc5 = Code.from_function(f5)\nf5(1, 2, 3, z=4)  # cover function body\nassert c5.getargs(var=True) == (\"x\", \"y\", \"z\")"
+ },
+ "p-queue-190": {
+  "date": "2025-09-15",
+  "sha": "439d512cd901adc5c7053745ade15c9048982c53",
+  "rows": [
+   [
+    " ",
+    "  enqueue(run: RunFunction, options?: Partial<PriorityQueueOptions>): void {"
+   ],
+   [
+    "-",
+    "    options = {"
+   ],
+   [
+    "-",
+    "      priority: 0,"
+   ],
+   [
+    "-",
+    "      ...options,"
+   ],
+   [
+    "-",
+    "    };"
+   ],
+   [
+    "+",
+    "    const {"
+   ],
+   [
+    "+",
+    "      priority = 0,"
+   ],
+   [
+    "+",
+    "      id,"
+   ],
+   [
+    "+",
+    "    } = options ?? {};"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    const element = {"
+   ],
+   [
+    "-",
+    "      priority: options.priority,"
+   ],
+   [
+    "-",
+    "      id: options.id,"
+   ],
+   [
+    "+",
+    "      priority,"
+   ],
+   [
+    "+",
+    "      id,"
+   ],
+   [
+    " ",
+    "      run,"
+   ],
+   [
+    " ",
+    "    };"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "-",
+    "    if (this.size === 0 || this.#queue[this.size - 1]!.priority! >= options.priority!) {"
+   ],
+   [
+    "+",
+    "    if (this.size === 0 || this.#queue[this.size - 1]!.priority! >= priority) {"
+   ],
+   [
+    " ",
+    "      this.#queue.push(element);"
+   ],
+   [
+    " ",
+    "      return;"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    const index = lowerBound("
+   ],
+   [
+    " ",
+    "      this.#queue, element,"
+   ],
+   [
+    " ",
+    "      (a: Readonly<PriorityQueueOptions>, b: Readonly<PriorityQueueOptions>) => b.priority! - a.priority!,"
+   ],
+   [
+    " ",
+    "    );"
+   ],
+   [
+    " ",
+    "    this.#queue.splice(index, 0, element);"
+   ],
+   [
+    " ",
+    "  }"
+   ]
+  ],
+  "test": "test('.add() - priority defaults to 0 when undefined', async t => {\n  const result: string[] = [];\n  const queue = new PQueue({concurrency: 1});\n  queue.add(async () => result.push('first'), {priority: undefined});\n  queue.add(async () => result.push('second'), {priority: undefined});\n  queue.add(async () => result.push('priority'), {priority: 1});\n  queue.add(async () => result.push('third'), {priority: undefined});\n  await queue.onEmpty();\n  t.deepEqual(result, ['first', 'priority', 'second', 'third']);\n});"
+ },
+ "pytest-14474": {
+  "date": "2026-05-13",
+  "sha": "984cabfaccf8aa69fe49097ed3d07bd60d05f240",
+  "rows": [
+   [
+    " ",
+    "            elif (quote_char := input[pos]) in (\"'\", '\"'):"
+   ],
+   [
+    " ",
+    "                end_quote_pos = input.find(quote_char, pos + 1)"
+   ],
+   [
+    " ",
+    "                if end_quote_pos == -1:"
+   ],
+   [
+    " ",
+    "                    raise SyntaxError("
+   ],
+   [
+    " ",
+    "                        f'closing quote \"{quote_char}\" is missing',"
+   ],
+   [
+    " ",
+    "                        (FILE_NAME, 1, pos + 1, input),"
+   ],
+   [
+    " ",
+    "                    )"
+   ],
+   [
+    " ",
+    "                value = input[pos : end_quote_pos + 1]"
+   ],
+   [
+    "-",
+    "                if (backslash_pos := input.find(\"\\\\\")) != -1:"
+   ],
+   [
+    "+",
+    "                if (backslash_pos := value.find(\"\\\\\")) != -1:"
+   ],
+   [
+    " ",
+    "                    raise SyntaxError("
+   ],
+   [
+    " ",
+    "                        r'escaping with \"\\\" not supported in marker expression',"
+   ],
+   [
+    "-",
+    "                        (FILE_NAME, 1, backslash_pos + 1, input),"
+   ],
+   [
+    "+",
+    "                        (FILE_NAME, 1, pos + backslash_pos + 1, input),"
+   ],
+   [
+    " ",
+    "                    )"
+   ],
+   [
+    " ",
+    "                yield Token(TokenType.STRING, value, pos)"
+   ],
+   [
+    " ",
+    "                pos += len(value)"
+   ],
+   [
+    " ",
+    "            else:"
+   ],
+   [
+    " ",
+    "                match = re.match(r\"(:?\\w|:|\\+|-|\\.|\\[|\\]|\\\\|/)+\", input[pos:])"
+   ]
+  ],
+  "test": "assert evaluate(r'\\nfoo\\n and mark(x=\"y\")', matcher)\nassert evaluate(r'mark(x=\"y\") and \\nfoo\\n', matcher)\nassert evaluate(r'test\\case and mark(x=\"y\")', matcher)"
+ },
+ "p-queue-255": {
+  "date": "2026-09-27",
+  "sha": "22edad49b42214b9b5add8312391401c063d8b27",
+  "rows": [
+   [
+    " ",
+    "    let taskStarted = false;"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    if (!this.#isPaused) {"
+   ],
+   [
+    " ",
+    "      const now = Date.now();"
+   ],
+   [
+    " ",
+    "      const canInitializeInterval = !this.#isIntervalPausedAt(now);"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "      if (this.#doesIntervalAllowAnother && this.#doesConcurrentAllowAnother) {"
+   ],
+   [
+    " ",
+    "        const job = this.#queue.dequeue()!;"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        if (!this.#isIntervalIgnored) {"
+   ],
+   [
+    " ",
+    "          this.#consumeIntervalSlot(now);"
+   ],
+   [
+    " ",
+    "          this.#scheduleRateLimitUpdate();"
+   ],
+   [
+    " ",
+    "        }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        if (canInitializeInterval) {"
+   ],
+   [
+    " ",
+    "          this.#initializeIntervalIfNeeded();"
+   ],
+   [
+    " ",
+    "        }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "-",
+    "        this.emit('active');"
+   ],
+   [
+    "+",
+    "        // The task is started before the event, so that a listener which enqueues more work sees the"
+   ],
+   [
+    "+",
+    "        // concurrency slot already taken. Emitting first let a listener start a second task past the limit."
+   ],
+   [
+    " ",
+    "        job();"
+   ],
+   [
+    "+",
+    "        this.emit('active');"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        taskStarted = true;"
+   ],
+   [
+    " ",
+    "      }"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    return taskStarted;"
+   ],
+   [
+    " ",
+    "  }"
+   ]
+  ],
+  "test": "queue.on('active', () => {\n  if (!added) {\n    added = true;\n    queue.add(task);\n  }\n});\n\nawait queue.add(task);\nawait queue.onIdle();\n\nassert.strictEqual(maxLive, 1);\nassert.strictEqual(queue.size, 0);"
+ },
+ "vite-23575": {
+  "date": "2026-10-08",
+  "sha": "574d5e351905fe99891364d03c2440531378f7fd",
+  "rows": [
+   [
+    " ",
+    "  const hmrConfig = serverConfig.hmr"
+   ],
+   [
+    " ",
+    "  const wsConfig = serverConfig.ws ? { ...serverConfig.ws } : {}"
+   ],
+   [
+    " ",
+    "  if (hmrConfig) {"
+   ],
+   [
+    " ",
+    "    for (const key of wsOptionKeys) {"
+   ],
+   [
+    " ",
+    "      if (hmrConfig[key] !== undefined) {"
+   ],
+   [
+    " ",
+    "        // @ts-expect-error same value for same key"
+   ],
+   [
+    " ",
+    "        wsConfig[key] ??= hmrConfig[key]"
+   ],
+   [
+    " ",
+    "      }"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    "  }"
+   ],
+   [
+    " ",
+    "  serverConfig.ws = wsConfig"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "-",
+    "  const hmrProxy = hmrConfig || {}"
+   ],
+   [
+    "+",
+    "  const hmrProxy = { ...hmrConfig }"
+   ],
+   [
+    " ",
+    "  for (const key of wsOptionKeys) {"
+   ],
+   [
+    " ",
+    "    Object.defineProperty(hmrProxy, key, {"
+   ],
+   [
+    " ",
+    "      get() {"
+   ],
+   [
+    " ",
+    "        return (serverConfig.ws as Record<string, unknown>)?.[key]"
+   ],
+   [
+    " ",
+    "      },"
+   ],
+   [
+    " ",
+    "      set(newValue) {"
+   ],
+   [
+    " ",
+    "        hmrWsOptionsDeprecationCall()"
+   ],
+   [
+    " ",
+    "        if (typeof serverConfig.ws === 'object') {"
+   ],
+   [
+    " ",
+    "          ;(serverConfig.ws as Record<string, unknown>)[key] = newValue"
+   ],
+   [
+    " ",
+    "        }"
+   ],
+   [
+    " ",
+    "      },"
+   ],
+   [
+    " ",
+    "      configurable: true,"
+   ],
+   [
+    " ",
+    "      enumerable: true,"
+   ],
+   [
+    " ",
+    "    })"
+   ],
+   [
+    " ",
+    "  }"
+   ],
+   [
+    " ",
+    "  serverConfig.hmr = hmrProxy"
+   ],
+   [
+    " ",
+    "}"
+   ]
+  ],
+  "test": "expect(defaults.server.hmr).toEqual({ host: 'localhost' })\nexpect(Object.hasOwn(defaults.server.hmr, 'port')).toBe(false)"
+ },
+ "click-3019": {
+  "date": "2025-07-28",
+  "sha": "812b8000f79c1fbb747a2de5114fc74515558857",
+  "rows": [
+   [
+    " ",
+    "    def prompt_func(text: str) -> str:"
+   ],
+   [
+    " ",
+    "        f = hidden_prompt_func if hide_input else visible_prompt_func"
+   ],
+   [
+    " ",
+    "        try:"
+   ],
+   [
+    " ",
+    "            # Write the prompt separately so that we get nice"
+   ],
+   [
+    " ",
+    "            # coloring through colorama on Windows"
+   ],
+   [
+    "-",
+    "            echo(text.rstrip(\" \"), nl=False, err=err)"
+   ],
+   [
+    "-",
+    "            # Echo a space to stdout to work around an issue where"
+   ],
+   [
+    "+",
+    "            echo(text[:-1], nl=False, err=err)"
+   ],
+   [
+    "+",
+    "            # Echo the last character to stdout to work around an issue where"
+   ],
+   [
+    " ",
+    "            # readline causes backspace to clear the whole line."
+   ],
+   [
+    "-",
+    "            return f(\" \")"
+   ],
+   [
+    "+",
+    "            return f(text[-1:])"
+   ],
+   [
+    " ",
+    "        except (KeyboardInterrupt, EOFError):"
+   ],
+   [
+    " ",
+    "            # getpass doesn't print a newline if the user aborts input with ^C."
+   ],
+   [
+    " ",
+    "            # Allegedly this behavior is inherited from getpass(3)."
+   ],
+   [
+    " ",
+    "            # A doc bug has been filed at https://bugs.python.org/issue24711"
+   ],
+   [
+    " ",
+    "            if hide_input:"
+   ],
+   [
+    " ",
+    "                echo(None, err=err)"
+   ],
+   [
+    " ",
+    "            raise Abort() from None"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    if value_proc is None:"
+   ],
+   [
+    " ",
+    "        value_proc = convert_type(type, default)"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    prompt = _build_prompt("
+   ],
+   [
+    " ",
+    "        text, prompt_suffix, show_default, default, show_choices, type"
+   ],
+   [
+    " ",
+    "    )"
+   ]
+  ],
+  "test": "click.prompt(\"Prompt to stdin with no suffix\", prompt_suffix=\"\")\nout, err = capfd.readouterr()\nassert out == \"Prompt to stdin with no suffix\"\nassert err == \"\""
+ },
+ "ripgrep-2990": {
+  "date": "2025-08-17",
+  "sha": "4df1298127695ed1e76937f16de1a0135677ccf5",
+  "rows": [
+   [
+    " ",
+    "/// The final component of the path, if it is a normal file."
+   ],
+   [
+    " ",
+    "///"
+   ],
+   [
+    "-",
+    "/// If the path terminates in `.`, `..`, or consists solely of a root of"
+   ],
+   [
+    "-",
+    "/// prefix, file_name will return None."
+   ],
+   [
+    "+",
+    "/// If the path terminates in `..`, or consists solely of a root of prefix,"
+   ],
+   [
+    "+",
+    "/// file_name will return `None`."
+   ],
+   [
+    " ",
+    "pub(crate) fn file_name<'a>(path: &Cow<'a, [u8]>) -> Option<Cow<'a, [u8]>> {"
+   ],
+   [
+    "-",
+    "    if path.last_byte().map_or(true, |b| b == b'.') {"
+   ],
+   [
+    "+",
+    "    if path.is_empty() {"
+   ],
+   [
+    " ",
+    "        return None;"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    "    let last_slash = path.rfind_byte(b'/').map(|i| i + 1).unwrap_or(0);"
+   ],
+   [
+    "-",
+    "    Some(match *path {"
+   ],
+   [
+    "+",
+    "    let got = match *path {"
+   ],
+   [
+    " ",
+    "        Cow::Borrowed(path) => Cow::Borrowed(&path[last_slash..]),"
+   ],
+   [
+    " ",
+    "        Cow::Owned(ref path) => {"
+   ],
+   [
+    " ",
+    "            let mut path = path.clone();"
+   ],
+   [
+    " ",
+    "            path.drain_bytes(..last_slash);"
+   ],
+   [
+    " ",
+    "            Cow::Owned(path)"
+   ],
+   [
+    " ",
+    "        }"
+   ],
+   [
+    "-",
+    "    })"
+   ],
+   [
+    "+",
+    "    };"
+   ],
+   [
+    "+",
+    "    if got == &b\"..\"[..] {"
+   ],
+   [
+    "+",
+    "        return None;"
+   ],
+   [
+    "+",
+    "    }"
+   ],
+   [
+    "+",
+    "    Some(got)"
+   ],
+   [
+    " ",
+    "}"
+   ]
+  ],
+  "test": "// This used to ignore the glob given and included `asdf./foo` in output.\nlet got = dir.command().args(&[\"--files\", \"-g\", \"!asdf./\"]).stdout();\neqnice!(\"asdf/foo\\n\", got);"
+ },
+ "pytest-14189": {
+  "date": "2026-03-13",
+  "sha": "4b9e03a813330bee30c50b184f69c4f29be3274b",
+  "rows": [
+   [
+    " ",
+    "    @contextmanager"
+   ],
+   [
+    " ",
+    "    def filtering(self, filter_: logging.Filter) -> Generator[None]:"
+   ],
+   [
+    " ",
+    "        \"\"\"Context manager that temporarily adds the given filter to the caplog's"
+   ],
+   [
+    " ",
+    "        :meth:`handler` for the 'with' statement block, and removes that filter at the"
+   ],
+   [
+    " ",
+    "        end of the block."
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        :param filter_: A custom :class:`logging.Filter` object."
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "        .. versionadded:: 7.5"
+   ],
+   [
+    " ",
+    "        \"\"\""
+   ],
+   [
+    "-",
+    "        self.handler.addFilter(filter_)"
+   ],
+   [
+    "+",
+    "        already_present = filter_ in self.handler.filters"
+   ],
+   [
+    "+",
+    "        if not already_present:"
+   ],
+   [
+    "+",
+    "            self.handler.addFilter(filter_)"
+   ],
+   [
+    " ",
+    "        try:"
+   ],
+   [
+    " ",
+    "            yield"
+   ],
+   [
+    " ",
+    "        finally:"
+   ],
+   [
+    "-",
+    "            self.handler.removeFilter(filter_)"
+   ],
+   [
+    "+",
+    "            if not already_present:"
+   ],
+   [
+    "+",
+    "                self.handler.removeFilter(filter_)"
+   ]
+  ],
+  "test": "with caplog.filtering(no_capture_filter):  # type: ignore[arg-type]\n    logger.warning(\"Will not be captured\")\n    with caplog.filtering(no_capture_filter):  # type: ignore[arg-type]\n        logger.warning(\"Will also not be captured\")\n    logger.warning(\"Should not be captured either\")\n\nassert caplog.records == []"
+ },
+ "pytest-719": {
+  "date": "2026-01-29",
+  "sha": "3fc824a62cd5f724ff2ae9a3aff721cee7cb4cbf",
+  "rows": [
+   [
+    " ",
+    "    @staticmethod"
+   ],
+   [
+    " ",
+    "    def _parse_parametrize_args("
+   ],
+   [
+    " ",
+    "        argnames: str | Sequence[str],"
+   ],
+   [
+    " ",
+    "        argvalues: Iterable[ParameterSet | Sequence[object] | object],"
+   ],
+   [
+    " ",
+    "        *args,"
+   ],
+   [
+    " ",
+    "        **kwargs,"
+   ],
+   [
+    " ",
+    "    ) -> tuple[Sequence[str], bool]:"
+   ],
+   [
+    " ",
+    "        if isinstance(argnames, str):"
+   ],
+   [
+    "+",
+    "            # A trailing comma indicates tuple-style: \"arg,\" is equivalent to (\"arg\",)"
+   ],
+   [
+    "+",
+    "            # In this case, argvalues should be a list of tuples, not wrapped values."
+   ],
+   [
+    "+",
+    "            # See https://github.com/pytest-dev/pytest/issues/719"
+   ],
+   [
+    "+",
+    "            has_trailing_comma = argnames.rstrip().endswith(\",\")"
+   ],
+   [
+    " ",
+    "            argnames = [x.strip() for x in argnames.split(\",\") if x.strip()]"
+   ],
+   [
+    "-",
+    "            force_tuple = len(argnames) == 1"
+   ],
+   [
+    "+",
+    "            force_tuple = len(argnames) == 1 and not has_trailing_comma"
+   ],
+   [
+    " ",
+    "        else:"
+   ],
+   [
+    " ",
+    "            force_tuple = False"
+   ],
+   [
+    " ",
+    "        return argnames, force_tuple"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    @staticmethod"
+   ],
+   [
+    " ",
+    "    def _parse_parametrize_parameters("
+   ],
+   [
+    " ",
+    "        argvalues: Iterable[ParameterSet | Sequence[object] | object],"
+   ],
+   [
+    " ",
+    "        force_tuple: bool,"
+   ],
+   [
+    " ",
+    "    ) -> list[ParameterSet]:"
+   ],
+   [
+    " ",
+    "        return ["
+   ],
+   [
+    " ",
+    "            ParameterSet.extract_from(x, force_tuple=force_tuple) for x in argvalues"
+   ]
+  ],
+  "test": "# String with trailing comma: should behave like tuple form\nmetafunc = self.Metafunc(func)\nmetafunc.parametrize(\"arg,\", scenarios)\nassert metafunc._calls[0].params == {\"arg\": \"a\"}\nassert metafunc._calls[1].params == {\"arg\": \"b\"}"
+ },
+ "cli-2433": {
+  "date": "2026-09-19",
+  "sha": "3b4e832cc97a6be6e440bd1cbf21bb60f57223f6",
+  "rows": [
+   [
+    " ",
+    "    numMinuses := 1"
+   ],
+   [
+    " ",
+    "    // this is same as firstArg == \"-\""
+   ],
+   [
+    " ",
+    "    if len(firstArg) == 1 {"
+   ],
+   [
+    " ",
+    "      posArgs = append(posArgs, firstArg)"
+   ],
+   [
+    " ",
+    "      break"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    shortOptionHandling := cmd.useShortOptionHandling()"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    // stop parsing -- as short flags"
+   ],
+   [
+    " ",
+    "    if firstArg[1] == '-' {"
+   ],
+   [
+    " ",
+    "      numMinuses++"
+   ],
+   [
+    " ",
+    "      shortOptionHandling = false"
+   ],
+   [
+    "-",
+    "    } else if !unicode.IsLetter(rune(firstArg[1])) {"
+   ],
+   [
+    "+",
+    "    } else if firstRune, _ := utf8.DecodeRuneInString(firstArg[1:]); !unicode.IsLetter(firstRune) {"
+   ],
+   [
+    " ",
+    "      // this is not a flag"
+   ],
+   [
+    " ",
+    "      tracef(\"parseFlags not a unicode letter. Stop parsing\")"
+   ],
+   [
+    " ",
+    "      posArgs = append(posArgs, rargs...)"
+   ],
+   [
+    " ",
+    "      return &stringSliceArgs{posArgs}, nil"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    tracef(\"parseFlags (shortOptionHandling=%[1]q)\", shortOptionHandling)"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    flagName := firstArg[numMinuses:]"
+   ],
+   [
+    " ",
+    "    flagVal := \"\""
+   ]
+  ],
+  "test": "require.NoError(t, cmd.Run(buildTestContext(t), []string{\"app\", \"-\" + name, \"value\", \"operand\"}))\nassert.Equal(t, \"value\", value)\nassert.Equal(t, []string{\"operand\"}, args)"
+ },
+ "cobra-2257": {
+  "date": "2026-04-24",
+  "sha": "746ef07158728502482cea9f880a6f4b21ef29a9",
+  "rows": [
+   [
+    " ",
+    "func (c *Command) getCompletions(args []string) (*Command, []Completion, ShellCompDirective, error) {"
+   ],
+   [
+    " ",
+    "  // The last argument, which is not completely typed by the user,"
+   ],
+   [
+    " ",
+    "  // should not be part of the list of arguments"
+   ],
+   [
+    " ",
+    "  toComplete := args[len(args)-1]"
+   ],
+   [
+    "-",
+    "  trimmedArgs := args[:len(args)-1]"
+   ],
+   [
+    "+",
+    "  // Copy trimmedArgs to a new slice to avoid mutating the caller's"
+   ],
+   [
+    "+",
+    "  // backing array (which may be os.Args) when later appending \"--\"."
+   ],
+   [
+    "+",
+    "  trimmedArgs := make([]string, len(args)-1)"
+   ],
+   [
+    "+",
+    "  copy(trimmedArgs, args[:len(args)-1])"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "  var finalCmd *Command"
+   ],
+   [
+    " ",
+    "  var finalArgs []string"
+   ],
+   [
+    " ",
+    "  var err error"
+   ],
+   [
+    " ",
+    "  // Find the real command for which completion must be performed"
+   ],
+   [
+    " ",
+    "  // check if we need to traverse here to parse local flags on parent commands"
+   ],
+   [
+    " ",
+    "  if c.Root().TraverseChildren {"
+   ],
+   [
+    " ",
+    "    finalCmd, finalArgs, err = c.Root().Traverse(trimmedArgs)"
+   ],
+   [
+    " ",
+    "  } else {"
+   ],
+   [
+    " ",
+    "    // For Root commands that don't specify any value for their Args fields, when we call"
+   ],
+   [
+    " ",
+    "    // Find(), if those Root commands don't have any sub-commands, they will accept arguments."
+   ],
+   [
+    " ",
+    "    // However, because we have added the __complete sub-command in the current code path, the"
+   ],
+   [
+    " ",
+    "    // call to Find() -> legacyArgs() will return an error if there are any arguments."
+   ],
+   [
+    " ",
+    "    // To avoid this, we first remove the __complete command to get back to having no sub-commands."
+   ],
+   [
+    " ",
+    "    rootCmd := c.Root()"
+   ],
+   [
+    " ",
+    "    if len(rootCmd.Commands()) == 1 {"
+   ],
+   [
+    " ",
+    "      rootCmd.RemoveCommand(c)"
+   ],
+   [
+    " ",
+    "    }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "    finalCmd, finalArgs, err = rootCmd.Find(trimmedArgs)"
+   ],
+   [
+    " ",
+    "  }"
+   ],
+   [
+    " ",
+    "  if err != nil {"
+   ],
+   [
+    " ",
+    "    // Unable to find the real command. E.g., <program> someInvalidCmd <TAB>"
+   ],
+   [
+    " ",
+    "    return c, []Completion{}, ShellCompDirectiveDefault, fmt.Errorf(\"unable to find a command for arguments: %v\", trimmedArgs)"
+   ],
+   [
+    " ",
+    "  }"
+   ],
+   [
+    " ",
+    "  finalCmd.ctx = c.ctx"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "  // These flags are normally added when `execute()` is called on `finalCmd`,"
+   ],
+   [
+    " ",
+    "  // however, when doing completion, we don't call `finalCmd.execute()`."
+   ],
+   [
+    " ",
+    "  // Let's add the --help and --version flag ourselves but only if the finalCmd"
+   ],
+   [
+    " ",
+    "  // has not disabled flag parsing; if flag parsing is disabled, it is up to the"
+   ],
+   [
+    " ",
+    "  // finalCmd itself to handle the completion of *all* flags."
+   ],
+   [
+    " ",
+    "  if !finalCmd.DisableFlagParsing {"
+   ],
+   [
+    " ",
+    "    finalCmd.InitDefaultHelpFlag()"
+   ],
+   [
+    " ",
+    "    finalCmd.InitDefaultVersionFlag()"
+   ],
+   [
+    " ",
+    "  }"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "  // Check if we are doing flag value completion before parsing the flags."
+   ],
+   [
+    " ",
+    "  // This is important because if we are completing a flag value, we need to also"
+   ],
+   [
+    " ",
+    "  // remove the flag name argument from the list of finalArgs or else the parsing"
+   ],
+   [
+    " ",
+    "  // could fail due to an invalid value (incomplete) for the flag."
+   ],
+   [
+    " ",
+    "  flag, finalArgs, toComplete, flagErr := checkIfFlagCompletion(finalCmd, finalArgs, toComplete)"
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    " ",
+    "  // Check if interspersed is false or -- was set on a previous arg."
+   ],
+   [
+    " ",
+    "  // This works by counting the arguments. Normally -- is not counted as arg but"
+   ],
+   [
+    " ",
+    "  // if -- was already set or interspersed is false and there is already one arg then"
+   ],
+   [
+    " ",
+    "  // the extra added -- is counted as arg."
+   ],
+   [
+    " ",
+    "  flagCompletion := true"
+   ],
+   [
+    " ",
+    "  _ = finalCmd.ParseFlags(append(finalArgs, \"--\"))"
+   ]
+  ],
+  "test": "if os.Args[2] != \"x\" {\n  t.Errorf(\"os.Args[2] was mutated: expected %q, got %q\", \"x\", os.Args[2])\n}"
+ }
+}

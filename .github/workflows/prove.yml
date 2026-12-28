@@ -1,0 +1,28 @@
+# Our own pull requests get the check we offer other people. It reports, and never blocks.
+name: Prove the test
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: web
+      - uses: ./integrations/prove
+        env:
+          TSX_TSCONFIG_PATH: web/tsconfig.json
+        with:
+          run: web/node_modules/.bin/tsx --test {tests}

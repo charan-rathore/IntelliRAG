@@ -44,5 +44,5 @@ test('favicon keeps its dark brand tile', () => {
   // dark. Pin the shipped tile and highlighter colours.
   const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
   assert.ok(svg.includes('#0a0a0b'), 'favicon lost its dark brand tile');
-  assert.ok(svg.includes('#f3e15a'), 'favicon lost its highlighter');
+  assert.ok(svg.includes('#39d353'), 'favicon lost its highlighter');
 });

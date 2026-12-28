@@ -4,9 +4,10 @@
  */
 import { GithubApiError } from "./github";
 import { leadsFromCode, type FileLead } from "./issue-scout";
-import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult } from "./issue-scout-run";
+import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult, type Shelf } from "./issue-scout-run";
 import { repoDefinitions } from "./repo-definitions.server";
-import { tavilyCallsPerRun, tavilyKey, tavilySearch } from "./tavily.server";
+import { callsPerRun, webSearch } from "../web-search";
+import { errorSeenBefore } from "../web-search/objectives";
 
 export { guessTestCommand, parseRepoInput } from "./issue-scout-run";
 
@@ -15,14 +16,21 @@ const fromCode: ScoutHelp["fromCode"] = async (owner, repo, branch, asks) => {
   return code && asks.map((a) => leadsFromCode(a, a.named, code));
 };
 
-export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Record<string, string | undefined> }): Promise<ScoutResult> {
-  const { env = process.env, ...rest } = input, key = tavilyKey(env);
-  return run(rest, { fromCode, ...(key ? { search: { calls: tavilyCallsPerRun(env), run: (q: string) => tavilySearch(q, key, { maxResults: 3 }) } } : {}) });
+export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Record<string, string | undefined>; shelf?: Shelf }): Promise<ScoutResult> {
+  const { env = process.env, shelf, ...rest } = input, web = webSearch(env), target = parseRepoInput(rest.repo);
+  return run(rest, {
+    fromCode,
+    shelf,
+    prepare: (owner, repo, branch) => void repoDefinitions(owner, repo, branch),
+    ...(web && target ? { search: { calls: callsPerRun(env), run: (error: string) => web.search(errorSeenBefore(`${target.owner}/${target.repo}`, error)) } } : {}),
+  });
 }
 
 /** Answers for public repositories, kept a few minutes, and longer for when GitHub won't answer. Never one made for a person. */
 const FRESH_MS = 10 * 60_000, STALE_MS = 24 * 3_600_000, KEEP = 60;
-const kept = new Map<string, { at: number; result: ScoutResult }>();
+const kept = new Map<string, { at: number; result: ScoutResult }>(), shelf: Shelf = new Map();
+/** For the tests, which reuse the names of projects. */
+export const forget = () => { kept.clear(); shelf.clear(); };
 
 const none = { "Cache-Control": "no-store" };
 /** A lead as the browser sends it back, or nothing. */
@@ -76,7 +84,7 @@ export async function handleIssuesRequest(
   const was = key ? kept.get(key) : undefined;
   if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: none });
   try {
-    const result = await scoutRepository({ repo, user, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env });
+    const result = await scoutRepository({ repo, user, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf });
     if (key) { kept.delete(key); kept.set(key, { at: Date.now(), result }); for (const old of kept.keys()) { if (kept.size <= KEEP) break; kept.delete(old); } }
     return Response.json(result, { headers: none });
   } catch (error) {
@@ -91,7 +99,9 @@ export async function handleIssuesRequest(
           ? "That repository doesn't exist or isn't public."
           : limited
             ? "GitHub's rate limit was hit. Try again in a few minutes."
-            : `GitHub returned HTTP ${error.status}.`;
+            : error.status === 504
+              ? "GitHub took too long to answer. Try again in a minute."
+              : `GitHub returned HTTP ${error.status}.`;
       return Response.json(
         { error: message, ...(limited ? { code: "rate_limited" } : {}) },
         { status: error.status === 404 ? 404 : 502, headers: { "Cache-Control": "no-store" } },

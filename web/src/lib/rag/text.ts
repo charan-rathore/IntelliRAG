@@ -1,6 +1,8 @@
 // Marks belong to a preceding letter/number. NFC cannot compose many Indic
 // vowel signs, viramas or Arabic marks; dropping them changes word identity.
 // Requiring a base character also keeps orphan marks out of the vocabulary.
+/** The same letters and digits when there are no others, without looking up Unicode properties. */
+const ASCII_TOKEN = /[a-z0-9]+/g;
 const TOKEN_PATTERN = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
 
 export const QUERY_STOPWORDS = new Set([
@@ -140,12 +142,36 @@ export function tokenize(text: string): string[] {
   // a composed-form query never matches it. Same word, same tokens.
   // Pure-ASCII text cannot change under NFC (every combining mark is
   // non-ASCII), so the common case skips the normalization scan.
-  const prepared = /[\u0080-\uFFFF]/.test(text) ? text.normalize("NFC") : text;
-  return prepared.toLowerCase().match(TOKEN_PATTERN) ?? [];
+  if (!/[\u0080-\uFFFF]/.test(text)) return text.toLowerCase().match(ASCII_TOKEN) ?? [];
+  const runs = text.normalize("NFC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  return UNSPACED.test(text) ? runs.flatMap(wordsInRun) : runs;
 }
 
+/** Scripts that don't put spaces between words, so one "token" would be the whole sentence. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+let segmenter: Intl.Segmenter | null | undefined;
+/** The words in such a run, by the dictionary every current browser and Node carry. Without one, its character pairs. */
+function wordsInRun(run: string): string[] {
+  if (!UNSPACED.test(run)) return [run];
+  if (segmenter === undefined) segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("zh", { granularity: "word" }) : null;
+  if (!segmenter) return pairs([...run]);
+  const out: string[] = [];
+  // Newer words ("插件", plugin) aren't in the dictionary and come back as single characters: take those in pairs.
+  let loose: string[] = [];
+  for (const { segment } of segmenter.segment(run)) {
+    if ([...segment].length === 1) { loose.push(segment); continue; }
+    out.push(...pairs(loose), segment); loose = [];
+  }
+  return [...out, ...pairs(loose)];
+}
+const pairs = (chars: string[]) => (chars.length < 3 ? (chars.length ? [chars.join("")] : []) : chars.slice(1).map((c, i) => chars[i]! + c));
+
+/** Words that ask, in Chinese and Japanese: they say nothing about the subject. */
+const ASKING = new Set("请问 如何 怎么 怎样 怎麼 什么 什麼 哪里 哪儿 哪个 哪些 为什么 是否 可以 能否 能够 需要 我们 你们 他们 这个 那个 这里 一个 没有 有没有 多少 多久 时候 です ます ください する して した され から まで こと もの これ それ どこ どう どの どれ いつ なに 何 どうやって どのように 方法 できます でき ますか です か".split(" "));
+
 export function stemToken(token: string): string {
-  if (token.length < 5) return token;
+  // The operating system isn't more than one window ("rolling window", "context window").
+  if (token.length < 5 || token === "windows") return token;
   if (token.endsWith("ing") && token.length > 6) return token.slice(0, -3);
   if (token.endsWith("ers") && token.length > 6) return token.slice(0, -1);
   if (token.endsWith("ies") && token.length > 5) return `${token.slice(0, -3)}y`;
@@ -160,10 +186,15 @@ export function stemToken(token: string): string {
   return token;
 }
 
+/** The word a token counts as, or null when it says nothing about the text. */
+export function contentToken(token: string): string | null {
+  return token.length > 1 && !QUERY_STOPWORDS.has(token) && !ASKING.has(token) ? stemToken(token) : null;
+}
+
 export function contentTokens(text: string): string[] {
-  return tokenize(text)
-    .filter((t) => t.length > 1 && !QUERY_STOPWORDS.has(t))
-    .map(stemToken);
+  const out: string[] = [];
+  for (const token of tokenize(text)) { const word = contentToken(token); if (word !== null) out.push(word); }
+  return out;
 }
 
 export function bigrams(tokens: string[]): string[] {
@@ -194,7 +225,7 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /** Repair obvious typos against the corpus vocabulary (distance 1, or 2 for long tokens). */
-export function expandTypos(queryTokens: string[], vocab: Set<string>): string[] {
+export function expandTypos(queryTokens: string[], vocab: ReadonlySet<string>): string[] {
   const extra: string[] = [];
   for (const raw of queryTokens) {
     if (vocab.has(raw) || raw.length < 5) continue;
@@ -218,7 +249,7 @@ export function expandTypos(queryTokens: string[], vocab: Set<string>): string[]
   return extra;
 }
 
-export function tokenSetMatches(queryToken: string, doc: Set<string>): boolean {
+export function tokenSetMatches(queryToken: string, doc: ReadonlySet<string>): boolean {
   if (doc.has(queryToken)) return true;
   const stemmed = stemToken(queryToken);
   if (doc.has(stemmed)) return true;

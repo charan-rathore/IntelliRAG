@@ -103,7 +103,8 @@ export function IssueTrail() {
         .sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
       const to = panel.current;
       if (!from || !to || window.matchMedia("(max-width: 1080px)").matches) return setThread(null);
-      const o = el.getBoundingClientRect(), rects = from.getClientRects(), a = rects[0]!, b = to.getBoundingClientRect();
+      const o = el.getBoundingClientRect(), rects = from.getClientRects(), a = rects[0], b = to.getBoundingClientRect();
+      if (!a) return; // folded away: nothing to draw between
       // It leaves from the report's edge, so it never crosses the reporter's words.
       const x0 = el.firstElementChild!.getBoundingClientRect().right - o.left + 10, y0 = a.top + a.height / 2 - o.top, x1 = b.left - o.left, y1 = b.top - o.top + 26;
       const reach = (x1 - x0) * 0.6;

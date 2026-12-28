@@ -12,6 +12,8 @@ import { shippedFix,
   issuesFixedBy,
   isCodePath,
   isProgramOutput,
+  issueKind,
+  leadsFromCode,
 } from "./issue-scout.ts";
 
 const NOW = new Date("2026-12-16T00:00:00Z");
@@ -310,9 +312,14 @@ describe("issues someone is already fixing", () => {
 
   it("warns when the reporter offers the fix, but not over an unticked box in a template", () => {
     const said = (body: string) => rankIssues([issue({ body })], null, {}, now)[0]!.reasons.some((r) => /ask in the thread/.test(r.text));
-    assert.equal(said("I have a fix with a test and can open a PR."), true);
+    assert.equal(said("I can open a PR for this if you like."), true);
+    // A fix that's already written is more than an offer: see issue-real-run.test.ts.
+    assert.equal(rankIssues([issue({ body: "I have a fix with a test and can open a PR." })], null, {}, now)[0]!.pickable, false);
     assert.equal(said("- [x] I'm willing to submit a PR"), true);
     assert.equal(said("- [ ] I'm willing to submit a PR"), false);
+    // How people really put it, in 4,339 reports from 60 projects.
+    for (const b of ["I would be happy to submit a PR to fix this.", "Splitting on `;` would fix it. Happy to send a PR.", "I would be happy to implement the fix once assigned.", "I\u2019d be happy to contribute a PR.", "I\u2019m interested in contributing a fix, and would like some guidance on where to start.", "### Would you like to implement a fix?\n\nYes"]) assert.equal(said(b), true, b);
+    for (const b of ["### Would you like to implement a fix?\n\nNo", "### Would you like to implement a fix?\n\n_No response_", "<!-- Happy to send a PR? Say so. -->", "Would be great if somebody could send a PR.", "We are happy to review a PR."]) assert.equal(said(b), false, b);
   });
 
   it("puts an issue set aside for newcomers first for someone new", () => {
@@ -346,5 +353,107 @@ describe("what someone new is offered first", () => {
   it("knows a notebook's traceback is output, not something to run", () => {
     assert.equal(isProgramOutput("---------------------------\nAttributeError                            Traceback (most recent call last)\n--> 374         all_columns = X.columns"), true);
     assert.equal(isProgramOutput("from sklearn import x\nx.fit()"), false);
+  });
+});
+
+// Found on 25 December 2026 by running the live finder on urwid and pytest.
+describe("an issue that isn't a bug", () => {
+  const now = new Date("2026-12-23T00:00:00Z");
+  const make = (title: string, labels: string[] = [], over: object = {}) => ({ number: 1, title, body: "", url: "u", labels, comments: 0, createdAt: "2026-12-20T00:00:00Z", updatedAt: "2026-12-20T00:00:00Z", assignees: [], author: "a", ...over });
+
+  it("goes by the title's tag before a word further on", () => {
+    const kinds: Array<[string, string[], string]> = [
+      ["[Feature] Optional portable Edit regression traces", [], "feature"],
+      ["DOC: Broken links in documentation", ["Docs"], "docs"],
+      ["[Doc]: Broken links to fix in docs", ["Documentation"], "docs"],
+      ["[Bug]: The width of arrow is wrong", ["Documentation"], "bug"],
+      ["BUG: Scatter plot has a hardcoded default value", ["Enhancement"], "bug"],
+      ["Tooltip has no grey background", ["bug", "enhancement"], "bug"],
+      ["Full diff thinks ANY fails equality check", ["type: enhancement"], "feature"],
+      ["[Question] A better approach for keypress?", ["Feature"], "question"],
+      ["🚀 Roadmap", [], "feature"],
+      ["Animation.cancel_all(None, property) crashes in a Sequence", [], "bug"],
+      ["Helper function returns the wrong value", [], "bug"],
+      ["Document upload times out", [], "unclear"],
+      ["Featured images are cropped", [], "unclear"],
+    ];
+    for (const [title, labels, kind] of kinds) assert.equal(issueKind({ title, labels }), kind, title);
+  });
+
+  it("never calls a request a bug, and puts real bugs first for someone new", () => {
+    const [first, second] = rankIssues([make("[Feature] Portable regression traces", [], { number: 1 }), make("parse crashes", [], { number: 2 })], null, {}, now, true);
+    assert.equal(first!.issue.number, 2);
+    const said = second!.reasons.map((r) => r.text).join(" ");
+    assert.doesNotMatch(said, /It's a bug|steps or a code snippet/);
+    assert.match(said, /asks for something new/);
+  });
+
+  it("asks before building a request, unless a label already says yes", () => {
+    const plan = (labels: string[]) => buildGuide(rankIssues([make("[Feature] deque support", labels)], null, {}, now)[0]!, [], [], "pytest");
+    assert.equal(plan([])[0]!.title, "Ask before you build");
+    assert.equal(plan(["help wanted"])[0]!.title, "Say how you'd do it");
+    assert.ok(plan([]).every((g) => !/reproduc/i.test(g.title + g.detail)));
+  });
+
+  it("sends a docs issue to the page, not to a failing test", () => {
+    const report = make("DOC: broken links in install guide", ["Docs"]), files = ["pkg/install.py", "doc/install.rst"];
+    const leads = locateFiles(report, files);
+    assert.equal(leads[0]!.path, "doc/install.rst");
+    assert.ok(buildGuide(rankIssues([report], null, {}, now)[0]!, leads, files, "pytest").every((g) => !/failing test/.test(g.title + g.detail)));
+  });
+
+  it("doesn't offer a question as something to fix", () => {
+    assert.equal(rankIssues([make("[Question] How do I bind a key?")], null, {}, now)[0]!.pickable, false);
+  });
+
+  it("doesn't match the tag, or GitHub's own templates, to a file", () => {
+    assert.deepEqual(locateFiles(make("[Feature] Faster startup"), [".github/ISSUE_TEMPLATE/feature_request.md", "src/feature_flags.py"]), []);
+  });
+});
+
+describe("what a name in a traceback is worth", () => {
+  const code = { definedIn: (n: string) => (({ basename: ["src/path.py"], file: ["src/path.py"], parse_headers: ["src/headers.py"] }) as Record<string, string[]>)[n] ?? [] };
+  it("skips ordinary words, and keeps names and words set as code", () => {
+    assert.deepEqual(leadsFromCode({ title: "Fails at random", body: "os.path.basename(x) and file(y)" }, [], code), []);
+    assert.equal(leadsFromCode({ title: "Fails", body: "parse_headers(x)" }, [], code)[0]!.path, "src/headers.py");
+    assert.equal(leadsFromCode({ title: "Fails", body: "calling `basename` twice" }, [], code)[0]!.path, "src/path.py");
+  });
+  it("gives the line of a stack frame, and never cuts a path in half", () => {
+    const why = locateFiles({ title: "x", body: 'File "/home/someone/.local/lib/python3.11/site-packages/kivy/uix/behaviors/focus.py", line 481, in f' }, ["kivy/uix/behaviors/focus.py"])[0]!.why;
+    assert.equal(why, "it's in the stack trace, line 481");
+  });
+});
+
+describe("what to run, and what was only printed", () => {
+  // ray-project/ray#64854, shortened.
+  const RAY = "### What happened\n\nread_delta gives the wrong schema.\n\n## Observed Schema (excerpt)\n\n```\nis_2_way    bool   <- last logical name\ncol-4d01    double <- should be a logical name\n```\n\n## Further diagnostics\n\nWe supplied a schema on read:\n\n```python\nds = ds.rename_columns(col_map)\n```\n\n### Reproduction script\n\nNontrivial to reproduce in isolation, it needs a table with column mapping turned on.\n";
+  it("takes a block under 'Observed' as output", () => {
+    const r = extractRepro(RAY);
+    assert.deepEqual(r.codeBlocks, ["ds = ds.rename_columns(col_map)"]);
+    assert.equal(r.outputs.length, 1);
+  });
+  it("quotes what the reporter wrote where the steps go, rather than a workaround from further up", () => {
+    const s = rankIssues([issue({ title: "read_delta gives the wrong schema", body: RAY, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /in their own words: “Nontrivial to reproduce in isolation/);
+  });
+  it("sends you to the reporter's own example when that's all they gave", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n\nhttps://github.com/jalik/vite-proxy-bug\n\n### Logs\n\n_No response_", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /^The reporter made an example that shows it: https:\/\/github\.com\/jalik\/vite-proxy-bug\nOpen it/);
+  });
+  it("doesn't take a manifest's list items for steps, and says which error to look for", () => {
+    // kubernetes-client/python#2380, shortened.
+    const body = "**How to reproduce it**:\n```yaml\nversions:\n- name: v1alpha1\n  served: true\n```\n```python\napi.get_namespaced_custom_object('g', 'v1', 'default', 'podr', 'hello')\n```\n\nTraceback (most recent call last):\n  File \"x.py\", line 1\nkubernetes.client.exceptions.ApiException: (404)\n";
+    const r = extractRepro(body);
+    assert.deepEqual(r.steps, []);
+    const s = rankIssues([issue({ body, labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /You should see: kubernetes\.client\.exceptions\.ApiException: \(404\)/);
+  });
+  it("cuts a long snippet between lines", () => {
+    const s = rankIssues([issue({ body: "### Reproduction\n```python\n" + "value = compute(1)\n".repeat(80) + "```", labels: ["bug"] })], null, {}, NOW)[0]!;
+    const step = buildGuide(s, [], [], null).find((g) => g.title === "Reproduce it by hand")!;
+    assert.match(step.detail, /value = compute\(1\)\n…the rest is in the issue\n```/);
   });
 });

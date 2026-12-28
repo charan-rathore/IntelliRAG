@@ -4,8 +4,10 @@ import { Wordmark } from "@/components/brand/wordmark";
 import { EvidenceDesk } from "./evidence-desk";
 import { SiteBar } from "@/components/site-bar";
 import { Hero } from "./hero";
+import { More } from "./more";
+import { EightTabs } from "./tabs";
 import { Evals } from "./evals";
-import { WorksWith } from "./bento";
+import { WorksWith } from "./works-with";
 import { Band, Journey, Win } from "./squares/blocks";
 import { Spine } from "./squares/spine";
 import { Closing, Proof } from "./proof";
@@ -35,16 +37,14 @@ export function Landing() {
         <Hero />
         <WorksWith />
         <Journey />
-        <OnCode />
-        <IssueTrail />
-        <Proof />
-        <details className="pr">
-          <summary>See every run, and the ideas that lost</summary>
-          <Evals />
-          <Tried />
-        </details>
-        <Agents />
-        <Faq />
+        <EightTabs />
+        <More items={[
+          { id: "bug", label: "A real bug, traced", body: <IssueTrail /> },
+          { id: "choose", label: "How it chooses", body: <OnCode /> },
+          { id: "scores", label: "How often it's right", body: <><Proof /><details className="pr"><summary>See every run, and the ideas that lost</summary><Evals /><Tried /></details></> },
+          { id: "agent", label: "In your agent", body: <Agents /> },
+          { id: "questions", label: "Questions", body: <Faq /> },
+        ]} />
         <Closing />
       </main>
       <Footer />
@@ -179,6 +179,7 @@ function Footer() {
         <nav aria-label="Product">
           <p className="lp-foot-h">Product</p>
           <a href="/ask">Ask a repo</a>
+          <a href="/practice">Practice</a>
           <a href="/issues">Find an issue</a>
           <a href="/first-contribution">First pull request</a>
           <a href="/lab">The lab</a>

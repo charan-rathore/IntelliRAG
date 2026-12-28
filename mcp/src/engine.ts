@@ -4,11 +4,13 @@
  * without a model: an agent is the model, so it gets the evidence, the
  * question terms nothing covers, and a refusal when nothing supports an answer.
  */
+import { plainQuestion } from "../../web/src/lib/rag/plain-question";
 import { retrieveFromRows } from "../../web/src/lib/rag/retrieve-core";
 import { buildIdf, type IdF } from "../../web/src/lib/rag/ranking";
 import { mustRefuse, planTurn, type SessionTurn, type TurnPlan } from "../../web/src/lib/rag/session-intent";
 import type { Corpus } from "./corpus";
 import { emptyExperience, recordExperience, type ExperienceLog } from "../../web/src/lib/rag/experience";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -20,11 +22,16 @@ import { join } from "node:path";
  */
 const HOME = process.env.INTELLIRAG_HOME || join(homedir(), ".intellirag");
 const experiences = new Map<string, ExperienceLog>();
-const fileFor = (c: Corpus) => join(HOME, `experience-${c.origin.replace(/[^\w.-]+/g, "_").slice(-120)}.json`);
+const readable = (c: Corpus) => c.origin.replace(/[^\w.-]+/g, "_").slice(-120);
+/** The hash keeps "/a/b" and "/a_b" apart: both read as "_a_b". */
+const fileFor = (c: Corpus) => join(HOME, `experience-${readable(c)}-${createHash("sha256").update(c.origin).digest("hex").slice(0, 10)}.json`);
+/** Where it was kept before the hash. Read once, so nothing learned is lost. */
+const oldFileFor = (c: Corpus) => join(HOME, `experience-${readable(c)}.json`);
 function experienceOf(c: Corpus): ExperienceLog {
   let log = experiences.get(c.id);
   if (!log) {
-    try { log = existsSync(fileFor(c)) ? (JSON.parse(readFileSync(fileFor(c), "utf8")) as ExperienceLog) : emptyExperience(); } catch { log = emptyExperience(); }
+    const kept = [fileFor(c), oldFileFor(c)].find(existsSync);
+    try { log = kept ? (JSON.parse(readFileSync(kept, "utf8")) as ExperienceLog) : emptyExperience(); } catch { log = emptyExperience(); }
     experiences.set(c.id, log);
   }
   return log;
@@ -51,6 +58,9 @@ export interface Answer {
   reading: { mode: TurnPlan["mode"]; why: string; about: string[] } | null;
   refused: boolean;
   reason: string;
+  /** How many files were searched, and what the index left out. */
+  files: number;
+  unread: string | null;
   passages: Passage[];
   coverage: { covered: string[]; missing: string[] } | null;
 }
@@ -75,7 +85,7 @@ export function resetSession(id: string) { sessions.delete(id); }
 
 function run(corpus: Corpus, query: string, topK: number) {
   return retrieveFromRows({
-    query, queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
+    query: plainQuestion(query), queryVector: null, mode: "keyword", topK, embeddingModel: null, rows: corpus.rows,
     storage: STORAGE as never, corpusScope: { kind: "corpus", corpusId: corpus.id }, experience: experienceOf(corpus),
   });
 }
@@ -115,7 +125,7 @@ export function ask(corpus: Corpus, question: string, sessionId?: string): Answe
   return {
     corpus: corpus.id, origin: corpus.origin, question, searched,
     reading: plan ? { mode: plan.mode, why: plan.why, about: plan.carried.map((c) => c.term) } : null,
-    refused, reason, passages,
+    refused, reason, files: corpus.files, unread: corpus.unread, passages,
     coverage: r.coverage && !refused ? { covered: r.coverage.covered, missing: r.coverage.missing } : null,
   };
 }

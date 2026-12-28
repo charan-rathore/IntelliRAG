@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import type { AskResult, FileLine } from "@/lib/landing-ask";
 import { PINNED, PINNED_AT, readmeOf, repoFrom } from "@/lib/landing-repo";
 import { HERO_RUNS, type HeroRun } from "./hero-data";
 import { TRAIL } from "./issue-data";
+import { liftLine } from "./lift";
+import { useSuggestions } from "@/components/start-box";
 import { Cells } from "./squares/cells";
 import { field } from "./squares/scenes";
 import { Brackets } from "./squares/spine";
@@ -22,6 +24,8 @@ const full = (name: string) => REPOS.find((r) => PINNED[r] === name) ?? name;
 /** GitHub's own mark (public/logos/github.svg), in the colour of the text beside it. */
 const GitHubMark = () => <i className="gh" aria-hidden="true" />;
 const HILLS = field(0.42);
+/** The whole manual. Each step lights as the box below does it, and pressing one takes you there. */
+const HOW = [{ id: "repo", says: "Name any public repo", to: "ask-repo" }, { id: "ask", says: "Ask it in plain words", to: "ask-q" }, { id: "line", says: "Get the line that answers", to: "ask-go" }];
 const READ_MS = 900, HOLD_MS = 5600, TYPE_MS = 38;
 const shown = (r: HeroRun): Shown => ({ ...r, repo: full(r.repo), ms: null, issue: { n: r.issue, url: r.url } });
 const bare = (s: string) => s.replace(/\*\*|`|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -37,6 +41,9 @@ const BUG = {
   view: TRAIL.fix.hunk.filter((l) => !l.startsWith("+")).map((l, n): FileLine => ({ n, text: l.slice(1), ...(l.startsWith("-") ? { hit: true as const } : {}) })),
 };
 
+/** The answering line on GitHub, at the version we read when we know it. */
+const lineUrl = (r: Shown) => { const at = PINNED_AT[r.repo.toLowerCase()], line = r.view.find((l) => l.hit)?.n; return `https://github.com/${r.repo}/blob/${at ?? "HEAD"}/${r.file}?plain=1${line ? `#L${line}` : ""}`; };
+
 /** What you'd say in the thread, with the line it rests on. It links to the exact line where we know which version was read. */
 function reply(r: Shown, own: boolean): string {
   const quote = r.quotes[0] ? bare(r.quotes[0].text) : "", line = r.view.find((l) => l.hit)?.n;
@@ -49,6 +56,8 @@ function Reply({ text }: { text: string }) {
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { setCopied(false); } };
   return <div className="ask-reply"><div><span>Reply on GitHub with this</span><button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button></div><pre>{text}</pre></div>;
 }
+
+const begin = (q: string) => window.location.assign(`/first-contribution?${new URLSearchParams({ q })}`);
 
 /**
  * One box. Ask any public repo (two come ready, with real questions from their
@@ -69,7 +78,8 @@ export function Hero() {
   const [trouble, setTrouble] = useState("");
   const [playing, setPlaying] = useState(false);
   const [turn, setTurn] = useState(0);
-  const [asked, setAsked] = useState(0);
+  /** A newcomer's question this one sounds like, offered when the repository has nothing. */
+  const [aside, setAside] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const card = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), input = useRef<HTMLInputElement>(null), pickFile = useRef<HTMLInputElement>(null);
   const theirs = useRef(false), ticket = useRef(0);
@@ -98,7 +108,7 @@ export function Hero() {
       if (document.hidden) { setTurn((n) => n); return; }
       if (done) { setStage("idle"); setTyped(""); setRepo(full(next.repo)); setWhere(full(next.repo)); }
       else if (stage === "idle" && typed.length < next.question.length) setTyped(next.question.slice(0, typed.length + 1));
-      else if (stage === "idle") { setResult(shown(next)); setStage("reading"); setAsked((n) => n + 1); }
+      else if (stage === "idle") { setResult(shown(next)); setStage("reading"); }
       else { setStage(next.outcome); setTurn((n) => n + 1); }
     }, done ? HOLD_MS : stage === "reading" ? READ_MS : typed.length === 0 ? 420 : typed.length < next.question.length ? TYPE_MS : 420);
     return () => window.clearTimeout(id);
@@ -106,7 +116,7 @@ export function Hero() {
 
   const settle = useCallback((r: Shown, wait = READ_MS) => {
     const mine = ++ticket.current;
-    setResult(r); setAsked((n) => n + 1); setStage("reading");
+    setResult(r); setStage("reading");
     window.setTimeout(() => { if (ticket.current === mine) setStage(r.outcome); }, calm() ? 0 : wait);
   }, []);
   const ask = useCallback(async (text: string, from = repo) => {
@@ -119,12 +129,16 @@ export function Hero() {
     setValue(q);
     const known = mode === "repo" && HERO_RUNS.find((r) => full(r.repo) === from && r.question === q);
     if (known) return settle(shown(known));
+    // "How do I get into GSoC?" isn't a question for one project's README.
+    const newcomers = mode === "repo" ? await import("@/lib/start/start") : null;
+    if (newcomers?.forNewcomers(q)) return begin(q);
     const mine = ++ticket.current;
-    setStage("reading"); setAsked((n) => n + 1);
+    setStage("reading");
     const [{ askDocument, windowOn }, source] = await Promise.all([import("@/lib/landing-ask"), mode === "own" ? { file: own!.name, text: own!.text } : readmeOf(from).catch(() => null)]);
     if (ticket.current !== mine) return;
     if (!source) { setStage("idle"); setResult(null); return setTrouble(`Couldn't read a README at github.com/${from}. Is it public?`); }
     const t0 = performance.now(), r = askDocument(source.text, q, mode === "own" ? undefined : from), ms = performance.now() - t0;
+    setAside(r.outcome === "refused" ? newcomers?.afterNothing(q)?.q ?? null : null);
     settle({ ...r, question: q, repo: mode === "own" ? "" : from, file: source.file, lines: source.text.split("\n").length, ms, view: windowOn(source.text, r.quotes) }, 520);
   }, [mode, own, repo, settle, takeOver]);
   /** Point the box at another repo: its README is fetched, and the page behind becomes that file. */
@@ -160,11 +174,16 @@ export function Hero() {
     if (value.trim() && value.trim() !== BUG.question) { if (/github\.com\/[^/\s]+\/[^/\s]+\/issues\/\d+/i.test(value)) window.location.assign(`/issues?${new URLSearchParams({ repo: value.trim() })}`); else setTrouble("Paste the issue's GitHub link, so we know which project's code to look in."); }
     else { setValue(BUG.question); settle({ outcome: "found", quotes: [{ heading: null, text: `Start in ${BUG.path}` }], absent: [], sections: 0, question: BUG.question, repo: "pytest-dev/pytest", file: BUG.path, lines: 0, ms: null, issue: { n: TRAIL.number, url: TRAIL.url }, view: BUG.view }, 1200); }
   };
+  const before = useRef<AskStage>(stage);
+  useLayoutEffect(() => { if (before.current === "reading" && stage === "found") liftLine(card.current!.querySelector(".ask-file li[data-hit]"), card.current!.querySelector(".ask-a")); before.current = stage; }, [stage]);
   const hint = mode === "bug" ? "Paste a GitHub issue link" : mode === "own" ? (own ? `Ask ${own.name} anything` : "Drop a README, notes or a spec here") : touched ? `Ask ${short(repo).split("/").pop()} anything` : typed || " ";
   const busy = stage === "reading";
   // While the replay types its next question, the last answer stays, dimmed: a visitor never lands on an empty box.
   const past = stage === "idle" && result !== null;
   const showing = past ? result.outcome : stage;
+
+  const start = useSuggestions(value, begin, 1.6);
+  const step = stage === "found" || stage === "refused" ? 2 : stage === "reading" || typed || value || mode !== "repo" ? 1 : 0;
 
   const questions = mode === "repo" ? HERO_RUNS.filter((r) => full(r.repo) === repo) : [];
 
@@ -177,10 +196,14 @@ export function Hero() {
           <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
           <div className="lp-hero-cta">
             <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
-            <a className="lp-btn lp-btn-ghost" href="/issues">Find a first issue</a>
+            <a className="lp-btn lp-btn-ghost" href="/first-contribution">New to open source?</a>
           </div>
         </div>
       </div>
+
+      <ol className="howto" aria-label="How to use it">
+        {HOW.map((h, i) => <li key={h.id} data-on={i === step || undefined} data-done={i < step || undefined}><button type="button" onClick={() => { takeOver(); if (mode !== "repo") switchTo("repo"); requestAnimationFrame(() => { const el = document.getElementById(h.to); el?.focus({ preventScroll: true }); if (i === 2 && !busy) submit(); }); }}><b>{i + 1}</b>{h.says}</button></li>)}
+      </ol>
 
       <div
         ref={card} className="ask" data-stage={stage} data-mode={mode} data-over={over || undefined}
@@ -188,7 +211,7 @@ export function Hero() {
         onDragLeave={(e: DragEvent) => { if (!card.current!.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}
       >
-        <form ref={form} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form ref={form} onSubmit={(e) => { e.preventDefault(); start.hide(); submit(); }}>
           <i className="win-lights" aria-hidden="true"><b /><b /><b /></i>
           <div className="ask-modes" role="tablist" aria-label="What do you want to do?" style={{ ["--at" as string]: MODES.findIndex((m) => m.id === mode) }}>
             <Brackets watch={mode} />
@@ -202,13 +225,14 @@ export function Hero() {
             <div className="ask-row" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, input")) { e.preventDefault(); input.current?.focus(); } }}>
               <svg className="ask-lens" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2" /><path d="m13 13 4 4" /></svg>
               <label htmlFor="ask-q">{mode === "bug" ? "Bug report" : "Question"}</label>
-              <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} onFocus={takeOver} onChange={(e) => setValue(e.target.value)} />
+              <input id="ask-q" ref={input} autoComplete="off" spellCheck={false} value={value} placeholder={hint} data-typing={(playing && stage === "idle") || undefined} {...(mode === "repo" ? start.box : {})} onFocus={() => { takeOver(); start.show(); }} onChange={(e) => { setValue(e.target.value); start.show(); }} />
               {value ? <button type="button" className="ask-clear" aria-label="Clear the question" onClick={() => { setValue(""); input.current?.focus(); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.500 4.500 7 7m0-7-7 7" /></svg></button> : <kbd aria-hidden="true">/</kbd>}
-              <button type="submit" className="ask-go" aria-busy={busy}>
+              <button type="submit" id="ask-go" className="ask-go" aria-busy={busy}>
                 <span>{mode === "own" && !own ? "Choose file" : mode === "bug" ? "Trace" : "Ask"}</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.500 4.500v4a3 3 0 0 1-3 3h-8M8 8l-3.500 3.500L8 15" /></svg>
               </button>
             </div>
+            {mode === "repo" && value !== result?.question && start.list("New to open source? People ask")}
             <div className="ask-in">
               {mode === "repo" && <>
                 <GitHubMark />
@@ -234,7 +258,7 @@ export function Hero() {
           <div className="ask-say" aria-live="polite">
             {busy && <p className="ask-busy">Reading<i /><i /><i /></p>}
             {showing === "found" && result && (
-              <div key={result.question}>
+              <div key={result.question} data-lifted="">
                 {result.quotes[0]?.heading && <p className="ask-where">{bare(result.quotes[0].heading)}</p>}
                 <p className="ask-a" data-long={bare(result.quotes[0]!.text).length > 130 || undefined}>{bare(result.quotes[0]!.text)}</p>
                 {mode === "bug" ? <p className="ask-src">The first of {TRAIL.filesSearched} files. The fix that was merged changed this line. <a href="#issue">Follow the whole trail</a></p>
@@ -246,13 +270,14 @@ export function Hero() {
               <div key={result.question}>
                 <p className="ask-a">{result.absent.length ? <>It never mentions <q>{result.absent[0]}</q>.</> : "It doesn't say."}</p>
                 <p className="ask-src">{result.sections > 1 ? `All ${result.sections} sections` : "The whole file"} checked, so you get a no instead of a guess. {result.issue && <a href={result.issue.url}>A real question, issue #{result.issue.n}</a>}</p>
+                {aside && mode === "repo" && result.question === value && <p className="ask-aside">Asking about open source in general? <a href={`/first-contribution?${new URLSearchParams({ q: value })}`}>{aside}</a></p>}
                 <Reply text={reply(result, mode === "own")} />
               </div>
             )}
           </div>
           {result && (
             <figure className="ask-file" data-numbers={mode !== "bug" || undefined}>
-              <figcaption>{result.repo ? <GitHubMark /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>}{result.repo && <span>{result.repo} / </span>}{result.file}</figcaption>
+              <figcaption>{result.repo ? <GitHubMark /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500h5l3 3V13.500H4zM9 2.500v3h3" /></svg>}{result.repo && <span>{result.repo} / </span>}{result.file}{mode === "repo" && showing === "found" && <a href={lineUrl(result)}>Open line {result.view.find((l) => l.hit)?.n}</a>}</figcaption>
               <ol key={`${result.question}${stage === "reading"}`}>
                 {result.view.map((l, i) => <li key={l.n} data-hit={(showing === "found" && l.hit) || undefined} data-head={/^#{1,6} /.test(l.text) || undefined} style={{ ["--i" as string]: i }}><b>{l.n}</b><span>{l.text || " "}</span></li>)}
               </ol>
