@@ -309,8 +309,8 @@ function splitOnce(text, separator) {
   if (parts.length === 1) return parts;
   const out = [];
   for (let i = 0; i < parts.length; i += 1) {
-    const piece = i === 0 ? parts[i] : `${separator}${parts[i]}`;
-    if (piece.length) out.push(piece);
+    const piece2 = i === 0 ? parts[i] : `${separator}${parts[i]}`;
+    if (piece2.length) out.push(piece2);
   }
   return out;
 }
@@ -516,12 +516,12 @@ ${separator}`;
   const standaloneLines = new Set(body.split("\n"));
   const raw = recursiveSplit(body, SEPARATORS, targetChars);
   const merged = [];
-  for (const piece of raw) {
+  for (const piece2 of raw) {
     const last = merged[merged.length - 1];
-    if (last && estimateTokens(last) < chunkSize * 0.4 && estimateTokens(last + piece) <= chunkSize * 1.15) {
-      merged[merged.length - 1] = `${last}${piece}`;
+    if (last && estimateTokens(last) < chunkSize * 0.4 && estimateTokens(last + piece2) <= chunkSize * 1.15) {
+      merged[merged.length - 1] = `${last}${piece2}`;
     } else {
-      merged.push(piece);
+      merged.push(piece2);
     }
   }
   const sourceHeadings = [];
@@ -542,8 +542,8 @@ ${separator}`;
   const stack = [];
   let headingIndex = 0;
   let pieceEnd = 0;
-  const paths = merged.map((piece) => {
-    pieceEnd += piece.length;
+  const paths = merged.map((piece2) => {
+    pieceEnd += piece2.length;
     let label = null;
     while (headingIndex < sourceHeadings.length && sourceHeadings[headingIndex].offset < pieceEnd) {
       const { level, title } = sourceHeadings[headingIndex++];
@@ -1334,11 +1334,11 @@ function coverageReportOf(packed, terms, idf, budget) {
 function absentSubject(query, vocab) {
   const named = [];
   for (const sentence of askedPart(query).split(/(?<=[.?!:;])\s+/)) {
-    const words = sentence.match(/[A-Za-z][\w.-]*[\w]|[A-Za-z]/g) ?? [];
-    const long = words.filter((w) => w.length >= 4);
+    const words2 = sentence.match(/[A-Za-z][\w.-]*[\w]|[A-Za-z]/g) ?? [];
+    const long = words2.filter((w) => w.length >= 4);
     const titleCase = long.length >= 3 && long.filter((w) => /^[A-Z]/.test(w)).length > long.length / 2;
     const plainWord = (w) => titleCase && contentTokens(w).every(isEverydayStem);
-    named.push(...words.filter((w, i) => i > 0 && /^[A-Z][a-z]{2,}/.test(w) && !plainWord(w) || /[a-z][A-Z]/.test(w) || /[.\d]/.test(w.slice(1))));
+    named.push(...words2.filter((w, i) => i > 0 && /^[A-Z][a-z]{2,}/.test(w) && !plainWord(w) || /[a-z][A-Z]/.test(w) || /[.\d]/.test(w.slice(1))));
   }
   const absent = [];
   for (const w of named) {
@@ -1393,13 +1393,13 @@ function recallOf(terms, doc, idf) {
   }
   return den === 0 ? 0 : num / den;
 }
-function phraseOf(query, text, words) {
+function phraseOf(query, text, words2) {
   const q = contentTokens(query);
   const grams = bigrams(q).filter((g) => {
     const [a, b] = g.split(" ");
     return Boolean(a && b && !GENERIC_OPS_TERMS.has(a) && !GENERIC_OPS_TERMS.has(b));
   });
-  const hay = grams.length ? words.join(" ") : "";
+  const hay = grams.length ? words2.join(" ") : "";
   let hits = 0;
   let den = grams.length;
   for (const g of grams) {
@@ -1904,8 +1904,8 @@ var JOINS = /^(?:in|on|at|for|to|with|of|from|by|when|if|while|that|which|and|or
 function absentThings(question, known) {
   const out = [];
   for (const [, a, b] of question.matchAll(THING)) {
-    const words = b && !JOINS.test(b) ? [a, b] : [a];
-    if (words.every((w) => !known(w))) out.push(words.join(" "));
+    const words2 = b && !JOINS.test(b) ? [a, b] : [a];
+    if (words2.every((w) => !known(w))) out.push(words2.join(" "));
   }
   return out;
 }
@@ -2712,9 +2712,9 @@ function retrieveFromRows(opts) {
   const query = payloadQuery(opts.query);
   const experienceCorpus = scope.kind === "corpus" ? scope.corpusId : null;
   const recall = experienceCorpus && opts.experience ? recallExperience(opts.experience, experienceCorpus, scopedRows.map((r) => ({ chunkId: r.chunk.id, text: r.chunk.text })), query, opts.experiencePolicy) : null;
-  const words = wordsOf(scopedRows);
-  const sourceVocab = words.vocab;
-  let vocab = sourceVocab, idf = words.idf;
+  const words2 = wordsOf(scopedRows);
+  const sourceVocab = words2.vocab;
+  let vocab = sourceVocab, idf = words2.idf;
   if (recall?.expansions.size) {
     const learnedText = [...recall.expansions.values()];
     vocab = /* @__PURE__ */ new Set([...sourceVocab, ...corpusVocab(learnedText)]);
@@ -2770,7 +2770,7 @@ function retrieveFromRows(opts) {
   const kwStart = performance.now();
   if (opts.mode !== "dense" || !dense.length) {
     const lexicalQuery = terms.join(" ") || bm25Query;
-    const hits = words.index.search(lexicalQuery, retrieveN);
+    const hits = words2.index.search(lexicalQuery, retrieveN);
     for (const s of hits) keywordScores.set(s.id, s.score);
     keyword = hits.map((s, i) => toRetrieved(s.id, meta, s.score, i + 1, "keyword")).filter((c) => Boolean(c));
     if (scopedRows.length <= 80) {
@@ -3080,8 +3080,8 @@ function planTurn(query, history, idf, opts = {}) {
 }
 function ownTermsUncovered(own, packedTexts) {
   if (!own.length) return [];
-  const words = new Set(packedTexts.flatMap((t) => contentTokens(t)));
-  return own.filter((t) => !words.has(t));
+  const words2 = new Set(packedTexts.flatMap((t) => contentTokens(t)));
+  return own.filter((t) => !words2.has(t));
 }
 function mustRefuse(plan, packedTexts) {
   if (!plan.usedContext || !packedTexts.length) return false;
@@ -3262,18 +3262,34 @@ var exa = {
 };
 
 // web/src/lib/web-search/tavily.ts
+var WORTH_READING = 0.25;
+var words = (t) => new Set(t.toLowerCase().match(/[a-z\d_]{3,}/g) ?? []);
+function piece(content, query) {
+  const asked2 = words(query), near = (t) => {
+    let n = 0;
+    for (const w of words(t.slice(0, 600))) if (asked2.has(w)) n++;
+    return n;
+  };
+  return (content ?? "").split(/\s*\[\.\.\.\]\s*/).map((t) => t.replace(/^#+\s+.*$/gm, "").replace(/\\([_*[\]`])/g, "$1").trim()).filter(Boolean).sort((a, b) => near(b) - near(a))[0] ?? "";
+}
 var tavily = {
   name: "Tavily",
   keyName: "TAVILY_API_KEY",
-  async search({ query, limit }, key, fetchImpl = fetch) {
-    const reply = await postJson(
+  async search({ query, limit, project, exact }, key, fetchImpl = fetch) {
+    const ask2 = async (more) => (await postJson(
       "Tavily",
       "https://api.tavily.com/search",
       { Authorization: `Bearer ${key}` },
-      { query: query.slice(0, 400), search_depth: "basic", max_results: limit ?? 5 },
+      // One credit each. "advanced" costs two, and these are short, focused questions.
+      { query: query.slice(0, 400), search_depth: "basic", max_results: limit ?? 5, ...exact ? { exact_match: true } : {}, ...more },
       fetchImpl
-    );
-    return (reply.results ?? []).map((r) => toHit(r.title, r.url, r.content)).filter((hit) => hit !== null);
+    )).results ?? [];
+    const hits = (found) => found.filter((r) => (r.score ?? 1) >= WORTH_READING).map((r) => toHit(r.title, r.url, piece(r.content, query))).filter((h) => h !== null);
+    if (!project) return hits(await ask2({}));
+    const home = hits(await ask2({ include_domains: [`github.com/${project}`] }));
+    if (home.length) return home;
+    const named = new RegExp(`(?<![\\w-])${project.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "i");
+    return hits((await ask2({ query: (query.includes(project) ? query : `${query} ${project}`).slice(0, 400) })).filter((r) => named.test(`${r.url} ${r.title} ${r.content}`)));
   }
 };
 
@@ -3407,8 +3423,8 @@ var RepoReader = class {
   constructor(names, touched) {
     this.mine = new Set(touched);
     for (const n of names) this.by.set(`${n.family}:${n.name}`, n);
-    const words = [...new Set(names.map((n) => n.name))].sort((a, b) => b.length - a.length);
-    this.find = words.length ? new RegExp(`(?<![\\w$])(${words.map((w) => w.replace(/\$/g, "\\$")).join("|")})(?![\\w$])`, "g") : null;
+    const words2 = [...new Set(names.map((n) => n.name))].sort((a, b) => b.length - a.length);
+    this.find = words2.length ? new RegExp(`(?<![\\w$])(${words2.map((w) => w.replace(/\$/g, "\\$")).join("|")})(?![\\w$])`, "g") : null;
   }
   wants(path, size) {
     this.paths.push(path);
