@@ -1,0 +1,33 @@
+name: Prove the test
+description: Says whether a pull request's new tests fail without its fix, and whether someone already tried the same issue. Judges the change, not the person.
+inputs:
+  run:
+    description: 'How to run some test files. {tests} becomes their names, for example: pytest {tests}'
+    required: true
+  minutes:
+    description: Longest one run may take
+    default: '10'
+  strict:
+    description: Fail the check when a test passes without the change
+    default: 'false'
+outputs:
+  verdict:
+    description: proven, partly, unproven, no-tests, no-code, broken, absent or slow
+    value: ${{ steps.prove.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: node "$GITHUB_ACTION_PATH/attempts.mjs"
+    - id: prove
+      shell: bash
+      env:
+        RUN: ${{ inputs.run }}
+        MINUTES: ${{ inputs.minutes }}
+        STRICT: ${{ inputs.strict }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        flags=(); [ "$STRICT" = true ] && flags+=(--strict)
+        node "$GITHUB_ACTION_PATH/prove.mjs" --base "$BASE" --run "$RUN" --minutes "$MINUTES" "${flags[@]}"
