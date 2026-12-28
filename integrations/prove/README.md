@@ -63,6 +63,8 @@ Before you open a pull request:
 - **Look at who opened it.** Not their account, their history or their country.
 - **Say a change is good.** A test that fails first shows the bug was there. A refactor's tests should pass both times.
 
+- **Know that a fake is right.** One of our own fixes passed every check here, for a bug that doesn't exist: the test's fake file server refused folders, and the real one accepts them. So when a change's tests bring their own stand-in, it now says so and names it. That came up in 14 of 634 past changes in three projects.
+
 ## How it did on our own work
 
 The last 70 changes merged here:

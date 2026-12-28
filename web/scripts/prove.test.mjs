@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { prove, report, sort } from "../../integrations/prove/prove.mjs";
+import { prove, report, sort, standIns } from "../../integrations/prove/prove.mjs";
 
 const RUN = "node --test {tests}";
 /** A repository with `before` on main and `after` on a branch. */
@@ -70,4 +70,14 @@ test("knows a test from the code in the languages people use", () => {
   for (const p of ["tests/conftest.py", "tests/data/in.json", "src/__snapshots__/a.snap", "pkg/testdata/x.txt"]) assert.equal(is(p), "helper", p);
   for (const p of ["src/latest.py", "contest/main.go", "src/attestation.ts", "package.json", "src/testimonials.tsx"]) assert.equal(is(p), "code", p);
   for (const p of ["README.md", ".github/workflows/ci.yml"]) assert.equal(is(p), "prose", p);
+});
+test("says when a test leans on a fake that came with it, since the bug may only live in the fake", (t) => {
+  const FAKE = `class FakeAdder { base() { return 1; } }\n${CHECK(1, 2, 3)}`;
+  const got = repo(t, { "add.js": ADD("a - b") }, { "add.js": ADD("a + b"), "add.test.js": FAKE }).go();
+  assert.equal(got.verdict, "proven");
+  assert.match(report(got), /stand-in written for them \(`FakeAdder`\)/);
+  assert.doesNotMatch(report(repo(t, { "add.js": ADD("a - b") }, { "add.js": ADD("a + b"), "add.test.js": CHECK(1, 2, 3) }).go()), /stand-in/);
+});
+test("knows a new fake from an old one, an error type and the project's own files", () => {
+  assert.deepEqual(standIns("+class FakeHdfsClient:\n+class FakeHdfsError(Exception):\n class FakeOld:\n-class FakeGone:\n+vi.mock('stripe', () => ({}))\n+vi.mock('./local')\n+vi.mock('@/lib/db')\n+class FakeHdfsClient:"), ["FakeHdfsClient", "stripe"]);
 });

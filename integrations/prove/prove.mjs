@@ -38,6 +38,14 @@ export function changesSince(dir, base) {
   return out;
 }
 
+const STAND_IN = /^\+\s*(?:export\s+)?class\s+((?:Fake|Mock|Stub|Dummy)\w+)|\b(?:jest|vi)\.mock\(\s*["'`]([^"'`]+)/;
+/** The fakes a change writes for itself. A test can only be as right as they are. */
+export function standIns(diff) {
+  const found = diff.split("\n").filter((l) => l.startsWith("+")).map((l) => STAND_IN.exec(l)).filter(Boolean).map((m) => m[1] ?? m[2]);
+  // An error class has no behaviour to get wrong, and a file of the project's own isn't somebody else's library.
+  return [...new Set(found)].filter((n) => !/(?:Error|Exception)$/.test(n) && !/^[.@~#]\/?|^\//.test(n));
+}
+
 /** A path from somebody's pull request goes to a shell, so it goes in quotes. */
 const quoted = (path) => `'${(path.startsWith("-") ? `./${path}` : path).replaceAll("'", `'\\''`)}'`;
 /** Inside another Node test run, Node's runner reports every nested run as a pass. */
@@ -72,7 +80,7 @@ export function prove({ dir, base, command, seconds = 600 }) {
   if (!run.length) return { verdict: "no-tests", code };
   const now = runTests(dir, command, run, seconds);
   if (now.end !== "pass") return { verdict: now.end === "fail" ? "broken" : now.end, said: now.said, run };
-  const groups = grouped(command, run), before = [];
+  const groups = grouped(command, run), before = [], fakes = standIns(git(dir, "diff", "-U0", "--no-renames", from, "HEAD", "--", ...run));
   try {
     for (const c of code) git(dir, ...(c.how === "A" ? ["rm", "-q", "-f", "--", c.path] : ["checkout", from, "--", c.path]));
     for (const files of groups) before.push({ files, ...runTests(dir, command, files, seconds) });
@@ -81,16 +89,18 @@ export function prove({ dir, base, command, seconds = 600 }) {
   }
   if (before.some((b) => b.end === "slow" || b.end === "absent")) return { verdict: "slow", run, before };
   const caught = before.filter((b) => b.end === "fail").length;
-  return { verdict: caught === before.length ? "proven" : caught ? "partly" : "unproven", run, code, before };
+  return { verdict: caught === before.length ? "proven" : caught ? "partly" : "unproven", run, code, before, fakes };
 }
 
+/** Said beside a pass, because this is what a pass can't show. */
+const faked = (r) => (r.fakes?.length ? `\n\nOne thing this can't show: the tests use a stand-in written for them (${r.fakes.slice(0, 4).map((f) => `\`${f}\``).join(", ")}). If the real one behaves differently, the bug may not exist. Try it once against the real one.` : "");
 const list = (files) => files.map((f) => `- \`${f}\``).join("\n");
 export function report(r) {
   const passing = (r.before ?? []).filter((b) => b.end === "pass").flatMap((b) => b.files), failing = (r.before ?? []).find((b) => b.end === "fail");
   const shown = failing ? `\n\n<details><summary>How it failed without the change</summary>\n\n\`\`\`\n${failing.said.replaceAll("```", "'''")}\n\`\`\`\n\nWorth a glance: it should fail because of the bug, not because a file is missing.\n</details>` : "";
   switch (r.verdict) {
-    case "proven": return `### The tests fail without this change\n\nSo they do check it.${shown}`;
-    case "partly": return `### Some of the tests pass without this change\n\nThese pass on the old code too, so they don't show that it was fixed:\n\n${list(passing)}${shown}`;
+    case "proven": return `### The tests fail without this change\n\nSo they do check it.${faked(r)}${shown}`;
+    case "partly": return `### Some of the tests pass without this change\n\nThese pass on the old code too, so they don't show that it was fixed:\n\n${list(passing)}${faked(r)}${shown}`;
     case "unproven": return `### The tests pass without this change\n\nThey pass on the old code too, so they don't show that anything was fixed:\n\n${list(passing)}\n\nThat's expected for a refactor. For a bug fix, ask for a test that fails first.`;
     case "shown": return `### These tests fail on the code as it is\n\nThere's no fix here, only a way to see the problem:\n\n${list(r.before.filter((b) => b.end === "fail").flatMap((b) => b.files))}\n\n\`\`\`\n${failing.said.replaceAll("```", "'''")}\n\`\`\`\n\nTwo things only a person can answer: is what the test expects right, and would anyone run into this?`;
     case "no-tests": return "### No test came with this change\n\nCode changed, and no test file did.";
