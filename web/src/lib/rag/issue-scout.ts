@@ -302,8 +302,16 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
 }
 
 /** "I have a fix and can open a PR". A ticked box counts; an unticked one in a template doesn't. */
-const OFFERS = /\bI(?:'ve| have)(?: already)?(?: got)? a (?:working )?(?:fix|patch|PR)\b|\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to) (?:also )?(?:open|submit|send|create|make|raise) (?:a |the )?(?:PR|pull request|fix|patch)\b/i;
-const offersFix = (body: string | null) => (body ?? "").split("\n").some((l) => OFFERS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
+const OFFERS = new RegExp([
+  // "I have a small fix with tests", "I already have a tested patch"
+  String.raw`\bI(?:'ve| have)(?: already)?(?: got)? an? (?:(?:working|tested|small|local|simple|ready|potential|one-line|minimal|candidate) )*(?:fix|patch|PR)\b`,
+  // "I can open a PR", "I'd be happy to submit a fix", "Happy to send a PR"
+  String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
+  String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
+].join("|"), "i");
+/** An issue form's own question about it, answered yes: "Would you like to implement a fix?" then "Yes". */
+const ASKED = /^#+[^\n]*\b(?:you|willing)\b[^\n]*\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
+const offersFix = (body: string | null) => { const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'"); return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l)); };
 
 /**
  * The reporter already has the fix written, or asked to be given the issue: "I have a fix with tests ready",
