@@ -22,7 +22,8 @@ import { BM25Index } from "../src/lib/rag/bm25";
 import { rrfFuse } from "../src/lib/rag/ranking";
 import { VectorIndex } from "../src/lib/rag/vector-index";
 import { LOCAL_EMBED_MODEL, localEmbed, localEmbedStatus } from "../src/lib/rag/local-embed.server";
-import { reportBenchFailure, withRemoteModels } from "./bench-models.mjs";
+import { reportBenchFailure } from "./bench-models.mjs";
+import { crossScores, RERANK_MODEL } from "./cross-encoder";
 import { agreementRrf, agreementWeight, chooseWeight, weightedRrf } from "./bench-fusion.mjs";
 import { RRF_K } from "../src/lib/rag/types";
 
@@ -40,7 +41,6 @@ const outFile = resolve(arg("--out", "semantic-bench.json")!);
 const cacheDir = resolve(process.env.RAG_MODEL_CACHE || ".cache/models");
 const DEPTH = 100;
 const RERANK_DEPTH = 20;
-const RERANK_MODEL = process.env.RAG_RERANK_MODEL || "Xenova/ms-marco-MiniLM-L-6-v2";
 
 async function* lines(file: string) {
   for await (const l of createInterface({ input: createReadStream(file) })) if (l.trim()) yield l;
@@ -130,38 +130,6 @@ function pairedCI(a: number[], b: number[], reps = 2000) {
     means.push(s / d.length);
   }
   return { diff: mean(d), lo: pct(means, 0.025), hi: pct(means, 0.975) };
-}
-
-// Bench-only cross-encoder (the product's reranker is the calibrated heuristic in ranking.ts).
-let ce: { tok: any; model: any } | null = null;
-async function crossScores(q: string, passages: string[]) {
-  if (!ce) {
-    const name = "@huggingface/transformers";
-    const t: any = await import(/* @vite-ignore */ name);
-    t.env.cacheDir = cacheDir;
-    // The embedder has locked remote downloads by now (it verified its own
-    // files first); this bench-only model may download for its own load.
-    ce = await withRemoteModels(t.env, async () => ({
-      tok: await t.AutoTokenizer.from_pretrained(RERANK_MODEL),
-      model: await t.AutoModelForSequenceClassification.from_pretrained(RERANK_MODEL, {
-        dtype: "q8",
-      }),
-    }));
-  }
-  const out: number[] = [];
-  for (let i = 0; i < passages.length; i += 10) {
-    const batch = passages.slice(i, i + 10);
-    const inputs = ce.tok(new Array(batch.length).fill(q), {
-      text_pair: batch,
-      padding: true,
-      truncation: true,
-      max_length: 384,
-    });
-    const { logits } = await ce.model(inputs);
-    const w = logits.dims.at(-1) ?? 1;
-    for (let j = 0; j < batch.length; j += 1) out.push(Number(logits.data[j * w + w - 1]));
-  }
-  return out;
 }
 
 async function docVectors(name: string, corpus: Array<{ id: string; text: string }>) {
