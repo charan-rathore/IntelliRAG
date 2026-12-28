@@ -24,7 +24,7 @@
 /* Six pages and two buttons don't fit beside each other below this, so the words get shorter before anything is cut off. */
 @media (max-width: 1240px) { .bar-star span { display: none; } .sw-long { display: none; } .sw-short { display: inline; } .bar .bar-star { padding: 0 10px; } }
 @media (max-width: 860px) { .bar { grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 0 8px 0 12px; height: 56px; } .bar-brand > :not(svg) { display: none; } .bar-end { display: none; } .sw { justify-self: end; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .sw a { padding: 0 12px; } .sw a[href="/"] { display: none; } }
-@media (max-width: 420px) { .sw a { padding: 0 10px; font-size: 13px; } }
+@media (max-width: 420px) { .sw a { padding: 0 7px; font-size: 12.5px; } .bar .sw-brk { left: calc(var(--l) + 1px); right: calc(var(--r) + 1px); } }
 @media (prefers-reduced-motion: reduce) { .sw .sw-brk[data-ready] { transition: none; } }
 
 /* The same brackets hold whatever you point at in a list (components/held.tsx). */

@@ -757,15 +757,15 @@ async function wholeTree(first, repo, list) {
   if (!root) return { tree: first.tree, missing: ["part of it"] };
   const reached = last.includes("/") ? `${last.split("/")[0]}/` : last;
   const later = root.tree.filter((e) => inOrder(e) >= reached), folders = later.filter((e) => e.type === "tree" && e.sha);
-  const asked = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
-  const inside = await Promise.all(asked.map((f) => list(f.sha, true).catch(() => null)));
+  const asked2 = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
+  const inside = await Promise.all(asked2.map((f) => list(f.sha, true).catch(() => null)));
   const seen = new Map(first.tree.map((e) => [e.path, e]));
   for (const e of later) seen.set(e.path, e);
-  asked.forEach((f, i) => inside[i]?.tree.forEach((e) => {
+  asked2.forEach((f, i) => inside[i]?.tree.forEach((e) => {
     const path = `${f.path}/${e.path}`;
     seen.set(path, { ...e, path });
   }));
-  const whole = new Set(asked.filter((_, i) => inside[i] && !inside[i].truncated).map((f) => f.path));
+  const whole = new Set(asked2.filter((_, i) => inside[i] && !inside[i].truncated).map((f) => f.path));
   return { tree: [...seen.values()], missing: folders.filter((f) => !whole.has(f.path)).map((f) => f.path) };
 }
 var someOf = (names, most = 3) => names.length <= most ? names.join(", ").replace(/, ([^,]*)$/, " and $1") : `${names.slice(0, most - 1).join(", ")} and ${names.length - most + 1} more`;
@@ -1051,8 +1051,8 @@ function unwrapped(q) {
   const inside = q.slice(open.length, q.length - close[0].length).trim();
   return /\s/.test(inside) && !inside.includes(open[0]) ? inside + close[1] : q;
 }
-function plainQuestion(asked) {
-  let q = asked.replace(/\s+/g, " ").trim();
+function plainQuestion(asked2) {
+  let q = asked2.replace(/\s+/g, " ").trim();
   for (let was = ""; was !== q; ) {
     was = q;
     q = unwrapped(q);
@@ -1061,7 +1061,7 @@ function plainQuestion(asked) {
     const cut = Math.max(0, q.length - 200), end = BACK.exec(q.slice(cut)), at = cut + (end?.index ?? 0);
     if (end && at > 0 && /\s/.test(q.slice(0, at))) q = q.slice(0, at) + (/\?/.test(end[0]) ? "?" : "");
   }
-  return inEnglish(q || asked.trim());
+  return inEnglish(q || asked2.trim());
 }
 
 // web/src/lib/rag/bloom.ts
@@ -2452,17 +2452,17 @@ var DefinitionIndex = class {
 // web/src/lib/rag/experience.ts
 var MAX_ASKED_PER_PASSAGE = 16;
 var MAX_DREAMS_PER_PASSAGE = 3;
-function trim(asked) {
-  const dreams = asked.filter((a) => a.by === "dream");
+function trim(asked2) {
+  const dreams = asked2.filter((a) => a.by === "dream");
   if (dreams.length > MAX_DREAMS_PER_PASSAGE) {
     const drop = new Set(dreams.slice(0, dreams.length - MAX_DREAMS_PER_PASSAGE));
-    asked = asked.filter((a) => !drop.has(a));
+    asked2 = asked2.filter((a) => !drop.has(a));
   }
-  while (asked.length > MAX_ASKED_PER_PASSAGE) {
-    const i = asked.findIndex((a) => a.by === "dream");
-    asked = i >= 0 ? asked.filter((_, j) => j !== i) : asked.slice(1);
+  while (asked2.length > MAX_ASKED_PER_PASSAGE) {
+    const i = asked2.findIndex((a) => a.by === "dream");
+    asked2 = i >= 0 ? asked2.filter((_, j) => j !== i) : asked2.slice(1);
   }
-  return asked;
+  return asked2;
 }
 var DEFAULT_EXPERIENCE_POLICY = { boost: 0.25, boostFloor: 0.2, demoteBy: 0.12, demoteSimilarity: 0.5, fuse: true };
 var emptyExperience = () => ({ version: 1, entries: {} });
@@ -2485,14 +2485,14 @@ function recordExperience(log, input) {
     const key = keyOf(input.corpusId, p.chunkId);
     const fp = p.sourceFingerprint ?? fingerprint(p.text);
     const prev = entries[key];
-    let asked = prev && prev.fingerprint === fp ? prev.asked.filter((a) => normalize(a.q) !== nq) : [];
+    let asked2 = prev && prev.fingerprint === fp ? prev.asked.filter((a) => normalize(a.q) !== nq) : [];
     if (!input.dream && input.vote < 0) {
       const qt = new Set(contentTokens(input.question));
-      asked = asked.filter((a) => a.by !== "dream" || overlap(qt, new Set(contentTokens(a.q))) < 0.5);
+      asked2 = asked2.filter((a) => a.by !== "dream" || overlap(qt, new Set(contentTokens(a.q))) < 0.5);
     }
     if (input.dream && prev && prev.fingerprint === fp && prev.asked.some((a) => !a.by && normalize(a.q) === nq)) continue;
-    asked.push(input.dream ? { q: input.question.trim(), vote: input.vote, at, by: "dream", strategy: input.dream.strategy } : { q: input.question.trim(), vote: input.vote, at });
-    entries[key] = { corpusId: input.corpusId, chunkId: p.chunkId, fingerprint: fp, asked: trim(asked) };
+    asked2.push(input.dream ? { q: input.question.trim(), vote: input.vote, at, by: "dream", strategy: input.dream.strategy } : { q: input.question.trim(), vote: input.vote, at });
+    entries[key] = { corpusId: input.corpusId, chunkId: p.chunkId, fingerprint: fp, asked: trim(asked2) };
   }
   return { version: 1, entries };
 }
@@ -2525,15 +2525,15 @@ function recallExperience(log, corpusId, passages, question, policy = {}) {
     const positive = e.asked.filter((a) => a.vote > 0).map((a) => a.q);
     if (positive.length) {
       const scored = positive.map((q) => ({ q, sim: overlap(qTokens, new Set(contentTokens(q))) }));
-      const alike = scored.filter((x) => x.sim >= pol.boostFloor);
-      if (alike.length) {
-        expansions.set(p.chunkId, alike.map((x) => x.q).join("\n"));
-        used += alike.length;
+      const alike2 = scored.filter((x) => x.sim >= pol.boostFloor);
+      if (alike2.length) {
+        expansions.set(p.chunkId, alike2.map((x) => x.q).join("\n"));
+        used += alike2.length;
         const near = e.asked.filter((a) => overlap(qTokens, new Set(contentTokens(a.q))) >= pol.boostFloor);
         const pos = near.filter((a) => a.vote > 0).length;
         const neg = near.length - pos;
         const reliability = (pos + 1) / (near.length + 2);
-        const sim = Math.max(...alike.map((x) => x.sim));
+        const sim = Math.max(...alike2.map((x) => x.sim));
         if (neg < pos) {
           boost.set(p.chunkId, pol.boost * sim * reliability);
           learned.set(p.chunkId, sim * reliability);
@@ -3291,6 +3291,436 @@ function webSearch(env = process.env, fetchImpl) {
   return null;
 }
 
+// mcp/src/review.ts
+import { execFileSync } from "node:child_process";
+import { lstatSync, readFileSync as readFileSync3 } from "node:fs";
+import { join as join3 } from "node:path";
+
+// web/src/lib/pr-review.ts
+var FAMILY = { py: "py", pyi: "py", js: "js", jsx: "js", mjs: "js", cjs: "js", ts: "js", tsx: "js", mts: "js", cts: "js", go: "go", rs: "rs" };
+var familyOf = (path) => /\.d\.ts$|\.min\.js$/.test(path) ? null : FAMILY[path.split(".").at(-1)] ?? null;
+var HEAD = {
+  py: /^(\s*)(?:async\s+)?def\s+(\w+)\s*(?:\[[^\]]*\])?\s*\(/,
+  js: /^(\s*)(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s*\*?\s+([\w$]+)\s*(?:<[^(]*>)?\s*\(|(?:const|let)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:<[^(]*>\s*)?\((?=.*=>|[^)]*$))/,
+  go: /^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\s*\(/,
+  rs: /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:(?:async|unsafe|const|extern "C")\s+)*fn\s+(\w+)\s*(?:<[^(]*>)?\s*\(/
+};
+var TEST = /(?:^|\/)(?:tests?|testing|__tests__|spec|e2e|fixtures?|testdata)\/|(?:^|\/)(?:test_|conftest)|[._-](?:test|spec)\.|_test\.\w+$/i;
+var ASIDE = /(?:^|\/)(?:examples?|samples?|vendor|third_party|node_modules|dist|build|benchmarks?|scripts|docs?|_vendor|gen|generated)\/|zz_generated|_pb2|\.pb\./i;
+var isTest = (path) => TEST.test(path);
+var shaped = (n) => n.length > 5 && !/^__/.test(n) && (/[a-z\d]_[a-z\d]/i.test(n) || /[a-z][A-Z]/.test(n));
+function params(text) {
+  const out = [];
+  let depth = 0, from = 0, quote = "";
+  text = text.replace(/(^|\s)(?:# |\/\/ ).*$/gm, "$1");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote && text[i - 1] !== "\\") quote = "";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      if (!(c === "'" && /[&<\s]/.test(text[i - 1] ?? "") && /^'\w+\b(?!')/.test(text.slice(i)))) quote = c;
+      continue;
+    }
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) {
+      if (!depth) {
+        out.push(text.slice(from, i));
+        return out.map((p) => p.trim()).filter(Boolean);
+      }
+      depth--;
+    } else if (c === "," && !depth) {
+      out.push(text.slice(from, i));
+      from = i + 1;
+    }
+  }
+  return null;
+}
+function definitions(lines, family, path) {
+  const out = [];
+  lines.forEach((l, i) => {
+    const m = HEAD[family].exec(l.text);
+    if (!m) return;
+    const rest = [l.text.slice(m[0].length), ...lines.slice(i + 1, i + 40).map((x) => x.text)].join("\n");
+    out.push({ name: m[2] ?? m[3], family, top: !m[1], path, params: params(rest), touched: l.mark !== " " });
+  });
+  return out;
+}
+function needs(list, family) {
+  const given = list.filter((p) => !(family === "py" && /^(?:self|cls|\*|\/)$/.test(p)) && !(family === "rs" && /^&?(?:'\w+\s+)?(?:mut\s+)?self\b/.test(p)));
+  const loose = family === "py" ? /^\*|=/ : family === "js" ? /^\.\.\.|=|^\w+\?/ : family === "go" ? /\.\.\./ : /$^/;
+  const optional = (p) => loose.test(family === "js" ? p.replace(/=>/g, "") : p);
+  return { all: given.length, must: given.filter((p) => !optional(p)).length, open: given.some((p) => /^\*|\.\.\./.test(p)) };
+}
+function breaks(was, now, family) {
+  const a = needs(was, family), b = needs(now, family);
+  return b.must > a.must || !b.open && b.all < a.must;
+}
+function asked(files) {
+  const before = /* @__PURE__ */ new Map(), after = /* @__PURE__ */ new Map(), key = (d) => `${d.family}:${d.name}`, twice = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    const family = familyOf(f.filename);
+    if (!family || !f.patch || TEST.test(f.filename) || ASIDE.test(f.filename)) continue;
+    for (const hunk of f.patch.split(/^@@.*$/m).slice(1)) {
+      const lines = hunk.split("\n").slice(1).filter((l) => !l.startsWith("\\")).map((l) => ({ mark: l[0] === "+" || l[0] === "-" ? l[0] : " ", text: l.slice(1) }));
+      for (const d of definitions(lines.filter((l) => l.mark !== "+"), family, f.filename)) {
+        if (before.has(key(d))) twice.add(key(d));
+        before.set(key(d), d);
+      }
+      for (const d of definitions(lines.filter((l) => l.mark !== "-"), family, f.filename)) {
+        if (after.has(key(d))) twice.add(key(d));
+        after.set(key(d), d);
+      }
+    }
+  }
+  const out = [], say = (d) => `${d.name}(${(d.params ?? []).join(", ").replace(/\s+/g, " ")})`;
+  for (const [k, d] of before) {
+    if (!shaped(d.name) || twice.has(k)) continue;
+    const now = after.get(k);
+    if (!now) out.push({ name: d.name, family: d.family, how: "gone", path: d.path });
+    else if (d.params && now.params && breaks(d.params, now.params, d.family)) out.push({ name: d.name, family: d.family, how: "changed", path: now.path, was: say(d), now: say(now) });
+  }
+  for (const [k, d] of after) if (d.top && shaped(d.name) && !before.has(k) && !twice.has(k)) out.push({ name: d.name, family: d.family, how: "added", path: d.path, takes: d.params ?? void 0 });
+  return out.slice(0, 120);
+}
+function alike(a, b) {
+  const word = (p) => /^[&*.\s]*(?:mut\s+)?([\w$]+)/.exec(p)?.[1]?.toLowerCase() ?? p.replace(/\s+/g, "");
+  return a.length === b.length && a.every((p, i) => {
+    const x = word(p), y = word(b[i]);
+    return x.startsWith(y) || y.startsWith(x);
+  });
+}
+var COMMENT = /^\s*(?:#|\/\/|\/?\*|"""|''')/;
+var lineOf = (text, i) => {
+  let n = 1;
+  for (let k = text.indexOf("\n"); k >= 0 && k < i; k = text.indexOf("\n", k + 1)) n++;
+  return n;
+};
+var RepoReader = class {
+  paths = [];
+  find;
+  by = /* @__PURE__ */ new Map();
+  uses = /* @__PURE__ */ new Map();
+  homes = /* @__PURE__ */ new Map();
+  mine;
+  constructor(names, touched) {
+    this.mine = new Set(touched);
+    for (const n of names) this.by.set(`${n.family}:${n.name}`, n);
+    const words = [...new Set(names.map((n) => n.name))].sort((a, b) => b.length - a.length);
+    this.find = words.length ? new RegExp(`(?<![\\w$])(${words.map((w) => w.replace(/\$/g, "\\$")).join("|")})(?![\\w$])`, "g") : null;
+  }
+  wants(path, size) {
+    this.paths.push(path);
+    return Boolean(this.find && familyOf(path)) && size <= 2 << 20;
+  }
+  look(path, text) {
+    const family = familyOf(path);
+    if (!family || !this.find) return;
+    for (const m of text.matchAll(this.find)) {
+      const n = this.by.get(`${family}:${m[1]}`);
+      if (!n) continue;
+      const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line = text.slice(from, end < 0 ? void 0 : end);
+      if (COMMENT.test(line)) continue;
+      const place2 = { path, line: lineOf(text, m.index), text: line.trim().slice(0, 160) }, def = HEAD[family].exec(line), add = (to, v) => {
+        const have = to.get(n);
+        if (have) have.push(v);
+        else to.set(n, [v]);
+      };
+      if (def && (def[2] ?? def[3]) === n.name) add(this.homes, { ...place2, top: !def[1], takes: params(text.slice(from + def[0].length, from + def[0].length + 4e3)) });
+      else if (/^\s*(?:::<[^>]*>|<[^>()]*>)?\s*\(/.test(text.slice(m.index + n.name.length, m.index + n.name.length + 80))) add(this.uses, place2);
+    }
+  }
+  answer(commit) {
+    const left = [], twins = [], users = /* @__PURE__ */ new Set();
+    for (const n of this.by.values()) {
+      const homes = this.homes.get(n) ?? [], away = (this.uses.get(n) ?? []).filter((p) => !this.mine.has(p.path) && !ASIDE.test(p.path));
+      if (n.how === "added") {
+        const twin = homes.find((h) => h.top && !this.mine.has(h.path) && !TEST.test(h.path) && !ASIDE.test(h.path) && Boolean(n.takes && h.takes && alike(n.takes, h.takes)));
+        if (twin && !TEST.test(n.path)) twins.push({ ...n, place: { path: twin.path, line: twin.line, text: twin.text } });
+      } else if (away.length && homes.length === (n.how === "gone" ? 0 : 1)) {
+        for (const p of away) users.add(p.path);
+        left.push({ ...n, count: away.length, files: new Set(away.map((p) => p.path)).size, places: [...away].sort((a, b) => Number(TEST.test(a.path)) - Number(TEST.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line)).slice(0, 5) });
+      }
+    }
+    return { commit, files: this.paths.length, left: left.sort((a, b) => b.count - a.count), twins, map: this.paths.sort().map((p) => users.has(p) ? 2 : this.mine.has(p) ? 1 : 0) };
+  }
+};
+
+// web/src/lib/pr-review-run.ts
+function pullFrom(text) {
+  const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+\/[\w.-]+?)(?:\/pulls?\/|#)(\d{1,7})(?:[/?#].*)?$/i.exec(text.trim());
+  return m ? { repo: m[1], number: Number(m[2]) } : null;
+}
+function closes(text, repo) {
+  const said = (text ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
+  for (const m of said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
+    const where = m[1] ?? m[2];
+    if (!where || where.toLowerCase() === repo.toLowerCase()) out.add(Number(m[3]));
+  }
+  return [...out];
+}
+var MADE = /\.lock$|lock\.(?:json|ya?ml)$|go\.sum$|\.min\.|zz_generated|_pb2|\.pb\.|\.(?:snap|svg|map)$|(?:^|\/)(?:vendor|node_modules|dist|gen(?:erated)?)\//i;
+var DOCS = /\.(?:mdx?|rst|txt|adoc)$|(?:^|\/)docs?\/|CHANGE|LICENSE/i;
+var kindOf2 = (path) => MADE.test(path) ? "made" : isTest(path) ? "tests" : DOCS.test(path) ? "docs" : "code";
+var FIX = /\b(?:fix(?:es|ed)?|bug|regression|crash|hotfix)\b|:bug:|🐛/i;
+var BOT = /\bbump\b|dependabot|renovate|translation|update dependency|release|version/i;
+var LOOKED_UP = 6;
+async function readPull(repo, number, ask2) {
+  const pr = await ask2(`/repos/${repo}/pulls/${number}`), pages = Math.min(3, Math.ceil(pr.changed_files / 100));
+  const issues = closes(`${pr.title}
+${pr.body ?? ""}`, repo).slice(0, 3);
+  const [files, earlier] = await Promise.all([
+    Promise.all(Array.from({ length: pages }, (_, i) => ask2(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${i + 1}`))).then((p) => p.flat()),
+    Promise.all(issues.map(async (issue) => {
+      const { items } = await ask2(`/search/issues?per_page=50&sort=created&q=${encodeURIComponent(`repo:${repo} is:pr ${issue} in:body,title`)}`);
+      return items.filter((p) => p.number !== number && p.user?.login !== pr.user?.login && p.created_at < pr.created_at && closes(`${p.title}
+${p.body ?? ""}`, repo).includes(issue)).map((p) => ({ number: p.number, issue, url: p.html_url, state: p.pull_request?.merged_at ? "merged" : p.state }));
+    })).then((all) => [...new Map(all.flat().map((e) => [e.number, e])).values()].sort((a, b) => b.number - a.number)).catch(() => null)
+  ]);
+  const lines = { code: 0, tests: 0, docs: 0, made: 0 };
+  for (const f of files) lines[kindOf2(f.filename)] += f.additions + f.deletions;
+  const code = files.filter((f) => f.status !== "added" && f.status !== "removed" && kindOf2(f.filename) === "code");
+  const since = new Date(Date.parse(pr.created_at) - 5 * 365 * 864e5).toISOString();
+  const first = code.length < 3 ? [] : (await Promise.all([...code].sort((a, b) => b.additions + b.deletions - a.additions - a.deletions).slice(0, LOOKED_UP).map(async (f) => {
+    const log = await ask2(`/repos/${repo}/commits?${new URLSearchParams({ sha: pr.base.sha, path: f.previous_filename ?? f.filename, since, per_page: "100" })}`).catch(() => []);
+    const said = log.map((c) => c.commit.message.split("\n")[0]);
+    return { path: f.filename, changes: said.length, fixes: said.filter((s) => FIX.test(s) && !BOT.test(s)).length };
+  }))).filter((f) => f.fixes > 0).sort((a, b) => b.changes + 2 * b.fixes - (a.changes + 2 * a.fixes) || (a.path < b.path ? -1 : 1));
+  return { repo, number, title: pr.title, url: pr.html_url, state: pr.merged_at ? "merged" : pr.state, head: pr.head.sha, files: pr.changed_files, unread: pr.changed_files - files.filter((f) => f.patch || !familyOf(f.filename)).length, lines, issues, earlier, first, asked: asked(files), touched: files.map((f) => f.filename) };
+}
+var times = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+function questions(r) {
+  const out = [], tried = (r.earlier ?? []).filter((e) => e.state !== "merged"), done = (r.earlier ?? []).filter((e) => e.state === "merged");
+  if (done.length) out.push(`${done.map((e) => `#${e.number}`).join(" and ")} already fixed #${done[0].issue} and ${done.length === 1 ? "was" : "were"} merged. What's left to fix?`);
+  if (tried.length) out.push(`${tried.slice(0, 3).map((e) => `#${e.number}`).join(", ")} tried this before. What's different this time?`);
+  for (const l of r.around?.left.slice(0, 4) ?? []) out.push(l.how === "gone" ? `\`${l.name}()\` is gone, but \`${l.places[0].path}:${l.places[0].line}\` still calls it${l.count > 1 ? ` (${times(l.count, "place")} in all)` : ""}. Is that meant?` : `\`${l.name}()\` now takes \`${l.now.slice(l.name.length + 1, -1).slice(0, 120)}\`. Do the ${times(l.count, "call")} outside this pull request still work, like \`${l.places[0].path}:${l.places[0].line}\`?`);
+  for (const t of r.around?.twins.slice(0, 4) ?? []) out.push(`There's already a \`${t.name}()\` in \`${t.place.path}:${t.place.line}\`. Could this use that one, or does it do something else?`);
+  if (r.issues.length && r.lines.code && !r.lines.tests) out.push("Is there a test that fails without this change?");
+  return out;
+}
+
+// web/src/lib/rag/repo-archive.server.ts
+import { createGunzip } from "node:zlib";
+import { Readable } from "node:stream";
+var MAX_PACKED = 6e7;
+async function* tarFiles(stream, want) {
+  let held = Buffer.alloc(0), long = null, commit = null;
+  const source = stream[Symbol.asyncIterator]();
+  const take = async (n, keep2 = true) => {
+    const parts = [];
+    let need = n;
+    for (; ; ) {
+      const use = Math.min(need, held.length);
+      if (keep2 && use) parts.push(held.subarray(0, use));
+      held = held.subarray(use);
+      need -= use;
+      if (!need) return Buffer.concat(parts);
+      const next = await source.next();
+      if (next.done) return null;
+      held = Buffer.from(next.value);
+    }
+  };
+  const field = (b, from, to) => {
+    const s = b.toString("utf8", from, to), end = s.indexOf("\0");
+    return end < 0 ? s : s.slice(0, end);
+  };
+  for (; ; ) {
+    const head = await take(512);
+    if (!head) return false;
+    if (head.every((b) => b === 0)) return { commit };
+    const size = parseInt(field(head, 124, 136).trim() || "0", 8), type = String.fromCharCode(head[156]), pad = (512 - size % 512) % 512;
+    if (!Number.isFinite(size)) return false;
+    if (type === "x" || type === "L") {
+      const body2 = await take(size);
+      await take(pad, false);
+      if (!body2) return false;
+      long = type === "L" ? field(body2, 0, body2.length) : /\d+ path=([^\n]+)\n/.exec(body2.toString("utf8"))?.[1] ?? long;
+      continue;
+    }
+    if (type === "g") {
+      const body2 = await take(size);
+      await take(pad, false);
+      commit = /comment=([0-9a-f]{40})/.exec(body2?.toString("utf8") ?? "")?.[1] ?? commit;
+      continue;
+    }
+    const prefix = field(head, 345, 500), full = long ?? (prefix ? `${prefix}/` : "") + field(head, 0, 100);
+    long = null;
+    const path = full.split("/").slice(1).join("/"), read = (type === "0" || type === "\0") && want(path, size);
+    const body = await take(size, read);
+    if (!body || !await take(pad, false)) return false;
+    if (read) yield { path, text: body.toString("utf8") };
+  }
+}
+async function* archiveFiles(repo, ref, want, timeMs = 12e3) {
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeMs);
+  try {
+    const res = await fetch(`https://codeload.github.com/${repo}/tar.gz/${encodeURIComponent(ref)}`, { signal: abort.signal, headers: { "User-Agent": "IntelliRAG" } });
+    if (!res.ok || !res.body) {
+      await res.body?.cancel();
+      throw new ArchiveError(res.status === 404 ? "missing" : "failed");
+    }
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_PACKED) {
+      await res.body.cancel();
+      throw new ArchiveError("big");
+    }
+    let packed = 0;
+    const counted = Readable.fromWeb(res.body), plain = createGunzip();
+    counted.on("data", (c) => {
+      packed += c.length;
+      if (packed > MAX_PACKED) counted.destroy(new ArchiveError("big"));
+    });
+    counted.on("error", (e) => plain.destroy(e));
+    const end = yield* tarFiles(counted.pipe(plain), want);
+    if (!end) throw new ArchiveError("failed");
+    return end;
+  } catch (e) {
+    throw e instanceof ArchiveError ? e : new ArchiveError(abort.signal.aborted ? "slow" : "failed");
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+}
+var ArchiveError = class extends Error {
+  constructor(why) {
+    super(why);
+    this.why = why;
+  }
+  why;
+};
+
+// web/src/lib/pr-review.server.ts
+async function neighbours(repo, head, names, touched, timeMs = 25e3) {
+  const reader = new RepoReader(names, touched), until = Date.now() + timeMs, archive = archiveFiles(repo, head, (p, size) => reader.wants(p, size), timeMs);
+  let next = await archive.next();
+  for (; !next.done; next = await archive.next()) {
+    if (Date.now() > until) throw new ArchiveError("slow");
+    reader.look(next.value.path, next.value.text);
+  }
+  return reader.answer(next.value.commit);
+}
+
+// web/src/lib/rag/github.ts
+var GithubApiError = class extends Error {
+  constructor(status, path) {
+    super(`GitHub API ${status} for ${path}`);
+    this.status = status;
+  }
+  status;
+};
+async function githubApi(path, token, waitMs = 8e3) {
+  const stuck = (e) => e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+  try {
+    return await askGithub(path, token, waitMs);
+  } catch (e) {
+    if (!stuck(e)) throw e;
+    return askGithub(path, token, waitMs).catch((again) => {
+      throw stuck(again) ? new GithubApiError(504, path) : again;
+    });
+  }
+}
+async function askGithub(path, token, waitMs) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "IntelliRAG"
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
+  if (res.status === 401 && token) {
+    return askGithub(path, void 0, waitMs);
+  }
+  if (!res.ok) {
+    throw new GithubApiError(res.status, path);
+  }
+  return await res.json();
+}
+
+// mcp/src/review.ts
+var LIMITS2 = "Found by name, so a function called through a string or a re-export can be missed.";
+function around(a) {
+  return [
+    ...a.left.map((l) => `LEFT BEHIND: ${l.name}() ${l.how === "gone" ? "is gone" : `changed from ${l.was} to ${l.now}`}, and ${l.count} ${l.count === 1 ? "call" : "calls"} outside the change still ${l.count === 1 ? "uses" : "use"} it:
+${l.places.map((p) => `  ${p.path}:${p.line}  ${p.text}`).join("\n")}${l.count > l.places.length ? `
+  and ${l.count - l.places.length} more` : ""}`),
+    ...a.twins.map((t) => `ALREADY HERE: ${t.path} adds ${t.name}(), and ${t.place.path}:${t.place.line} has one. Read it, and use it if it does the same job.`)
+  ];
+}
+function checkChanges(path, base) {
+  const run2 = (cwd, ...a2) => execFileSync("git", ["-c", "core.fsmonitor=false", ...a2], { cwd, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+  const root = mcpRoot(), at = insideRoot(path, root);
+  let dir;
+  if (!at) throw new Error(`check_changes reads only inside ${root}. "${path}" resolves outside it. Set INTELLIRAG_MCP_ROOT to the tree this server should read.`);
+  try {
+    dir = run2(at, "rev-parse", "--show-toplevel").trim();
+  } catch {
+    throw new Error(`${path} isn't in a git repository.`);
+  }
+  if (!insideRoot(dir, root)) throw new Error(`check_changes reads only inside ${root}, and this repository starts above it at ${dir}. Set INTELLIRAG_MCP_ROOT to that folder.`);
+  const git = (...a2) => run2(dir, ...a2), first = (...tries) => {
+    for (const t of tries) try {
+      return git("rev-parse", "--verify", "-q", "--end-of-options", `${t}^{commit}`).trim();
+    } catch {
+    }
+    return null;
+  };
+  const from = base ? first(base) : first("origin/HEAD", "origin/main", "origin/master", "main", "master");
+  if (!from) throw new Error(base ? `No branch or commit "${base}".` : "Couldn't tell which branch to compare with. Pass base.");
+  let fork = from;
+  try {
+    fork = git("merge-base", from, "HEAD").trim();
+  } catch {
+  }
+  const list = (...a2) => git("-c", "core.quotePath=false", ...a2, "-z").split("\0").filter(Boolean), added = list("ls-files", "--others", "--exclude-standard");
+  const read = (p) => {
+    try {
+      const s = lstatSync(join3(dir, p));
+      return s.isFile() && s.size <= 2 << 20 ? readFileSync3(join3(dir, p), "utf8") : null;
+    } catch {
+      return null;
+    }
+  };
+  const files = git("-c", "core.quotePath=false", "diff", "-M", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", fork).split(/^diff --git /m).slice(1).map((d) => ({ filename: (/^\+\+\+ b\/(.*?)\t?$/m.exec(d) ?? /^--- a\/(.*?)\t?$/m.exec(d))?.[1] ?? "", status: "modified", patch: d.includes("\n@@") ? d.slice(d.indexOf("\n@@") + 1) : null, additions: 0, deletions: 0 }));
+  for (const p of added) if (familyOf(p)) {
+    const t = read(p);
+    if (t !== null) files.push({ filename: p, status: "added", patch: `@@ -0,0 +1 @@
+${t.split("\n").map((l) => `+${l}`).join("\n")}`, additions: 0, deletions: 0 });
+  }
+  if (!files.length) return { text: "Nothing has changed since the base.", data: { changed: 0, left: [], twins: [] } };
+  const reader = new RepoReader(asked(files), files.map((f) => f.filename));
+  for (const p of /* @__PURE__ */ new Set([...list("ls-files"), ...added])) if (reader.wants(p, 0)) {
+    const t = read(p);
+    if (t !== null) reader.look(p, t);
+  }
+  const a = reader.answer(null), found = around(a), coded = files.some((f) => familyOf(f.filename));
+  const text = found.length ? `${found.join("\n\n")}
+
+Fix or explain each before opening a pull request. ${LIMITS2}` : coded ? `Checked ${files.length} changed ${files.length === 1 ? "file" : "files"} against ${a.files} in the repository. Nothing outside the change calls a function it removed or changed, and no function it adds shares a name with one already here. ${LIMITS2}` : "The change has no Python, JavaScript, TypeScript, Go or Rust, so there was nothing to check.";
+  return { text, data: { changed: files.length, files: a.files, left: a.left, twins: a.twins } };
+}
+async function checkPull(link, token) {
+  const pr = pullFrom(link);
+  if (!pr) throw new Error("Give the pull request's link, or owner/name#12.");
+  const pull = await readPull(pr.repo, pr.number, (p) => githubApi(p, token));
+  let why = "";
+  const near = await neighbours(pr.repo, pull.head, pull.asked, pull.touched).catch((e) => {
+    why = e.why === "big" ? "it's over 60 MB packed" : "GitHub didn't send it";
+    return null;
+  });
+  const r = { ...pull, around: near }, ask2 = questions(r), l = r.lines;
+  const text = [
+    `${r.title} (${r.repo}#${r.number}, ${r.state})`,
+    `${r.files} files. Lines changed: ${l.code} code, ${l.tests} tests, ${l.docs} docs, ${l.made} written by a tool.`,
+    r.earlier === null ? "Earlier attempts: GitHub wouldn't search just now, so unknown." : r.earlier.length ? `Earlier attempts: ${r.earlier.map((e) => `#${e.number} for #${e.issue} (${e.state})`).join(", ")}. Read why those stopped first.` : r.issues.length ? `Earlier attempts: none by anyone else for ${r.issues.map((i) => `#${i}`).join(", ")}.` : "Earlier attempts: it names no issue it closes.",
+    ...near ? around(near).length ? around(near) : ["Rest of the repository: nothing calls what it removed or changed, and nothing it adds shares a name with what's there."] : [`Rest of the repository: not read, because ${why}. Don't say it's fine.`],
+    r.first.length ? `Read first: ${r.first.slice(0, 3).map((f) => `${f.path} (${f.fixes} of its last ${f.changes} changes were fixes)`).join(", ")}` : "",
+    ask2.length ? `Questions for the author:
+${ask2.map((q) => `- ${q}`).join("\n")}` : "",
+    r.unread ? `GitHub didn't show the changes in ${r.unread} files, so they weren't checked.` : ""
+  ].filter(Boolean).join("\n\n");
+  const { asked: _names, ...rest } = r;
+  return { text, data: { ...rest, around: near && { files: near.files, left: near.left, twins: near.twins }, questions: ask2 } };
+}
+
 // mcp/src/server.ts
 var VERSION = "0.1.0";
 var PROTOCOL = "2025-06-18";
@@ -3333,6 +3763,16 @@ var TOOLS = [
     name: "sources",
     description: "The corpora indexed in this session: id, origin (path or owner/repo@sha), files and passages.",
     inputSchema: { type: "object", properties: {} }
+  },
+  {
+    name: "check_changes",
+    description: "Before you commit or open a pull request: check the local changes against the rest of the repository. Finds calls elsewhere to a function you removed or whose arguments you changed, and functions you added that the repository already has under the same name. No model is used. Python, JavaScript, TypeScript, Go and Rust.",
+    inputSchema: { type: "object", properties: { path: { type: "string", description: "The git repository. Defaults to the server's working directory." }, base: { type: "string", description: "Branch or commit to compare with. Default: where this branch left the default branch." } } }
+  },
+  {
+    name: "check_pull_request",
+    description: "For whoever reviews a public GitHub pull request: earlier attempts at the same issue, calls elsewhere that it leaves behind, functions the repository already had, which file to read first, and questions to put to the author. It never says whether AI wrote it, and neither should you on the strength of this.",
+    inputSchema: { type: "object", required: ["pull"], properties: { pull: { type: "string", description: "Its link, or owner/name#12." } } }
   },
   ...web ? [{
     name: "search_web",
@@ -3398,6 +3838,15 @@ async function call(name, a) {
       const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current }));
       return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r };
     }
+    case "check_changes": {
+      const r = checkChanges(typeof a.path === "string" ? a.path : ".", typeof a.base === "string" ? a.base : void 0);
+      return { text: r.text, data: r.data };
+    }
+    case "check_pull_request": {
+      if (typeof a.pull !== "string") throw new Error("Missing or invalid required argument: pull (a pull request's link, or owner/name#12).");
+      const r = await checkPull(a.pull, process.env.GITHUB_TOKEN);
+      return { text: r.text, data: r.data };
+    }
     case "search_web": {
       if (!web) throw new Error("Web search needs a key. Set EXA_API_KEY where this server is configured.");
       if (typeof a.query !== "string" || !a.query.trim() || typeof a.objective !== "string" || !a.objective.trim()) throw new Error("Missing or invalid required arguments: query and objective (both strings).");
@@ -3412,22 +3861,22 @@ ${h.snippet}`).join("\n\n") || "Nothing found on the web either. Say so.", data:
 }
 var send = (msg) => process.stdout.write(JSON.stringify(msg) + "\n");
 async function handle(msg) {
-  const { id, method, params } = msg ?? {};
+  const { id, method, params: params2 } = msg ?? {};
   if (id === void 0) return;
   try {
     if (method === "initialize") {
       return send({ jsonrpc: "2.0", id, result: {
-        protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
+        protocolVersion: typeof params2?.protocolVersion === "string" ? params2.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "intellirag", version: VERSION },
-        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood." + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : "")
+        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood. Before you commit or open a pull request, call check_changes and settle what it finds." + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : "")
       } });
     }
     if (method === "ping") return send({ jsonrpc: "2.0", id, result: {} });
     if (method === "tools/list") return send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
     if (method === "tools/call") {
       try {
-        const out = await call(params?.name, params?.arguments ?? {});
+        const out = await call(params2?.name, params2?.arguments ?? {});
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });

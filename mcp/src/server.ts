@@ -10,6 +10,7 @@ import { createInterface } from "node:readline";
 import { folderCorpus, githubCorpus, type Corpus } from "./corpus";
 import { ask, feedback, resetSession, search } from "./engine";
 import { webSearch } from "../../web/src/lib/web-search";
+import { checkChanges, checkPull } from "./review";
 
 const VERSION = "0.1.0";
 const PROTOCOL = "2025-06-18";
@@ -55,6 +56,16 @@ const TOOLS = [
     name: "sources",
     description: "The corpora indexed in this session: id, origin (path or owner/repo@sha), files and passages.",
     inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "check_changes",
+    description: "Before you commit or open a pull request: check the local changes against the rest of the repository. Finds calls elsewhere to a function you removed or whose arguments you changed, and functions you added that the repository already has under the same name. No model is used. Python, JavaScript, TypeScript, Go and Rust.",
+    inputSchema: { type: "object", properties: { path: { type: "string", description: "The git repository. Defaults to the server's working directory." }, base: { type: "string", description: "Branch or commit to compare with. Default: where this branch left the default branch." } } },
+  },
+  {
+    name: "check_pull_request",
+    description: "For whoever reviews a public GitHub pull request: earlier attempts at the same issue, calls elsewhere that it leaves behind, functions the repository already had, which file to read first, and questions to put to the author. It never says whether AI wrote it, and neither should you on the strength of this.",
+    inputSchema: { type: "object", required: ["pull"], properties: { pull: { type: "string", description: "Its link, or owner/name#12." } } },
   },
   ...(web ? [{
     name: "search_web",
@@ -109,6 +120,11 @@ async function call(name: string, a: any): Promise<{ text: string; data: unknown
     case "feedback": { const ok = feedback(String(a.session), String(a.ref), Boolean(a.helpful), current ?? undefined); return { text: ok ? "Noted. Questions worded like this one will find that passage." : "Ask something in this session first.", data: { ok } }; }
     case "new_topic": { resetSession(String(a.session)); return { text: "The next question will be searched on its own.", data: { ok: true } }; }
     case "sources": { const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current })); return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r }; }
+    case "check_changes": { const r = checkChanges(typeof a.path === "string" ? a.path : ".", typeof a.base === "string" ? a.base : undefined); return { text: r.text, data: r.data }; }
+    case "check_pull_request": {
+      if (typeof a.pull !== "string") throw new Error("Missing or invalid required argument: pull (a pull request's link, or owner/name#12).");
+      const r = await checkPull(a.pull, process.env.GITHUB_TOKEN); return { text: r.text, data: r.data };
+    }
     case "search_web": {
       if (!web) throw new Error("Web search needs a key. Set EXA_API_KEY where this server is configured.");
       if (typeof a.query !== "string" || !a.query.trim() || typeof a.objective !== "string" || !a.objective.trim()) throw new Error("Missing or invalid required arguments: query and objective (both strings).");
@@ -130,7 +146,7 @@ async function handle(msg: any) {
         protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "intellirag", version: VERSION },
-        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood."
+        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood. Before you commit or open a pull request, call check_changes and settle what it finds."
           + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : ""),
       } });
     }
