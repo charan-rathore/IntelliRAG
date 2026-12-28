@@ -2,14 +2,15 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 
-export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review";
+export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review" | "git";
 const PAGES: Array<{ id: SitePage; href: string; label: string; short: string }> = [
-  { id: "home", href: "/", label: "What it does", short: "Home" },
+  { id: "home", href: "/", label: "Home", short: "Home" },
   { id: "ask", href: "/ask", label: "Ask a repo", short: "Ask" },
   { id: "check", href: "/check", label: "Check an answer", short: "Check" },
+  { id: "git", href: "/git", label: "Learn git", short: "Git" },
   { id: "practice", href: "/practice", label: "Practice", short: "Practice" },
   { id: "issues", href: "/issues", label: "Find an issue", short: "Issues" },
-  { id: "first", href: "/first-contribution", label: "First pull request", short: "First PR" },
+  { id: "first", href: "/first-contribution", label: "First PR", short: "First PR" },
   { id: "review", href: "/review", label: "Review a PR", short: "Review" },
 ];
 const REPO = "https://github.com/charan-rathore/IntelliRAG";
@@ -35,6 +36,8 @@ export function SiteSwitch({ at }: { at: SitePage }) {
     const home = () => to(el.querySelector<HTMLElement>("[aria-current]"));
     const over = (e: Event) => { const a = (e.target as HTMLElement).closest("a"); if (a) to(a); };
     home();
+    // On a phone the row is wider than the screen, so it opens at the page you're on.
+    const now = el.querySelector<HTMLElement>("[aria-current]"); if (now && el.scrollWidth > el.clientWidth) el.scrollLeft = now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2;
     const ro = new ResizeObserver(home); ro.observe(el);
     el.addEventListener("pointerover", over); el.addEventListener("focusin", over);
     el.addEventListener("pointerleave", home); el.addEventListener("focusout", home);
