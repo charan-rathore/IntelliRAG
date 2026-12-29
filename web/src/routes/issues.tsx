@@ -9,6 +9,7 @@ import { ReadingIssues, Treatment } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
+import { scout } from "@/lib/scout-client";
 import { page, sharedIssues } from "@/lib/seo";
 import type { MapIssue } from "@/lib/rag/issue-map";
 import type { ScoutResult } from "@/lib/rag/issue-scout-run";
@@ -47,19 +48,6 @@ function brief(r: ScoutResult, p: Pick): string {
     r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
     "## Rules\n- Stop once you can reproduce it. Show me the failing test and ask me, in my own words, why it happens. If I can't say, explain it and ask again before you write a fix.\n- Don't open the pull request or post any comment. I do that, and I answer the review.\n- If the code changes, write a test that fails before you change it.\n- Make the smallest change that passes it.\n- Search closed pull requests for this issue. If somebody tried, say what is different this time.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
   ].filter(Boolean).join("\n");
-}
-
-/** Asks our server, and the visitor's own browser when the server has used up GitHub's allowance. */
-async function scout(repo: string, user: string, first: boolean): Promise<ScoutResult> {
-  const params = new URLSearchParams({ repo, limit: "6" });
-  if (user) params.set("user", user);
-  if (first) params.set("first", "1");
-  const res = await fetch(`/api/issues?${params}`, { signal: AbortSignal.timeout(45_000) }).catch((e: unknown) => { throw new Error(e instanceof Error && e.name === "TimeoutError" ? "GitHub is slow to answer right now. Try again in a minute." : "Couldn't reach IntelliRAG. Are you online?"); });
-  const body = (await res.json().catch(() => ({ error: "That took too long. Try again in a minute." }))) as ScoutResult & { error?: string; code?: string };
-  if (res.ok) return body;
-  if (body.code !== "rate_limited") throw new Error(body.error ?? "Something went wrong.");
-  const { scoutHere } = await import("@/lib/rag/issue-scout.browser");
-  return scoutHere({ repo, user: user || undefined, first, limit: 6 });
 }
 
 function Issues() {
@@ -124,6 +112,7 @@ function Issues() {
                 <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
                 <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
               </div>
+              <p className="find-swap">Already on GitHub? Change <code>github.com</code> to <code>branchling.vercel.app</code> in the address, and see if that project merges work from newcomers.</p>
             </form>
             {board.kept.length > 0 && (
               <section className="kept" aria-labelledby="kept-h">

@@ -22,9 +22,21 @@ export type Welcome = {
   waiting: number;
   mood: "good" | "slow" | "shut" | "few";
   say: string;
+  /** Every pull request from outside opened one to four months ago, and where it is now. Null when only closed ones could be read. */
+  record: Record | null;
 };
 
+export type Record = {
+  judged: number; merged: number; waiting: number; closed: number;
+  /** The same for people with one or two in the sample. A regular's luck says little about yours. */
+  newcomers: { judged: number; merged: number };
+  /** GitHub had more than the two hundred it hands over. */
+  sampled: boolean;
+};
+export type Opened = ClosedPull & { state: string; draft?: boolean };
+
 const INSIDE = /^(?:OWNER|MEMBER|COLLABORATOR)$/;
+const outsider = (p: ClosedPull) => !!p.author_association && !INSIDE.test(p.author_association) && p.user?.type !== "Bot" && !/\[bot\]$/.test(p.user?.login ?? "[bot]");
 /** Too few to say anything about how they treat people. */
 const ENOUGH = 5;
 const CROWDED = 50;
@@ -34,7 +46,7 @@ const wait = (hours: number) =>
 
 /** `waiting` is how many are open now; the read stops at 100, so 100 means "100 or more". */
 export function welcomeOf(closed: ClosedPull[], waiting: number): Welcome | null {
-  const outside = closed.filter((p) => p.author_association && !INSIDE.test(p.author_association) && p.user?.type !== "Bot" && !/\[bot\]$/.test(p.user?.login ?? "[bot]"));
+  const outside = closed.filter(outsider);
   if (!closed.length) return null;
   const merged = outside.filter((p) => p.merged_at);
   const took = merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / 3_600_000).sort((a, b) => a - b);
@@ -47,5 +59,44 @@ export function welcomeOf(closed: ClosedPull[], waiting: number): Welcome | null
     : mood === "shut"
       ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.`
       : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours!)}.${queue}`;
-  return { outside: outside.length, merged: merged.length, people, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting, mood, say };
+  return { outside: outside.length, merged: merged.length, people, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting, mood, say, record: null };
+}
+
+const DAY = 86_400_000;
+/** The two stretches read: long enough ago to have had a fair chance, recent enough to be how things are now. */
+export const stretches = (now: number) => [[75, 31], [120, 76]].map(([from, to]) => [from!, to!].map((d) => new Date(now - d * DAY).toISOString().slice(0, 10)).join(".."));
+
+/**
+ * Counts what happened to everything that was opened, not only what was closed. A project that leaves half of them
+ * unanswered closes the good ones quickly and looks kind: Godot read 58% this way and is 37%. Batsy
+ * (github.com/KinjalGoswami68/batsy) got this right before we did. `team` is who GitHub lets be assigned: some
+ * members keep that private and look like strangers otherwise.
+ */
+export function recordOf(opened: Opened[], team: ReadonlySet<string>, sampled: boolean): Welcome | null {
+  const judged = opened.filter((p) => outsider(p) && !team.has(p.user!.login.toLowerCase()) && !(p.state === "open" && p.draft));
+  if (judged.length < 10) return null;
+  const merged = judged.filter((p) => p.merged_at), waiting = judged.filter((p) => p.state === "open").length, closed = judged.length - merged.length - waiting;
+  const by = new Map<string, number>(); for (const p of judged) by.set(p.user!.login, (by.get(p.user!.login) ?? 0) + 1);
+  const once = judged.filter((p) => by.get(p.user!.login)! < 3);
+  const took = merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / 3_600_000).sort((a, b) => a - b);
+  const hours = took.length ? took[Math.floor((took.length - 1) / 2)]! : null, share = merged.length / judged.length;
+  const rest = [waiting && `${waiting} ${waiting === 1 ? "is" : "are"} still waiting`, closed && `${closed} ${closed === 1 ? "was" : "were"} closed`].filter(Boolean).join(" and ");
+  const say = merged.length
+    ? `${merged.length} of ${judged.length} pull requests from outside, opened one to four months ago, were merged${took.length >= 5 ? `, half of them within ${wait(hours!)}` : ""}.${rest ? ` ${rest[0]!.toUpperCase()}${rest.slice(1)}.` : ""}`
+    : `None of the ${judged.length} pull requests from outside opened one to four months ago was merged.${rest ? ` ${rest}.` : ""} Ask first if they take them.`;
+  return {
+    outside: judged.length, merged: merged.length, people: new Set(merged.map((p) => p.user!.login)).size, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting,
+    mood: !merged.length ? "shut" : share >= 0.5 && hours! <= 24 * 7 ? "good" : "slow", say,
+    record: { judged: judged.length, merged: merged.length, waiting, closed, newcomers: { judged: once.length, merged: once.filter((p) => p.merged_at).length }, sampled },
+  };
+}
+
+/** The answer in a few words. Close to a line, it says "about": two hundred pull requests can be several points off the whole. */
+export function answerOf(w: Welcome | null): string {
+  const r = w?.record;
+  if (!w || (!r && w.mood === "few")) return "Too early to say.";
+  if (!w.merged) return "Not lately.";
+  if (r && r.waiting > r.judged / 2) return "Most are still waiting.";
+  const share = w.merged / w.outside;
+  return share > 0.56 ? "Mostly, yes." : share >= 0.44 ? "About half the time." : share > 0.26 ? "Sometimes." : share >= 0.14 ? "About one in five." : "Rarely.";
 }

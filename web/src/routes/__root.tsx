@@ -1,4 +1,5 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { Analytics } from "@vercel/analytics/react";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "IntelliRAG";
@@ -31,6 +32,7 @@ export const Route = createRootRoute({
       <body className="min-h-dvh bg-bg font-sans text-fg">
         <Outlet />
         <Scripts />
+        <Analytics />
       </body>
     </html>
   ),
