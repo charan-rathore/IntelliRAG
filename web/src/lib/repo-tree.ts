@@ -5,7 +5,7 @@
  * still aren't complete are named, so nobody is told a file doesn't exist
  * because the list ended before it.
  */
-export type Entry = { path: string; type: string; size?: number; sha?: string };
+export type Entry = { path: string; type: string; size?: number; sha?: string; /** Its fingerprint, where the list came with another kind than git's. */ mark?: string };
 export type Listing = { tree: Entry[]; truncated?: boolean };
 
 /** Folders asked for one by one at most: a visitor without a token has sixty requests an hour. */

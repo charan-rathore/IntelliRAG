@@ -29,7 +29,7 @@ jobs:
       - run: npm run test:scripts
       - run: node --test scripts/release-gate.test.mjs
       - run: npx --yes tsx --test src/lib/rag/*.test.ts
-      - run: npx --yes tsx --test src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/ask-repo.test.ts src/lib/landing-repo.test.ts
+      - run: npx --yes tsx --test src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/ask-repo.test.ts src/lib/kept.test.ts src/lib/landing-repo.test.ts
       - run: npm run evals
       - run: npx --yes tsx scripts/learning-eval.ts --distractors --check
       - name: CoSQA code search (search bar vs BM25)

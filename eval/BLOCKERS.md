@@ -16,7 +16,7 @@ Checked on 29 December 2026. Each one has the number it costs and what would unb
 
 | | What's missing | What it holds back | Who can fix it |
 | --- | --- | --- | --- |
-| 6 | No GitHub token on the live site | 60 lookups an hour for each visitor's network. A busy office or college runs out | The owner adds `GITHUB_TOKEN` in Vercel |
+| 6 | No GitHub token on the live site | 60 lookups an hour for each visitor's network. Ask a repo now falls back to jsDelivr's list for repos under 50 MB (26 of our 35). Issues and pull requests have no such way round | The owner adds `GITHUB_TOKEN` in Vercel |
 | 7 | No web search key on the live site | A question the docs don't cover ends at "no" | The owner adds `TAVILY_API_KEY` in Vercel |
 | 8 | No budget for a model in CI | Nothing on this page grades a written answer, only the evidence for it | A capped key, used nightly |
 | 9 | The test sets are small, and we wrote some of the questions | 37 and 24 questions can't show a small gain | More issue titles, labelled by someone who hasn't seen the code |
