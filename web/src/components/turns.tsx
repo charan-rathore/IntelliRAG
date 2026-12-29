@@ -7,9 +7,9 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** Somebody's open pull requests, split by who has to move next. */
 export function TurnsList({ t, more }: { t: Turns; more: () => void }) {
   const yours = t.read.filter((r) => r.turn.who === "you"), theirs = t.read.filter((r) => r.turn.who === "them");
-  if (!t.total) return <div className="rv tn-none"><h2>{t.person} has nothing open.</h2><p>No public pull request is waiting right now. <a href="/issues">Find something to fix</a></p></div>;
+  if (!t.total) return <div data-stage className="rv tn-none"><h2>{t.person} has nothing open.</h2><p>No public pull request is waiting right now. <a href="/issues">Find something to fix</a></p></div>;
   return (
-    <article className="rv" aria-label={`Open pull requests by ${t.person}`}>
+    <article data-stage className="rv" aria-label={`Open pull requests by ${t.person}`}>
       <header className="tn-head">
         <p>{t.person}<span>{t.total.toLocaleString("en-US")} open</span></p>
         <h2>{yours.length ? `${yours.length} of the ${t.read.length} read ${yours.length === 1 ? "is" : "are"} waiting on you.` : t.reading ? "Reading what people said last…" : !t.read.length ? "GitHub won't answer any more right now." : `Nothing is waiting on you in the ${t.read.length} read.`}</h2>

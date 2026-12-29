@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Person } from "@/components/contributor";
-import { Behind, happen, type Happening } from "@/components/landing/squares/behind";
+import { Branch, happen, type Happening } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { LESSONS } from "@/lib/git-lessons";
@@ -54,14 +54,14 @@ function Files({ r }: { r: Repo }) {
 
 /* ------------------------------------------------------- the practice -- */
 
-/** What the page's edges do when a command works. */
-const heard = (typed: string): Happening => (/^git push/.test(typed) ? "push" : /^git (?:pull|fetch)/.test(typed) ? "pull" : /^git (?:merge|rebase)/.test(typed) ? "merge" : "commit");
+/** Where the work went. Looking around or picking files moves nothing, and a merge only reaches main when you're on it. */
+const heard = (typed: string, head: string): Happening | null => (/^git push/.test(typed) ? "push" : /^git (?:pull|fetch)/.test(typed) ? "pull" : /^git (?:merge|rebase)/.test(typed) ? (head === "main" ? "merge" : "pull") : /^git (?:commit|revert)/.test(typed) ? "commit" : null);
 
 type Row = { typed: string; out: string; bad?: boolean };
 function Practice() {
   const [which, setWhich] = useState(0), lesson = LESSONS[which]!, [repo, setRepo] = useState(() => lesson.from()), [at, setAt] = useState(0), [rows, setRows] = useState<Row[]>([]), [typed, setTyped] = useState(""), [hint, setHint] = useState(false), [ends, setEnds] = useState<number[]>([]);
   const input = useRef<HTMLInputElement>(null), log = useRef<HTMLDivElement>(null), over = at >= lesson.steps.length, step = lesson.steps[at];
-  const open = (n: number) => { setWhich(n); setRepo(LESSONS[n]!.from()); setAt(0); setRows([]); setTyped(""); setHint(false); };
+  const open = (n: number) => { setWhich(n); setRepo(LESSONS[n]!.from()); setAt(0); setRows([]); setTyped(""); setHint(false); happen("again"); };
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [rows]);
   const said = parts(typed), before = useMemo(() => rows.map((x) => x.typed), [rows]), back = useRef(0);
   function send(e: FormEvent) {
@@ -71,14 +71,14 @@ function Practice() {
     if (!a.bad && step && (/^git (?:status|log)$/.test(step.hint) ? text.startsWith(step.hint) : step.done(next, repo))) { if (step.then) next = step.then(next); n++; setHint(false); }
     // Doing more than was asked counts for the later steps too.
     while (n > at && n < lesson.steps.length && !/^git (?:status|log)$/.test(lesson.steps[n]!.hint) && lesson.steps[n]!.done(next, repo)) { const t = lesson.steps[n]!.then; if (t) next = t(next); n++; }
-    happen(a.bad ? "error" : n >= lesson.steps.length ? "merge" : heard(text));
+    const went = a.bad ? "error" : heard(text, next.head); if (went) happen(went);
     setRepo(next); setAt(n); setRows((l) => [...l.slice(-30), { typed: text, out: a.out, bad: a.bad }]); setTyped(""); back.current = 0;
     if (n >= lesson.steps.length && !ends.includes(which)) setEnds([...ends, which]);
   }
   return (
     <section className="gs" aria-label="Practice">
       <div className="gs-tabs" role="tablist" aria-label="Situations">{LESSONS.map((l, i) => <button key={l.id} role="tab" type="button" id={`gs-${l.id}`} aria-selected={i === which} aria-controls="gs-panel" onClick={() => open(i)}><i data-done={ends.includes(i) || undefined} aria-hidden="true" />{l.title}</button>)}</div>
-      <div id="gs-panel" role="tabpanel" aria-labelledby={`gs-${lesson.id}`} className="gs-main">
+      <div id="gs-panel" role="tabpanel" aria-labelledby={`gs-${lesson.id}`} data-stage className="gs-main">
         <div className="gs-see"><Graph r={repo} cheer={over} /><Files r={repo} /></div>
         <div className="gs-do">
           <p className="gs-story">{lesson.story}</p>
@@ -127,7 +127,7 @@ function Versions() {
 function GitPage() {
   return (
     <div className="pg">
-      <Behind tale="graph" />
+      <Branch tale="git" />
       <SiteBar at="git" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in gs-page">
         <header className="gs-head"><h1>Type it. Watch it move.</h1><p>Five situations you'll meet in your first month. Nothing here can break, so try the wrong command too.</p></header>

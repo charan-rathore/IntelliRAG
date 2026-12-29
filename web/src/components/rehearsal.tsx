@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { happen, type Happening } from "./landing/squares/behind";
+import { happen, type Happening } from "./landing/squares/branch";
 
 /**
  * One whole pull request, on a pretend project, before the real thing. Every
@@ -36,7 +36,7 @@ export function Rehearsal() {
         <h2 id="reh-h">Never used GitHub? Do it once here.</h2>
         <p>One spelling mistake, start to finish, in about a minute. It's a pretend project, so nothing is sent.</p>
       </div>
-      <div className="mac">
+      <div data-stage className="mac">
         <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{at === 0 || at === 5 ? "tea-club/tea-timer" : at < 3 ? "you/tea-timer" : "tea-club/tea-timer, pull request 1"}</span>{at === 0 && <button type="button" onClick={() => go(1)}>Edit</button>}</div>
         <div className="reh-two">
           <div className="reh-say" aria-live="polite">

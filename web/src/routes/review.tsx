@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ReviewMap } from "@/components/review-map";
-import { Behind, happen } from "@/components/landing/squares/behind";
+import { Branch, happen } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
@@ -73,7 +73,7 @@ function ReviewPage() {
   const submit = (e: FormEvent) => { e.preventDefault(); void look(text); };
   return (
     <div className="pg">
-      <Behind tale="diff" />
+      <Branch tale="review" />
       <SiteBar at="review" action={<a className="bar-go" href={`${REPO}/tree/main/integrations/prove#readme`}>Add to your repo</a>} />
       <main className="pg-in">
         <header className="rv-head">
@@ -85,7 +85,7 @@ function ReviewPage() {
         </header>
         <div ref={out} className="rv-out" aria-live="polite" aria-busy={state.status === "reading"}>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
-          {state.status === "reading" ? <div className="rv rv-wait"><p>{state.all ? `Reading ${state.what}.` : `Reading ${state.what}, then every file around it. A big repo takes about ten seconds.`}</p></div>
+          {state.status === "reading" ? <div data-stage className="rv rv-wait"><p>{state.all ? `Reading ${state.what}.` : `Reading ${state.what}, then every file around it. A big repo takes about ten seconds.`}</p></div>
             : state.status === "turns" ? <TurnsList t={state.turns} more={() => void readTurns(ticket.current, state.turns, state.rest)} />
             : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
         </div>
@@ -112,7 +112,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
   const reads = r.touched.some((p) => familyOf(p)), unread = "Not checked, because the rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
   const tried = r.earlier?.length ?? 0;
   return (
-    <article className="rv" aria-label={`Pull request ${r.number} in ${r.repo}, checked`}>
+    <article data-stage className="rv" aria-label={`Pull request ${r.number} in ${r.repo}, checked`}>
       <header>
         <p>{example ? "One of our own, and it caught us" : r.repo}<span>{r.state}</span></p>
         <h2><a href={r.url} target="_blank" rel="noreferrer">{r.title} <em>#{r.number}</em></a></h2>
