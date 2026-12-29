@@ -81,6 +81,10 @@ describe("GET /api/web with a site", () => {
     const { urls, fetchImpl } = net([{ ...good[0], score: 0.3 }]), body = await (await webHandler()(get("Does it work with COBOL?"), env, fetchImpl)).json();
     assert.deepEqual(body.site, { host: "x.dev", answer: null }); assert.ok(!urls.some((u) => u.includes("firecrawl"))); assert.ok(urls.length > 1);
   });
+  it("uses the search's copy when the page can't be read", async () => {
+    const { fetchImpl } = net([{ ...good[0], raw_content: text }], () => new Response("", { status: 401 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
+    assert.equal(body.site.answer.code, "stop(id);");
+  });
   it("never says a page it couldn't open doesn't answer", async () => {
     const { fetchImpl } = net(good, () => new Response("", { status: 500 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
     assert.equal(body.site, undefined);
