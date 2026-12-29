@@ -9,6 +9,7 @@
 | [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |
 | [`reworded`](reworded/README.md) | Does "hey, can someone tell me...? thanks!" get the same answer as the plain question? |
+| [`fresh`](fresh/README.md) | Does it hold on 24 repos nobody has seen, new ones every day? |
 | [`stress`](stress/README.md) | Change one thing: is the answer still honest? |
 | [`refusals`](refusals/README.md) | Does it refuse a question written with the source's own words? |
 | [`conversations`](conversations/README.md) | Does a follow-up question keep its meaning? |

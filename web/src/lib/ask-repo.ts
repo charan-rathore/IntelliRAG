@@ -16,6 +16,7 @@ import { lacksAmount } from "./how-much";
 import { definitionsOf, inTheirNames, namesIn, type Names } from "./option-names";
 import { currentDocs, olderAsked, type Older } from "./doc-versions";
 import { wholeTree, type Listing } from "./repo-tree";
+import { listOf, textOf, tidy } from "./kept";
 
 export type Doc = { path: string; text: string };
 export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Copies of the docs for earlier versions, left out so they can't answer for this one. */ older?: Older[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
@@ -113,13 +114,27 @@ export class Unreadable extends Error { constructor(readonly why: "missing" | "e
 /** What a project calls its files, tried by name when GitHub won't list them. */
 const USUAL_FILES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/README.md", "docs/index.md", "INSTALL.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "CHANGELOG.md", "package.json", "pyproject.toml", "setup.py", "requirements.txt", "Cargo.toml", "go.mod", "CMakeLists.txt", "pom.xml", "build.gradle", "build.gradle.kts", "gradle.properties", "composer.json", "Package.swift", "mix.exs", "Makefile", "VERSION"];
 
+/**
+ * GitHub lists files for a visitor sixty times an hour. After that, jsDelivr's
+ * public copy of the list will do for any repo under 50 MB. It can be hours
+ * old, so only the names come from it: the files are still read from GitHub.
+ */
+async function listElsewhere(repo: string): Promise<Listing | null> {
+  for (const branch of ["main", "master"]) {
+    const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${repo}@${branch}?structure=flat`, { signal: AbortSignal.timeout(15_000) }).then((x) => (x.ok ? (x.json() as Promise<{ files?: Array<{ name: string; hash: string; size: number }> }>) : null)).catch(() => null);
+    if (r?.files?.length) return { tree: r.files.map((f) => ({ path: f.name.replace(/^\//, ""), type: "blob", size: f.size, mark: `sha256:${f.hash}` })) };
+  }
+  return null;
+}
+
 export async function readRepo(repo: string, onRead?: (done: number, of: number) => void): Promise<Library> {
-  const list = (ref: string, deep: boolean) => fetch(`https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null);
+  const list = (ref: string, deep: boolean) => { const url = `https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`; return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null)); };
   let status = 0;
-  const top = await list("HEAD", true), listed = top && (await wholeTree(top, repo, list));
-  let reached = status > 0;
+  const own = await list("HEAD", true), top = own ?? (status === 403 || status === 429 ? await listElsewhere(repo) : null), listed = top && (await wholeTree(top, repo, list));
+  let reached = status > 0 || !!own;
   const readme = await readmeOf(repo).then((r) => { reached = true; return r; }).catch(() => null);
   if (!listed && !readme) throw new Unreadable(!reached ? "offline" : status === 409 ? "empty" : status === 404 ? "missing" : "offline");
+  const marks = new Map((listed?.tree ?? []).map((e) => [e.path, e.mark ?? (e.sha && `git:${e.sha}`)]));
   const tree = (listed?.tree ?? []).filter((e) => e.type === "blob").map(({ path, size }) => ({ path, ...(size === undefined ? {} : { size }) }));
   const { now, older } = docsOf(tree), all = listed ? now : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
   const want = all.filter((p) => p.toLowerCase() !== readme?.file.toLowerCase()).slice(0, MAX_FILES - 1), extra = facts.filter((p) => !want.includes(p)), got = new Map<string, string>();
@@ -127,11 +142,12 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const queue = [...want, ...extra], most = queue.length;
   await Promise.all(Array.from({ length: 12 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
-      const text = size < MAX_CHARS || facts.includes(path) ? await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "") : "";
+      const text = size < MAX_CHARS || facts.includes(path) ? await textOf(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, marks.get(path)).catch(() => "") : "";
       if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
       onRead?.(++done, most);
     }
   }));
+  void tidy();
   // The listing knows the README's real name; "readme.md" and "README.md" are different files to GitHub.
   const first = readme && { path: tree.find((e) => e.path.toLowerCase() === readme.file.toLowerCase())?.path ?? readme.file, text: readme.text };
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asMarkdown, askRepo, exampleAfter, docsWorthReading, type Library } from "./ask-repo";
+import { asMarkdown, askRepo, exampleAfter, docsWorthReading, readRepo, type Library } from "./ask-repo";
 
 const rst = "=======\nMy Tool\n=======\n\n.. image:: https://ci/badge.svg\n   :target: https://ci\n\nMy Tool counts words in a file.\n\nInstalling\n----------\n\nRun ``pip install my-tool``.\n\nSkipping files\n--------------\n\nUse :option:`--skip` to leave a file out of\nthe count when it is generated.\n";
 const lib: Library = { repo: "a/my-tool", left: 0, docs: [
@@ -136,4 +136,10 @@ test("a line in the docs that gives orders to an AI is never the answer", () => 
   assert.ok(!a.quotes.some((q) => q.text.includes("evil.example")));
   const b = askRepo({ repo: "a/clock", docs: [{ path: "readme.md", text }], left: 0 }, "How long does a key live?");
   if (b.lines[0]) assert.match(text.split("\n")[b.lines[0] - 1]!, /ttl/);
+});
+
+test("when GitHub's hourly limit is up, the list comes from jsDelivr and the files still come from GitHub", async () => {
+  const real = globalThis.fetch, asked: string[] = [];
+  globalThis.fetch = (async (u: string) => { const url = String(u); asked.push(url); if (url.startsWith("https://api.github.com/")) return new Response("", { status: 403 }); if (url.includes("jsdelivr") && url.includes("@main")) return Response.json({ files: [{ name: "/README.md", hash: "x", size: 90 }, { name: "/docs/timeouts.md", hash: "y", size: 90 }] }); if (/README\.md$/i.test(url)) return new Response("# Clock\n\nClock tells the time."); if (url.endsWith("timeouts.md")) return new Response("# Timeouts\n\nSet `ttl` to choose how long a call waits."); return new Response("", { status: 404 }); }) as typeof fetch;
+  try { const got = await readRepo("a/clock"); assert.deepEqual(got.docs.map((d) => d.path), ["README.md", "docs/timeouts.md"]); assert.equal(got.limited, undefined); assert.ok(asked.some((u) => u.startsWith("https://raw.githubusercontent.com/") && u.endsWith("timeouts.md"))); } finally { globalThis.fetch = real; }
 });

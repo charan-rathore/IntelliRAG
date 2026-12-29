@@ -1,0 +1,57 @@
+name: New repositories, every day
+# Twenty-four repositories nobody here has seen, drawn by the date. GitHub's own
+# facts mark the answers. See eval/fresh/README.md.
+on:
+  schedule:
+    - cron: '41 12 * * *' # 18:11 IST, before the evening's work
+  workflow_dispatch:
+    inputs:
+      date:
+        description: Draw another day's repositories (YYYY-MM-DD)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-eval
+  cancel-in-progress: false
+
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # one line a day on the eval-history branch, never on main
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Ask them all
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DATE: ${{ inputs.date }}
+        run: |
+          set -o pipefail
+          npx tsx scripts/fresh-eval.ts ${DATE:+--date "$DATE"} --out "$RUNNER_TEMP/fresh.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the day's result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s "$RUNNER_TEMP/fresh.json" ] || exit 0
+          cd "$RUNNER_TEMP" && git init -q history && cd history
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin eval-history; then git checkout -q -b eval-history FETCH_HEAD; else git checkout -q --orphan eval-history; fi
+          cat ../fresh.json >> fresh.jsonl
+          git add fresh.jsonl && git commit -qm "New repositories, $(date -u +%F)" && git push -q origin eval-history
