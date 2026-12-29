@@ -6,6 +6,7 @@ import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
 import { WebAnswer } from "@/components/ask/web-answer";
 import { Branch, happen } from "@/components/landing/squares/branch";
+import { ReadingFiles } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
@@ -31,7 +32,7 @@ const TRY = [
 ] as const;
 const COMMON = ["What does it do?", "How do I install it?", "How do I run the tests?", "How do I contribute?"];
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
-type Loaded = { status: "none" } | { status: "reading"; repo: string; done: number; of: number } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library };
+type Loaded = { status: "none" } | { status: "reading"; repo: string; files: string[]; got: Set<string> } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library };
 
 /** The repo and question on screen, so a refresh, a shared link and Back all show the same thing. */
 function address(repo: string, q?: string) {
@@ -66,8 +67,8 @@ function Ask() {
   const load = useCallback(async (text: string, first?: string, push = true) => {
     const name = repoFrom(text), mine = ++ticket.current;
     if (!name) return setState({ status: "failed", repo: text });
-    setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, done: 0, of: 0 });
-    const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (done, of) => { if (ticket.current === mine) setState({ status: "reading", repo: name, done, of }); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
+    setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, files: [], got: new Set() });
+    const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (files, got) => { if (ticket.current === mine) setState((s) => (s.status !== "reading" ? s : got ? { ...s, got: new Set(s.got).add(got) } : { ...s, files })); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
     if (ticket.current !== mine) return;
     if (typeof got === "string") happen("error");
     if (typeof got === "string") return setState({ status: "failed", repo: name, why: got });
@@ -166,7 +167,7 @@ function Ask() {
             <form className="talk-box" onSubmit={submit}><input ref={box} aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={`Ask ${lib.repo.split("/")[1]} anything`} autoComplete="off" /><button type="submit" className="pg-go">Ask</button></form>
             {answer ? <Said key={answer.question} answer={answer} lib={lib} threads={known} choose={choose} next={COMMON.filter((q) => !asked.some((a) => a.question === q)).slice(0, 3)} ask={(q) => void ask(q, lib)} /> : <div className="talk-start"><h2>What do you want to know?</h2><ul>{COMMON.map((q) => <li key={q}><button type="button" onClick={() => void ask(q, lib)}>{q}</button></li>)}</ul></div>}
           </> : state.status === "reading" ? (
-            <div className="talk-wait" role="status"><p>Reading {state.repo}</p><div aria-hidden="true">{Array.from({ length: 60 }, (_, i) => <i key={i} data-on={state.of > 0 && i / 60 < state.done / state.of || undefined} />)}</div><span>{state.of ? `${state.done} of ${state.of} docs` : "Finding its docs"}</span></div>
+            <ReadingFiles title={`Reading ${state.repo}`} say={state.files.length ? `${state.got.size} of ${state.files.length} files` : "Finding its docs"} files={state.files} got={state.got} />
           ) : null}
         </section>
 

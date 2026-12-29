@@ -18,7 +18,7 @@ export const Route = createFileRoute("/check")({
   component: Check,
 });
 
-type State = { status: "example" } | { status: "reading"; repo: string } | { status: "failed"; message: string } | { status: "done"; answer: string; result: Checked };
+type State = { status: "example" } | { status: "reading"; repo: string; answer: string } | { status: "failed"; message: string } | { status: "done"; answer: string; result: Checked };
 
 /** What to send back, so the assistant can fix its own answer. */
 function correction({ repo, commit, marks }: Checked): string {
@@ -34,7 +34,7 @@ function Check() {
   async function mark(e: FormEvent) {
     e.preventDefault();
     const mine = ++ticket.current, text = answer.replace(/\r\n?/g, "\n"), done = (s: State) => { if (ticket.current === mine) setState(s); };
-    setState({ status: "reading", repo });
+    setState({ status: "reading", repo, answer: text });
     if (window.innerWidth < 1000) sheet.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     try {
       const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, answer: text }), signal: AbortSignal.timeout(45_000) });
@@ -63,7 +63,7 @@ function Check() {
         </div>
         <div ref={sheet} className="check-main" aria-live="polite" aria-busy={state.status === "reading"}>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
-          {state.status === "reading" ? <div className="sheet sheet-wait"><p>Reading every file in {state.repo}. A big one takes about ten seconds.</p></div> : <>
+          {state.status === "reading" ? <Sheet answer={state.answer} marks={[]} repo={state.repo} commit={null} by="The answer you pasted" wait /> : <>
             <Sheet key={state.status} answer={state.status === "done" ? state.answer : EXAMPLE.answer} marks={shown.marks} repo={shown.repo} commit={shown.commit} by={state.status === "done" ? undefined : "Written from memory by Claude Opus 5.6"}>
               {wrong && <button type="button" className="pg-line" onClick={() => void copy()}>{copied ? "Copied" : "Copy the corrections to send back"}</button>}
             </Sheet>

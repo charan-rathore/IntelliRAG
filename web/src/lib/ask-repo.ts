@@ -127,7 +127,7 @@ async function listElsewhere(repo: string): Promise<Listing | null> {
   return null;
 }
 
-export async function readRepo(repo: string, onRead?: (done: number, of: number) => void): Promise<Library> {
+export async function readRepo(repo: string, onRead?: (files: string[], got?: string) => void): Promise<Library> {
   const list = (ref: string, deep: boolean) => { const url = `https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`; return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null)); };
   let status = 0;
   const own = await list("HEAD", true), top = own ?? (status === 403 || status === 429 ? await listElsewhere(repo) : null), listed = top && (await wholeTree(top, repo, list));
@@ -138,13 +138,14 @@ export async function readRepo(repo: string, onRead?: (done: number, of: number)
   const tree = (listed?.tree ?? []).filter((e) => e.type === "blob").map(({ path, size }) => ({ path, ...(size === undefined ? {} : { size }) }));
   const { now, older } = docsOf(tree), all = listed ? now : USUAL_FILES.filter((p) => /\.md$/.test(p) && !/^(?:LICENSE|CHANGELOG)/.test(p)), facts = listed ? projectFiles(tree) : USUAL_FILES.filter((p) => !all.includes(p));
   const want = all.filter((p) => p.toLowerCase() !== readme?.file.toLowerCase()).slice(0, MAX_FILES - 1), extra = facts.filter((p) => !want.includes(p)), got = new Map<string, string>();
-  let done = 0, size = readme?.text.length ?? 0;
-  const queue = [...want, ...extra], most = queue.length;
+  let size = readme?.text.length ?? 0;
+  const queue = [...want, ...extra];
+  onRead?.([...queue]);
   await Promise.all(Array.from({ length: 12 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
       const text = size < MAX_CHARS || facts.includes(path) ? await textOf(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, marks.get(path)).catch(() => "") : "";
       if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
-      onRead?.(++done, most);
+      onRead?.([], path);
     }
   }));
   void tidy();

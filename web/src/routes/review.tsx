@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ReviewMap } from "@/components/review-map";
 import { Branch, happen } from "@/components/landing/squares/branch";
+import { ReadingFiles } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
@@ -21,12 +22,13 @@ export const Route = createFileRoute("/review")({
   component: ReviewPage,
 });
 
-type State = { status: "example" } | { status: "reading"; what: string; all?: boolean } | { status: "failed"; message: string } | { status: "done"; review: Review; why?: string } | { status: "turns"; turns: Turns; rest: Mine[] };
+type State = { status: "example" } | { status: "reading"; what: string; all?: boolean; title?: string; files?: string[] } | { status: "failed"; message: string } | { status: "done"; review: Review; why?: string } | { status: "turns"; turns: Turns; rest: Mine[] };
 const REPO = "https://github.com/charan-rathore/IntelliRAG";
 
 /** GitHub is asked from here, on the visitor's own allowance. Our server only reads the repo's archive. */
-async function review(repo: string, number: number): Promise<{ review: Review; why?: string }> {
+async function review(repo: string, number: number, seen: (pull: Review) => void): Promise<{ review: Review; why?: string }> {
   const pull = await readPull(repo, number, (p) => githubApi(p));
+  seen({ ...pull, around: null });
   try {
     const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: pull.head, asked: pull.asked, touched: pull.touched.slice(0, 300) }), signal: AbortSignal.timeout(45_000) });
     const body = (await res.json()) as Neighbours & { error?: string };
@@ -62,7 +64,7 @@ function ReviewPage() {
     if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr.repo}/pull/${pr.number}`); } catch { /* it still runs without its own link */ }
     setState({ status: "reading", what: `${pr.repo} #${pr.number}` });
     if (window.innerWidth < 1000) out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    try { const read = await review(pr.repo, pr.number); if (ticket.current === mine) happen("pull"); done({ status: "done", ...read }); }
+    try { const read = await review(pr.repo, pr.number, (p) => done({ status: "reading", what: `${pr.repo} #${pr.number}`, title: p.title, files: p.touched })); if (ticket.current === mine) happen("pull"); done({ status: "done", ...read }); }
     catch (e) { done({ status: "failed", message: (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
   }
   useEffect(() => {
@@ -85,7 +87,7 @@ function ReviewPage() {
         </header>
         <div ref={out} className="rv-out" aria-live="polite" aria-busy={state.status === "reading"}>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
-          {state.status === "reading" ? <div data-stage className="rv rv-wait"><p>{state.all ? `Reading ${state.what}.` : `Reading ${state.what}, then every file around it. A big repo takes about ten seconds.`}</p></div>
+          {state.status === "reading" ? <div data-stage className="rv rv-wait">{state.files ? <ReadingFiles title={state.title!} say={`${state.files.length} changed ${state.files.length === 1 ? "file" : "files"} read. Now every file around ${state.files.length === 1 ? "it" : "them"}, for anything that still uses the old code.`} files={state.files} /> : <p>{state.all ? `Reading ${state.what}.` : `Reading ${state.what}, then every file around it. A big repo takes about ten seconds.`}</p>}</div>
             : state.status === "turns" ? <TurnsList t={state.turns} more={() => void readTurns(ticket.current, state.turns, state.rest)} />
             : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
         </div>

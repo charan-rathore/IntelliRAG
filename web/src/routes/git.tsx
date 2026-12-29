@@ -27,9 +27,9 @@ function layout(r: Repo) {
   for (const id of r.order) if (kept.has(id)) { const c = r.commits[id]!, at = Math.max(-1, ...[c.from, c.also].map((p) => (p ? spots.get(p)?.x ?? -1 : -1))) + 1; spots.set(id, { x: at, lane: project.has(id) ? 0 : yours.has(id) ? 1 : 2, ghost: project.has(id) && !seen.has(id) && !yours.has(id) }); }
   return spots;
 }
-const TOP = 104, GAP = 92;
-function Graph({ r, cheer }: { r: Repo; cheer: boolean }) {
-  const box = useRef<HTMLDivElement>(null), [w, setW] = useState(760), spots = layout(r), far = Math.max(...[...spots.values()].map((s) => s.x)), step = Math.min(118, (w - 150) / Math.max(4, far)), up = Math.max(1, ...[...spots.values()].map((s) => s.lane));
+function Graph({ r, cheer = false, small = false }: { r: Repo; cheer?: boolean; small?: boolean }) {
+  const TOP = small ? 24 : 104, GAP = small ? 62 : 92;
+  const box = useRef<HTMLDivElement>(null), [w, setW] = useState(760), spots = layout(r), far = Math.max(...[...spots.values()].map((s) => s.x)), step = small ? Math.min(74, (w - 150) / Math.max(3, far)) : Math.min(140, (w - 150) / Math.max(3, far)), up = Math.max(1, ...[...spots.values()].map((s) => s.lane));
   useEffect(() => { const ro = new ResizeObserver(([e]) => setW(Math.max(300, e!.contentRect.width))); ro.observe(box.current!); return () => ro.disconnect(); }, []);
   const px = (s: Spot) => 34 + s.x * step, py = (s: Spot) => TOP + (up - s.lane) * GAP, here = spots.get(tip(r))!;
   const names = new Map<string, Array<{ name: string; kind: "here" | "yours" | "github" | "tag" }>>(), put = (id: string, name: string, kind: "here" | "yours" | "github" | "tag") => { const l = names.get(id); if (l) l.push({ name, kind }); else names.set(id, [{ name, kind }]); };
@@ -37,11 +37,11 @@ function Graph({ r, cheer }: { r: Repo; cheer: boolean }) {
   for (const [b, id] of Object.entries(r.remote)) put(id, `origin/${b}`, "github");
   for (const [t, id] of Object.entries(r.tags)) put(id, t, "tag");
   return (
-    <div ref={box} className="gs-graph" style={{ height: TOP + up * GAP + 74 }} role="img" aria-label={`You're on ${r.head}, ${line(r, tip(r)).length} commits in. ${[...names].map(([id, n]) => `${n.map((x) => x.name).join(" and ")} at ${r.commits[id]!.msg}`).join(". ")}.`}>
+    <div ref={box} className="gs-graph" data-small={small || undefined} style={{ height: TOP + up * GAP + (small ? 78 : 74) }} role="img" aria-label={`${small ? "When you're done: you're" : "You're"} on ${r.head}, ${line(r, tip(r)).length} commits in. ${[...names].map(([id, n]) => `${n.map((x) => x.name).join(" and ")} at ${r.commits[id]!.msg}`).join(". ")}.`}>
       <svg width={w} height="100%" aria-hidden="true">{[...spots].flatMap(([id, s]) => [r.commits[id]!.from, r.commits[id]!.also].map((p) => { const q = p && spots.get(p); if (!q) return null; const x0 = px(q), y0 = py(q), x1 = px(s), y1 = py(s), m = (x0 + x1) / 2; return <path key={`${id}${p}`} d={`M${x0} ${y0}C${m} ${y0} ${m} ${y1} ${x1} ${y1}`} data-ghost={s.ghost || undefined} data-lane={Math.max(s.lane, q.lane)} />; }))}</svg>
       {[...spots].map(([id, s]) => <i key={id} className="gs-dot" data-by={r.commits[id]!.by} data-lane={s.lane} data-ghost={s.ghost || undefined} title={`${id} ${r.commits[id]!.msg}`} style={{ transform: `translate(${px(s) - 11}px, ${py(s) - 11}px)` }} />)}
       {[...names].map(([id, n]) => { const s = spots.get(id)!; return <div key={n[0]!.name} className="gs-names" style={{ transform: `translate(${Math.min(px(s) - 12, w - 172)}px, ${s.lane === 2 ? py(s) - 44 : py(s) + 18}px)` }}>{n.map((x) => <b key={x.name} data-kind={x.kind}>{x.kind === "github" && <i className="gh" />}{x.name}</b>)}</div>; })}
-      <div className="gs-who" style={{ transform: `translate(${px(here) - 24}px, ${py(here) - 86}px)` }}><Person pose={cheer ? "cheer" : "stand"} left={false} /></div>
+      {!small && <div className="gs-who" style={{ transform: `translate(${px(here) - 24}px, ${py(here) - 86}px)` }}><Person pose={cheer ? "cheer" : "stand"} left={false} /></div>}
     </div>
   );
 }
@@ -56,6 +56,14 @@ function Files({ r }: { r: Repo }) {
 
 /** Where the work went. Looking around or picking files moves nothing, and a merge only reaches main when you're on it. */
 const heard = (typed: string, head: string): Happening | null => (/^git push/.test(typed) ? "push" : /^git (?:pull|fetch)/.test(typed) ? "pull" : /^git (?:merge|rebase)/.test(typed) ? (head === "main" ? "merge" : "pull") : /^git (?:commit|revert)/.test(typed) ? "commit" : null);
+
+/** The lesson played to its end with its own hints, so the picture can't disagree with what the steps do. */
+const goals = new Map<number, Repo>();
+function goalOf(n: number): Repo {
+  let r = goals.get(n);
+  if (!r) { r = LESSONS[n]!.steps.reduce((x, s) => { const next = run(x, s.hint).repo; return s.then ? s.then(next) : next; }, LESSONS[n]!.from()); goals.set(n, r); }
+  return r;
+}
 
 type Row = { typed: string; out: string; bad?: boolean };
 function Practice() {
@@ -79,7 +87,7 @@ function Practice() {
     <section className="gs" aria-label="Practice">
       <div className="gs-tabs" role="tablist" aria-label="Situations">{LESSONS.map((l, i) => <button key={l.id} role="tab" type="button" id={`gs-${l.id}`} aria-selected={i === which} aria-controls="gs-panel" onClick={() => open(i)}><i data-done={ends.includes(i) || undefined} aria-hidden="true" />{l.title}</button>)}</div>
       <div id="gs-panel" role="tabpanel" aria-labelledby={`gs-${lesson.id}`} data-stage className="gs-main">
-        <div className="gs-see"><Graph r={repo} cheer={over} /><Files r={repo} /></div>
+        <div className="gs-see"><div className="gs-goal"><p>{over ? "You got here" : "Where you're heading"}</p><Graph r={goalOf(which)} small /></div><Graph r={repo} cheer={over} /><Files r={repo} /></div>
         <div className="gs-do">
           <p className="gs-story">{lesson.story}</p>
           <ol>{lesson.steps.map((s, i) => <li key={s.say} data-now={i === at || undefined} data-done={i < at || undefined} aria-current={i === at ? "step" : undefined}>{s.say}</li>)}</ol>

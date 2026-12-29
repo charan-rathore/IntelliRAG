@@ -6,11 +6,11 @@ import type { Mark } from "@/lib/proofread";
  * struck out, with the nearest real thing written beside them. The squares on
  * top are the same names in reading order: point at one and its word lights up.
  */
-export function Sheet({ answer, marks, repo, commit, by, children }: { answer: string; marks: Mark[]; repo: string; commit: string | null; by?: string; children?: ReactNode }) {
+export function Sheet({ answer, marks, repo, commit, by, wait, children }: { answer: string; marks: Mark[]; repo: string; commit: string | null; by?: string; /** Still looking the names up. */ wait?: boolean; children?: ReactNode }) {
   const [on, setOn] = useState<number | null>(null);
   const sure = marks.filter((m) => m.verdict !== "unsure"), right = sure.filter((m) => m.verdict === "found").length;
   return (
-    <article data-stage className="sheet" aria-label={`The answer about ${repo}, marked`}>
+    <article data-stage className="sheet" data-wait={wait || undefined} aria-label={`The answer about ${repo}, ${wait ? "being checked" : "marked"}`}>
       <header>
         <p>{repo}{commit ? <> at <a href={`https://github.com/${repo}/tree/${commit}`} target="_blank" rel="noreferrer">{commit.slice(0, 7)}</a></> : null}{by ? <><br />{by}</> : null}</p>
         {sure.length > 0 && <div className="tally">
@@ -19,7 +19,7 @@ export function Sheet({ answer, marks, repo, commit, by, children }: { answer: s
         </div>}
       </header>
       {blocks(answer).map((b) => <Block key={b.from} b={b} answer={answer} marks={marks} repo={repo} commit={commit} on={on} setOn={setOn} />)}
-      <footer><p>{verdictOn(marks)}</p>{children}</footer>
+      <footer><p>{wait ? "Looking up every name in the code as it is today. A big repo takes about ten seconds." : verdictOn(marks)}</p>{children}</footer>
     </article>
   );
 }
