@@ -23,6 +23,8 @@ describe("a project's own website", () => {
     assert.deepEqual(read(["https://x.dev/v4/a", "https://x.dev/v10/a", hit("https://x.dev/a", 0.7)]), ["https://x.dev/a", "https://x.dev/v10/a"]);
     assert.equal(versionOf("https://x.dev/docs/v4/a"), "v4");
     assert.equal(versionOf("https://x.dev/docs/a"), null);
+    assert.equal(versionOf("https://x.dev/en/2.5-archived/a"), "2.5");
+    assert.deepEqual(read(["https://x.dev/en/2.5-archived/a", hit("https://x.dev/en/main/a", 0.65)])[0], "https://x.dev/en/main/a");
   });
 });
 
@@ -39,6 +41,10 @@ describe("the line on their page", () => {
     assert.equal(a.code, "stop(id);");
     assert.equal(a.heading, "Stopping a task");
     assert.equal(a.link, "https://x.dev/docs/tasks#:~:text=Call%20task_stop%20with%20the%20TASK_ID_%20you%20were%20given%3A");
+  });
+  it("is called the closest line when it shares half the question or less", () => {
+    const p = [page(["Pausing isn't possible yet."])];
+    assert.equal(answerFrom(p, "Is pausing possible yet?")!.close, false); assert.equal(answerFrom(p, "Can pausing wait for billing invoices?")!.close, true);
   });
   it("is only ever text that is on the page", () => {
     assert.equal(answerFrom([page(["You can stop any task by pressing the red button in the corner."])], "How do I stop a task?"), null);

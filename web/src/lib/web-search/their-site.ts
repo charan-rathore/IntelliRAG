@@ -7,7 +7,7 @@ import type { WebHit } from "./types";
  */
 
 export type Page = { url: string; title: string; text: string; /** What the search picked out of it. */ passages: string[] };
-export type SiteAnswer = { heading: string | null; quote: string | null; title: string; url: string; /** Opens the page at the quoted words. */ link: string; /** Set when the page is about one version. */ version: string | null; code: string | null };
+export type SiteAnswer = { heading: string | null; quote: string | null; title: string; url: string; /** It shares half the question's words or fewer, so it may be about something near it. */ close: boolean; /** Opens the page at the quoted words. */ link: string; /** Set when the page is about one version. */ version: string | null; code: string | null };
 
 /** Places a project links to that aren't its docs. */
 const NOT_DOCS = /(?:^|\.)(?:github\.com|gitlab\.com|npmjs\.com|pypi\.org|crates\.io|packagist\.org|rubygems\.org|discord\.(?:gg|com)|twitter\.com|x\.com|t\.me|youtube\.com|linkedin\.com|medium\.com|arxiv\.org|huggingface\.co)$/i;
@@ -23,7 +23,8 @@ export function siteOf(homepage: string | null | undefined): string | null {
 // "it" and "id" are also ordinary words in an address, so a language counts only as the first folder or the first part of the host.
 const LANGUAGE = /^(?:ar|bn|cs|da|de|el|es|fa|fi|fr|he|hi|hu|id|it|ja|jp|ko|kr|nl|no|pl|pt|ro|ru|sv|th|tr|uk|vi|zh|cn)(?:[-_][a-z]{2,4})?$/i;
 const TALK = /^(?:blog|forum|forums|community|discuss|discourse|answers|status|jobs|store|shop)\./i, TALK_PATH = /^\/(?:blog|forum|community|message-id|list|news|press|careers|pricing|partners|customers|t)(?:\/|$)/i;
-const VERSION = /^(?:v?\d+(?:[.-]\d+)*(?:[.-]x)?|\d+x)$/i;
+// "2.5-archived", "v4.x" and "1.x-lts" are versions too.
+const VERSION = /^(?:v?\d+(?:[.-]\d+)*(?:[.-]x)?(?:[-_][a-z]+)?|\d+x)$/i;
 
 /** The address without what trackers added, and the page a person would open rather than its copy for machines. */
 export function tidy(url: string): string {
@@ -34,7 +35,7 @@ export function tidy(url: string): string {
 export function versionOf(url: string): string | null {
   const u = new URL(url), first = u.hostname.split(".")[0]!;
   const at = [first, ...u.pathname.split("/")].find((p) => VERSION.test(p) && /\d/.test(p));
-  return at ? at.replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
+  return at ? at.replace(/[-_][a-z]+$/i, "").replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
 }
 const newness = (v: string | null) => (v === null ? Infinity : v.replace(/^v/i, "").split(/[.-]/).slice(0, 2).reduce((n, p, i) => n + (Number.parseInt(p, 10) || 0) / 1000 ** i, 0));
 
@@ -127,7 +128,8 @@ export function answerFrom(pages: Page[], question: string): SiteAnswer | null {
   const prose = b.code || !said(b) ? [at - 1, at - 2, at + 1].map((n) => said(same(blocks[n]))).find(Boolean) : b;
   const code = b.code ? b : [blocks[at + 1], blocks[at + 2]].map(same).find((o) => o?.code);
   const quote = prose ? short(prose.text) : "";
-  return { heading: b.heading || null, quote: quote || null, code: code ? trimmed(code.text, asked) : null, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
+  const has = new Set(contentTokens(`${b.heading} ${quote} ${code?.text ?? ""}`)), shared = [...asked].filter((t) => has.has(t)).length;
+  return { close: shared * 2 <= asked.size, heading: b.heading || null, quote: quote || null, code: code ? trimmed(code.text, asked) : null, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
 }
 /** One or two sentences. The rest is a click away, highlighted. */
 const short = (t: string) => { if (t.length <= 320) return t; const cut = t.slice(0, 320), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? ")); return end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`; };
