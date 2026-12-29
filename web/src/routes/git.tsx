@@ -138,7 +138,7 @@ function GitPage() {
       <Branch tale="git" />
       <SiteBar at="git" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in gs-page">
-        <header className="gs-head"><h1>Type it. Watch it move.</h1><p>Five situations you'll meet in your first month. Nothing here can break, so try the wrong command too.</p></header>
+        <header className="gs-head"><h1>Type it. Watch it move.</h1><p>Five situations you'll meet in your first month. Nothing here can break, so try the wrong command too. In a real repo, <a href="/trail">git trail</a> lets you undo even what you never committed.</p></header>
         <Practice />
         <Versions />
       </main>

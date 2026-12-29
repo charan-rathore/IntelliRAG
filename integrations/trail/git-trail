@@ -1,0 +1,277 @@
+#!/usr/bin/env node
+/*
+ * git trail: git keeps where you ended up. This keeps how you got there.
+ *
+ * Every step is an ordinary commit on refs/trail/<branch>, holding your files as they were and a line of JSON about
+ * what happened. Your own branch, index and history are never touched, `git push` doesn't send it, and nothing here
+ * talks to the network. Delete it all with `git trail forget`.
+ */
+"use strict";
+const { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+
+const say = (...t) => console.log(...t), stop = (t, code = 1) => { console.error(t); process.exit(code); };
+const git = (args, { input, env, ok = false } = {}) => {
+  const r = spawnSync("git", args, { cwd: top ?? process.cwd(), input, encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, ...env } });
+  if (r.status !== 0 && !ok) stop(`git ${args[0]} failed: ${(r.stderr || "").trim()}`);
+  return r.status === 0 ? r.stdout : null;
+};
+let top = null;
+const TEST = /(^|\/)(tests?|specs?|__tests__|testing)\/|(^|\/)(test_[^/]+|conftest\.py)$|[._-](test|tests|spec)\.[a-z]+$|_test\.[a-z]+$/i;
+const PROSE = /\.(md|rst|txt|adoc)$|(^|\/)(changelog|news|authors|license)[^/]*$/i;
+
+/* ------------------------------------------------------------ the store */
+
+const branch = () => (git(["symbolic-ref", "--short", "-q", "HEAD"], { ok: true }) || "no-branch").trim();
+const ref = () => `refs/trail/${branch()}`;
+
+/** Your files as they are, as a tree in git's own store. It works on a copy of the index, so yours stays as it is. */
+function filesNow() {
+  const real = path.resolve(top, git(["rev-parse", "--git-path", "index"]).trim()), copy = path.join(os.tmpdir(), `trail-${process.pid}-${Date.now()}`), env = { GIT_INDEX_FILE: copy };
+  try {
+    if (fs.existsSync(real)) fs.copyFileSync(real, copy);
+    git(["add", "-A"], { env });
+    return git(["write-tree"], { env }).trim();
+  } finally { fs.rmSync(copy, { force: true }); fs.rmSync(`${copy}.lock`, { force: true }); }
+}
+
+function keep(step) {
+  const tree = step.tree ?? filesNow(), was = git(["rev-parse", "-q", "--verify", ref()], { ok: true })?.trim(), { tree: _, ...what } = step;
+  const who = { GIT_AUTHOR_NAME: "git trail", GIT_AUTHOR_EMAIL: "trail@localhost", GIT_COMMITTER_NAME: "git trail", GIT_COMMITTER_EMAIL: "trail@localhost" };
+  const id = git(["commit-tree", tree, ...(was ? ["-p", was] : [])], { input: JSON.stringify(what), env: who }).trim();
+  git(["update-ref", ref(), id, was ?? ""]);
+  return { ...what, tree, id };
+}
+
+/** Keeps your files as they are, unless the last step already has them. */
+function held(why, tree = filesNow()) { if (steps().at(-1)?.tree !== tree) keep({ do: "keep", why, tree }); return tree; }
+
+function steps() {
+  const log = git(["log", "--reverse", "--format=%H%x00%T%x00%ct%x00%B%x01", ref(), "--"], { ok: true });
+  return (log ?? "").split("\x01").map((l) => l.replace(/^\n/, "")).filter(Boolean).flatMap((l) => {
+    const [id, tree, at, body] = l.split("\0");
+    try { return [{ id, tree, at: Number(at), ...JSON.parse(body) }]; } catch { return []; }
+  });
+}
+const started = () => { const all = steps(); if (!all.length) stop('No trail on this branch yet. Begin with: git trail start 1234 "what you think is wrong"'); return all; };
+
+/* ---------------------------------------------------------- reading it */
+
+const count = (a, b) => {
+  const rows = (git(["diff", "--numstat", "--no-renames", a, b]) || "").trim().split("\n").filter(Boolean).map((l) => l.split("\t"));
+  return { files: rows.map((r) => r[2]), add: rows.reduce((n, r) => n + (Number(r[0]) || 0), 0), del: rows.reduce((n, r) => n + (Number(r[1]) || 0), 0) };
+};
+const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const runs = (all) => all.filter((s) => s.do === "run");
+
+/** The last time the same command went from failing to passing. */
+function turn(all) {
+  const r = runs(all);
+  for (let i = r.length - 1; i > 0; i--) {
+    if (r[i].code !== 0) continue;
+    const red = r.slice(0, i).reverse().find((x) => x.cmd === r[i].cmd);
+    if (!red || red.code === 0) continue;
+    // Something tried and undone in between isn't part of what fixed it, so start from the last files known to fail.
+    const bad = new Set(r.slice(0, i).filter((x) => x.cmd === r[i].cmd && x.code).map((x) => x.tree));
+    return { red: all.slice(0, all.indexOf(r[i])).reverse().find((s) => bad.has(s.tree)), green: r[i] };
+  }
+  return null;
+}
+
+/** Hunks between two trees with nothing around them, so each is only the lines that changed. */
+function hunks(a, b, want = () => true) {
+  const out = []; let head = [], file = "", hunk = null;
+  for (const l of (git(["diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", a, b]) || "").split("\n")) {
+    if (l.startsWith("diff --git ")) { head = [l]; hunk = null; file = ""; continue; }
+    const at = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(l);
+    if (at && file) { hunk = { file, line: Number(at[1]), head: head.join("\n"), text: [l], added: [], removed: [] }; if (want(file)) out.push(hunk); continue; }
+    if (hunk) { hunk.text.push(l); if (l[0] === "+") hunk.added.push(l.slice(1)); else if (l[0] === "-") hunk.removed.push(l.slice(1)); continue; }
+    head.push(l);
+    if (l.startsWith("+++ b/")) file = l.slice(6); else if (l.startsWith("--- a/") && !file) file = l.slice(6);
+  }
+  return out;
+}
+const isCode = (f) => !TEST.test(f) && !PROSE.test(f);
+const NOTE = /^\s*(?:\/\/|\/?\*|#(?!include|define|if)|<!--|--\s|"""|\'\'\')/;
+/** The line that says most about a change: code before a comment, new before old. */
+const brief = (h) => ([...h.added, ...h.removed].find((l) => l.trim() && !NOTE.test(l)) ?? [...h.added, ...h.removed].find((l) => l.trim()) ?? "").trim().slice(0, 100);
+/** One line of a test's output that says what went wrong. Lines about tests that passed don't count. */
+function reason(text) {
+  const lines = text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").split("\n").map((l) => l.trim()).filter((l) => l && !/^(?:ok\b|✔|✓|√|PASS|#|=+|-{3})/.test(l));
+  const value = (k) => lines.map((l) => new RegExp(`^${k}:\\s+(\\S.*)$`, "i").exec(l)?.[1]).find((v) => v && !/^\|-?$/.test(v)), want = value("expected"), got = value("(?:actual|received|got)");
+  if (want && got) return `expected ${want}, got ${got}`.slice(0, 200);
+  const last = (is) => [...lines].reverse().find((l) => is.test(l));
+  return (last(/^E\s+\S|\b\w*(?:Error|Exception)\b\s*:|panicked/) ?? last(/\bassert|\bexpected\b|\berror\b|\bfail/i) ?? lines.at(-1) ?? "").replace(/^E\s+/, "").slice(0, 200);
+}
+
+/* ------------------------------------------------------------- commands */
+
+const does = {
+  start(args) {
+    const issue = /^#?\d+$|^https?:/.test(args[0] ?? "") ? args.shift().replace(/^#/, "") : null, guess = args.join(" ").trim();
+    if (steps().length) stop('This branch already has a trail. Add to it with "git trail think", or remove it with "git trail forget".');
+    const base = git(["rev-parse", "HEAD"], { ok: true })?.trim(); if (!base) stop("Make a first commit, then start.");
+    keep({ do: "start", base, ...(issue ? { issue } : {}), ...(guess ? { say: guess } : {}) });
+    say(`Trail started on ${branch()}.`);
+    say(guess ? "Next, make it happen: git trail run <your test command>" : 'What do you think is wrong? A wrong guess is fine, it\'s worth keeping: git trail think "..."');
+  },
+
+  think(args) {
+    const text = args.join(" ").trim(); if (!text) stop('Say it in a sentence: git trail think "..."');
+    started(); keep({ do: "think", say: text }); say("Kept.");
+  },
+
+  run(args) {
+    if (args[0] === "--") args.shift();
+    if (!args.length) stop("Say what to run: git trail run pytest tests/test_watch.py");
+    started();
+    const tree = filesNow(), from = Date.now(), cmd = args.join(" "); let tail = "";
+    const child = spawn(args[0], args.slice(1), { stdio: ["inherit", "pipe", "pipe"], cwd: process.cwd() });
+    const hear = (to) => (d) => { to.write(d); tail = (tail + d).slice(-20000); };
+    child.stdout.on("data", hear(process.stdout)); child.stderr.on("data", hear(process.stderr));
+    child.on("error", () => stop(`Couldn't run ${args[0]}. Is it installed?`, 127));
+    child.on("close", (code, signal) => {
+      if (signal) { say("\nStopped, so nothing was kept."); process.exit(130); }
+      const why = code ? reason(tail) : "";
+      const before = steps(); keep({ do: "run", cmd, code, ms: Date.now() - from, tree, ...(why ? { why } : {}) });
+      const all = steps(), last = runs(before).reverse().find((r) => r.cmd === cmd);
+      if (code && last?.code && last.why === why && last.tree !== tree) say(`\n[trail] It fails in the same way as at step ${before.indexOf(last) + 1}, so what you changed since then didn't reach the cause. To take it out: git trail undo ${before.indexOf(last) + 1}`);
+      else if (code) say(`\n[trail] Failed, and kept as step ${all.length}.${last?.code === 0 ? ` It passed at step ${before.indexOf(last) + 1}. To see what broke it: git trail diff ${before.indexOf(last) + 1}` : ""}`);
+      else if (last && last.code) say(`\n[trail] It passes now. What did it: git trail green`);
+      else say(`\n[trail] Passed, and kept as step ${all.length}.${!runs(before).some((r) => r.code) ? " It hasn't failed yet, so it doesn't show the bug." : ""}`);
+      process.exit(code);
+    });
+  },
+
+  green() {
+    const t = turn(started()); if (!t) return say("No command here has gone from failing to passing yet.");
+    const all = hunks(t.red.tree, t.green.tree), code = all.filter((h) => isCode(h.file)), show = code.length ? code : all;
+    say(`"${t.green.cmd}" failed, then passed. In between, ${show.length === 1 ? "this changed" : "these changed"}:\n`);
+    for (const h of show.slice(0, 12)) { say(`${h.file}:${h.line}`); for (const l of h.removed.slice(0, 8)) say(`  - ${l}`); for (const l of h.added.slice(0, 8)) say(`  + ${l}`); }
+    if (show.length > 12) say(`...and ${show.length - 12} more places. Smaller steps make this more useful.`);
+    say('\nWhy does that fix it? Say it now, while you know: git trail think "..."');
+  },
+
+  /** Takes each change out by itself and runs the test again. What the test never misses may not belong in the fix. */
+  smallest(args) {
+    const all = started(), base = all[0].base, good = runs(all).filter((r) => r.code === 0).at(-1);
+    const words = args.length ? (args[0] === "--" ? args.slice(1) : args) : null;
+    if (!words && !good) stop("Nothing has passed yet, so there's nothing to make smaller.");
+    const line = words ? words.join(" ") : good.cmd, now = held("before trying smaller"), list = hunks(base, now, isCode);
+    if (!list.length) return say("There are no code changes to take out.");
+    if (list.length > 25) stop(`That's ${list.length} separate changes. Too many to try one by one, and probably too many for one pull request.`);
+    const test = () => (words ? spawnSync(words[0], words.slice(1), { stdio: "ignore" }) : spawnSync(line, { stdio: "ignore", shell: true })).status === 0;
+    say(`Trying "${line}" without each of ${plural(list.length, "change")}. Your files are kept and put back.`);
+    if (!test()) stop("It doesn't pass as it is, so start there.");
+    const spare = [];
+    const back = () => putBack(filesNow(), now), quit = () => { back(); say("\nStopped. Your files are back."); process.exit(130); };
+    process.on("SIGINT", quit); process.on("SIGTERM", quit);
+    try {
+      for (const h of list) {
+        const gone = spawnSync("git", ["apply", "-R", "--unidiff-zero", "--whitespace=nowarn", "-"], { cwd: top, input: `${h.head}\n${h.text.join("\n").replace(/\n*$/, "")}\n`, encoding: "utf8" });
+        const passes = gone.status === 0 && test(); if (passes) spare.push(h);
+        say(`  ${gone.status ? "couldn't try" : passes ? "still passes" : "needed      "}  ${h.file}:${h.line}  ${brief(h)}`);
+        back();
+      }
+    } finally { back(); process.off("SIGINT", quit); process.off("SIGTERM", quit); }
+    keep({ do: "smallest", cmd: line, tried: list.length, spare: spare.map((h) => ({ file: h.file, line: h.line, text: brief(h) })), tree: now });
+    say(spare.length ? `\n${plural(spare.length, "change")} the test doesn't notice. Either take ${spare.length === 1 ? "it" : "them"} out, or add the test that needs ${spare.length === 1 ? "it" : "them"}.` : "\nThe test needs a change in every one of these places. Parts of a single line weren't tried.");
+  },
+
+  undo(args) {
+    const all = started(), n = Number(args[0] ?? 0), at = all.length - 1, now = filesNow();
+    // Without a number: the last time the files were different from now.
+    const to = args[0] ? all[n - 1] : [...all].reverse().find((s) => s.tree !== now);
+    if (!to) stop(args[0] ? `There's no step ${args[0]}. This trail has ${at + 1}.` : "Your files haven't changed since the trail began.");
+    held("before undo", now); const back = steps().length, c = count(now, to.tree); putBack(now, to.tree);
+    keep({ do: "undo", to: all.indexOf(to) + 1, tree: to.tree });
+    say(`Your files are as they were at step ${all.indexOf(to) + 1} (${plural(c.files.length, "file")} changed back). Changed your mind? git trail undo ${back}`);
+  },
+
+  diff(args) {
+    const all = started(), to = all[Number(args[0]) - 1]; if (!to) stop(`Say which step, from 1 to ${all.length}: git trail diff 3`);
+    spawnSync("git", ["diff", to.tree, filesNow()], { cwd: top, stdio: "inherit" });
+  },
+
+  show() {
+    const all = started(), t = turn(all); let was = null;
+    say(`${branch()}${all[0].issue ? `, for ${/^\d+$/.test(all[0].issue) ? `#${all[0].issue}` : all[0].issue}` : ""}\n`);
+    all.forEach((s, i) => {
+      const c = was && was !== s.tree ? count(was, s.tree) : null, moved = c?.files.length ? `  (+${c.add} -${c.del} in ${c.files.length === 1 ? c.files[0] : plural(c.files.length, "file")})` : "";
+      was = s.tree; if (s.do === "keep") return;
+      const line = s.do === "run" ? `${s.code ? "FAIL" : "pass"}  ${s.cmd}${s.why ? `\n            ${s.why}` : ""}` : s.do === "undo" ? `undo  back to step ${s.to}` : s.do === "smallest" ? `small ${s.tried - s.spare.length} of ${s.tried} changes are needed` : `${s.do === "start" ? "start" : "think"} ${s.say ?? ""}`;
+      say(`${String(i + 1).padStart(3)}  ${new Date(s.at * 1000).toTimeString().slice(0, 5)} ${line}${moved}`);
+    });
+    if (t) say("\nWhat turned it green: git trail green");
+  },
+
+  share() { say(asText(started(), branch())); },
+
+  forget(args) {
+    const all = started();
+    if (args[0] !== "--yes") return say(`This removes ${plural(all.length, "step")} from ${branch()}, and you can't get them back. Your files and commits stay. To do it: git trail forget --yes`);
+    git(["update-ref", "-d", ref()]); say("Gone.");
+  },
+};
+
+/** Puts the files that differ between two trees back to the second. Anything git ignores is left alone. */
+function putBack(from, to) {
+  if (from === to) return;
+  const rows = git(["diff", "--name-status", "--no-renames", "-z", from, to]).split("\0").filter(Boolean), gone = [], back = [];
+  for (let i = 0; i < rows.length; i += 2) (rows[i] === "D" ? gone : back).push(rows[i + 1]);
+  if (back.length) git(["restore", `--source=${to}`, "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: back.join("\0"), env: { GIT_LITERAL_PATHSPECS: "1" } });
+  for (const f of gone) fs.rmSync(path.join(top, f), { force: true });
+}
+
+/** What a reviewer could ask, each one from something that happened. Nothing here is written by a model. */
+function questions(all) {
+  const out = [], t = turn(all), said = all.filter((s) => s.say), small = all.filter((s) => s.do === "smallest").at(-1), seen = all.filter((s) => s.do !== "keep");
+  if (said.length > 1) out.push(`You first thought "${said[0].say}" What showed you it was more than that?`);
+  if (t) {
+    const h = hunks(t.red.tree, t.green.tree, isCode).sort((a, b) => NOTE.test(brief(a)) - NOTE.test(brief(b)))[0];
+    if (h && brief(h)) out.push(`The test began to pass with \`${h.file}:${h.line}\`, \`${brief(h).replace(/`/g, "'")}\`. Why does that fix it?`);
+  } else if (runs(all).some((r) => r.code === 0) && !runs(all).some((r) => r.code)) out.push("The test never failed here. How do you know it would catch the bug?");
+  const r = runs(all), idle = r.slice(1).find((x, i) => x.code && r[i].code && x.why && x.why === r[i].why && x.cmd === r[i].cmd && x.tree !== r[i].tree && hunks(r[i].tree, x.tree, isCode).length);
+  if (idle) out.push(`After step ${all.indexOf(idle) + 1} the test failed in the same way as before. What did that tell you?`);
+  for (const s of small?.spare.slice(0, 2) ?? []) out.push(`The test still passes without \`${s.file}:${s.line}\`. Why is it in the change?`);
+  const final = seen.at(-1).tree, kept = new Set(count(seen[0].tree, final).files), left = [...new Set(seen.slice(1).flatMap((s, i) => (s.tree === seen[i].tree ? [] : count(seen[i].tree, s.tree).files)))].filter((f) => !kept.has(f) && isCode(f));
+  if (left.length) out.push(`You changed \`${left[0]}\` and put it back. What did that rule out?`);
+  return out;
+}
+
+function asText(all, name) {
+  const first = all[0], r = runs(all), red = r.filter((x) => x.code), t = turn(all), small = all.filter((s) => s.do === "smallest").at(-1), last = all.filter((s) => s.say).at(-1), mins = Math.max(1, Math.round((all.at(-1).at - first.at) / 60));
+  const code = (s) => `\`${s.replace(/`/g, "'")}\``;
+  return [
+    `### How I got there${first.issue ? ` (${/^\d+$/.test(first.issue) ? `#${first.issue}` : first.issue})` : ""}`, "",
+    first.say ? `- **First guess:** ${first.say}` : null,
+    red[0] ? `- **Saw it fail:** ${code(red[0].cmd)}${red[0].why ? `, ${code(red[0].why)}` : ""}` : "- **Never saw it fail.**",
+    t ? `- **Then it passed**, after ${plural(red.length, "failed run")} of ${r.length}${mins < 2 ? "" : `, over ${mins < 90 ? `${mins} minutes` : plural(Math.round(mins / 60), "hour")}`}.` : null,
+    last && last !== first ? `- **What was wrong:** ${last.say}` : null,
+    small ? `- **Smallest version:** ${small.spare.length ? `${small.tried - small.spare.length} of ${small.tried} changes are needed for the test. Not needed: ${small.spare.map((s) => code(`${s.file}:${s.line}`)).join(", ")}` : small.tried === 1 ? "one change, and the test fails without it" : `${small.tried === 2 ? "both" : `all ${small.tried}`} places need their change, checked by taking each one out`}` : null,
+    "", "<details><summary>Questions you could ask me</summary>", "", ...questions(all).map((q) => `- ${q}`), "", "</details>", "",
+    `_Recorded with git trail while I worked on ${code(name)}. It says what happened, not who typed it._`,
+  ].filter((l) => l !== null).join("\n");
+}
+
+const HELP = `git trail: git keeps where you ended up. This keeps how you got there.
+
+  start [issue] ["guess"]   begin on this branch, with what you think is wrong
+  run <command>             run a test and keep the result with your files as they are
+  think "..."               what you know now
+  green                     the exact lines that turned a failing test into a passing one
+  smallest                  which of your changes the test doesn't need
+  undo [step]               put your files back as they were, even ones you never committed
+  show, diff <step>         the whole path, and what changed since a step
+  share                     a short account for a mentor or a pull request. It only prints
+  forget                    remove the trail
+
+It stays on your machine. git push doesn't send it.`;
+
+function main() {
+  const [what = "help", ...args] = process.argv.slice(2);
+  if (!Object.hasOwn(does, what)) { say(HELP); process.exit(["help", "--help", "-h"].includes(what) ? 0 : 1); }
+  top = git(["rev-parse", "--show-toplevel"], { ok: true })?.trim() ?? stop("Run this inside a git repository.");
+  does[what](args);
+}
+main();

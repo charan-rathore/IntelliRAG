@@ -92,7 +92,7 @@ function ReviewPage() {
             : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
         </div>
         <section className="mt" id="maintainers" aria-labelledby="mt-h">
-          <header><h2 id="mt-h">Look after a project?</h2><p>Fewer pull requests you have to explain, and the good ones easier to spot. Nothing here comments on, labels or closes anything.</p></header>
+          <header><h2 id="mt-h">Look after a project?</h2><p>Fewer pull requests you have to explain, and the good ones easier to spot. Nothing here comments on, labels or closes anything. Mentoring someone? Ask for <a href="/trail#mentors">how they got there</a>.</p></header>
           <div>
             <Snippet title="Put this in CONTRIBUTING.md" text={RULES}>Newcomers and coding agents both read it before they start. IntelliRAG quotes it to anyone who looks for an issue in your project, before the list.</Snippet>
             <Snippet title="Run this on each pull request" text={PROVE}>It says if the issue was tried before, whether the new tests fail without the fix, and which file to read first. <a href={`${REPO}/tree/main/integrations/prove#readme`}>How it works</a></Snippet>
