@@ -19,6 +19,8 @@
 
 .guide { position: relative; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; padding: 32px 40px 72px; } .find { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 32px 40px 72px; } .find::before, .guide::before, .how::before { content: ""; position: absolute; top: 0; left: 50%; width: 100vw; height: 1px; margin-left: -50vw; background: var(--line); }
 .pg { overflow-x: clip; }
+/* The page's own piece of GitHub, down both edges (behind.tsx). Words always sit above it. */
+.behind { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; } .pg:has(> .behind) > :not(.behind, .bar-wrap) { position: relative; z-index: 1; }
 .guide-side { position: sticky; top: 92px; display: grid; gap: 20px; max-height: calc(100dvh - 112px); overflow-y: auto; scrollbar-width: none; } .find-main { scroll-margin-top: 92px; min-width: 0; }
 .find-form { padding: 20px; border-radius: var(--radius-md); background: #060907; box-shadow: inset 0 0 0 1px var(--line-2); } .find-fields { display: grid; grid-template-columns: 2fr 1.2fr auto; align-items: end; gap: 16px 12px; } .find-fields .pg-go { min-height: 48px; padding: 0 26px; } .find-fields .find-check { grid-column: 1 / -1; justify-self: start; } .find-fields label { display: grid; gap: 7px; font-size: 14px; color: var(--muted); } .find-fields label em { color: var(--faint); font-size: 13px; }
 .mac .find-fields { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px; }

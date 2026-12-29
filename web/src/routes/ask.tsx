@@ -5,6 +5,7 @@ import { liftLine } from "@/components/landing/lift";
 import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
 import { WebAnswer } from "@/components/ask/web-answer";
+import { Behind, happen } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
@@ -68,6 +69,7 @@ function Ask() {
     setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, done: 0, of: 0 });
     const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (done, of) => { if (ticket.current === mine) setState({ status: "reading", repo: name, done, of }); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
     if (ticket.current !== mine) return;
+    if (typeof got === "string") happen("error");
     if (typeof got === "string") return setState({ status: "failed", repo: name, why: got });
     setState({ status: "ready", lib: got }); setOpen({ path: got.docs[0]!.path, line: 1 });
     setRecent((was) => { const next = [name, ...was.filter((r) => r.toLowerCase() !== name.toLowerCase())].slice(0, 6); try { window.localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* lasts as long as the page */ } return next; });
@@ -106,6 +108,7 @@ function Ask() {
 
   if (state.status === "none" || state.status === "failed") return (
     <div className="pg">
+      <Behind tale="lines" />
       <SiteBar at="ask" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="pg-head">

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { STAGES, useKept } from "@/components/kept-issues";
 import { Cells } from "@/components/landing/squares/cells";
 import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
+import { Behind, happen } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -94,13 +95,16 @@ function Issues() {
         const { projectsNamed } = await import("@/lib/rag/issue-scout.browser"), found = await projectsNamed(text);
         return done(found.length ? { status: "names", asked: text, found } : { status: "error", message: "Give the project as owner/name, or paste its GitHub link." });
       }
-      done({ status: "done", result: await scout(text, who.trim(), beginner) });
-    } catch (e) { done({ status: "error", message: e instanceof Error ? e.message : "Something went wrong." }); }
+      const result = await scout(text, who.trim(), beginner);
+      if (ticket.current === mine) happen("pull");
+      done({ status: "done", result });
+    } catch (e) { if (ticket.current === mine) happen("error"); done({ status: "error", message: e instanceof Error ? e.message : "Something went wrong." }); }
   }
   const submit = (e: FormEvent) => { e.preventDefault(); void look(); };
 
   return (
     <div className="pg">
+      <Behind tale="issues" />
       <SiteBar at="issues" action={<a className="bar-go" href="/first-contribution">New to this?</a>} />
       <main className="pg-in">
         <header className="pg-head">

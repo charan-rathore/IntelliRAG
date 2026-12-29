@@ -23,10 +23,12 @@ function page(s: Sheet, x: number, y: number, w: number, lines: number, level: (
   for (let i = 0; i < lines; i++) { const r = rnd(i * 7.3 + seed); if (r < 0.14) continue; const head = r > 0.9; s.fill(x, y + i * 2, Math.max(3, Math.floor(w * (head ? 0.35 : 0.5 + rnd(i * 3.7 + seed) * 0.5))), 1, level(i)); }
 }
 
+/** Whole words only: a question too long for its box ends in dots, not halfway through a word. */
+const fits = (q: string, n: number) => (q.length <= n ? q : `${q.slice(0, n - 2).replace(/\s+\S*$/, "")}…`);
 /** Ask: the question is typed, the page is read top to bottom, one line stays lit. */
 export const ask: Scene = (s, t) => {
   const W = Math.min(46, s.cols - 6), n = Math.floor((s.rows - 13) / 2), [x, y] = mid(s, W, n * 2 + 8), k = t % 8, q = run(0).question, hit = Math.floor(n * 0.62), at = clamp((k - 1.7) / 1.5) * (n + 2);
-  s.frame(x, y, W, 5, 2.4); s.say(x + 3, y + 2, q.slice(0, W - 6), "fg", clamp(k / 1.4));
+  s.frame(x, y, W, 5, 2.4); s.say(x + 3, y + 2, fits(q, W - 6), "fg", clamp(k / 1.4));
   page(s, x + 1, y + 8, W - 2, n, (i) => k > 3.2 ? (i === hit ? 4.2 : 0.85) : Math.abs(i - at) < 1.2 ? 3.4 : i < at ? 0.9 : 1.6, 4);
   if (k > 3.2) { s.fill(x + 1, y + 8 + hit * 2, W - 2, 1, 4.2); s.say(x + W - 10, y + 8 + hit * 2 - 2, "line 353", "hit", clamp((k - 3.4) / 0.5)); }
 };

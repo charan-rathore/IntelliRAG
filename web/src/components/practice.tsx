@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { happen } from "./landing/squares/behind";
 import { BUGS, type Bug } from "@/lib/practice/bugs";
 import CODE from "@/lib/practice/code.json";
 import { Held } from "@/components/held";
@@ -40,8 +41,8 @@ function One({ bug, mark, fresh, keep, next, go }: { bug: Bug; mark?: Mark; fres
   const [hints, setHints] = useState(0), [tries, setTries] = useState<number[]>([]);
   const its = code[bug.id]!, lines = useMemo(() => numbered(bug, its), [bug, its]), quietly = useMemo(() => talk(lines), [lines]), last = tries.at(-1);
   const guess = (n: number) => {
-    if (bug.at.includes(n)) return keep({ how: "found", hints, tries: tries.length + 1 });
-    setTries((all) => [...all.filter((x) => x !== n), n]);
+    if (bug.at.includes(n)) { happen("merge"); return keep({ how: "found", hints, tries: tries.length + 1 }); }
+    happen("error"); setTries((all) => [...all.filter((x) => x !== n), n]);
   };
   const report = `https://github.com/${bug.repo}/issues/${bug.issue}`;
   return (
