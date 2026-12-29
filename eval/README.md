@@ -1,5 +1,7 @@
 # What we measure
 
+`cd web && npm run evals` runs everything here that needs no key and no download, in under a minute. [The latest scores](SCOREBOARD.md), and [what stops them from going up](BLOCKERS.md).
+
 | Folder | What it asks |
 |---|---|
 | [`wild-repos`](wild-repos/README.md) | Does it get the basics right on 35 repos nobody chose? |
@@ -7,6 +9,7 @@
 | [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |
 | [`reworded`](reworded/README.md) | Does "hey, can someone tell me...? thanks!" get the same answer as the plain question? |
+| [`stress`](stress/README.md) | Change one thing: is the answer still honest? |
 | [`refusals`](refusals/README.md) | Does it refuse a question written with the source's own words? |
 | [`conversations`](conversations/README.md) | Does a follow-up question keep its meaning? |
 | [`repo-support`](repo-support/README.md) | Does the evidence an answer needs reach the answer? |
