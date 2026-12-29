@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { liftLine } from "@/components/landing/lift";
 import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
+import { Flags } from "@/components/ask/flags";
 import { WebAnswer } from "@/components/ask/web-answer";
 import { Branch, happen } from "@/components/landing/squares/branch";
 import { ReadingFiles } from "@/components/reading";
@@ -200,7 +201,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
       <h2>{answer.question}</h2>
       {answer.outcome === "close" && <p className="said-src">The docs don't answer this directly. The closest line they have:</p>}
       {answer.outcome !== "refused" ? <>
-        {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker|make|just|npx) |pytest|tox|nox)/.test(q) || undefined}>{q}</p>)}
+        {quotes.map((q, i) => <p key={i} className="said-q" data-code={/^(?:[$>]|(?:python3? -m )?(?:pip3?|npm|pnpm|yarn|cargo|go|brew|gem|uv|conda|git|docker|make|just|npx) |pytest|tox|nox)/.test(q) || undefined}><Flags text={q} /></p>)}
         {(answer.path || !answer.note) && <p className="said-src">Quoted from {answer.path ? <button type="button" onClick={() => choose(answer.path!, answer.lines[0])}>{answer.path}{answer.lines[0] ? `, line ${answer.lines[0]}` : ""}</button> : "the docs"}</p>}
         {answer.note && <p className="said-src">{answer.note.replace(/\.$/, "")}. {answer.link && <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a>}</p>}
         {answer.matched && <p className="said-src">Found by matching your words, so check that it fits.</p>}
@@ -211,7 +212,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         </div>}
         {answer.also.length > 0 && <div className="said-also"><h3>Also look at</h3><ul>{answer.also.map((a) => <li key={`${a.path}${a.line}`}><button type="button" onClick={() => choose(a.path, a.line)}><b>{bare(a.heading?.split(" > ").pop() ?? a.path.split("/").pop()!)}</b><span>{a.path}</span></button></li>)}</ul></div>}
       </> : <>
-        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.language ? `These docs aren't in ${answer.language}, so your words can't be looked up in them.` : answer.note ? answer.note : answer.absent.length ? <>{part ? "The docs read here" : "The docs"} never mention <q>{answer.absent[0]}</q>.</> : part ? "The docs read here don't say." : "The docs don't say."}</p>
+        <p className="said-no" role={answer.live && !answer.link ? "status" : undefined}>{answer.live && !answer.link ? "Asking GitHub" : answer.language ? `These docs aren't in ${answer.language}, so your words can't be looked up in them.` : answer.note ? answer.note : answer.absent.length ? <>{part ? "The docs read here" : "The docs"} never mention <q>{answer.absent[0]}</q>.</> : part ? "The docs read here don't say." : "The repo's docs don't say."}</p>
         {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : part ? `Only ${lib.docs.length === 1 ? "one doc was" : `${lib.docs.length} docs were`} read${lib.left ? `, and ${lib.left} more weren't` : ""}, so the answer may be in the rest.` : `${lib.docs.length === 1 ? "Its one doc was" : `All ${lib.docs.length} docs were`} checked, so you get a no instead of a guess.`}</p>}
       </>}
       {/* Their own website comes before asking anyone: the maintainers would point there too. */}

@@ -26,6 +26,12 @@ test("installing is answered with this project's own command", () => {
   const two: Library = { ...lib, docs: [{ path: "README.md", text: "# My tool\n\n```\npip install redis\n```\n" }, { path: "docs/install.md", text: "## Install\n\n```\npip install my-tool\n```\n" }] };
   assert.deepEqual(askRepo(two, "how do I install it?").quotes.map((q) => q.text), ["pip install my-tool"]);
 });
+test("a line that only shares a word like file with the question is a no, not the closest line", () => {
+  // Cut down from denoland/deno#19734, where this was shown as the closest line.
+  const tsc = "The files in this directory are mostly from the TypeScript repository. We\n```\nrsync --exclude=protocol.d.ts --exclude=typescriptServices.d.ts built/local/*.d.ts ~/src/pebble/cli/tsc/dts/";
+  const a = askRepo({ repo: "o/pebble", left: 0, docs: [{ path: "README.md", text: "# Pebble" }, { path: "cli/tsc/README.md", text: tsc }] }, "how to exclude file from watching");
+  assert.equal(a.outcome, "refused"); assert.deepEqual(a.quotes, []);
+});
 test("a version or a thing no page mentions is a no", () => {
   assert.deepEqual([askRepo(lib, "does it support python 3.13?").outcome, askRepo(lib, "does it support python 3.13?").absent], ["refused", ["3.13"]]);
   assert.equal(askRepo(lib, "does it support kubernetes?").outcome, "refused");

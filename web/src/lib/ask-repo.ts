@@ -345,6 +345,12 @@ function readersOnly(lib: Library): Library {
   heard.set(lib, out); return out;
 }
 
+/** A weak match with a third of the question's words or fewer isn't near it. The two only share a word like "file". */
+function faraway(question: string, quotes: Quote[], repo: string): boolean {
+  const name = new Set(contentTokens(repo.split("/")[1]!)), asked = [...new Set(contentTokens(question))].filter((t) => !name.has(t)), said = new Set(contentTokens(quotes.map((q) => `${q.heading ?? ""} ${q.text}`).join(" ")));
+  return asked.length > 1 && asked.filter((t) => said.has(t)).length * 3 <= asked.length;
+}
+
 export function askRepo(whatWasRead: Library, asked: string): Answer {
   const lib = readersOnly(whatWasRead);
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
@@ -394,7 +400,7 @@ export function askRepo(whatWasRead: Library, asked: string): Answer {
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
   const weak = r.sure !== undefined && r.sure < SURE;
-  const outcome = r.outcome === "found" && ((loose && weak) || lacksAmount(question, r.quotes)) ? "refused" : r.outcome === "found" && (loose || weak) ? "close" : r.outcome;
+  const outcome = r.outcome === "found" && ((loose && weak) || lacksAmount(question, r.quotes)) ? "refused" : r.outcome === "found" && (loose || weak) ? (faraway(question, r.quotes, lib.repo) ? "refused" : "close") : r.outcome;
   // Nobody can say the docs don't cover it when the question is in letters they don't use.
   const theirs = outcome === "refused" ? notTheirs(question, w.text) : null;
   if (theirs) return done({ outcome, quotes: [], absent: [], path: null, lines: [], also: [], language: theirs });
