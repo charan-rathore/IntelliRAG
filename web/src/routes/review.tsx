@@ -76,7 +76,7 @@ function ReviewPage() {
   return (
     <div className="pg">
       <Branch tale="review" />
-      <SiteBar at="review" action={<a className="bar-go" href={`${REPO}/tree/main/integrations/prove#readme`}>Add to your repo</a>} />
+      <SiteBar at="review" action={<a className="bar-go" href="#maintainers">For maintainers</a>} />
       <main className="pg-in">
         <header className="rv-head">
           <h1>{state.status === "turns" || (state.status === "reading" && state.all) ? <>Whose turn<br />is it now?</> : <>What did this<br />pull request miss?</>}</h1>
@@ -91,6 +91,13 @@ function ReviewPage() {
             : state.status === "turns" ? <TurnsList t={state.turns} more={() => void readTurns(ticket.current, state.turns, state.rest)} />
             : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
         </div>
+        <section className="mt" id="maintainers" aria-labelledby="mt-h">
+          <header><h2 id="mt-h">Look after a project?</h2><p>Fewer pull requests you have to explain, and the good ones easier to spot. Nothing here comments on, labels or closes anything.</p></header>
+          <div>
+            <Snippet title="Put this in CONTRIBUTING.md" text={RULES}>Newcomers and coding agents both read it before they start. IntelliRAG quotes it to anyone who looks for an issue in your project, before the list.</Snippet>
+            <Snippet title="Run this on each pull request" text={PROVE}>It says if the issue was tried before, whether the new tests fail without the fix, and which file to read first. <a href={`${REPO}/tree/main/integrations/prove#readme`}>How it works</a></Snippet>
+          </div>
+        </section>
         <section className="how" aria-labelledby="how-h">
           <h2 id="how-h">What it won't say</h2>
           <div>
@@ -103,6 +110,30 @@ function ReviewPage() {
       <SiteFoot />
     </div>
   );
+}
+
+const RULES = `Before you open a pull request:
+1. Search closed pull requests for the issue number too.
+   If someone tried before, say what's different this time.
+2. Say how you hit the problem and why it happens,
+   in your own words.
+3. For a bug fix, add a test that fails without the fix.
+One open pull request at a time until your first is merged.`;
+const PROVE = `on: pull_request
+permissions: { contents: read, issues: read, pull-requests: read }
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, ref: '\${{ github.event.pull_request.head.sha }}', persist-credentials: false }
+      - run: pip install -e . pytest
+      - uses: charan-rathore/IntelliRAG/integrations/prove@main
+        with: { run: 'pytest {tests}' }`;
+function Snippet({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
+  return <div className="mt-one"><div className="mac"><div className="mac-bar"><span>{title}</span><button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button></div><pre tabIndex={0}>{text}</pre></div><p>{children}</p></div>;
 }
 
 const KINDS: Array<[Kind, string]> = [["code", "code"], ["tests", "tests"], ["docs", "docs"], ["made", "written by a tool"]];

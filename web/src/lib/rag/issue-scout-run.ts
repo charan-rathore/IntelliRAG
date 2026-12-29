@@ -31,6 +31,8 @@ import { issueMap, type MapIssue } from "./issue-map";
 export type ScoutHelp = {
   /** Better leads for these issues, from the code itself. Null when it can't be read. */
   fromCode: (owner: string, repo: string, branch: string, asks: CodeAsk[]) => Promise<FileLead[][] | null>;
+  /** Nobody else to hand over to when GitHub says stop. */
+  last?: boolean;
   /** Called as soon as the branch is known, so the code can be on its way while the issues are read. */
   prepare?: (owner: string, repo: string, branch: string) => void;
   /** Where to keep a project that was just read. Without one, every run reads it again. */
@@ -322,12 +324,14 @@ export async function scoutRepository(input: {
   // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
+  // Told to stop once, it stops: asking for forty more threads finds nothing, and the one quiet issue left over looks like the best pick.
+  let spent: GithubApiError | null = null;
   const readComments = async (s: ScoredIssue) => {
     // GitHub lists the oldest first, so a long thread is read from its last two pages: that's where the news is.
     type Raw = { body?: string; author_association?: string; created_at?: string; user?: { login: string } | null };
     const last = Math.max(1, Math.ceil(s.issue.comments / 100));
     const read = (page: number) => githubApi<Raw[]>(`/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
-    const comments = await Promise.all(last > 1 ? [read(last - 1), read(last)] : [read(1)]).then((pages) => pages.flat(), () => null);
+    const comments = await Promise.all(last > 1 ? [read(last - 1), read(last)] : [read(1)]).then((pages) => pages.flat(), (e: unknown) => { if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e; return null; });
     if (comments) {
       s.issue.commentBodies = comments.map((c) => c.body ?? "");
       s.issue.commentAuthors = comments.map((c) => c.user?.login ?? "ghost");
@@ -345,7 +349,7 @@ export async function scoutRepository(input: {
   // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
   const rank = () => { const all = rankIssues(issues, profile, repoLanguages, undefined, input.first); return one ? all.filter((s) => s.issue.number === one.number) : all; };
   let ranked = rank();
-  for (;;) {
+  while (!spent) {
     const unchecked = ranked
       .filter((s) => !unreadable.has(s.issue.number))
       .slice(0, limit)
@@ -354,11 +358,14 @@ export async function scoutRepository(input: {
     await Promise.all(unchecked.map((s) => readComments(s)));
     ranked = rank();
   }
+  // The visitor's own browser has an allowance of its own, so our server hands over. There, what was read is still worth showing.
+  if (spent && (!help.last || !ranked.some((s) => s.issue.comments > 0 && !isUnread(s)))) throw spent;
   // Taken before the list is cut, and after the threads that were read had their say.
   const all = one ? [] : issueMap(ranked);
   // Nothing is returned on a thread that was never read.
   ranked = ranked.filter((s) => !isUnread(s)).slice(0, limit);
-  if (unreadable.size) {
+  if (spent) notes.push("GitHub's hourly limit ran out part way, so only the issues that could be checked are here. Try again within the hour for the rest.");
+  else if (unreadable.size) {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 

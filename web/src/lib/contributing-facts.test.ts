@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { barredBy, gateOf, labelRule, ruleAsked, ruleOf, type Rule } from "./contributing-facts";
+import { barredBy, claimingOf, gateOf, labelRule, ruleAsked, ruleOf, type Rule } from "./contributing-facts";
 
 // The sentences are from real guides: Django, cJSON, Grin, Vite, Scrapy, pytest, Zulip, tokio, blockscout and multus-cni, read on 25 December 2026.
 const guide = (text: string, path = "CONTRIBUTING.md") => [{ path, text }];
@@ -145,4 +145,12 @@ describe("a rule about labels", () => {
   it("bars nothing when the rule isn't about a label", () => {
     for (const t of ["If you aren't vouched, any pull requests you open will be automatically closed.", "Pull requests without a linked issue will be closed.", "PRs for issues without the right label will be closed."]) assert.equal(barredBy(ruleIn(t), ["bug"], ["bug", "right", "linked"]), undefined);
   });
+});
+
+it("the rules /review offers maintainers are the ones a newcomer is shown", async () => {
+  const page = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../routes/review.tsx", import.meta.url), "utf8"));
+  const text = /const RULES = `([^`]+)`/.exec(page)![1]!;
+  const { rules } = claimingOf([{ path: "CONTRIBUTING.md", text: `# Contributing\n\n${text}\n` }]);
+  assert.match(rules.map((r) => r.text).join(" "), /One open pull request at a time/);
+  assert.match(rules.map((r) => r.text).join(" "), /in your own words/);
 });

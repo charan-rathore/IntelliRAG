@@ -179,7 +179,8 @@ const BEFORE: RegExp[] = [
   /\b(?:a )?maintainers? (?:will )?(?:then )?assigns? (?:it|the issue|them) to you\b|\b(?:must|need to|have to|should) be assigned\b|\bonly (?:work on|open|submit)\b[^.]{0,60}\bassigned\b/i,
   /\bwait for (?:a |the )?maintainers?(?:'s)? (?:to )?(?:approv\w*|assign\w*|confirm\w*|go[- ]ahead)\b(?![^.]*\bnot\b)/i,
   /\breview (?:from|by) another contributor\b|\breview (?:someone|somebody) else's (?:pull request|PR)\b/i,
-  /\b(?:at most|no more than|up to|keep to|limit\w* to|maximum of) \w+ open (?:pull requests|PRs)\b/i,
+  /\b(?:at most|no more than|up to|keep to|limit\w* to|maximum of) \w+ open (?:pull requests?|PRs?)\b|\bone open (?:pull request|PR) at a time\b/i,
+  /\b(?:say|explain|describe)\b[^.]{0,90}\bin your own words\b/i,
   /\bcommits? (?:must|need to|have to|should) be (?:\w+ )?(?:signed|verified)(?! off)\b|\b(?:GPG|SSH)[- ]sign\w*|\bverified signature/i,
 ];
 const FREE = /\b(?:do not|don't) (?:need|have to)\b[^.]{0,30}\b(?:permission|assign\w*|approval)\b/i;
