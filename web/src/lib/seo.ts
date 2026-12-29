@@ -1,7 +1,7 @@
 import { repoFrom } from "./landing-repo";
 
 /** What search engines and link previews read, the same way for every page. */
-export const SITE = "https://intellirag-live-own-track.vercel.app";
+export const SITE = "https://branchling.dev";
 
 /** `shared`: what one link to the page is about. Previews show it, and search engines still get the page itself. */
 export function page({ path, title, description, data, shared }: { path: string; title: string; description: string; data?: object[]; shared?: Shared | null }) {

@@ -4,7 +4,7 @@
   "mcpName": "io.github.charan-rathore/intellirag",
   "description": "MCP server that answers questions about a GitHub repo or folder with the exact line that proves it, or says it does not know.",
   "license": "MIT",
-  "homepage": "https://intellirag-live-own-track.vercel.app",
+  "homepage": "https://branchling.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/charan-rathore/IntelliRAG.git"
