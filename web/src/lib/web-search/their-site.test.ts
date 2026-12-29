@@ -71,7 +71,8 @@ describe("GET /api/web with a site", () => {
   it("says whether it can read sites", async () => {
     const ask = async (e: object) => (await (await webHandler()(new Request("https://site.example/api/web"), e as never)).json()) as { reads?: boolean };
     assert.equal((await ask(env)).reads, true);
-    assert.equal((await ask({ TAVILY_API_KEY: "t" })).reads, undefined);
+    assert.equal((await ask({ TAVILY_API_KEY: "t" })).reads, true);
+    assert.equal((await ask({ EXA_API_KEY: "e", FIRECRAWL_API_KEY: "f" })).reads, undefined);
   });
   it("answers from the site with one search and one page", async () => {
     const { urls, fetchImpl } = net(good), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
@@ -84,6 +85,10 @@ describe("GET /api/web with a site", () => {
   it("uses the search's copy when the page can't be read", async () => {
     const { fetchImpl } = net([{ ...good[0], raw_content: text }], () => new Response("", { status: 401 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
     assert.equal(body.site.answer.code, "stop(id);");
+  });
+  it("needs no Firecrawl key", async () => {
+    const { urls, fetchImpl } = net([{ ...good[0], raw_content: text }]), body = await (await webHandler()(get("How do I stop a task?"), { TAVILY_API_KEY: "t" } as never, fetchImpl)).json();
+    assert.equal(body.site.answer.code, "stop(id);"); assert.equal(urls.length, 1);
   });
   it("never says a page it couldn't open doesn't answer", async () => {
     const { fetchImpl } = net(good, () => new Response("", { status: 500 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
