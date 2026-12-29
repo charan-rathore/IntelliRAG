@@ -40,7 +40,7 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
 
   return (
     <div className="said-also" aria-live="polite">
-      <h3>{line ? `${from!.host} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
+      <h3>{line ? line.close ? `The closest line on ${from!.host}` : `${from!.host} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
       {state.status === "idle" && <button type="button" className="pg-line said-web" onClick={() => void look()}>{home ? `Read ${home}` : `Search the web with ${name}`}</button>}
       {state.status === "looking" && <p className="said-src">{home ? `Finding the right page on ${home} and reading it` : `Searching with ${name}`}</p>}
       {state.status === "failed" && <p className="said-src">{state.why}</p>}

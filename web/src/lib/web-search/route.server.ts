@@ -1,4 +1,5 @@
 import { repoFrom } from "../landing-repo";
+import { firecrawlConfig } from "../rag/firecrawl.server";
 import { allowance } from "./allowance";
 import { webSearch, type WebHit } from "./index";
 import { unansweredQuestion } from "./objectives";
@@ -10,6 +11,8 @@ export type WebReply = {
   provider: string | null; hits: WebHit[];
   /** This deployment can read a project's own website. */
   reads?: boolean;
+  /** What opens the pages: Firecrawl with a key, or the search's own copy without one. */
+  reader?: "Firecrawl" | "Tavily";
   /** Set when the project's website was asked. A null answer means it was read and doesn't say. */
   site?: { host: string; answer: SiteAnswer | null };
 };
@@ -32,7 +35,7 @@ export function webHandler(limits = { perVisitorHour: 10, perDay: 100 }) {
     const web = webSearch(env, fetchImpl);
     const params = new URL(request.url).searchParams;
     const question = params.get("q")?.trim().slice(0, 300);
-    if (!web || !question) return json({ provider: web?.name ?? null, hits: [], ...(canReadSites(env) ? { reads: true } : {}) } satisfies WebReply);
+    if (!web || !question) return json({ provider: web?.name ?? null, hits: [], ...(canReadSites(env) ? { reads: true, reader: firecrawlConfig(env) ? "Firecrawl" as const : "Tavily" as const } : {}) } satisfies WebReply);
 
     const repo = repoFrom(params.get("repo") ?? "");
     if (!repo) return json({ error: "Pass repo, as owner/name." }, 400);
