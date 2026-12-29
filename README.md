@@ -30,6 +30,7 @@
 | | You want to | Go to |
 | --- | --- | --- |
 | | Learn git without breaking anything | [**Learn git**](https://intellirag-live-own-track.vercel.app/git): type real commands in five real situations and watch the branches move. Then use the same idea to pin an AI model |
+| | Undo any attempt, and show how you got to the fix | [**git trail**](https://intellirag-live-own-track.vercel.app/trail): one file you add to git. It keeps your files at every test run, and [prints an account](integrations/trail/) a mentor can ask about |
 | 1 | Get good at reading other people's code | [**Practice**](https://intellirag-live-own-track.vercel.app/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
 | 2 | Understand one project | [**Ask a repo**](https://intellirag-live-own-track.vercel.app/ask): plain words in, the exact line of its docs out |
 | 3 | Find something to fix | [**Find an issue**](https://intellirag-live-own-track.vercel.app/issues): only ones without an open pull request, with the files to open first |

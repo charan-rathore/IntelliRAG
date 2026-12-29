@@ -101,6 +101,9 @@ describe("the project's own test command", () => {
     const rst = { path: "CONTRIBUTING.rst", text: "Setup\n=====\n\nBuild the docs::\n\n    $ tox -e docs\n\nWe have a config for running tests using `tox <https://tox.readthedocs.io>`_.\n\nTests\n=====\n\nTests are run using ``tox``::\n\n    tox -e linting,py313\n" };
     assert.equal(testCommandIn([rst], "pytest"), "tox");
   });
+  it("isn't the command that builds the docs, even when that comes first", () => {
+    assert.equal(testCommandIn(guide("Build the docs with `tox -e docs`. Run the tests with `tox`."), "pytest"), "tox");
+  });
   it("is nothing when the guide gives none", () => assert.equal(testCommandIn(guide("Tests are welcome."), "pytest"), null));
 });
 
