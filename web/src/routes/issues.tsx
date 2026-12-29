@@ -112,7 +112,7 @@ function Issues() {
                 <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
                 <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
               </div>
-              <p className="find-swap">Already on GitHub? Change <code>github.com</code> to <code>branchling.vercel.app</code> in the address, and see if that project merges work from newcomers.</p>
+              <p className="find-swap">Already on GitHub? Change <code>github.com</code> to <code>branchling.dev</code> in the address, and see if that project merges work from newcomers.</p>
             </form>
             {board.kept.length > 0 && (
               <section className="kept" aria-labelledby="kept-h">

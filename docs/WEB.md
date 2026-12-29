@@ -1,6 +1,6 @@
 # IntelliRAG live web console
 
-[Open the public lab](https://intellirag-live-own-track.vercel.app/) · [Audit and observed failures](audit/REPORT.md)
+[Open the public lab](https://branchling.dev/) · [Audit and observed failures](audit/REPORT.md)
 
 The production Vercel project is `intellirag-live-own-track`. Its source is **this repository**, `charan-rathore/IntelliRAG`, branch `main`. The duplicate `intellirag-web` GitHub repository has been retired after a verified mirror backup. Earlier instructions calling the current public hostname SSO-only are obsolete.
 
@@ -8,7 +8,7 @@ The production Vercel project is `intellirag-live-own-track`. Its source is **th
 
 Use the repository root and its checked-in `vercel.json`. It installs/builds `web/` and copies Nitro's Vercel output to the root. Runtime: Node 24. Do not apply an additional `web/` root-directory override to this configuration.
 
-The public app works without provider keys in **ephemeral keyword/extractive mode**. Imported documents and graph memory can disappear across workers. This is not persistent semantic RAG. Check [`/api/health`](https://intellirag-live-own-track.vercel.app/api/health) for the current storage, migration and index state; it exposes no credentials.
+The public app works without provider keys in **ephemeral keyword/extractive mode**. Imported documents and graph memory can disappear across workers. This is not persistent semantic RAG. Check [`/api/health`](https://branchling.dev/api/health) for the current storage, migration and index state; it exposes no credentials.
 
 ### Deployment mode (demo vs product)
 
@@ -38,9 +38,9 @@ Document metadata and chunk replacement now commit together. Failed writes roll 
 From `web/`:
 
 ```bash
-npm run acceptance:production -- https://intellirag-live-own-track.vercel.app ../docs/audit/production-acceptance.json
+npm run acceptance:production -- https://branchling.dev ../docs/audit/production-acceptance.json
 # After a fresh deployment/worker, without changing the indexed corpus:
-npm run acceptance:production -- https://intellirag-live-own-track.vercel.app ../docs/audit/production-acceptance-after-restart.json ../docs/audit/production-acceptance.json
+npm run acceptance:production -- https://branchling.dev ../docs/audit/production-acceptance-after-restart.json ../docs/audit/production-acceptance.json
 ```
 
 The command records a fixture hash, deployment worker ID, index fingerprint and raw query results. It exits with status 2 when setup is incomplete or acceptance fails. It checks real hybrid execution, provider generation and expected cited documents with cache bypass. The optional previous report requires a changed worker ID, unchanged index fingerprint and passing queries in both runs. A warm-worker rerun is not cold-start proof. Use an imported sentinel document too: seeds alone can be reconstructed, so verify the sentinel survives with the same chunk IDs and vectors.

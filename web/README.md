@@ -1,6 +1,6 @@
 # IntelliRAG browser lab
 
-[Live application](https://intellirag-live-own-track.vercel.app/) · [Deployment and provider setup](../docs/WEB.md) · [Measured audit](../docs/audit/REPORT.md)
+[Live application](https://branchling.dev/) · [Deployment and provider setup](../docs/WEB.md) · [Measured audit](../docs/audit/REPORT.md)
 
 This directory is deployed from **charan-rathore/IntelliRAG**, the sole canonical GitHub repository. The older `intellirag-web` repository has been retired.
 

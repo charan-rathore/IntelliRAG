@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://intellirag-live-own-track.vercel.app/"><b>Open it</b></a> ·
-  <a href="https://intellirag-live-own-track.vercel.app/practice">Practise on a real bug</a> ·
-  <a href="https://intellirag-live-own-track.vercel.app/first-contribution">First pull request</a> ·
+  <a href="https://branchling.dev/"><b>Open it</b></a> ·
+  <a href="https://branchling.dev/practice">Practise on a real bug</a> ·
+  <a href="https://branchling.dev/first-contribution">First pull request</a> ·
   <a href="#use-it-from-your-coding-agent">Use it from Claude Code or Codex</a>
 </p>
 
@@ -23,35 +23,35 @@
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-black">
 </p>
 
-<a href="https://intellirag-live-own-track.vercel.app/"><img alt="Asked 'hey, how do I cancel a task? thanks!', IntelliRAG quotes the p-queue README and opens it at line 885, highlighted, next to a reply ready to paste on GitHub." src="docs/images/readme/home.jpg"></a>
+<a href="https://branchling.dev/"><img alt="Asked 'hey, how do I cancel a task? thanks!', IntelliRAG quotes the p-queue README and opens it at line 885, highlighted, next to a reply ready to paste on GitHub." src="docs/images/readme/home.jpg"></a>
 
 ## The way in
 
 | | You want to | Go to |
 | --- | --- | --- |
-| | Learn git without breaking anything | [**Learn git**](https://intellirag-live-own-track.vercel.app/git): type real commands in five real situations and watch the branches move. Then use the same idea to pin an AI model |
-| | Undo any attempt, and show how you got to the fix | [**git trail**](https://intellirag-live-own-track.vercel.app/trail): one file you add to git. It keeps your files at every test run, and [prints an account](integrations/trail/) a mentor can ask about |
-| 1 | Get good at reading other people's code | [**Practice**](https://intellirag-live-own-track.vercel.app/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
-| 2 | Understand one project | [**Ask a repo**](https://intellirag-live-own-track.vercel.app/ask): plain words in, the exact line of its docs out |
-| 3 | Find something to fix | [**Find an issue**](https://intellirag-live-own-track.vercel.app/issues): only ones without an open pull request, with the files to open first |
-| 4 | Get it merged, then do it again | [**First pull request**](https://intellirag-live-own-track.vercel.app/first-contribution): every command filled in for your project, and what to do after |
-| | Know if a project merges work from strangers | Change `github.com` to [`branchling.vercel.app`](https://branchling.vercel.app/pandas-dev/pandas) in any address: what happened to every pull request sent there, and whether that issue is taken |
-| | Know if an AI made something up | [**Check an answer**](https://intellirag-live-own-track.vercel.app/check): every file, function and command it named, looked up in the code |
-| | See what a pull request missed | [**Review a PR**](https://intellirag-live-own-track.vercel.app/review): who tried before, what still calls the old code, what was already written |
-| | Know whose turn it is | [**Your username**](https://intellirag-live-own-track.vercel.app/review) on the same page: which of your open pull requests wait on you, and when one follow-up is fair |
+| | Learn git without breaking anything | [**Learn git**](https://branchling.dev/git): type real commands in five real situations and watch the branches move. Then use the same idea to pin an AI model |
+| | Undo any attempt, and show how you got to the fix | [**git trail**](https://branchling.dev/trail): one file you add to git. It keeps your files at every test run, and [prints an account](integrations/trail/) a mentor can ask about |
+| 1 | Get good at reading other people's code | [**Practice**](https://branchling.dev/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
+| 2 | Understand one project | [**Ask a repo**](https://branchling.dev/ask): plain words in, the exact line of its docs out |
+| 3 | Find something to fix | [**Find an issue**](https://branchling.dev/issues): only ones without an open pull request, with the files to open first |
+| 4 | Get it merged, then do it again | [**First pull request**](https://branchling.dev/first-contribution): every command filled in for your project, and what to do after |
+| | Know if a project merges work from strangers | Change `github.com` to [`branchling.dev`](https://branchling.dev/pandas-dev/pandas) in any address: what happened to every pull request sent there, and whether that issue is taken |
+| | Know if an AI made something up | [**Check an answer**](https://branchling.dev/check): every file, function and command it named, looked up in the code |
+| | See what a pull request missed | [**Review a PR**](https://branchling.dev/review): who tried before, what still calls the old code, what was already written |
+| | Know whose turn it is | [**Your username**](https://branchling.dev/review) on the same page: which of your open pull requests wait on you, and when one follow-up is fair |
 | | Get those checks on every pull request | [**Prove the test**](integrations/prove/): a GitHub Action that says if the issue was tried before, and if the new tests fail without the fix |
 
 ### Practise on bugs that are already fixed
 
 Each one is shown as it was the day before the fix. You click the line you'd change. Hints are about that exact code, and the answer waits until you've tried. Then you see the real fix, the test that came with it, and why it happened.
 
-<a href="https://intellirag-live-own-track.vercel.app/practice"><img alt="A real pytest bug, played through. A wrong guess at line 126 gets a note saying why it's wrong, a hint narrows it down, line 124 is right, and the real fix appears with the reason it happened." src="docs/images/readme/practice.gif"></a>
+<a href="https://branchling.dev/practice"><img alt="A real pytest bug, played through. A wrong guess at line 126 gets a note saying why it's wrong, a hint narrows it down, line 124 is right, and the real fix appears with the reason it happened." src="docs/images/readme/practice.gif"></a>
 
 ### Catch what an AI invented
 
 We asked an AI how Ollama works, from memory. It sounded right. 5 of the 20 files and functions it named don't exist.
 
-<a href="https://intellirag-live-own-track.vercel.app/check"><img alt="An AI's answer about Ollama, checked. A row of 20 squares, 15 green and 5 red. In the text, real names are green and link to their line, and the five invented ones are struck out." src="docs/images/readme/check.jpg"></a>
+<a href="https://branchling.dev/check"><img alt="An AI's answer about Ollama, checked. A row of 20 squares, 15 green and 5 red. In the text, real names are green and link to their line, and the five invented ones are struck out." src="docs/images/readme/check.jpg"></a>
 
 Paste any answer and get this back, with every real name linked to its line. No AI does the marking: a small [Rust program](crates/proofread/) looks each name up in the code as it is today.
 
