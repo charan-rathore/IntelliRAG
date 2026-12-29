@@ -97,6 +97,10 @@ describe("the project's own test command", () => {
   it("picks the one for the main language when the guide has two", () => {
     assert.equal(testCommandIn(guide("```\nnpm test\n```\n\n```\ncargo test -p core -p cli\n```"), "cargo test"), "cargo test -p core -p cli");
   });
+  it("isn't a link that reStructuredText wrote in backticks, or the command that builds the docs", () => {
+    const rst = { path: "CONTRIBUTING.rst", text: "Setup\n=====\n\nBuild the docs::\n\n    $ tox -e docs\n\nWe have a config for running tests using `tox <https://tox.readthedocs.io>`_.\n\nTests\n=====\n\nTests are run using ``tox``::\n\n    tox -e linting,py313\n" };
+    assert.equal(testCommandIn([rst], "pytest"), "tox");
+  });
   it("is nothing when the guide gives none", () => assert.equal(testCommandIn(guide("Tests are welcome."), "pytest"), null));
 });
 

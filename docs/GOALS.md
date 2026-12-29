@@ -16,7 +16,7 @@ One number for the whole project, and one for each part. A task that can't move 
 | --- | --- | ---: | ---: | --- |
 | Answers | Right line quoted, strangers' questions | 21 of 37 | 26 of 37 | drop a question it had right |
 | Saying no | Said no when the docs don't cover it | 12 of 26 | 18 of 26 | refuse more than 4 of 24 it can answer |
-| New repos | Licence and language agree with GitHub | first run pending | 95% | show a quote that isn't on its line |
+| New repos | Licence and language agree with GitHub | 38 of 42 on its first day | 95% over a week | show a quote that isn't on its line |
 | Speed | Files downloaded on a second visit | all of them, before this change | 0 unchanged | keep a file that doesn't match its fingerprint |
 | Finding issues | Suggested as free and really free | 42 of 72 before the fix, 68 of 68 after | hold | send someone to a taken issue |
 

@@ -45,11 +45,13 @@ export function projectFiles(tree: Entry[]): string[] {
 const LANGS: Record<string, string> = { py: "Python", pyx: "Cython", ts: "TypeScript", tsx: "TypeScript", mts: "TypeScript", js: "JavaScript", jsx: "JavaScript", mjs: "JavaScript", cjs: "JavaScript", go: "Go", rs: "Rust", c: "C", cc: "C++", cpp: "C++", cxx: "C++", hpp: "C++", hh: "C++", java: "Java", kt: "Kotlin", kts: "Kotlin", rb: "Ruby", php: "PHP", cs: "C#", fs: "F#", swift: "Swift", m: "Objective-C", mm: "Objective-C++", ex: "Elixir", exs: "Elixir", erl: "Erlang", hs: "Haskell", ml: "OCaml", scala: "Scala", clj: "Clojure", lua: "Lua", sh: "Shell", bash: "Shell", zsh: "Shell", fish: "Shell", pl: "Perl", r: "R", jl: "Julia", dart: "Dart", zig: "Zig", nim: "Nim", vue: "Vue", svelte: "Svelte", sc: "SuperCollider", scd: "SuperCollider", css: "CSS", scss: "CSS", html: "HTML", ps1: "PowerShell", cu: "CUDA", metal: "Metal", sol: "Solidity" };
 /** Share of the code by language, from file sizes. Bundled libraries, generated files and markup don't count. */
 export function languages(tree: Entry[]): { shares: Array<{ name: string; share: number }>; files: number } {
+  // Qt keeps its translations in ".ts" files, which aren't TypeScript.
+  const qt = tree.some((f) => /\.(?:qrc|ui|qml|pro)$/.test(f.path)), words = /(?:^|\/)(?:translations?|ts|i18n|lang(?:uages?)?|locales?)\/(?:.*\/)?[^/]*\.ts$|[_-][a-z]{2,3}(?:[_-][A-Z]{2})?\.ts$/;
   const count = (skip: RegExp) => {
     const by = new Map<string, number>(); let headers = 0, files = 0;
     for (const f of tree) {
       const ext = /\.(\w+)$/.exec(f.path)?.[1]?.toLowerCase() ?? "";
-      if (skip.test(f.path) || /\.min\.|\.d\.ts$|\bgenerated\b|lock\./i.test(f.path) || (f.size ?? 0) > 1_000_000) continue;
+      if ((qt && words.test(f.path)) || skip.test(f.path) || /\.min\.|\.d\.ts$|\bgenerated\b|lock\./i.test(f.path) || (f.size ?? 0) > 1_000_000) continue;
       if (ext === "h") { headers += f.size ?? 0; files++; continue; }
       const name = LANGS[ext]; if (!name || name === "CSS" || name === "HTML") continue;
       files++; by.set(name, (by.get(name) ?? 0) + (f.size ?? 0));
@@ -132,14 +134,12 @@ const LICENCES: Array<[string, RegExp]> = [
   ["MIT License", /MIT License|Permission is hereby granted, free of charge/i], ["BSD 3-Clause License", /BSD 3-Clause|Neither the name/i], ["BSD 2-Clause License", /BSD 2-Clause|Redistribution and use in source and binary forms/i],
 ];
 function licenceOf(p: Project): Fact | null {
-  for (const f of p.files.filter((x) => !deep(x.path) && LICENCE_FILE.test(x.path)).sort((a, b) => a.path.length - b.path.length)) {
-    // Licences name each other ("or the GNU General Public License"), so the one that opens the file is the one it is.
-    const hit = LICENCES.map(([name, is]) => ({ name, m: is.exec(f.text.slice(0, 6000)) })).filter((x) => x.m).sort((a, b) => a.m!.index - b.m!.index)[0];
-    if (!hit) continue;
-    const n = at(f.text, hit.m!.index);
-    return { quotes: [quote(lineAt(f.text, n))], path: f.path, lines: [n], note: hit.name };
-  }
-  return null;
+  // Licences name each other ("or the GNU General Public License"), so the one that opens the file is the one it is.
+  const read = p.files.filter((x) => !deep(x.path) && LICENCE_FILE.test(x.path)).sort((a, b) => a.path.length - b.path.length).flatMap((f) => { const hit = LICENCES.map(([name, is]) => ({ name, m: is.exec(f.text.slice(0, 6000)) })).filter((x) => x.m).sort((a, b) => a.m!.index - b.m!.index)[0]; return hit ? [{ f, name: hit.name, n: at(f.text, hit.m!.index) }] : []; });
+  const first = read[0]; if (!first) return null;
+  // Rust projects often offer two and let you choose.
+  const other = read.find((x) => x.name !== first.name);
+  return { quotes: [quote(lineAt(first.f.text, first.n))], path: first.f.path, lines: [first.n], note: other ? `${first.name}, and there's also the ${other.name.replace(/^the /, "")} in ${other.f.path}` : first.name };
 }
 
 /** The lines of a manifest that name what the project needs to run. */

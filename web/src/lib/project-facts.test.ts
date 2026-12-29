@@ -130,3 +130,16 @@ test("a repo with no page of docs still answers from its files", async () => {
   const l = await online({ "/repos/a/bare/git/trees/HEAD?recursive=1": { tree: [{ path: "LICENSE", type: "blob", size: 90 }, { path: "main.go", type: "blob", size: 900 }] }, "/a/bare/HEAD/LICENSE": "MIT License\n\nCopyright\n" }, () => readRepo("a/bare"));
   assert.equal(askRepo(l, "what license is it under?").note, "MIT License"); assert.match(askRepo(l, "what language is it written in?").quotes[0]!.text, /^Go/); assert.equal(askRepo(l, "What does it do?").outcome === "found", false);
 });
+
+// Three answers GitHub disagreed with on the first day of eval/fresh.
+test("a line that only says who owns it isn't the licence", () => {
+  const a = askRepo(lib({ LICENSE: "                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n" }, "# Voice\n\nSpeaks.\n\n## License\n\nCopyright (C) 2025 Someone\n"), "What license is it under?");
+  assert.equal(a.note, "GNU GPL v3");
+});
+test("a project with two licences is said to have two", () => {
+  assert.equal(askRepo(lib({ "LICENSE-MIT": "Permission is hereby granted, free of charge, to any\n", "LICENSE-APACHE": "Apache License\n\nVersion 2.0\n" }), "What license is it under?").note, "MIT License, and there's also the Apache License 2.0 in LICENSE-APACHE");
+});
+test("Qt's translations aren't TypeScript, and TypeScript still is", () => {
+  const cpp = [{ path: "src/main.cpp", size: 900 }, { path: "app.qrc", size: 9 }, { path: "translations/app_pt_BR.ts", size: 9000 }, { path: "share/ts/app_de.ts", size: 9000 }];
+  assert.equal(languages(cpp).shares[0]!.name, "C++"); assert.equal(languages([{ path: "src/i18n/index.ts", size: 900 }]).shares[0]!.name, "TypeScript");
+});
