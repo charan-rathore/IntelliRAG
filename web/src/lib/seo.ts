@@ -39,3 +39,13 @@ export function sharedIssues(search: Record<string, unknown>): Shared | null {
   const repo = repoFrom(said(search.repo).slice(0, 200));
   return repo ? { path: `/issues?${new URLSearchParams({ repo })}`, title: `Issues you can fix in ${repo}`, description: `Open issues in ${repo} that nobody is fixing yet, with the files to open first and the steps to a pull request.` } : null;
 }
+
+/** What people call it. "python" or "sdk" says nothing without whose it is. */
+export const nameOf = (repo: string) => { const name = repo.split("/")[1]!; return /^(?:python|javascript|typescript|java|go|rust|ruby|php|sdk|cli|docs?|core|client|server|api|web|website|app|site|main|examples?|tools?|charts?|community)$/i.test(name) ? repo : name; };
+/** /owner/name, which is a GitHub address with the host changed. */
+export function sharedLand(repo: string, issue?: number): Shared {
+  const name = nameOf(repo);
+  return issue
+    ? { path: `/${repo}/issues/${issue}`, title: `Is ${name} #${issue} free to fix?`, description: `Whether someone already has issue #${issue} in ${repo}, and what usually happens to a stranger's pull request there.` }
+    : { path: `/${repo}`, title: `If you send ${name} a fix, will it land?`, description: `What happened to the pull requests strangers sent ${repo} in the last four months: merged, still waiting or closed.` };
+}

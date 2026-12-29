@@ -24,7 +24,7 @@ import {
   type ScoutIssue,
   waitsFor,
 } from "./issue-scout";
-import { type ClosedPull, type Welcome, welcomeOf } from "./welcome";
+import { type ClosedPull, type Opened, recordOf, stretches, type Welcome, welcomeOf } from "./welcome";
 import { issueMap, type MapIssue } from "./issue-map";
 
 /** What needs a server: the project's code, and the web. */
@@ -158,6 +158,16 @@ async function readOpen(owner: string, repo: string, token: string | undefined, 
   return [...found.values()];
 }
 
+/** Two searches and the team list. Any one missing would skew the count, so then it isn't given. */
+async function readRecord(owner: string, repo: string, token: string | undefined): Promise<Welcome | null> {
+  type Found = { total_count: number; items: Array<Omit<Opened, "merged_at"> & { pull_request?: { merged_at?: string | null } }> };
+  const [team, ...pages] = await Promise.all([
+    githubApi<Array<{ login: string }>>(`/repos/${owner}/${repo}/assignees?per_page=100`, token),
+    ...stretches(Date.now()).map((when) => githubApi<Found>(`/search/issues?per_page=100&sort=created&order=desc&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr created:${when}`)}`, token)),
+  ]) as [Array<{ login: string }>, ...Found[]];
+  return recordOf(pages.flatMap((p) => p.items.map((i) => ({ ...i, merged_at: i.pull_request?.merged_at ?? null }))), new Set(team.map((t) => t.login.toLowerCase())), pages.some((p) => p.total_count > p.items.length));
+}
+
 export type ScoutResult = {
   repo: string;
   defaultBranch: string;
@@ -217,7 +227,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
   prepare?.(owner, repo, branch);
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
   else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
-  const [rawIssues, repoLanguages, tree, closed] = await Promise.all([
+  const [rawIssues, repoLanguages, tree, closed, record] = await Promise.all([
     readOpen(owner, repo, token, notes),
     githubApi<Record<string, number>>(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
     githubApi<{ tree: Array<{ path: string; type: string }>; truncated?: boolean }>(
@@ -225,8 +235,9 @@ async function readProject(owner: string, repo: string, token: string | undefine
       token,
     ).catch(() => ({ tree: [], truncated: true })),
     githubApi<ClosedPull[]>(`/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token).catch(() => []),
+    readRecord(owner, repo, token).catch(() => null),
   ]);
-  const welcome = visibility.archived ? null : welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+  const welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
 
