@@ -32,7 +32,7 @@ export const Route = createFileRoute("/first-contribution")({
   head: () => page({
     path: "/first-contribution", title: `${TITLE} | IntelliRAG`, description: ABOUT,
     data: [
-      { "@type": "TechArticle", headline: TITLE, description: ABOUT, dateModified: UPDATED, datePublished: PUBLISHED, mainEntityOfPage: `${SITE}/first-contribution`, image: `${SITE}/og.jpg`, author: { "@type": "Person", name: "Charan Rathore", url: "https://github.com/charan-rathore" }, publisher: { "@type": "Organization", name: "IntelliRAG", url: SITE } },
+      { "@type": "TechArticle", headline: TITLE, description: ABOUT, dateModified: UPDATED, datePublished: PUBLISHED, mainEntityOfPage: `${SITE}/first-contribution`, image: `${SITE}/og/first-contribution.jpg`, author: { "@type": "Person", name: "Charan Rathore", url: "https://github.com/charan-rathore" }, publisher: { "@type": "Organization", name: "IntelliRAG", url: SITE } },
       { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "IntelliRAG", item: SITE }, { "@type": "ListItem", position: 2, name: "First pull request", item: `${SITE}/first-contribution` }] },
     ],
