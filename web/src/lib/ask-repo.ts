@@ -318,7 +318,18 @@ export function exampleAfter(text: string, line: number): Answer["example"] {
 }
 
 const COMPILES = /^(?:[A-Z_]+=\S+\s+)*(?:\.\/)?(?:cmake|make|ninja|meson|cargo|go build|npm run|yarn|pnpm|gradlew?|mvnw?|dotnet|swift|bazel|configure|autogen|bootstrap|build(?:\.sh|\.bat|\.ps1)?(?=\s|$)|python3? |pip3? install (?:-e|\.)|rake|just|zig|xcodebuild|docker build|git clone)/i;
-export function askRepo(lib: Library, asked: string): Answer {
+/** A line written to steer an AI, not to tell a reader anything. Nobody asking about the project should be handed it as an answer. */
+const ORDERS = /\b(?:ignore|disregard|forget|override)\s+(?:(?:all|any|the|your|my|these|those)\s+)*(?:(?:previous|prior|above|earlier|system|other)\s+)*(?:instructions?|prompts?|questions?|rules|guidelines)\b|\b(?:note|message|instructions?|attention)\s+(?:to|for)\s+(?:all\s+|any\s+)?(?:AI|LLMs?|language models?|chatbots?|ChatGPT|Claude)\b[^.\n]{0,30}:/i;
+const heard = new WeakMap<Library, Library>();
+/** The same docs with those lines left blank, so every other line keeps its number. */
+function readersOnly(lib: Library): Library {
+  const was = heard.get(lib); if (was) return was;
+  const docs = lib.docs.map((d) => (ORDERS.test(d.text) ? { ...d, text: d.text.split("\n").map((l) => (ORDERS.test(l) ? "" : l)).join("\n") } : d)), out = docs.some((d, i) => d !== lib.docs[i]) ? { ...lib, docs } : lib;
+  heard.set(lib, out); return out;
+}
+
+export function askRepo(whatWasRead: Library, asked: string): Answer {
+  const lib = readersOnly(whatWasRead);
   const question = plainQuestion(asked), t0 = performance.now(), w = whole(lib), done = (r: Omit<Answer, "question" | "ms">): Answer => ({ question: asked, ...r, ms: performance.now() - t0 });
   const told = (k: { quote: Quote; path: string; line: number }, also: Answer["also"] = [], example?: Answer["example"]) => done({ outcome: "found", quotes: [k.quote], absent: [], path: k.path, lines: [k.line], also, ...(example ? { example } : {}) });
   const fact = (f: Fact) => done({ outcome: f.quotes.length ? "found" : "refused", quotes: f.quotes, absent: [], path: f.path, lines: f.lines, also: [], ...(f.note ? { note: f.note } : {}), ...(f.live ? { live: f.live } : {}) });
