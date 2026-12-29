@@ -42,7 +42,7 @@ export class FirecrawlError extends Error {
 }
 
 export function firecrawlConfig(env: Record<string, string | undefined> = process.env): FirecrawlConfig | null {
-  const apiKey = env.FIRECRAWL_API_KEY?.trim() || undefined;
+  const apiKey = env.FIRECRAWL_API_KEY?.trim() || env.FIRECRAWL_API?.trim() || undefined;
   const selfHosted = env.FIRECRAWL_API_URL?.trim().replace(/\/+$/, "") || undefined;
   if (!apiKey && !selfHosted) return null;
   return { baseUrl: selfHosted ?? FIRECRAWL_CLOUD_URL, apiKey };

@@ -2,9 +2,17 @@ import { repoFrom } from "../landing-repo";
 import { allowance } from "./allowance";
 import { webSearch, type WebHit } from "./index";
 import { unansweredQuestion } from "./objectives";
+import { siteOf, type SiteAnswer } from "./their-site";
+import { askTheirSite, canReadSites } from "./their-site.server";
 
 /** `provider` is null when this deployment has no search key, and the page then offers nothing. */
-export type WebReply = { provider: string | null; hits: WebHit[] };
+export type WebReply = {
+  provider: string | null; hits: WebHit[];
+  /** This deployment can read a project's own website. */
+  reads?: boolean;
+  /** Set when the project's website was asked. A null answer means it was read and doesn't say. */
+  site?: { host: string; answer: SiteAnswer | null };
+};
 
 const KEEP_ANSWERS = 200;
 const KEEP_FOR_MS = 24 * 3_600_000;
@@ -14,8 +22,9 @@ const json = (body: object, status = 200) => Response.json(body, { status, heade
 /**
  * GET /api/web                      which search is set up, if any
  * GET /api/web?repo=owner/name&q=…  what the web says about a question the docs don't answer
+ * …&site=project.dev                 the project's own website first, quoted; the rest of the web only if it doesn't say
  */
-export function webHandler(limits = { perVisitorHour: 10, perDay: 300 }) {
+export function webHandler(limits = { perVisitorHour: 10, perDay: 100 }) {
   const take = allowance(limits);
   const kept = new Map<string, { at: number; reply: WebReply }>();
 
@@ -23,14 +32,15 @@ export function webHandler(limits = { perVisitorHour: 10, perDay: 300 }) {
     const web = webSearch(env, fetchImpl);
     const params = new URL(request.url).searchParams;
     const question = params.get("q")?.trim().slice(0, 300);
-    if (!web || !question) return json({ provider: web?.name ?? null, hits: [] } satisfies WebReply);
+    if (!web || !question) return json({ provider: web?.name ?? null, hits: [], ...(canReadSites(env) ? { reads: true } : {}) } satisfies WebReply);
 
     const repo = repoFrom(params.get("repo") ?? "");
     if (!repo) return json({ error: "Pass repo, as owner/name." }, 400);
     // Browsers say where a request comes from. Another site can't spend this one's searches.
     if (request.headers.get("sec-fetch-site") === "cross-site") return json({ error: "Open this from IntelliRAG." }, 403);
 
-    const key = `${repo}|${question}`.toLowerCase();
+    const site = canReadSites(env) ? siteOf(params.get("site")) : null;
+    const key = `${repo}|${site}|${question}`.toLowerCase();
     const before = kept.get(key);
     if (before && Date.now() - before.at < KEEP_FOR_MS) return json(before.reply);
 
@@ -38,7 +48,13 @@ export function webHandler(limits = { perVisitorHour: 10, perDay: 300 }) {
     if (!take(visitor)) return json({ error: "That's all the web searches for now. Try again in an hour." }, 429);
 
     try {
-      const reply: WebReply = { provider: web.name, hits: await web.search(unansweredQuestion(repo, question)) };
+      // The website failing to load is no reason to give up on the rest of the web, so it counts as not read.
+      const answer = site ? await askTheirSite(repo, site, question, env, fetchImpl).catch(() => undefined) : undefined;
+      const reply: WebReply = {
+        provider: web.name,
+        hits: answer ? [] : await web.search(unansweredQuestion(repo, question)),
+        ...(site && answer !== undefined ? { site: { host: site, answer } } : {}),
+      };
       kept.delete(key);
       kept.set(key, { at: Date.now(), reply });
       if (kept.size > KEEP_ANSWERS) kept.delete(kept.keys().next().value!);

@@ -1,0 +1,223 @@
+[
+ {
+  "repo": "expressjs/express",
+  "question": "How do I serve static files?",
+  "siteAnswers": true,
+  "bestScore": 0.85,
+  "quotedFrom": "https://expressjs.com/en/starter/static-files",
+  "result": "right line"
+ },
+ {
+  "repo": "expressjs/express",
+  "question": "How do I handle errors in async middleware?",
+  "siteAnswers": true,
+  "bestScore": 0.79,
+  "quotedFrom": "https://expressjs.com/en/5x/guide/error-handling",
+  "result": "right line"
+ },
+ {
+  "repo": "socketio/socket.io",
+  "question": "How do I broadcast to everyone except the sender?",
+  "siteAnswers": true,
+  "bestScore": 0.83,
+  "quotedFrom": "https://socket.io/docs/v4/broadcasting-events",
+  "result": "right line"
+ },
+ {
+  "repo": "Automattic/mongoose",
+  "question": "How do I add timestamps to a schema?",
+  "siteAnswers": true,
+  "bestScore": 0.8,
+  "quotedFrom": "https://mongoosejs.com/docs/8.x/docs/timestamps.html",
+  "result": "right line"
+ },
+ {
+  "repo": "prisma/prisma",
+  "question": "How do I reset the database?",
+  "siteAnswers": true,
+  "bestScore": 0.83,
+  "quotedFrom": "https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production",
+  "result": "right line"
+ },
+ {
+  "repo": "tailwindlabs/tailwindcss",
+  "question": "How do I toggle dark mode manually?",
+  "siteAnswers": true,
+  "bestScore": 0.85,
+  "quotedFrom": "https://tailwindcss.com/docs/dark-mode",
+  "result": "right line"
+ },
+ {
+  "repo": "facebook/react",
+  "question": "How do I focus an input?",
+  "siteAnswers": true,
+  "bestScore": 0.81,
+  "quotedFrom": "https://react.dev/reference/react/forwardRef",
+  "result": "right page, line not enough",
+  "note": "answers, by a longer route than useRef"
+ },
+ {
+  "repo": "redis/redis",
+  "question": "How do I set a max memory limit?",
+  "siteAnswers": true,
+  "bestScore": 0.87,
+  "quotedFrom": "https://redis.io/docs/latest/develop/reference/eviction",
+  "result": "right line"
+ },
+ {
+  "repo": "nginx/nginx",
+  "question": "How do I limit the request rate?",
+  "siteAnswers": true,
+  "bestScore": 0.84,
+  "quotedFrom": "https://nginx.org/en/docs/http/ngx_http_limit_req_module.html",
+  "result": "right line"
+ },
+ {
+  "repo": "kubernetes/kubernetes",
+  "question": "How do I restart a deployment?",
+  "siteAnswers": true,
+  "bestScore": 0.8,
+  "quotedFrom": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout",
+  "result": "right line"
+ },
+ {
+  "repo": "hashicorp/terraform",
+  "question": "How do I import an existing resource?",
+  "siteAnswers": true,
+  "bestScore": 0.81,
+  "quotedFrom": "https://developer.hashicorp.com/terraform/cli/import",
+  "result": "right line"
+ },
+ {
+  "repo": "elastic/elasticsearch",
+  "question": "How do I change the refresh interval?",
+  "siteAnswers": true,
+  "bestScore": 0.82,
+  "quotedFrom": "https://www.elastic.co/guide/en/elasticsearch/reference/current/indices-refresh.html",
+  "result": "right line"
+ },
+ {
+  "repo": "stripe/stripe-node",
+  "question": "How do I verify a webhook signature?",
+  "siteAnswers": true,
+  "bestScore": 0.8,
+  "quotedFrom": "https://docs.stripe.com/webhooks",
+  "result": "right page, line not enough",
+  "note": "says that you verify, not how"
+ },
+ {
+  "repo": "postgres/postgres",
+  "question": "How do I back up only one table?",
+  "siteAnswers": true,
+  "bestScore": 0.54,
+  "quotedFrom": null,
+  "result": "missed"
+ },
+ {
+  "repo": "expo/expo",
+  "question": "How do I set environment variables?",
+  "siteAnswers": true,
+  "bestScore": 0.87,
+  "quotedFrom": "https://docs.expo.dev/guides/environment-variables",
+  "result": "right line"
+ },
+ {
+  "repo": "cypress-io/cypress",
+  "question": "How do I retry failed tests?",
+  "siteAnswers": true,
+  "bestScore": 0.81,
+  "quotedFrom": "https://docs.cypress.io/app/guides/test-retries",
+  "result": "right page, line not enough",
+  "note": "says that you can, not which setting"
+ },
+ {
+  "repo": "sequelize/sequelize",
+  "question": "How do I run a raw query?",
+  "siteAnswers": true,
+  "bestScore": 0.84,
+  "quotedFrom": "https://sequelize.org/v4/manual/installation/usage",
+  "result": "right line"
+ },
+ {
+  "repo": "gohugoio/hugo",
+  "question": "How do I exclude a page from the sitemap?",
+  "siteAnswers": true,
+  "bestScore": 0.77,
+  "quotedFrom": "https://gohugo.io/configuration/sitemap",
+  "result": "right page, line not enough",
+  "note": "lists the setting among others, the end is on the page"
+ },
+ {
+  "repo": "caddyserver/caddy",
+  "question": "How do I redirect www to the bare domain?",
+  "siteAnswers": true,
+  "bestScore": 0.72,
+  "quotedFrom": "https://caddyserver.com/docs/caddyfile/patterns",
+  "result": "right line"
+ },
+ {
+  "repo": "flutter/flutter",
+  "question": "How do I hide the debug banner?",
+  "siteAnswers": true,
+  "bestScore": 0.7,
+  "quotedFrom": "https://docs.flutter.dev/tools/vs-code",
+  "result": "right page, line not enough",
+  "note": "describes a button without naming it"
+ },
+ {
+  "repo": "tailwindlabs/tailwindcss",
+  "question": "How do I connect it to Postgres?",
+  "siteAnswers": false,
+  "bestScore": 0.5,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "nginx/nginx",
+  "question": "How do I deploy it to Vercel?",
+  "siteAnswers": false,
+  "bestScore": 0.2,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "socketio/socket.io",
+  "question": "Does it work with COBOL?",
+  "siteAnswers": false,
+  "bestScore": 0.22,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "facebook/react",
+  "question": "How do I change the bot's username?",
+  "siteAnswers": false,
+  "bestScore": 0.33,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "Automattic/mongoose",
+  "question": "How do I enable two-factor login?",
+  "siteAnswers": false,
+  "bestScore": 0.38,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "gohugoio/hugo",
+  "question": "How do I set up a Kafka consumer?",
+  "siteAnswers": false,
+  "bestScore": 0.09,
+  "quotedFrom": null,
+  "result": "right no"
+ },
+ {
+  "repo": "caddyserver/caddy",
+  "question": "How do I train a model on the GPU?",
+  "siteAnswers": false,
+  "bestScore": 0.15,
+  "quotedFrom": null,
+  "result": "right no"
+ }
+]
