@@ -5,6 +5,7 @@ import { ship } from "@/components/landing/squares/scenes";
 import { usePractice } from "@/components/practice-marks";
 import { Rehearsal } from "@/components/rehearsal";
 import { StartBox } from "@/components/start-box";
+import { Behind } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -113,6 +114,7 @@ function Guide() {
 
   return (
     <div className="pg">
+      <Behind tale="first" />
       <SiteBar at="first" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="pg-head">

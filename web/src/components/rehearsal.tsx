@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { happen, type Happening } from "./landing/squares/behind";
 
 /**
  * One whole pull request, on a pretend project, before the real thing. Every
@@ -16,13 +17,16 @@ const SAY: Array<{ title: string; body: ReactNode }> = [
   { title: "Merged. That's all of it.", body: <>Your line is in their project, with your name on it. A real one takes longer, but the steps are the same. For a small fix like this you can do it all in the browser, with nothing to install.</> },
 ];
 
+/** What the page's edges do at each step: your copy comes down, a commit, your copy goes up, a review, a merge. */
+const ANSWER: Happening[] = ["pull", "commit", "push", "commit", "merge"];
+
 export function Rehearsal() {
   const [at, setAt] = useState(0), [line, setLine] = useState(BAD), [note, setNote] = useState(""), [nudge, setNudge] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), moved = useRef(false);
-  const go = (to: number) => { moved.current = true; setNudge(false); setAt(to); };
+  const go = (to: number) => { moved.current = true; setNudge(false); setAt(to); if (to) happen(ANSWER[to - 1]!); };
   // The button you pressed is gone in the next step, so the reader moves to the new words.
   useEffect(() => { if (moved.current) heading.current?.focus({ preventScroll: true }); }, [at]);
-  const save = (e: FormEvent) => { e.preventDefault(); if (/\bminutes\b/i.test(line) && !/mintues/i.test(line)) go(2); else setNudge(true); };
+  const save = (e: FormEvent) => { e.preventDefault(); if (/\bminutes\b/i.test(line) && !/mintues/i.test(line)) go(2); else { setNudge(true); happen("error"); } };
   const commit = (e: FormEvent) => { e.preventDefault(); go(3); };
   const title = note.trim() || "Fix spelling of minutes", fixed = at > 1 ? line.trim() || FIXED : BAD;
 

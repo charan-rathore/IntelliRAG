@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "@/components/sheet";
+import { Behind, happen } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { EXAMPLE } from "@/lib/check-example";
@@ -38,6 +39,7 @@ function Check() {
     try {
       const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, answer: text }), signal: AbortSignal.timeout(45_000) });
       const body = (await res.json().catch(() => ({ error: "The checker didn't answer. Try again." }))) as Checked & { error?: string };
+      if (ticket.current === mine) happen(res.ok && body.marks.every((m) => m.verdict !== "missing" && m.verdict !== "elsewhere") ? "pass" : "error");
       done(res.ok ? { status: "done", answer: text, result: body } : { status: "failed", message: body.error ?? "Something went wrong." });
     } catch (e) { done({ status: "failed", message: e instanceof Error && e.name === "TimeoutError" ? "The checker took too long. Try again in a minute." : "Couldn't reach the checker. Are you online?" }); }
   }
@@ -46,6 +48,7 @@ function Check() {
 
   return (
     <div className="pg">
+      <Behind tale="marks" />
       <SiteBar at="check" action={<a className="bar-go" href="/ask">Ask a repo</a>} />
       <main className="pg-in check">
         <div className="check-side">

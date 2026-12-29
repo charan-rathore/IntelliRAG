@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Person } from "@/components/contributor";
+import { Behind, happen, type Happening } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { LESSONS } from "@/lib/git-lessons";
@@ -53,6 +54,9 @@ function Files({ r }: { r: Repo }) {
 
 /* ------------------------------------------------------- the practice -- */
 
+/** What the page's edges do when a command works. */
+const heard = (typed: string): Happening => (/^git push/.test(typed) ? "push" : /^git (?:pull|fetch)/.test(typed) ? "pull" : /^git (?:merge|rebase)/.test(typed) ? "merge" : "commit");
+
 type Row = { typed: string; out: string; bad?: boolean };
 function Practice() {
   const [which, setWhich] = useState(0), lesson = LESSONS[which]!, [repo, setRepo] = useState(() => lesson.from()), [at, setAt] = useState(0), [rows, setRows] = useState<Row[]>([]), [typed, setTyped] = useState(""), [hint, setHint] = useState(false), [ends, setEnds] = useState<number[]>([]);
@@ -67,6 +71,7 @@ function Practice() {
     if (!a.bad && step && (/^git (?:status|log)$/.test(step.hint) ? text.startsWith(step.hint) : step.done(next, repo))) { if (step.then) next = step.then(next); n++; setHint(false); }
     // Doing more than was asked counts for the later steps too.
     while (n > at && n < lesson.steps.length && !/^git (?:status|log)$/.test(lesson.steps[n]!.hint) && lesson.steps[n]!.done(next, repo)) { const t = lesson.steps[n]!.then; if (t) next = t(next); n++; }
+    happen(a.bad ? "error" : n >= lesson.steps.length ? "merge" : heard(text));
     setRepo(next); setAt(n); setRows((l) => [...l.slice(-30), { typed: text, out: a.out, bad: a.bad }]); setTyped(""); back.current = 0;
     if (n >= lesson.steps.length && !ends.includes(which)) setEnds([...ends, which]);
   }
@@ -122,6 +127,7 @@ function Versions() {
 function GitPage() {
   return (
     <div className="pg">
+      <Behind tale="graph" />
       <SiteBar at="git" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in gs-page">
         <header className="gs-head"><h1>Type it. Watch it move.</h1><p>Five situations you'll meet in your first month. Nothing here can break, so try the wrong command too.</p></header>

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ReviewMap } from "@/components/review-map";
+import { Behind, happen } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
@@ -61,7 +62,7 @@ function ReviewPage() {
     if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr.repo}/pull/${pr.number}`); } catch { /* it still runs without its own link */ }
     setState({ status: "reading", what: `${pr.repo} #${pr.number}` });
     if (window.innerWidth < 1000) out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    try { done({ status: "done", ...(await review(pr.repo, pr.number)) }); }
+    try { const read = await review(pr.repo, pr.number); if (ticket.current === mine) happen("pull"); done({ status: "done", ...read }); }
     catch (e) { done({ status: "failed", message: (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
   }
   useEffect(() => {
@@ -72,6 +73,7 @@ function ReviewPage() {
   const submit = (e: FormEvent) => { e.preventDefault(); void look(text); };
   return (
     <div className="pg">
+      <Behind tale="diff" />
       <SiteBar at="review" action={<a className="bar-go" href={`${REPO}/tree/main/integrations/prove#readme`}>Add to your repo</a>} />
       <main className="pg-in">
         <header className="rv-head">

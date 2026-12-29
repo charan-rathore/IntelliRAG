@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Practice } from "@/components/practice";
+import { Behind } from "@/components/landing/squares/behind";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { page } from "@/lib/seo";
@@ -16,11 +17,12 @@ export const Route = createFileRoute("/practice")({
 function Page() {
   return (
     <div className="pg">
+      <Behind tale="bug" />
       <SiteBar at="practice" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="prac-head">
           <h1>Find the broken line.</h1>
-          <p>Real bugs from tools people use every day, shown the day before someone fixed them. Reading code like this is most of what a contributor does, and it's the part you can practise tonight.</p>
+          <p>Real bugs from tools people use every day, shown the day before someone fixed them.</p>
         </header>
         <Practice />
       </main>
