@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { page, SITE, sharedAsk, sharedIssues } from "./seo";
+import { page, PREVIEWS, SITE, sharedAsk, sharedIssues } from "./seo";
 
 const read = (m: ReturnType<typeof page>["meta"], key: string) => (m as unknown as Array<Record<string, string>>).find((x) => x.property === key || x.name === key)?.content;
 
@@ -31,3 +32,9 @@ test("odd questions stay short and whole", () => {
 });
 
 test("a shared issue search names the project", () => assert.equal(sharedIssues({ repo: "kivy/kivy" })!.title, "Issues you can fix in kivy/kivy"));
+
+test("every page shares a picture of itself, and the picture exists", () => {
+  for (const name of [...PREVIEWS, "home"]) assert.ok(existsSync(new URL(`../../public/og/${name}.jpg`, import.meta.url)), name);
+  const image = (path: string) => read(page({ path, title: "t", description: "d" }).meta, "og:image");
+  assert.equal(image("/practice"), `${SITE}/og/practice.jpg`); assert.equal(image("/"), `${SITE}/og/home.jpg`); assert.equal(image("/lab"), `${SITE}/og/home.jpg`);
+});

@@ -3,14 +3,17 @@ import { repoFrom } from "./landing-repo";
 /** What search engines and link previews read, the same way for every page. */
 export const SITE = "https://intellirag-live-own-track.vercel.app";
 
+/** Pages with a picture of their own, taken by scripts/previews.py. The rest show the home page. */
+export const PREVIEWS = new Set(["ask", "check", "first-contribution", "git", "issues", "practice", "review", "trail"]);
+
 /** `shared`: what one link to the page is about. Previews show it, and search engines still get the page itself. */
 export function page({ path, title, description, data, shared }: { path: string; title: string; description: string; data?: object[]; shared?: Shared | null }) {
-  const url = `${SITE}${path === "/" ? "" : path}`, image = `${SITE}/og.jpg`;
+  const url = `${SITE}${path === "/" ? "" : path}`, image = `${SITE}/og/${PREVIEWS.has(path.slice(1)) ? path.slice(1) : "home"}.jpg`;
   return {
     meta: [
       { title: shared?.title ?? title }, { name: "description", content: description },
       { property: "og:type", content: path === "/first-contribution" ? "article" : "website" }, { property: "og:site_name", content: "IntelliRAG" }, { property: "og:url", content: shared ? `${SITE}${shared.path}` : url },
-      { property: "og:title", content: shared?.title ?? title }, { property: "og:description", content: shared?.description ?? description }, { property: "og:image", content: image },
+      { property: "og:title", content: shared?.title ?? title }, { property: "og:description", content: shared?.description ?? description }, { property: "og:image", content: image }, { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }, { property: "og:image:alt", content: title },
       { name: "twitter:card", content: "summary_large_image" }, { name: "twitter:title", content: shared?.title ?? title }, { name: "twitter:description", content: shared?.description ?? description }, { name: "twitter:image", content: image },
     ],
     links: [{ rel: "canonical", href: url || SITE }],
