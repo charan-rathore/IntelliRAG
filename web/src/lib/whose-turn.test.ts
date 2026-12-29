@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inOrder, openBy, personFrom, piles, saidIn, turnOf, whoseTurn, type Happened, type Mine } from "./whose-turn";
+import { inOrder, onMain, openBy, personFrom, piles, saidIn, turnOf, whoseTurn, type Happened, type Mine } from "./whose-turn";
 
 const NOW = Date.parse("2026-12-29T00:00:00Z"), day = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 const pr: Mine = { repo: "kserve/kserve", number: 1, title: "Fix it", url: "", opened: day(40), author: "ana", draft: false };
@@ -44,6 +44,21 @@ test("a conflict, a draft and a failed check are yours", () => {
   assert.equal(turn([push(3)], [], "clean", { ...pr, draft: true }).what, "Mark it ready");
   assert.match(turn([push(3)], ["lint", "e2e"]).why, /^lint and 1 more failed/);
   assert.equal(turn([push(3), word("max", 1, "Could you add a test?", "MEMBER")], ["lint"]).what, "Answer max", "a person comes before a check");
+});
+test("a failed check says whether the main branch has it too, and that somebody already approved", () => {
+  const main = (conclusion: string) => [{ name: "lint", conclusion }, { name: "docs", conclusion: "success" }];
+  assert.deepEqual([onMain(["lint"], main("failure")), onMain(["lint"], main("success")), onMain(["e2e"], main("success")), onMain([], main("success"))], ["fail", "pass", null, null]);
+  assert.equal(whoseTurn(pr, [push(3)], ["lint"], "blocked", NOW, "fail").who, "them");
+  const stale = whoseTurn(pr, [push(5), review("max", 3, "approved")], ["lint"], "blocked", NOW, "pass");
+  assert.deepEqual([stale.who, stale.what], ["you", "Update your branch first"]);
+  assert.match(stale.why, /^max approved it, but lint failed/);
+});
+test("in your own project nobody else has to move", () => {
+  assert.equal(turn([push(4)], [], "clean", { ...pr, repo: "Ana/site" }).what, "Merge it or close it");
+  assert.match(turn([push(4)], [], "clean", { ...pr, repo: "Ana/site" }).why, /last moved 4 days ago/);
+});
+test("a push isn't something you wrote", () => {
+  assert.match(turn([push(30), word("ana", 10, "Anything I should change?"), push(0)]).why, /You wrote 10 days ago/);
 });
 test("yours come first, longest wait first", () => {
   const row = (number: number, who: "you" | "them", since: number) => ({ ...pr, number, turn: { who, since, what: "", why: "" } });

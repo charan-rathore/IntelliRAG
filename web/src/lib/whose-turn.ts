@@ -53,14 +53,24 @@ export function saidIn(events: Happened[]): Said[] {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/** What the main branch says about the checks that failed here: they fail there too, they pass there, or it doesn't run them. */
+export type OnMain = "fail" | "pass" | null;
+export function onMain(failing: string[], main: Array<{ name: string; conclusion: string | null }>): OnMain {
+  const there = failing.map((f) => main.filter((c) => c.name === f));
+  if (!there.length || there.some((t) => !t.length)) return null;
+  return there.every((t) => t.some((c) => FAILED.test(c.conclusion ?? ""))) ? "fail" : there.every((t) => t.every((c) => c.conclusion === "success")) ? "pass" : null;
+}
+const FAILED = /^(?:failure|timed_out)$/;
+
 /** `failing`: names of checks that failed on its last commit. `mergeable`: GitHub's own word, "dirty" for a conflict. */
-export function whoseTurn(pr: Mine, events: Happened[], failing: string[], mergeable: string | undefined, now: number): Turn {
+export function whoseTurn(pr: Mine, events: Happened[], failing: string[], mergeable: string | undefined, now: number, main: OnMain = null): Turn {
   const days = (at: number) => Math.max(0, Math.floor((now - at) / DAY));
   const said = saidIn(events), me = pr.author.toLowerCase(), isMe = (s: Said) => s.by.toLowerCase() === me;
   const pushed = Math.max(0, ...events.filter((e) => e.event === "committed" || e.event === "head_ref_force_pushed").map((e) => Date.parse(e.committer?.date ?? e.created_at ?? "")).filter(Number.isFinite));
   const mine = said.filter(isMe), theirs = said.filter((s) => !isMe(s));
   const lastWord = mine.at(-1)?.at ?? 0, lastMove = Math.max(lastWord, pushed, Date.parse(pr.opened));
 
+  if (pr.repo.split("/")[0]!.toLowerCase() === me) return { who: "you", what: "Merge it or close it", why: `It's your own project. It last moved ${ago(days(Math.max(lastMove, theirs.at(-1)?.at ?? 0)))}.`, since: days(lastMove) };
   if (pr.draft) return { who: "you", what: "Mark it ready", why: "It's still a draft, and most people don't review those.", since: days(lastMove) };
   if (mergeable === "dirty") return { who: "you", what: "Fix the conflict", why: "It no longer fits on top of the main branch, so nobody can merge it.", since: days(lastMove) };
 
@@ -74,14 +84,19 @@ export function whoseTurn(pr: Mine, events: Happened[], failing: string[], merge
 
   const open = theirs.filter((s) => s.kind === "word" && s.at > lastMove && !nod(s.body)), asked = open.filter((s) => s.inside).at(-1) ?? open.filter((s) => /\?/.test(s.body)).at(-1);
   if (asked) return { who: "you", what: `Answer ${asked.by}`, why: `They wrote ${ago(days(asked.at))}: “${quote(asked.body)}”`, since: days(asked.at) };
-  if (failing.length) return { who: "you", what: "Look at the failed check", why: `${failing[0]}${failing.length > 1 ? ` and ${failing.length - 1} more` : ""} failed. If your change can't have caused it, say so in one comment.`, since: days(lastMove) };
+  if (failing.length) {
+    const said = `${approved ? `${approved.by} approved it, but ` : ""}${failing[0]}${failing.length > 1 ? ` and ${failing.length - 1} more` : ""} failed.`;
+    if (main === "fail") return { who: "them", what: "Wait for the main branch", why: `${said} The same fails on the main branch, so it isn't your change.`, since: days(lastMove) };
+    if (main === "pass") return { who: "you", what: "Update your branch first", why: `${said} The main branch passes, so bring it in and see if that was all.`, since: days(lastMove) };
+    return { who: "you", what: `Look at the failed ${failing.length > 1 ? "checks" : "check"}`, why: `${said} If your change can't have caused it, say so in one comment.`, since: days(lastMove) };
+  }
 
   const quiet = days(lastMove);
   if (changes) return { who: "them", what: quiet < PATIENCE ? "Wait for the second look" : `Ask ${changes.by} to look again`, why: `You changed something after ${changes.by}'s review. GitHub's re-request button tells them.`, since: quiet };
   if (approved) return { who: "them", what: "Wait for the merge", why: `${approved.by} approved it ${ago(days(approved.at))}. Someone who can merge has to press the button.`, since: days(approved.at) };
   // Your comments since anyone else last said something. One is a follow-up; a second is pestering.
   const heard = theirs.at(-1)?.at ?? 0, unanswered = mine.filter((s) => s.kind === "word" && s.at > Math.max(heard, Date.parse(pr.opened) + DAY)).length;
-  if (unanswered) return { who: "them", what: quiet < PATIENCE ? "Wait" : "Leave it, start another", why: `You wrote last, ${ago(quiet)}, and nobody has answered yet. Asking again won't make it faster.`, since: quiet };
+  if (unanswered) return { who: "them", what: quiet < PATIENCE ? "Wait" : "Leave it, start another", why: `You wrote ${ago(days(lastWord))}, and nobody has answered yet. Asking again won't make it faster.`, since: quiet };
   if (quiet < PATIENCE) return { who: "them", what: "Wait", why: `${quiet ? `${quiet} ${quiet === 1 ? "day" : "days"}` : "Less than a day"} so far. Give volunteers about a week.`, since: quiet };
   return { who: "them", what: "One polite comment is fair", why: `Nothing has happened for ${quiet} days, and you haven't asked yet.`, since: quiet };
 }
@@ -103,7 +118,7 @@ export function personFrom(text: string): string | null {
 }
 
 export type Ask = <T>(path: string) => Promise<T>;
-/** GitHub gives an address sixty lookups an hour, and each pull request takes three. */
+/** GitHub gives an address sixty lookups an hour, and each pull request takes three or four. */
 export const AT_ONCE = 10;
 
 type Found = { total_count: number; items: Array<{ number: number; title: string; html_url: string; created_at: string; draft?: boolean; repository_url: string; user: { login: string } }> };
@@ -114,11 +129,12 @@ export async function openBy(person: string, ask: Ask): Promise<{ total: number;
 
 export async function turnOf(pr: Mine, ask: Ask, now = Date.now()): Promise<Row> {
   const at = `/repos/${pr.repo}`;
-  const [pull, first] = await Promise.all([ask<{ mergeable_state?: string; head: { sha: string } }>(`${at}/pulls/${pr.number}`), ask<Happened[]>(`${at}/issues/${pr.number}/timeline?per_page=100`)]);
+  const [pull, first] = await Promise.all([ask<{ mergeable_state?: string; head: { sha: string }; base?: { ref: string } }>(`${at}/pulls/${pr.number}`), ask<Happened[]>(`${at}/issues/${pr.number}/timeline?per_page=100`)]);
   const events = [...first];
   // The newest events are on the last page, and they're the ones that matter.
   for (let page = 2, got = first.length; got === 100 && page <= 5; page++) { const more = await ask<Happened[]>(`${at}/issues/${pr.number}/timeline?per_page=100&page=${page}`); events.push(...more); got = more.length; }
   const runs = await ask<{ check_runs: Array<{ name: string; conclusion: string | null }> }>(`${at}/commits/${pull.head.sha}/check-runs?per_page=100`).catch(() => ({ check_runs: [] }));
-  const failing = runs.check_runs.filter((c) => c.conclusion === "failure" || c.conclusion === "timed_out").map((c) => c.name);
-  return { ...pr, turn: whoseTurn(pr, events, failing, pull.mergeable_state, now) };
+  const failing = runs.check_runs.filter((c) => FAILED.test(c.conclusion ?? "")).map((c) => c.name);
+  const main = failing.length && pull.base ? await ask<typeof runs>(`${at}/commits/${encodeURIComponent(pull.base.ref)}/check-runs?per_page=100`).catch(() => null) : null;
+  return { ...pr, turn: whoseTurn(pr, events, failing, pull.mergeable_state, now, main && onMain(failing, main.check_runs)) };
 }
