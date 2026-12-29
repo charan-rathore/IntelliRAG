@@ -68,7 +68,7 @@ export function Land({ repo, issue }: { repo: string; issue?: number }) {
           </section>}
           {(!r || rec) && <Landing r={rec} />}
           {!r && <div className="land-say"><p>Reading the pull requests strangers opened here one to four months ago.</p></div>}
-          {w && <div className="land-say"><p>{w.say}</p><p>{rec ? `Counted from what was opened, not what was closed, so the ones nobody answered are in it. The team and bots are left out.${rec.sampled ? " On a project this busy GitHub only hands over the newest two hundred, so the share can be several points off." : ""}` : "There are too few recent ones to count what happened to each."}</p></div>}
+          {w && <div className="land-say"><p>{w.say}</p><p>{rec ? `Counted from what was opened, not what was closed, so the ones nobody answered are in it. The team and bots are left out.${rec.sampled ? " On a project this busy, that means the newest two hundred." : ""} Projects change: in 28 we checked, the share moved 10 points in four months, and over 20 in four of them.` : "There are too few recent ones to count what happened to each."}</p></div>}
           {r && <div className="land-facts">
             {rec && rec.newcomers.judged >= 5 && rec.newcomers.judged < rec.judged && <div><b>{rec.newcomers.merged} of {rec.newcomers.judged}</b><p>merged from people who sent only one or two, which is closer to your chances than a regular's.</p></div>}
             {w?.hours != null && w.merged >= 5 && <div><b>{time(w.hours)}</b><p>or less for half of the ones that were merged. Give it that long before you ask.</p></div>}
