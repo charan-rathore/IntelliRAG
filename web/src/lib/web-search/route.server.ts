@@ -14,7 +14,7 @@ export type WebReply = {
   /** What opens the pages: Firecrawl with a key, or the search's own copy without one. */
   reader?: "Firecrawl" | "Tavily";
   /** Set when the project's website was asked. A null answer means it was read and doesn't say. */
-  site?: { host: string; answer: SiteAnswer | null };
+  site?: { host: string; answer: SiteAnswer | null; /** The page that came closest, when its line only shares some of the question's words. */ near?: { title: string; url: string } };
 };
 
 const KEEP_ANSWERS = 200;
@@ -52,11 +52,13 @@ export function webHandler(limits = { perVisitorHour: 10, perDay: 100 }) {
 
     try {
       // The website failing to load is no reason to give up on the rest of the web, so it counts as not read.
-      const answer = site ? await askTheirSite(repo, site, question, env, fetchImpl).catch(() => undefined) : undefined;
+      const found = site ? await askTheirSite(repo, site, question, env, fetchImpl).catch(() => undefined) : undefined;
+      // A line near the question reads like an answer, and someone may paste it into an issue. So it's a no, with the page to look at.
+      const near = found?.close ? { title: found.title, url: found.url } : undefined, answer = near ? null : found;
       const reply: WebReply = {
         provider: web.name,
         hits: answer ? [] : await web.search(unansweredQuestion(repo, question)),
-        ...(site && answer !== undefined ? { site: { host: site, answer } } : {}),
+        ...(site && answer !== undefined ? { site: { host: site, answer, ...(near ? { near } : {}) } } : {}),
       };
       kept.delete(key);
       kept.set(key, { at: Date.now(), reply });

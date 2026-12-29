@@ -40,7 +40,7 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
 
   return (
     <div className="said-also" aria-live="polite">
-      <h3>{line ? line.close ? `The closest line on ${from!.host}` : `${from!.host} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
+      <h3>{line ? `${from!.host} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
       {state.status === "idle" && <button type="button" className="pg-line said-web" onClick={() => void look()}>{home ? `Read ${home}` : `Search the web with ${name}`}</button>}
       {state.status === "looking" && <p className="said-src">{home ? `Finding the right page on ${home} and reading it` : `Searching with ${name}`}</p>}
       {state.status === "failed" && <p className="said-src">{state.why}</p>}
@@ -52,7 +52,7 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
         {line.version && <p className="said-src">This page is about version {line.version.replace(/^v/i, "")}. Check that it's the one you use.</p>}
       </>}
       {reply && !line && <>
-        {from && <p className="said-src">{from.host} doesn't say either.</p>}
+        {from && <p className="said-src">{from.near ? <>{from.host} doesn't say directly. The nearest page is <a href={from.near.url} target="_blank" rel="noreferrer">{from.near.title}</a>.</> : `${from.host} doesn't say either.`}</p>}
         {reply.hits.length ? <>
           <p className="said-src">Found with {name}. This isn't from the project's docs, so check it before you rely on it.</p>
           <ul>{reply.hits.map((hit) => <li key={hit.url}><a href={hit.url} target="_blank" rel="noreferrer nofollow"><b>{hit.title}</b><span>{site(hit.url)}{hit.snippet && `: ${hit.snippet}`}</span></a></li>)}</ul>

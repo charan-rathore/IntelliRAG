@@ -4,10 +4,14 @@ export function issueIn(text: string): { repo: string; number: number } | null {
   return m ? { repo: m[1]!, number: Number(m[2]) } : null;
 }
 
-/** "[Bug]: feat(cli): how do I X" asks "how do I X". The labels people put in front aren't part of it. */
+const LABEL = "bug(?: report)?|question|help(?: wanted)?|docs?|documentation|feature(?: request)?|enhancement|support|usage|issue|request|rfc|proposal|regression|qst|enh";
+const FRONT = new RegExp(`^\\s*(?:\\[([^\\]]{1,40})\\]|(?:${LABEL})\\b(?=\\s*[:：-])|[a-z]+\\([\\w./ -]+\\)(?=:))\\s*[:：-]?\\s*`, "i"), ONLY_LABEL = new RegExp(`^\\W*(?:${LABEL})\\W*$`, "i");
+/** "[Bug]: feat(cli): how do I X" asks "how do I X". A label isn't part of it. "[Windows]" is, because it changes the answer. */
 export function askedBy(title: string): string {
-  const bare = title.replace(/^(?:\s*(?:\[[^\]]{1,40}\]|(?:bug|question|help|docs?|feature request|support)\b(?=\s*[:：-])|[a-z]+\([\w./ -]+\)(?=:))\s*[:：-]?\s*)+/i, "").trim();
-  return bare || title.trim();
+  let bare = title; const about: string[] = [];
+  for (let m = FRONT.exec(bare); m; m = FRONT.exec(bare)) { if (m[1] && !ONLY_LABEL.test(m[1])) about.push(m[1].trim()); bare = bare.slice(m[0].length); }
+  bare = bare.trim();
+  return bare ? `${bare}${about.length ? ` (${about.join(", ")})` : ""}` : title.trim();
 }
 
 export async function questionOf(repo: string, number: number, fetchImpl: typeof fetch = fetch): Promise<string | null> {

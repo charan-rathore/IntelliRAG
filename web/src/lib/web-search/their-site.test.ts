@@ -17,12 +17,17 @@ describe("a project's own website", () => {
     assert.deepEqual(read(["https://x.dev/a/", "https://x.dev/a.md"]), ["https://x.dev/a"]);
   });
   it("leaves out other languages, forums, blogs, other sites and weak matches", () => {
-    assert.deepEqual(read(["https://x.dev/es/a", "https://ja.x.dev/a", "https://discourse.x.dev/t/1", "https://x.dev/blog/a", "https://x.dev/en/history/changelog-2.html", "https://x.dev/docs/whatsnew/3", "https://notx.dev/a", hit("https://x.dev/weak", 0.54), "https://docs.x.dev/a"]), ["https://docs.x.dev/a"]);
+    assert.deepEqual(read(["https://x.dev/es/a", "https://ja.x.dev/a", "https://discourse.x.dev/t/1", "https://x.dev/blog/a", "https://x.dev/en/history/changelog-2.html", "https://x.dev/docs/whatsnew/3", "https://notx.dev/a", hit("https://x.dev/weak", 0.45), "https://docs.x.dev/a"]), ["https://docs.x.dev/a"]);
   });
   it("reads the newest version, and says which one it read", () => {
-    assert.deepEqual(read(["https://x.dev/v4/a", "https://x.dev/v10/a", hit("https://x.dev/a", 0.7)]), ["https://x.dev/a", "https://x.dev/v10/a"]);
+    assert.deepEqual(read(["https://x.dev/v4/a", "https://x.dev/v10/a", hit("https://x.dev/a", 0.7)]), ["https://x.dev/a"]);
+    assert.deepEqual(read(["https://x.dev/v4/a", "https://x.dev/v10/a", "https://x.dev/next/a"]), ["https://x.dev/next/a"]);
+    assert.deepEqual(read(["https://x.dev/next/a", "https://x.dev/stable/a", "https://x.dev/release-3.2/a"]), ["https://x.dev/stable/a"]);
+    assert.equal(versionOf("https://x.dev/en/release-3.2/a"), "3.2");
     assert.equal(versionOf("https://x.dev/docs/v4/a"), "v4");
     assert.equal(versionOf("https://x.dev/docs/a"), null);
+    for (const id of ["25795-opensearch", "20260", "404-page"]) assert.equal(versionOf(`https://x.dev/boards/${id}`), null, id);
+    for (const [path, v] of [["5x", "5x"], ["v4.x", "v4.x"], ["1.x-lts", "1.x"], ["20", "20"]]) assert.equal(versionOf(`https://x.dev/${path}/a`), v);
     assert.equal(versionOf("https://x.dev/en/2.5-archived/a"), "2.5");
     assert.deepEqual(read(["https://x.dev/en/2.5-archived/a", hit("https://x.dev/en/main/a", 0.65)])[0], "https://x.dev/en/main/a");
   });
@@ -33,6 +38,35 @@ const text = [
   "## Pausing", "", "Pausing isn't possible yet.",
 ].join("\n");
 const page = (passages: string[], url = "https://x.dev/docs/tasks") => ({ url, title: "Tasks", text, passages });
+
+describe("which of their pages", () => {
+  it("compares versions of one page, not a versioned page with some other page", () => {
+    assert.equal(read([hit("https://x.dev/docs/4.x/imports", 0.76), hit("https://x.dev/docs/bridge", 0.7)])[0], "https://x.dev/docs/4.x/imports");
+  });
+  it("opens the page itself, not the source it was built from", () => {
+    assert.equal(tidy("https://x.dev/en/stable/_sources/guide/beat.rst.txt"), "https://x.dev/en/stable/guide/beat.html");
+    assert.equal(tidy("https://x.dev/raw/docs/4.x/imports.md"), "https://x.dev/docs/4.x/imports");
+  });
+  it("drops a name in front of the address, and reads the same page once over http and https", () => {
+    assert.equal(tidy("https://contact@x.dev/a"), "https://x.dev/a");
+    assert.deepEqual(read(["https://x.dev/a", hit("http://x.dev/a", 0.7)]), ["https://x.dev/a"]);
+  });
+  it("prefers the docs to what users uploaded", () => {
+    assert.equal(read([hit("https://x.dev/workflows/2646-prune-history", 0.79), hit("https://docs.x.dev/host/pruning", 0.7)])[0], "https://docs.x.dev/host/pruning");
+    assert.equal(read([hit("https://x.dev/plugins/old-source", 0.71), hit("https://x.dev/docs/sources/search", 0.62)])[0], "https://x.dev/docs/sources/search");
+    assert.deepEqual(read(["https://x.dev/configuration/sitemap"]), ["https://x.dev/configuration/sitemap"]);
+  });
+  it("trusts a page less the older its version is", () => {
+    assert.equal(read([hit("https://x.dev/v2/docs/usage", 0.84), hit("https://x.dev/docs/v6/raw", 0.8), hit("https://x.dev/docs/v7/other", 0.62)])[0], "https://x.dev/docs/v6/raw");
+  });
+  it("leaves a page marked deprecated for last", () => {
+    assert.equal(read([hit("https://x.dev/docs/latest/ignore-deprecated", 0.75), hit("https://x.dev/docs/v9.x/ignore", 0.74)])[0], "https://x.dev/docs/v9.x/ignore");
+  });
+  it("keeps what the search picked from every copy of the page", () => {
+    const [p] = pagesToRead([hit("https://x.dev/1.5/_sources/a.rst.txt", 0.82), hit("https://x.dev/1.8/a.html", 0.77)], "x.dev");
+    assert.equal(p!.url, "https://x.dev/1.8/a.html"); assert.deepEqual(p!.copies.sort(), ["https://x.dev/1.5/a.html", "https://x.dev/1.8/a.html"]);
+  });
+});
 
 describe("the line on their page", () => {
   it("is quoted whole, with its example and a link that opens at it", () => {
@@ -45,6 +79,29 @@ describe("the line on their page", () => {
   it("is called the closest line when it shares half the question or less", () => {
     const p = [page(["Pausing isn't possible yet."])];
     assert.equal(answerFrom(p, "Is pausing possible yet?")!.close, false); assert.equal(answerFrom(p, "Can pausing wait for billing invoices?")!.close, true);
+  });
+  it("doesn't count the project's own name as something in common", () => {
+    const p = [{ ...page(["Tasks run in the background."]), text: "# Run\n\nPebble runs your tests in the background." , passages: ["Pebble runs your tests in the background."] }];
+    assert.equal(answerFrom(p, "Does pebble test zig?", "pebble")!.close, true);
+    assert.equal(answerFrom(p, "Does pebble test in the background?", "pebble")!.close, false);
+  });
+  it("finds the line further down the section the search picked", () => {
+    const deep = "# Watching\n\nThis page covers what is watched and how to exclude paths.\n\n## Watch mode\n\nYour program restarts when a file changes.\n\nExclude files with this flag:\n\n```\nrun --watch-exclude=a.ts\n```";
+    const a = answerFrom([{ ...page(["This page covers what is watched and how to exclude paths.", "Your program restarts when a file changes."]), text: deep }], "How do I exclude files from watching?")!;
+    assert.equal(a.code, "run --watch-exclude=a.ts");
+  });
+  it("leaves out the empty lines some pages put between lines of code", () => {
+    const code = Array.from({ length: 12 }, (_, i) => `step ${i}`), a = answerFrom([{ ...page(["Run every step:"]), text: `# Steps\n\nRun every step:\n\n\`\`\`\n${code.join("\n\n")}\n\`\`\`` }], "How do I run every step?")!;
+    assert.equal(a.code, code.join("\n"));
+  });
+  it("shows the example a line looks back at", () => {
+    const back = "# Imports\n\nSet this:\n\n```\nimports: { auto: false }\n```\n\nThis will disable imports completely, everywhere.";
+    assert.equal(answerFrom([{ ...page(["This will disable imports completely, everywhere."]), text: back }], "How do I disable imports completely?")!.code, "imports: { auto: false }");
+  });
+  it("is judged by what is shown, not by the rest of a long example", () => {
+    const long = [...Array.from({ length: 16 }, (_, i) => `open file ${i}`), "verify webhook signature"].join("\n");
+    const a = answerFrom([{ ...page([long, "Verify the signature of a webhook with its secret."]), text: `# Setup\n\n\`\`\`\n${long}\n\`\`\`\n\n# Security\n\nVerify the signature of a webhook with its secret.` }], "How do I verify a webhook signature?")!;
+    assert.equal(a.quote, "Verify the signature of a webhook with its secret."); assert.equal(a.close, false);
   });
   it("is only ever text that is on the page", () => {
     assert.equal(answerFrom([page(["You can stop any task by pressing the red button in the corner."])], "How do I stop a task?"), null);
@@ -87,6 +144,10 @@ describe("GET /api/web with a site", () => {
   it("says the site doesn't say, and then looks further", async () => {
     const { urls, fetchImpl } = net([{ ...good[0], score: 0.3 }]), body = await (await webHandler()(get("Does it work with COBOL?"), env, fetchImpl)).json();
     assert.deepEqual(body.site, { host: "x.dev", answer: null }); assert.ok(!urls.some((u) => u.includes("firecrawl"))); assert.ok(urls.length > 1);
+  });
+  it("says no, and names the nearest page, when the line only shares some words", async () => {
+    const { fetchImpl } = net([{ ...good[0], content: "Pausing isn't possible yet." }]), body = await (await webHandler()(get("Can pausing wait for billing invoices?"), env, fetchImpl)).json();
+    assert.deepEqual(body.site, { host: "x.dev", answer: null, near: { title: "Tasks", url: "https://x.dev/docs/tasks" } });
   });
   it("uses the search's copy when the page can't be read", async () => {
     const { fetchImpl } = net([{ ...good[0], raw_content: text }], () => new Response("", { status: 401 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
