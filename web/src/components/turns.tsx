@@ -12,14 +12,14 @@ export function TurnsList({ t, more }: { t: Turns; more: () => void }) {
     <article className="rv" aria-label={`Open pull requests by ${t.person}`}>
       <header className="tn-head">
         <p>{t.person}<span>{t.total.toLocaleString("en-US")} open</span></p>
-        <h2>{yours.length ? `${yours.length} of the ${t.read.length} read ${yours.length === 1 ? "is" : "are"} waiting on you.` : t.reading ? "Reading what people said last…" : `Nothing is waiting on you in the ${t.read.length} read.`}</h2>
+        <h2>{yours.length ? `${yours.length} of the ${t.read.length} read ${yours.length === 1 ? "is" : "are"} waiting on you.` : t.reading ? "Reading what people said last…" : !t.read.length ? "GitHub won't answer any more right now." : `Nothing is waiting on you in the ${t.read.length} read.`}</h2>
       </header>
       {t.piles.length > 0 && <p className="tn-pile">{t.piles.slice(0, 2).map((p) => `${p.count} are open in ${p.repo}`).join(", and ")}. Let some land before you open the next one there, and follow up on one of them, not all.</p>}
       <Group title="Your turn" rows={yours} />
       <Group title="Their turn" rows={theirs} />
       <footer>
-        <p>{t.reading ? "Still reading…" : t.missed ? `${plural(t.missed, "pull request")} couldn't be read. GitHub allows sixty lookups an hour from one address, so try again later.` : t.left ? `${t.left} more to read, the ones that changed longest ago.` : "That's all of them."}</p>
-        {t.left > 0 && !t.reading && <button type="button" className="pg-go" onClick={more}>Read {Math.min(10, t.left)} more</button>}
+        <p>{t.reading ? "Still reading…" : t.missed ? `${plural(t.missed, "pull request")} couldn't be read. GitHub allows sixty lookups an hour from one address, and it starts again within the hour.` : t.left ? `${t.left} more to read, the ones that changed longest ago.` : "That's all of them."}</p>
+        {t.left > 0 && !t.reading && <button type="button" className="pg-go" onClick={more}>{t.missed ? "Try again" : `Read ${Math.min(10, t.left)} more`}</button>}
       </footer>
     </article>
   );
