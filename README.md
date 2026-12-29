@@ -34,6 +34,7 @@
 | 2 | Understand one project | [**Ask a repo**](https://intellirag-live-own-track.vercel.app/ask): plain words in, the exact line of its docs out |
 | 3 | Find something to fix | [**Find an issue**](https://intellirag-live-own-track.vercel.app/issues): only ones without an open pull request, with the files to open first |
 | 4 | Get it merged, then do it again | [**First pull request**](https://intellirag-live-own-track.vercel.app/first-contribution): every command filled in for your project, and what to do after |
+| | Know if a project merges work from strangers | Change `github.com` to [`branchling.vercel.app`](https://branchling.vercel.app/pandas-dev/pandas) in any address: what happened to every pull request sent there, and whether that issue is taken |
 | | Know if an AI made something up | [**Check an answer**](https://intellirag-live-own-track.vercel.app/check): every file, function and command it named, looked up in the code |
 | | See what a pull request missed | [**Review a PR**](https://intellirag-live-own-track.vercel.app/review): who tried before, what still calls the old code, what was already written |
 | | Know whose turn it is | [**Your username**](https://intellirag-live-own-track.vercel.app/review) on the same page: which of your open pull requests wait on you, and when one follow-up is fair |

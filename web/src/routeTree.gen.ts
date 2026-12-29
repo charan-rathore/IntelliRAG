@@ -31,6 +31,8 @@ import { Route as ApiReviewRouteImport } from './routes/api/review'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as ApiWebRouteImport } from './routes/api/web'
 import { Route as SourcesSlugRouteImport } from './routes/sources.$slug'
+import { Route as OwnerRepoIndexRouteImport } from './routes/$owner.$repo.index'
+import { Route as OwnerRepoSplatRouteImport } from './routes/$owner.$repo.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,6 +144,16 @@ const SourcesSlugRoute = SourcesSlugRouteImport.update({
   path: '/sources/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerRepoIndexRoute = OwnerRepoIndexRouteImport.update({
+  id: '/$owner/$repo/',
+  path: '/$owner/$repo/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRepoSplatRoute = OwnerRepoSplatRouteImport.update({
+  id: '/$owner/$repo/$',
+  path: '/$owner/$repo/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -166,6 +178,8 @@ export interface FileRoutesByFullPath {
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
+  '/$owner/$repo/$': typeof OwnerRepoSplatRoute
+  '/$owner/$repo/': typeof OwnerRepoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -190,6 +204,8 @@ export interface FileRoutesByTo {
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
+  '/$owner/$repo/$': typeof OwnerRepoSplatRoute
+  '/$owner/$repo': typeof OwnerRepoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -215,6 +231,8 @@ export interface FileRoutesById {
   '/api/search': typeof ApiSearchRoute
   '/api/web': typeof ApiWebRoute
   '/sources/$slug': typeof SourcesSlugRoute
+  '/$owner/$repo/$': typeof OwnerRepoSplatRoute
+  '/$owner/$repo/': typeof OwnerRepoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -241,6 +259,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
+    | '/$owner/$repo/$'
+    | '/$owner/$repo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -265,6 +285,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
+    | '/$owner/$repo/$'
+    | '/$owner/$repo'
   id:
     | '__root__'
     | '/'
@@ -289,6 +311,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/web'
     | '/sources/$slug'
+    | '/$owner/$repo/$'
+    | '/$owner/$repo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -314,6 +338,8 @@ export interface RootRouteChildren {
   ApiSearchRoute: typeof ApiSearchRoute
   ApiWebRoute: typeof ApiWebRoute
   SourcesSlugRoute: typeof SourcesSlugRoute
+  OwnerRepoSplatRoute: typeof OwnerRepoSplatRoute
+  OwnerRepoIndexRoute: typeof OwnerRepoIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -472,6 +498,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SourcesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$owner/$repo/': {
+      id: '/$owner/$repo/'
+      path: '/$owner/$repo'
+      fullPath: '/$owner/$repo/'
+      preLoaderRoute: typeof OwnerRepoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$owner/$repo/$': {
+      id: '/$owner/$repo/$'
+      path: '/$owner/$repo/$'
+      fullPath: '/$owner/$repo/$'
+      preLoaderRoute: typeof OwnerRepoSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -498,6 +538,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSearchRoute: ApiSearchRoute,
   ApiWebRoute: ApiWebRoute,
   SourcesSlugRoute: SourcesSlugRoute,
+  OwnerRepoSplatRoute: OwnerRepoSplatRoute,
+  OwnerRepoIndexRoute: OwnerRepoIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

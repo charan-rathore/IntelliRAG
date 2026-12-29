@@ -63,7 +63,7 @@ describe("issues other people already tried", () => {
     project([], { items: [pull(5, "Fixes #11", "ann"), pull(6, "Closes #11", "bob"), pull(7, "see 11", "cy"), pull(8, "Fixes #11", "dependabot[bot]", { user: { login: "dependabot[bot]", type: "Bot" } })] });
     const r = await scoutRepository({ repo: "o/r", env: {} });
     assert.match(said(r, 11), /2 people have tried this and it wasn't merged\. Before you start, read why #6 and #5 were closed\./);
-    assert.equal(calls.filter((c) => c.includes("/search/issues")).length, 1);
+    assert.equal(calls.filter((c) => c.includes("/search/issues") && !c.includes("created")).length, 1);
     assert.equal(r.picks.find((p) => p.number === 11)!.pickable, true, "tried before is a warning, not a no");
   });
   it("uses the closed pull requests it already read when the search has no answer", async () => {

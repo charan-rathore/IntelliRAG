@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { claimsOn, whoHasIt } from "./issue-claims.ts";
 import { extractRepro, rankIssues, reporterHasIt, suggestTestFile, waitsFor, type ScoutIssue } from "./issue-scout.ts";
 import { parseRepoInput } from "./issue-scout-run.ts";
-import { type ClosedPull, welcomeOf } from "./welcome.ts";
+import { type ClosedPull, type Opened, answerOf, recordOf, welcomeOf } from "./welcome.ts";
 
 const DAY = 86_400_000;
 const issue = (over: Partial<ScoutIssue>): ScoutIssue => ({
@@ -98,4 +98,32 @@ describe("a pasted link", () => {
     assert.equal(parseRepoInput("https://github.com/o/r/pull/7/files")?.issue, 7);
     assert.equal(parseRepoInput("https://github.com/o/r/pulls")?.issue, undefined);
   });
+});
+
+describe("what happened to everything that was opened", () => {
+  const at = (n: number, more: Partial<Opened> = {}): Opened => ({ number: n, created_at: "2026-10-01T00:00:00Z", closed_at: "2026-10-02T00:00:00Z", merged_at: "2026-10-02T00:00:00Z", author_association: "CONTRIBUTOR", user: { login: `u${n}`, type: "User" }, state: "closed", ...more });
+  const some = (n: number, from: number, more: Partial<Opened> = {}) => Array.from({ length: n }, (_, i) => at(from + i, more));
+  const open = { state: "open", closed_at: null, merged_at: null }, shut = { merged_at: null };
+  it("counts the ones nobody answered, which a list of closed ones can't show", () => {
+    const all = [...some(8, 0), ...some(4, 20, shut), ...some(12, 40, open)];
+    assert.equal(welcomeOf(all.filter((p) => p.state === "closed"), 12)!.merged / 12 > 0.6, true, "closed ones alone look kind");
+    const w = recordOf(all, new Set(), false)!;
+    assert.deepEqual([w.record!.judged, w.record!.merged, w.record!.waiting, w.record!.closed], [24, 8, 12, 4]);
+    assert.equal(w.mood, "slow");
+    assert.match(w.say, /^8 of 24 .* 12 are still waiting and 4 were closed\.$/);
+  });
+  it("leaves out the team, bots and drafts nobody was asked to read", () => {
+    const w = recordOf([...some(10, 0), at(90, { user: { login: "Boss", type: "User" } }), at(91, { author_association: "MEMBER" }), at(92, { user: { login: "renovate[bot]", type: "Bot" } }), at(93, { ...open, draft: true })], new Set(["boss"]), false)!;
+    assert.equal(w.record!.judged, 10);
+  });
+  it("sets people with three or more apart from newcomers", () => {
+    const w = recordOf([...some(6, 0, { user: { login: "often", type: "User" } }), ...some(6, 50, shut)], new Set(), true)!;
+    assert.deepEqual(w.record!.newcomers, { judged: 6, merged: 0 });
+  });
+  it("answers in words, and doesn't pick a side near a line", () => {
+    const is = (m: number, c: number, o = 0) => answerOf(recordOf([...some(m, 0), ...some(c, 100, shut), ...some(o, 200, open)], new Set(), false));
+    assert.deepEqual([is(8, 2), is(5, 5), is(4, 6), is(2, 8), is(1, 19), is(0, 12), is(3, 2, 7)], ["Mostly, yes.", "About half the time.", "Sometimes.", "About one in five.", "Rarely.", "Not lately.", "Most are still waiting."]);
+    assert.equal(answerOf(null), "Too early to say.");
+  });
+  it("says nothing from fewer than ten", () => assert.equal(recordOf(some(9, 0), new Set(), false), null));
 });
