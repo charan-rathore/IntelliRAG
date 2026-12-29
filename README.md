@@ -99,7 +99,7 @@ You need Node 20 or newer, and no key. The database is a folder on your disk. If
 
 ### When the docs don't say
 
-IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too: it looks through the project's own issues, releases and discussions first, and says nothing when the best page it finds is a poor one. With Tavily it also reads the project's own website first and quotes the line, with a link that opens there: [14 of 20 right, 5 more on the right page](eval/their-docs/README.md), measured with a [Firecrawl](https://firecrawl.dev) key reading the pages. With no key, the button isn't there and nothing else changes.
+IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too: it looks through the project's own issues, releases and discussions first, and says nothing when the best page it finds is a poor one. With Tavily it also reads the project's own website first and quotes the line, with a link that opens there. When the line only comes near, it says no and links the page. It's early: [on questions from real issues it's right far less often than on ones we wrote](eval/their-docs/README.md), 8 of 20 against 15 of 20, measured with a [Firecrawl](https://firecrawl.dev) key reading the pages. With no key, the button isn't there and nothing else changes.
 
 ### Use it from your coding agent
 

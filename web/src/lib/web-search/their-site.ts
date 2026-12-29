@@ -7,7 +7,7 @@ import type { WebHit } from "./types";
  */
 
 export type Page = { url: string; title: string; text: string; /** What the search picked out of it. */ passages: string[] };
-export type SiteAnswer = { heading: string | null; quote: string | null; title: string; url: string; /** It shares half the question's words or fewer, so it may be about something near it. */ close: boolean; /** Opens the page at the quoted words. */ link: string; /** Set when the page is about one version. */ version: string | null; code: string | null };
+export type SiteAnswer = { heading: string | null; quote: string | null; title: string; url: string; /** It shares half the question's words or fewer. Of 14 such lines in eval/their-docs, one was the answer, so they aren't quoted. */ close: boolean; /** Opens the page at the quoted words. */ link: string; /** Set when the page is about one version. */ version: string | null; code: string | null };
 
 /** Places a project links to that aren't its docs. */
 const NOT_DOCS = /(?:^|\.)(?:github\.com|gitlab\.com|npmjs\.com|pypi\.org|crates\.io|packagist\.org|rubygems\.org|discord\.(?:gg|com)|twitter\.com|x\.com|t\.me|youtube\.com|linkedin\.com|medium\.com|arxiv\.org|huggingface\.co)$/i;
@@ -22,39 +22,60 @@ export function siteOf(homepage: string | null | undefined): string | null {
 
 // "it" and "id" are also ordinary words in an address, so a language counts only as the first folder or the first part of the host.
 const LANGUAGE = /^(?:ar|bn|cs|da|de|el|es|fa|fi|fr|he|hi|hu|id|it|ja|jp|ko|kr|nl|no|pl|pt|ro|ru|sv|th|tr|uk|vi|zh|cn)(?:[-_][a-z]{2,4})?$/i;
-const TALK = /^(?:blog|forum|forums|community|discuss|discourse|answers|status|jobs|store|shop)\./i, TALK_PATH = /^\/(?:blog|forum|community|message-id|list|news|press|careers|pricing|partners|customers|t)(?:\/|$)|\/(?:history|changelogs?|release-?notes|releases|whats-?new)(?:[\/._-]|$)/i;
-// "2.5-archived", "v4.x" and "1.x-lts" are versions too.
-const VERSION = /^(?:v?\d+(?:[.-]\d+)*(?:[.-]x)?(?:[-_][a-z]+)?|\d+x)$/i;
+const TALK = /^(?:blog|forum|forums|community|discuss|discourse|answers|lists|mailman|status|jobs|store|shop)\./i, TALK_PATH = /^\/(?:blog|forum|community|message-id|list|news|press|careers|pricing|partners|customers|t)(?:\/|$)|\/(?:history|changelogs?|release-?notes|releases|whats-?new)(?:[/._-]|$)/i;
+// "2.5-archived", "v4.x", "1.x-lts" and "release-3.2" are versions too.
+const VERSION = /^(?:release-)?v?\d{1,3}(?:x|(?:[.-](?:\d+|x))*|(?:\.(?:\d+|x))+[-_][a-z]+)$/i, CURRENT = /^(?:latest|stable|current)$/i, UNRELEASED = /^(?:main|master|next|head|dev|devel|nightly|canary|edge|unstable)$/i;
 
 /** The address without what trackers added, and the page a person would open rather than its copy for machines. */
 export function tidy(url: string): string {
-  const u = new URL(url); u.search = ""; u.hash = "";
-  u.pathname = decodeURI(u.pathname).replace(/^\/llm\/markdown\//, "/").replace(/\/index\.(?:html\.md|md|json|html)$/, "/").replace(/\.(?:md|mdx)$/, "").replace(/(.)\/$/, "$1");
+  const u = new URL(url); u.search = ""; u.hash = ""; u.username = ""; u.password = "";
+  u.pathname = decodeURI(u.pathname).replace(/^\/llm\/markdown\//, "/").replace(/^\/raw\/(?=.*\.mdx?$)/, "/").replace(/\/_sources\/(.+?)(?:\.(?:rst|md))?\.txt$/, "/$1.html")
+    .replace(/\/index\.(?:html\.md|md|json|html)$/, "/").replace(/\.(?:md|mdx)$/, "").replace(/(.)\/$/, "$1");
   return u.href;
 }
+const partsOf = (url: string) => { const u = new URL(url); return [u.hostname.split(".")[0]!, ...u.pathname.split("/")]; };
 export function versionOf(url: string): string | null {
-  const u = new URL(url), first = u.hostname.split(".")[0]!;
-  const at = [first, ...u.pathname.split("/")].find((p) => VERSION.test(p) && /\d/.test(p));
-  return at ? at.replace(/[-_][a-z]+$/i, "").replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
+  const at = partsOf(url).find((p) => VERSION.test(p) && /\d/.test(p));
+  return at ? at.replace(/^release-/i, "").replace(/[-_][a-z]+$/i, "").replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
 }
-const newness = (v: string | null) => (v === null ? Infinity : v.replace(/^v/i, "").split(/[.-]/).slice(0, 2).reduce((n, p, i) => n + (Number.parseInt(p, 10) || 0) / 1000 ** i, 0));
+/** The released docs first, then the ones being written, then numbers from high to low. */
+const newness = (url: string) => {
+  const v = versionOf(url); if (v === null) return partsOf(url).some((p) => UNRELEASED.test(p)) ? 1e9 : Infinity;
+  return v.replace(/^v/i, "").split(/[.-]/).slice(0, 2).reduce((n, p, i) => n + (Number.parseInt(p, 10) || 0) / 1000 ** i, 0);
+};
+/** The same for every version of one page. */
+const pageOf = (url: string) => {
+  const u = new URL(url), label = (p: string) => (VERSION.test(p) && /\d/.test(p)) || CURRENT.test(p) || UNRELEASED.test(p) || /^en(?:[-_]us)?$/i.test(p);
+  const host = u.hostname.replace(/^www\./, "").split(".");
+  return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter((p) => p && !label(p)).join("/")}`.toLowerCase();
+};
+/** Where projects keep their docs. The rest of a site is often what users uploaded: plugins, templates, packages. */
+const DOCS = /^(?:docs?|documentation|developers?|manual|reference|learn|guides?|help|support|wiki)$/i;
+const OUTDATED = /deprecated|legacy|obsolete/i;
 
-/** On questions a site answers, its page scored 0.70 and up. On the others, nothing passed 0.54. See eval/their-docs. */
-export const ON_TOPIC = 0.6;
+/** The search's score alone doesn't tell a page that answers from one that doesn't. Below this, none did. See eval/their-docs. */
+export const ON_TOPIC = 0.5;
 
-/** The pages worth reading: this project's docs, in English, current version first. */
-export function pagesToRead(hits: Array<{ url: string; title: string; score: number }>, site: string, most = 2) {
-  const seen = new Set<string>(), good: Array<{ url: string; title: string; score: number; version: string | null }> = [];
+type Found = { url: string; title: string; score: number };
+/** The pages worth reading: this project's docs, in English, each in its newest version. `copies` are the addresses of all of them. */
+export function pagesToRead(hits: Found[], site: string, most = 2): Array<Found & { copies: string[] }> {
+  const pages = new Map<string, Found & { copies: string[] }>();
   for (const h of [...hits].sort((a, b) => b.score - a.score)) {
     let url: string; try { url = tidy(h.url); } catch { continue; }
     const u = new URL(url), host = u.hostname.toLowerCase().replace(/^www\./, "");
     if (h.score < ON_TOPIC || (host !== site && !host.endsWith(`.${site}`)) || TALK.test(host) || TALK_PATH.test(u.pathname)) continue;
     const folder = u.pathname.split("/")[1] ?? "", sub = host === site ? "" : host.split(".")[0]!;
-    if (LANGUAGE.test(folder) || LANGUAGE.test(sub) || seen.has(url)) continue;
-    seen.add(url); good.push({ url, title: h.title, score: h.score, version: versionOf(url) });
+    if (LANGUAGE.test(folder) || LANGUAGE.test(sub)) continue;
+    const key = pageOf(url), had = pages.get(key);
+    if (!had) { pages.set(key, { url, title: h.title, score: h.score, copies: [url] }); continue; }
+    if (!had.copies.includes(url)) had.copies.push(url);
+    // An old version answers confidently and wrongly, so it's read only when there's no newer copy.
+    if (newness(url) > newness(had.url)) Object.assign(had, { url, title: h.title });
   }
-  // A page about an old version answers confidently and wrongly, so it's read only when there's no newer one.
-  return good.sort((a, b) => (newness(a.version) === newness(b.version) ? b.score - a.score : newness(b.version) > newness(a.version) ? 1 : -1)).slice(0, most);
+  const found = [...pages.values()], docs = found.some((p) => partsOf(p.url).some((x) => DOCS.test(x)));
+  const newest = Math.max(0, ...found.map((p) => newness(p.url)).filter((n) => n < 1e9));
+  const worth = (p: Found) => p.score - (OUTDATED.test(`${p.url} ${p.title}`) ? 0.2 : 0) - (docs && !partsOf(p.url).some((x) => DOCS.test(x)) ? 0.15 : 0) - 0.15 * Math.max(0, 1 - newness(p.url) / Math.max(1, newest));
+  return found.sort((a, b) => worth(b) - worth(a)).slice(0, most);
 }
 
 /** Markdown as it reads on the page. Names in code and escaped signs keep every character: `EXPO_PUBLIC_[NAME]`. */
@@ -93,32 +114,42 @@ export function blocksOf(markdown: string): Block[] {
 
 /** Long examples are cut to the part the question is about. A comment often names it: "# Restart a deployment". */
 function trimmed(code: string, asked: Set<string>): string {
-  const lines = code.split("\n"); if (lines.length <= 14) return code;
+  // Some pages come back with an empty line after every line of code.
+  const all = code.split("\n"), full = all.filter((l) => l.trim()), lines = full.length * 2 <= all.length + 1 ? full : all; if (lines.length <= 14) return lines.join("\n");
   const about = lines.map((l) => (/^\s*(?:#|\/\/|--)/.test(l) ? contentTokens(l).filter((t) => asked.has(t)).length : 0)), best = about.indexOf(Math.max(...about));
   if (!about[best]) return lines.slice(0, 14).join("\n");
   let end = best + 1; while (end < lines.length && end - best < 10 && (lines[end]!.trim() || end === best + 1) && !(end > best + 1 && /^\s*(?:#|\/\/|--)/.test(lines[end]!))) end++;
   return lines.slice(best, end).join("\n");
 }
 
+/** Says what the page is about, or points somewhere else, without answering anything. */
+const ASIDE = /^\(|\bthis (?:page|guide|section|document|chapter|tutorial) (?:covers|describes|explains|shows|is about|will)\b/i;
+
 /**
  * The search knows which passage is about the question, by meaning. The page decides what is said: only text found on
  * it, word for word, is shown.
  */
-export function answerFrom(pages: Page[], question: string): SiteAnswer | null {
-  const asked = new Set(contentTokens(question)); let best: { score: number; page: Page; blocks: Block[]; at: number } | null = null;
+export function answerFrom(pages: Page[], question: string, project = ""): SiteAnswer | null {
+  // The project's name is on every page, so sharing it means nothing.
+  const name = new Set(contentTokens(project)), all = [...new Set(contentTokens(question))], own = all.filter((t) => !name.has(t)), asked = own.length ? own : all, wanted = new Set(asked); let best: { score: number; page: Page; blocks: Block[]; at: number } | null = null;
   pages.forEach((page, rank) => {
-    const blocks = blocksOf(page.text);
+    // Judged by what would be shown. A long example has every word somewhere.
+    const blocks = blocksOf(page.text), words = blocks.map((b) => new Set(contentTokens(`${b.heading} ${b.code ? trimmed(b.text, wanted) : short(b.text)}`))), share = (has: (t: string) => boolean) => asked.filter(has).length / Math.max(1, asked.length);
+    const picked = new Map<number, number>(), sections = new Map<string, number>();
     page.passages.forEach((passage, nth) => {
       const said = bare(passage);
       blocks.forEach((b, at) => {
         const there = said.includes(b.bones.slice(0, 48)) || (b.bones.length > 160 && [60, 120, 180, 240].some((n) => n + 48 < b.bones.length && said.includes(b.bones.slice(n, n + 48))));
-        if (!there) return;
-        const words = new Set(contentTokens(`${b.heading} ${b.text}`)), hit = [...asked].filter((t) => words.has(t)).length / Math.max(1, asked.size);
-        // The words decide between passages, and the search's own order settles the rest.
-        const shows = b.code || (blocks[at + 1]?.code && blocks[at + 1]!.heading === b.heading);
-        const score = hit + (shows ? 0.15 : 0) - nth * 0.05 - rank * 0.12 - (b.text.length < 40 && !b.code ? 0.1 : 0);
-        if (!best || score > best.score) best = { score, page, blocks, at };
+        if (there && !picked.has(at)) { picked.set(at, nth); if (!sections.has(b.heading)) sections.set(b.heading, nth); }
       });
+    });
+    blocks.forEach((b, at) => {
+      // The passage names the section. The line that answers can be a paragraph further down in it.
+      const nth = picked.get(at) ?? sections.get(b.heading); if (nth === undefined) return;
+      const next = blocks[at + 1], example = !b.code && next?.code && next.heading === b.heading, heading = new Set(contentTokens(b.heading));
+      const hit = share((t) => words[at]!.has(t) || (!!example && words[at + 1]!.has(t))) + share((t) => heading.has(t)) * 0.15;
+      const score = hit + (b.code || example ? 0.2 : 0) - (picked.has(at) ? 0 : 0.1) - Math.min(nth, 3) * 0.05 - rank * 0.2 - (b.text.length < 40 && !b.code ? 0.1 : 0) - (ASIDE.test(b.text) ? 0.3 : 0);
+      if (!best || score > best.score) best = { score, page, blocks, at };
     });
   });
   const found = best as { score: number; page: Page; blocks: Block[]; at: number } | null; if (!found) return null;
@@ -126,10 +157,11 @@ export function answerFrom(pages: Page[], question: string): SiteAnswer | null {
   // A file name above an example isn't a sentence.
   const said = (o: Block | undefined) => (o && !o.code && /\S\s+\S+\s+\S/.test(o.text) ? o : undefined);
   const prose = b.code || !said(b) ? [at - 1, at - 2, at + 1].map((n) => said(same(blocks[n]))).find(Boolean) : b;
-  const code = b.code ? b : [blocks[at + 1], blocks[at + 2]].map(same).find((o) => o?.code);
+  // "This will turn it off" is about the example above it.
+  const above = !b.code && /^(?:this|that)\b/i.test(b.text) ? same(blocks[at - 1]) : undefined, code = b.code ? b : above?.code ? above : [blocks[at + 1], blocks[at + 2]].map(same).find((o) => o?.code);
   const quote = prose ? short(prose.text) : "";
-  const has = new Set(contentTokens(`${b.heading} ${quote} ${code?.text ?? ""}`)), shared = [...asked].filter((t) => has.has(t)).length;
-  return { close: shared * 2 <= asked.size, heading: b.heading || null, quote: quote || null, code: code ? trimmed(code.text, asked) : null, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
+  const example = code ? trimmed(code.text, wanted) : null, has = new Set(contentTokens(`${page.title} ${b.heading} ${quote} ${example ?? ""}`)), shared = [...asked].filter((t) => has.has(t)).length;
+  return { close: shared * 2 <= asked.length, heading: b.heading || null, quote: quote || null, code: example, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
 }
 /** One or two sentences. The rest is a click away, highlighted. */
 const short = (t: string) => { if (t.length <= 320) return t; const cut = t.slice(0, 320), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? ")); return end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`; };
