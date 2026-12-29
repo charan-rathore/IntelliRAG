@@ -10,7 +10,7 @@ export function Sheet({ answer, marks, repo, commit, by, children }: { answer: s
   const [on, setOn] = useState<number | null>(null);
   const sure = marks.filter((m) => m.verdict !== "unsure"), right = sure.filter((m) => m.verdict === "found").length;
   return (
-    <article className="sheet" aria-label={`The answer about ${repo}, marked`}>
+    <article data-stage className="sheet" aria-label={`The answer about ${repo}, marked`}>
       <header>
         <p>{repo}{commit ? <> at <a href={`https://github.com/${repo}/tree/${commit}`} target="_blank" rel="noreferrer">{commit.slice(0, 7)}</a></> : null}{by ? <><br />{by}</> : null}</p>
         {sure.length > 0 && <div className="tally">

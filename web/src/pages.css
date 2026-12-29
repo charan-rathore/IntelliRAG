@@ -19,8 +19,12 @@
 
 .guide { position: relative; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; padding: 32px 40px 72px; } .find { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 32px 40px 72px; } .find::before, .guide::before, .how::before { content: ""; position: absolute; top: 0; left: 50%; width: 100vw; height: 1px; margin-left: -50vw; background: var(--line); }
 .pg { overflow-x: clip; }
-/* The page's own piece of GitHub, down both edges (behind.tsx). Words always sit above it. */
-.behind { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; } .pg:has(> .behind) > :not(.behind, .bar-wrap) { position: relative; z-index: 1; }
+/* The page is a branch (branch.tsx): main down the left edge, GitHub down the right, the tool between them. */
+.branch { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; overflow: hidden; } .pg:has(> .branch) { position: relative; } .pg:has(> .branch) > :not(.branch, .bar-wrap) { position: relative; z-index: 1; } .pg:has(> .branch) > .pg-in { border-color: transparent; }
+.branch path { fill: none; stroke-width: 1; } .br-trunk path { stroke-width: 1.5; transition: stroke 260ms; } .br-end { fill: #2ea043; } .br-end.bad { fill: #f85149; } .br-end.open { fill: #000; stroke: #56d364; stroke-width: 1.5; } .br-end.taken { fill: #3a463f; }
+.br-dot { fill: #000; stroke-width: 1.5; transition: fill 260ms, stroke 260ms; } .br-dot.on { fill: #2ea043; stroke: #000; stroke-width: 3; paint-order: stroke; } .br-dot.off { stroke: #2ea043; } .br-dot.hub { stroke: #8b9a91; }
+.branch .br-run { stroke: #aff5b4; stroke-width: 2; stroke-linecap: round; } .branch .br-run.soft { stroke: #56d364; stroke-width: 1.5; } .branch .br-run.bad { stroke: #ff7b72; } .br-ring { fill: none; stroke: #7ee787; stroke-width: 1.5; } .br-ring.hub { stroke: #e6edf3; }
+.br-trunk.is-lit path { stroke: #7ee787; } .br-trunk.is-lit .off { fill: #7ee787; } .br-trunk.is-bad .br-mine { stroke: #f85149; }
 .guide-side { position: sticky; top: 92px; display: grid; gap: 20px; max-height: calc(100dvh - 112px); overflow-y: auto; scrollbar-width: none; } .find-main { scroll-margin-top: 92px; min-width: 0; }
 .find-form { padding: 20px; border-radius: var(--radius-md); background: #060907; box-shadow: inset 0 0 0 1px var(--line-2); } .find-fields { display: grid; grid-template-columns: 2fr 1.2fr auto; align-items: end; gap: 16px 12px; } .find-fields .pg-go { min-height: 48px; padding: 0 26px; } .find-fields .find-check { grid-column: 1 / -1; justify-self: start; } .find-fields label { display: grid; gap: 7px; font-size: 14px; color: var(--muted); } .find-fields label em { color: var(--faint); font-size: 13px; }
 .mac .find-fields { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px; }

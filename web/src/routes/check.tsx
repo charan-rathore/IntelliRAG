@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "@/components/sheet";
-import { Behind, happen } from "@/components/landing/squares/behind";
+import { Branch, happen } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { EXAMPLE } from "@/lib/check-example";
@@ -48,7 +48,7 @@ function Check() {
 
   return (
     <div className="pg">
-      <Behind tale="marks" />
+      <Branch tale="check" />
       <SiteBar at="check" action={<a className="bar-go" href="/ask">Ask a repo</a>} />
       <main className="pg-in check">
         <div className="check-side">
@@ -56,7 +56,7 @@ function Check() {
           <p>Paste what ChatGPT or Claude told you about a repo. Every file, function and command it names gets looked up in the code as it is today.</p>
           <form onSubmit={mark}>
             <label>Which repo?<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name or a GitHub link" autoComplete="off" spellCheck={false} /></label>
-            <label>What did it say?<textarea value={answer} onChange={(e) => setAnswer(e.target.value)} required maxLength={30_000} rows={7} placeholder="Paste the whole answer, with its `code` marks" spellCheck={false} /></label>
+            <label>What did it say?<textarea data-stage value={answer} onChange={(e) => setAnswer(e.target.value)} required maxLength={30_000} rows={7} placeholder="Paste the whole answer, with its `code` marks" spellCheck={false} /></label>
             <button type="submit" className="pg-go" disabled={state.status === "reading"}>{state.status === "reading" ? "Reading the repo…" : "Mark it"}</button>
           </form>
           <small>No AI does the marking, so it can't be talked round. <a href="https://github.com/charan-rathore/IntelliRAG/tree/main/crates/proofread#how-often-its-wrong">How often it's wrong</a></small>

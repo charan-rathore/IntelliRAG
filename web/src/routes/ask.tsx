@@ -5,7 +5,7 @@ import { liftLine } from "@/components/landing/lift";
 import { Cells } from "@/components/landing/squares/cells";
 import { ask as asking } from "@/components/landing/squares/scenes";
 import { WebAnswer } from "@/components/ask/web-answer";
-import { Behind, happen } from "@/components/landing/squares/behind";
+import { Branch, happen } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
@@ -108,7 +108,7 @@ function Ask() {
 
   if (state.status === "none" || state.status === "failed") return (
     <div className="pg">
-      <Behind tale="lines" />
+      <Branch tale="ask" />
       <SiteBar at="ask" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="pg-head">
@@ -119,7 +119,7 @@ function Ask() {
           <Cells scene={asking} still={6} className="pg-count" label="A question is typed, the docs are read, and one line stays lit." />
         </header>
         <div className="find">
-          <form className="find-form" data-ask onSubmit={(e) => { e.preventDefault(); void load(repo, question || undefined); }}>
+          <form data-stage className="find-form" data-ask onSubmit={(e) => { e.preventDefault(); void load(repo, question || undefined); }}>
             <div className="find-fields">
               <label>Public repo<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name or a GitHub link" autoComplete="off" spellCheck={false} /></label>
               <label><span>Your question <em>optional, or ask once it's open</em></span><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="How do I run the tests?" autoComplete="off" /></label>

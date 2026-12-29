@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Practice } from "@/components/practice";
-import { Behind } from "@/components/landing/squares/behind";
+import { Branch } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { page } from "@/lib/seo";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/practice")({
 function Page() {
   return (
     <div className="pg">
-      <Behind tale="bug" />
+      <Branch tale="practice" />
       <SiteBar at="practice" action={<a className="bar-go" href="/issues">Find an issue</a>} />
       <main className="pg-in">
         <header className="prac-head">

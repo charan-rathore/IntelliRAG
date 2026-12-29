@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { happen } from "./landing/squares/behind";
+import { happen } from "./landing/squares/branch";
 import { BUGS, type Bug } from "@/lib/practice/bugs";
 import CODE from "@/lib/practice/code.json";
 import { Held } from "@/components/held";
@@ -46,7 +46,7 @@ function One({ bug, mark, fresh, keep, next, go }: { bug: Bug; mark?: Mark; fres
   };
   const report = `https://github.com/${bug.repo}/issues/${bug.issue}`;
   return (
-    <div className="mac prac-win">
+    <div data-stage className="mac prac-win">
       <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span className="prac-file">{bug.repo} / {bug.file.split("/").at(-1)}</span><a href={report}>Issue #{bug.issue}</a></div>
       <div className="prac-two">
         <section className="prac-say" aria-label="The bug">

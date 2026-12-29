@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { STAGES, useKept } from "@/components/kept-issues";
 import { Cells } from "@/components/landing/squares/cells";
 import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
-import { Behind, happen } from "@/components/landing/squares/behind";
+import { Branch, happen } from "@/components/landing/squares/branch";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -104,7 +104,7 @@ function Issues() {
 
   return (
     <div className="pg">
-      <Behind tale="issues" />
+      <Branch tale="issues" />
       <SiteBar at="issues" action={<a className="bar-go" href="/first-contribution">New to this?</a>} />
       <main className="pg-in">
         <header className="pg-head">
@@ -116,7 +116,7 @@ function Issues() {
         </header>
 
         <div className="find">
-            <form onSubmit={submit} className="find-form">
+            <form onSubmit={submit} data-stage className="find-form">
               <div className="find-fields">
                 <label>Project or issue<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, a link, or react" autoComplete="off" spellCheck={false} /></label>
                 <label><span>Your GitHub username <em>optional, ranks by what you know</em></span><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
