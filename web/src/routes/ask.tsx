@@ -210,7 +210,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         {(!answer.live || answer.link) && <p className="said-src">{answer.link ? <a href={answer.link.url} target="_blank" rel="noreferrer">{answer.link.text}</a> : answer.language ? "Ask the same thing in English, or in the language the docs use." : part ? `Only ${lib.docs.length === 1 ? "one doc was" : `${lib.docs.length} docs were`} read${lib.left ? `, and ${lib.left} more weren't` : ""}, so the answer may be in the rest.` : `${lib.docs.length === 1 ? "Its one doc was" : `All ${lib.docs.length} docs were`} checked, so you get a no instead of a guess.`}</p>}
       </>}
       {/* Their own website comes before asking anyone: the maintainers would point there too. */}
-      {answer.outcome !== "found" && !answer.language && !(answer.live && !answer.link) && <WebAnswer key={answer.question} repo={lib.repo} question={answer.question} />}
+      {(answer.outcome !== "found" || answer.matched) && !answer.language && !(answer.live && !answer.link) && <WebAnswer key={answer.question} repo={lib.repo} question={answer.question} />}
       {!answer.language && ((answer.outcome !== "found" && !(answer.live && !answer.link)) || (answer.matched && Array.isArray(threads) && threads.length > 0)) && <div className="said-also">
           <h3>Has anyone asked?</h3>
           {threads === "looking" || threads === undefined ? <p className="said-src">Looking through the issues</p> : threads.length ? <ul>{threads.map((t) => <li key={t.number}><a href={t.url} target="_blank" rel="noreferrer"><b>{t.title}</b><span>{t.pull ? "Pull request" : "Issue"} #{t.number}, {t.open ? "open" : "closed"}</span></a></li>)}</ul>
