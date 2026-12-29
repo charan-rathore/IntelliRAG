@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -41,6 +41,14 @@ test("undo brings back work that was never committed, and can itself be undone",
   trail("undo"); assert.equal(read("sum.js"), FIXED); assert.equal(read("idea.js"), "good idea\n"); assert.equal(existsSync(join(dir, "new.js")), false);
   const back = /git trail undo (\d+)/.exec(trail("undo", "1").out)[1]; assert.equal(read("sum.js"), BUG);
   trail("undo", back); assert.equal(read("sum.js"), FIXED);
+});
+
+test("sees an edit made in the same second as git's own last write, when the length is the same", () => {
+  // Git compares times first, and a Mac's git compares whole seconds. It then looks inside any file as new as its index.
+  git("config", "core.checkStat", "minimal"); const now = Math.floor(Date.now() / 1000) - 5, at = (f) => utimesSync(join(dir, f), now, now);
+  at("sum.js"); git("update-index", "--refresh"); at(".git/index");
+  put("sum.js", BUG.replace("'sum'", "'Sum'")); at("sum.js"); trail("start");
+  assert.match(git("show", "refs/trail/fix:sum.js"), /'Sum'/);
 });
 
 test("what git ignores is neither kept nor removed", () => {
