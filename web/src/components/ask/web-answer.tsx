@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { WebReply } from "@/lib/web-search/route.server";
+import { Flags } from "@/components/ask/flags";
 import { replyWith } from "@/lib/issue-question";
 import { siteOf } from "@/lib/web-search/their-site";
 
@@ -40,12 +41,12 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
 
   return (
     <div className="said-also" aria-live="polite">
-      <h3>{line ? `${from!.host} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
+      <h3>{line ? `${site(line.url)} says` : home && !reply ? "Is it on their website?" : "What does the web say?"}</h3>
       {state.status === "idle" && <button type="button" className="pg-line said-web" onClick={() => void look()}>{home ? `Read ${home}` : `Search the web with ${name}`}</button>}
       {state.status === "looking" && <p className="said-src">{home ? `Finding the right page on ${home} and reading it` : `Searching with ${name}`}</p>}
       {state.status === "failed" && <p className="said-src">{state.why}</p>}
       {line && <>
-        {line.quote && <p className="said-q">{line.quote}</p>}
+        {line.quote && <p className="said-q"><Flags text={line.quote} /></p>}
         {line.code && <div className="said-code"><div><a href={line.link} target="_blank" rel="noreferrer">{line.heading ?? "The example there"}</a><button type="button" onClick={() => void copy("code", line.code!)}>{copied === "code" ? "Copied" : "Copy"}</button></div><pre><code>{line.code}</code></pre></div>}
         <p className="said-src"><a href={line.link} target="_blank" rel="noreferrer">See it on the page</a></p>
         <div className="said-do"><button type="button" className="pg-line" onClick={() => void copy("reply", replyWith(line))}>{copied === "reply" ? "Copied" : "Copy as a GitHub reply"}</button></div>
