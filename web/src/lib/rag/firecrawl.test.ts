@@ -23,7 +23,7 @@ describe("firecrawlConfig", () => {
   });
 
   it("uses the cloud API when only a key is set", () => {
-    assert.deepEqual(firecrawlConfig({ FIRECRAWL_API_KEY: KEY }), { baseUrl: FIRECRAWL_CLOUD_URL, apiKey: KEY });
+    for (const name of ["FIRECRAWL_API_KEY", "FIRECRAWL_KEY", "FIRECRAWL_API"]) assert.deepEqual(firecrawlConfig({ [name]: KEY }), { baseUrl: FIRECRAWL_CLOUD_URL, apiKey: KEY }, name);
   });
 
   it("uses a self-hosted instance without a key, trimming trailing slashes", () => {

@@ -10,6 +10,7 @@ import { ReadingFiles } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
+import { issueIn, questionOf } from "@/lib/issue-question";
 import { repoFrom } from "@/lib/landing-repo";
 import { page, sharedAsk } from "@/lib/seo";
 import { someOf } from "@/lib/repo-tree";
@@ -46,7 +47,8 @@ function Ask() {
   const box = useRef<HTMLInputElement>(null), ticket = useRef(0), lib = state.status === "ready" ? state.lib : null, answer = asked[at] ?? null;
 
   const ask = useCallback(async (text: string, from: Library, push = true) => {
-    const q = text.trim().slice(0, 500); if (!/[\p{L}\p{N}]/u.test(q)) return; // "?" has nothing to look up
+    const issue = issueIn(text), same = issue?.repo.toLowerCase() === from.repo.toLowerCase();
+    const q = ((same && (await questionOf(from.repo, issue!.number))) || text).trim().slice(0, 500); if (!/[\p{L}\p{N}]/u.test(q)) return; // "?" has nothing to look up
     const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, read = askRepo(from, q);
     let a = read;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
@@ -74,8 +76,11 @@ function Ask() {
     if (typeof got === "string") return setState({ status: "failed", repo: name, why: got });
     setState({ status: "ready", lib: got }); setOpen({ path: got.docs[0]!.path, line: 1 });
     setRecent((was) => { const next = [name, ...was.filter((r) => r.toLowerCase() !== name.toLowerCase())].slice(0, 6); try { window.localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* lasts as long as the page */ } return next; });
-    if (push) address(name, first);
-    if (first) void ask(first, got, false); else box.current?.focus({ preventScroll: true });
+    // An issue link opens its repo with the issue's own question asked.
+    const pasted = first ? null : issueIn(text), wanted = first ?? (pasted ? ((await questionOf(name, pasted.number)) ?? undefined) : undefined);
+    if (ticket.current !== mine) return;
+    if (push) address(name, wanted);
+    if (wanted) void ask(wanted, got, false); else box.current?.focus({ preventScroll: true });
   }, [ask]);
 
   const now = useRef({ lib, asked }); now.current = { lib, asked };
@@ -122,7 +127,7 @@ function Ask() {
         <div className="find">
           <form data-stage className="find-form" data-ask onSubmit={(e) => { e.preventDefault(); void load(repo, question || undefined); }}>
             <div className="find-fields">
-              <label>Public repo<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name or a GitHub link" autoComplete="off" spellCheck={false} /></label>
+              <label><span>Public repo <em>or an issue</em></span><input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, or paste an issue link" autoComplete="off" spellCheck={false} /></label>
               <label><span>Your question <em>optional, or ask once it's open</em></span><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="How do I run the tests?" autoComplete="off" /></label>
               <button type="submit" className="pg-go">Open repo</button>
               <p className="find-check">The reading happens in your browser. Nothing is stored on our side.</p>

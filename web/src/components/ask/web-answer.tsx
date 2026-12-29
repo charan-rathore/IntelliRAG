@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { WebReply } from "@/lib/web-search/route.server";
+import { replyWith } from "@/lib/issue-question";
 import { siteOf } from "@/lib/web-search/their-site";
 
 type State = { status: "idle" } | { status: "looking" } | { status: "failed"; why: string } | { status: "done"; reply: WebReply };
@@ -20,7 +21,7 @@ const site = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 /** Offered when a project's files don't answer: its own website first, quoted, then the rest of the web, as links. */
 export function WebAnswer({ repo, question }: { repo: string; question: string }) {
   const [name, setName] = useState<string | null>(null), [home, setHome] = useState<string | null>(null);
-  const [state, setState] = useState<State>({ status: "idle" }), [copied, setCopied] = useState(false);
+  const [state, setState] = useState<State>({ status: "idle" }), [copied, setCopied] = useState("");
   useEffect(() => { let here = true; void whatWorks().then(async (w) => { const h = w.name && w.reads ? await homeOf(repo) : null; if (here) { setHome(h); setName(w.name); } }); return () => { here = false; }; }, [repo]);
   if (!name) return null;
 
@@ -35,7 +36,7 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
     }
   };
   const reply = state.status === "done" ? state.reply : null, from = reply?.site, line = from?.answer;
-  const copy = async () => { try { await navigator.clipboard.writeText(line!.code!); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* it can still be selected */ } };
+  const copy = async (what: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopied(what); window.setTimeout(() => setCopied(""), 1500); } catch { /* it can still be selected */ } };
 
   return (
     <div className="said-also" aria-live="polite">
@@ -45,8 +46,9 @@ export function WebAnswer({ repo, question }: { repo: string; question: string }
       {state.status === "failed" && <p className="said-src">{state.why}</p>}
       {line && <>
         {line.quote && <p className="said-q">{line.quote}</p>}
-        {line.code && <div className="said-code"><div><a href={line.link} target="_blank" rel="noreferrer">{line.heading ?? "The example there"}</a><button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button></div><pre><code>{line.code}</code></pre></div>}
+        {line.code && <div className="said-code"><div><a href={line.link} target="_blank" rel="noreferrer">{line.heading ?? "The example there"}</a><button type="button" onClick={() => void copy("code", line.code!)}>{copied === "code" ? "Copied" : "Copy"}</button></div><pre><code>{line.code}</code></pre></div>}
         <p className="said-src"><a href={line.link} target="_blank" rel="noreferrer">See it on the page</a></p>
+        <div className="said-do"><button type="button" className="pg-line" onClick={() => void copy("reply", replyWith(line))}>{copied === "reply" ? "Copied" : "Copy as a GitHub reply"}</button></div>
         {line.version && <p className="said-src">This page is about version {line.version.replace(/^v/i, "")}. Check that it's the one you use.</p>}
       </>}
       {reply && !line && <>
