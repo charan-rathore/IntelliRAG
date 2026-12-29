@@ -359,7 +359,7 @@ export function askRepo(whatWasRead: Library, asked: string): Answer {
       const said = usualAsk(lib.docs[0]!.text, question, lib.repo)?.[0], lines = said && /^readme/i.test(lib.docs[0]!.path) ? linesOf(w, said.text) : [];
       const f = factOf(lib.project, kind, question);
       // "It does not bundle AGPL libraries" names a licence, and it isn't this one. The licence file decides.
-      const family = (t: string) => /\b(MIT|Apache|AGPL|LGPL|GPL|BSD|MPL|ISC|Eclipse|Boost|Unlicense)\b/i.exec(t)?.[1]?.toUpperCase(), odd = !!f && !!said && (/\b(?:does not|doesn't|bundled?|librar(?:y|ies) (?:is|are)|dependenc|third[- ]party)\b/i.test(said.text) || (!!family(said.text) && !!family(f.note ?? "") && family(said.text) !== family(f.note ?? "")));
+      const family = (t: string) => /\b(MIT|Apache|AGPL|LGPL|GPL|BSD|MPL|ISC|Eclipse|Boost|Unlicense)\b/i.exec(t)?.[1]?.toUpperCase(), odd = !!f && !!said && ((/^\W*(?:copyright|©|\(c\))/i.test(said.text) && !family(said.text)) || /\b(?:does not|doesn't|bundled?|librar(?:y|ies) (?:is|are)|dependenc|third[- ]party)\b/i.test(said.text) || (!!family(said.text) && !!family(f.note ?? "") && family(said.text) !== family(f.note ?? "")));
       if (said && lines.length && !odd && !(f && /^see\b|licen[sc]e file|LICENSE$/i.test(said.text) && !/MIT|Apache|GPL|BSD|MPL|ISC/i.test(said.text))) return told({ quote: said, path: lib.docs[0]!.path, line: lines[0]! + 1 });
       if (f) return fact(f);
     } else if (kind === "build") {
