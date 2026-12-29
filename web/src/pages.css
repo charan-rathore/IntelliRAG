@@ -207,3 +207,12 @@ button.ln { cursor: pointer; } button.ln:hover, button.ln:focus-visible { backgr
 @media (prefers-reduced-motion: reduce) { .gs-graph :is(path, i, div) { transition: none; animation: none; } }
 .rv-body[data-alone] { grid-template-columns: minmax(0, 1fr); } .rv-body[data-alone] .rv-none { border-right: 0; border-bottom: 1px solid var(--line-2); color: #ffb4a3; } .rv-body[data-alone] dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rv-body[data-alone] dl > div:nth-child(2) { border-top: 0; } .rv-body[data-alone] dl > div:nth-child(even) { border-left: 1px solid var(--line-2); }
 @media (max-width: 900px) { .rv-body[data-alone] dl { grid-template-columns: minmax(0, 1fr); } .rv-body[data-alone] dl > div:nth-child(even) { border-left: 0; } .rv-body[data-alone] dl > div:nth-child(2) { border-top: 1px solid var(--line-2); } }
+.tn-head.tn-head { grid-template-columns: minmax(0, 1fr); } .tn-head h2 { font-size: clamp(24px, 2.4vw, 32px); }
+.tn-pile { margin: 0; padding: 18px 32px; border-bottom: 1px solid var(--line-2); color: #ffb454; font-size: 16px; line-height: 1.5; }
+.tn { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 5fr); padding: 0 32px; } .tn + .tn { border-top: 1px solid var(--line-2); }
+.tn h3 { position: sticky; top: 92px; align-self: start; display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 24px 0; font-size: 18px; font-weight: 500; color: var(--muted); } .tn h3 span { font-size: 14px; } .tn[data-you] h3 { color: #56d364; }
+.tn ul { margin: 0; padding: 0; list-style: none; } .tn li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 40px; padding: 24px 0; } .tn li + li { border-top: 1px solid var(--line-2); }
+.tn strong { font-size: 18px; font-weight: 500; } .tn li p { margin: 6px 0 0; max-width: 60ch; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.tn li a { font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; } .tn li small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+.tn-none { padding: 32px; } .tn-none h2 { margin: 0 0 8px; }
+@media (max-width: 900px) { .tn-pile { padding: 16px 20px; } .tn { grid-template-columns: minmax(0, 1fr); padding: 0 20px; } .tn h3 { position: static; padding: 22px 0 0; } .tn li { grid-template-columns: minmax(0, 1fr); padding: 18px 0; } }

@@ -99,7 +99,7 @@ function Guide() {
     { id: "get-it-merged", title: "Stay for the review", body: <>
       <p>Requests for changes are normal, and they mean someone is reading. Answer each one, push to the same branch, and the pull request updates itself. If the project has moved on meanwhile:</p>
       <Term title="Terminal">{`git fetch upstream\ngit rebase upstream/HEAD\ngit push --force-with-lease`}</Term>
-      <p>Heard nothing for a week? One friendly comment is fine. Then pick your next issue in the same project. The second one is much faster.</p>
+      <p>Heard nothing for a week? One friendly comment is fine. With a few open at once, <a href="/review">type your username here</a> to see which ones are waiting on you. Then pick your next issue in the same project. The second one is much faster.</p>
     </> },
   ]; }, [repo, project, name, you]);
 

@@ -3,22 +3,24 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { ReviewMap } from "@/components/review-map";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
+import { TurnsList, type Turns } from "@/components/turns";
 import { familyOf, type Neighbours, type Place } from "@/lib/pr-review";
 import { pullFrom, questions, readPull, type Kind, type Review } from "@/lib/pr-review-run";
 import { GithubApiError, githubApi } from "@/lib/rag/github";
 import { REVIEW_EXAMPLE } from "@/lib/review-example";
 import { page } from "@/lib/seo";
+import { AT_ONCE, inOrder, openBy, personFrom, piles, turnOf, type Mine } from "@/lib/whose-turn";
 
 export const Route = createFileRoute("/review")({
   head: () => page({
     path: "/review",
     title: "Check a pull request against the whole repo | IntelliRAG",
-    description: "Paste a GitHub pull request. See who tried the same issue before, what still calls the code it changed, which helpers the repo already had, and which file to read first. No AI, no sign-in.",
+    description: "Paste a GitHub pull request. See who tried the same issue before, what still calls the code it changed and what the repo already had. Or type your username to see which of your open pull requests are waiting on you.",
   }),
   component: ReviewPage,
 });
 
-type State = { status: "example" } | { status: "reading"; what: string } | { status: "failed"; message: string } | { status: "done"; review: Review; why?: string };
+type State = { status: "example" } | { status: "reading"; what: string; all?: boolean } | { status: "failed"; message: string } | { status: "done"; review: Review; why?: string } | { status: "turns"; turns: Turns; rest: Mine[] };
 const REPO = "https://github.com/charan-rathore/IntelliRAG";
 
 /** GitHub is asked from here, on the visitor's own allowance. Our server only reads the repo's archive. */
@@ -34,9 +36,27 @@ const WHY: Record<number, string> = { 404: "GitHub has no public pull request at
 
 function ReviewPage() {
   const [text, setText] = useState(""), [state, setState] = useState<State>({ status: "example" }), ticket = useRef(0), out = useRef<HTMLDivElement>(null);
+  /** Reads the next few, and shows each one as it arrives. */
+  async function readTurns(mine: number, before: Turns, queue: Mine[]) {
+    const now = queue.slice(0, AT_ONCE), rest = queue.slice(AT_ONCE);
+    let t: Turns = { ...before, left: rest.length, reading: true };
+    const show = () => { if (ticket.current === mine) setState({ status: "turns", turns: t, rest }); };
+    show();
+    await Promise.all(now.map((p) => turnOf(p, (path) => githubApi(path)).then((row) => { t = { ...t, read: inOrder([...t.read, row]) }; }, () => { t = { ...t, missed: t.missed + 1 }; }).then(show)));
+    t = { ...t, reading: false }; show();
+  }
   async function look(ask: string, push = true) {
-    const pr = pullFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
-    if (!pr) return done({ status: "failed", message: "Paste a pull request's link, or write it as owner/name#12." });
+    const pr = pullFrom(ask), person = pr ? null : personFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
+    if (person) {
+      if (push) try { window.history.pushState(window.history.state, "", `/review?by=${person}`); } catch { /* it still runs without its own link */ }
+      setState({ status: "reading", what: `what ${person} has open`, all: true });
+      try {
+        const { total, all } = await openBy(person, (path) => githubApi(path));
+        if (ticket.current === mine) await readTurns(mine, { person: all[0]?.author ?? person, total, read: [], left: 0, missed: 0, piles: piles(all), reading: true }, all);
+      } catch (e) { done({ status: "failed", message: e instanceof GithubApiError && e.status === 422 ? `GitHub has no public account called ${person}.` : (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
+      return;
+    }
+    if (!pr) return done({ status: "failed", message: "Paste a pull request's link, write it as owner/name#12, or type a GitHub username." });
     if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr.repo}/pull/${pr.number}`); } catch { /* it still runs without its own link */ }
     setState({ status: "reading", what: `${pr.repo} #${pr.number}` });
     if (window.innerWidth < 1000) out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -44,8 +64,8 @@ function ReviewPage() {
     catch (e) { done({ status: "failed", message: (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
   }
   useEffect(() => {
-    const read = () => { const asked = new URL(window.location.href).searchParams.get("pr")?.slice(0, 300); if (asked) { setText(asked); void look(asked, false); } else { ticket.current++; setState({ status: "example" }); } };
-    if (new URL(window.location.href).searchParams.has("pr")) read();
+    const read = () => { const at = new URL(window.location.href).searchParams, asked = (at.get("pr") ?? at.get("by"))?.slice(0, 300); if (asked) { setText(asked); void look(asked, false); } else { ticket.current++; setState({ status: "example" }); } };
+    if (/[?&](?:pr|by)=/.test(window.location.search)) read();
     window.addEventListener("popstate", read); return () => window.removeEventListener("popstate", read);
   }, []);
   const submit = (e: FormEvent) => { e.preventDefault(); void look(text); };
@@ -54,15 +74,16 @@ function ReviewPage() {
       <SiteBar at="review" action={<a className="bar-go" href={`${REPO}/tree/main/integrations/prove#readme`}>Add to your repo</a>} />
       <main className="pg-in">
         <header className="rv-head">
-          <h1>What did this<br />pull request miss?</h1>
+          <h1>{state.status === "turns" || (state.status === "reading" && state.all) ? <>Whose turn<br />is it now?</> : <>What did this<br />pull request miss?</>}</h1>
           <form onSubmit={submit}>
-            <label htmlFor="pr">Paste one, and it gets checked against the rest of the repo.</label>
-            <div><input id="pr" value={text} onChange={(e) => setText(e.target.value)} required placeholder="github.com/owner/name/pull/12" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go" disabled={state.status === "reading"}>{state.status === "reading" ? "Checking…" : "Check it"}</button></div>
+            <label htmlFor="pr">Paste one to check it against the rest of the repo. Or type your GitHub username to see whose turn it is on everything you have open.</label>
+            <div><input id="pr" value={text} onChange={(e) => setText(e.target.value)} required placeholder="A pull request's link, or your username" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go" disabled={state.status === "reading"}>{state.status === "reading" ? "Checking…" : "Check it"}</button></div>
           </form>
         </header>
         <div ref={out} className="rv-out" aria-live="polite" aria-busy={state.status === "reading"}>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.message}</p>}
-          {state.status === "reading" ? <div className="rv rv-wait"><p>Reading {state.what}, then every file around it. A big repo takes about ten seconds.</p></div>
+          {state.status === "reading" ? <div className="rv rv-wait"><p>{state.all ? `Reading ${state.what}.` : `Reading ${state.what}, then every file around it. A big repo takes about ten seconds.`}</p></div>
+            : state.status === "turns" ? <TurnsList t={state.turns} more={() => void readTurns(ticket.current, state.turns, state.rest)} />
             : <Result key={state.status} r={state.status === "done" ? state.review : REVIEW_EXAMPLE} why={state.status === "done" ? state.why : undefined} example={state.status !== "done"} />}
         </div>
         <section className="how" aria-labelledby="how-h">
