@@ -40,9 +40,9 @@ export function ReadingIssues({ what }: { what: string }) {
         <div className="rd-main">
           <h2>Reading {what}</h2>
           <dl className="rd-steps">
-            <div data-done={peek ? "" : undefined}><dt>{peek ? <>{peek.issues.length}{peek.more ? "+" : ""}</> : "…"}</dt><dd>open issues read</dd></div>
-            <div data-done={peek ? "" : undefined}><dt>{peek ? <>{peek.pulls}{peek.more ? "+" : ""}</> : "…"}</dt><dd>pull requests waiting</dd></div>
-            <div data-now={peek ? "" : undefined}><dt>{peek ? free : "…"}</dt><dd>left to check{peek && <span>: their comments, then the code</span>}</dd></div>
+            <div data-done={peek ? "" : undefined}><dt>{peek ? <>{peek.issues.length}{peek.more ? "+" : ""}</> : "…"}</dt><dd>open issues{peek?.more ? " so far" : ""}</dd></div>
+            <div data-done={peek ? "" : undefined}><dt>{peek ? <>{peek.pulls}{peek.more ? "+" : ""}</> : "…"}</dt><dd>pull requests waiting{peek?.more ? " so far" : ""}</dd></div>
+            <div data-now={peek ? "" : undefined}><dt>{peek ? <>{free}{peek.more ? "+" : ""}</> : "…"}</dt><dd>left to check{peek && <span>: their comments, then the code</span>}</dd></div>
           </dl>
           {peek && peek.pairs.length > 0 ? <>
             <h3>Leave these out, someone has a fix waiting</h3>
