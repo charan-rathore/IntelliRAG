@@ -20,3 +20,11 @@ Seven rules, in order. When two of them clash, the higher one wins. Each came fr
 | Merging here once CI is green | Anything posted under a person's name elsewhere |
 
 A rule changes when it has led us wrong twice. Write down what happened next to it.
+
+## Space on the page
+
+Space is either quiet on purpose or it holds something true.
+
+- A waiting screen has the shape of the answer and fills with what has already come back: real issue titles, real file names. No made-up shimmer standing in for progress.
+- Before adding a picture to an empty corner, look for a fact the visitor needs that is missing or sitting somewhere worse.
+- Look at every state, not only the first one: waiting, one result, none, an error, 390 px.

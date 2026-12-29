@@ -5,6 +5,7 @@ import { STAGES, useKept } from "@/components/kept-issues";
 import { Cells } from "@/components/landing/squares/cells";
 import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
 import { Branch, happen } from "@/components/landing/squares/branch";
+import { ReadingIssues, Treatment } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -142,7 +143,7 @@ function Issues() {
             )}
 
           <div ref={answer} className="find-main" aria-live="polite" aria-busy={state.status === "loading"}>
-            {state.status === "loading" ? <Reading what={state.what} /> : null}
+            {state.status === "loading" ? <ReadingIssues what={state.what} /> : null}
             {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && !/doesn't exist/.test(state.message) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
             {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} who={user.trim()} first={first} /> : null}
@@ -168,10 +169,6 @@ function Issues() {
       <SiteFoot />
     </div>
   );
-}
-
-function Reading({ what }: { what: string }) {
-  return <div className="reading"><p>Reading {what}</p><div aria-hidden="true">{Array.from({ length: 168 }, (_, i) => <i key={i} style={{ animationDelay: `${((i % 28) + Math.floor(i / 28) * 1.7) * 55}ms` }} />)}</div><span>Open issues, open pull requests, then the code. Usually under ten seconds.</span></div>;
 }
 
 function Names({ asked, found, go }: { asked: string; found: Array<{ repo: string; about: string; stars: number }>; go: (r: string) => void }) {
@@ -221,6 +218,8 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
     ? result.picks.map((p) => ({ number: p.number, title: p.title, free: p.pickable, under: `#${p.number}${p.pickable ? "" : ", not free right now"}${p.labels.length ? `, ${p.labels.slice(0, 2).join(", ")}` : ""}` }))
     : all.filter(now?.has ?? (() => false)).map((i) => ({ number: i.number, title: i.title, free: !i.held, under: said(i), why: tab === "critical" ? i.critical?.short : undefined }));
 
+  // With nothing to list, the plan has the window to itself.
+  const listed = result.picks.length > 1 || (result.picks.length > 0 && all.length > 0);
   const show = (n: number) => {
     setOpen(n);
     if (window.innerWidth < 1000) plan.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -241,21 +240,22 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
   return (
     <section className="found" aria-label={`Issues in ${result.repo}`}>
       <p className="found-sum">Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
-      {result.welcome && <p className="found-sum">{result.welcome.say}</p>}
+      {result.welcome && !listed && <p className="found-sum">{result.welcome.say}</p>}
       {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
       {!result.picks.length ? /doesn't take issues|archived/.test(result.notes.join(" ")) ? null : <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
         <div className="mac found-win">
           <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
           {all.length > 0 && <div className="found-tabs" role="group" aria-label="Which issues to show">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => turnTo(t.id)}>{t.name}<span>{t.n}</span></button>)}</div>}
-          <div className="found-two" data-one={(result.picks.length === 1 && !all.length) || undefined}>
-            {(result.picks.length > 1 || all.length > 0) && <div className="found-list">
+          <div className="found-two" data-one={!listed || undefined}>
+            {listed && <div className="found-list">
               <ol>{rows.slice(0, more ? undefined : ROWS).map((r) => (
                 <li key={r.number}><button type="button" aria-current={r.number === open || undefined} onClick={() => show(r.number)}>
                   <svg viewBox="0 0 16 16" aria-hidden="true" data-free={r.free || undefined}><path d="M8 9.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3" /><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0M1.500 8a6.500 6.500 0 1 0 13 0 6.500 6.500 0 0 0-13 0" /></svg>
                   <span><b>{ticks(r.title)}</b>{r.why && <strong>{r.why}</strong>}<em>{r.under}</em></span>
                 </button></li>))}</ol>
               {!more && rows.length > ROWS && <button type="button" className="found-more" onClick={() => setMore(true)}>Show {rows.length - ROWS} more</button>}
+              <Treatment result={result} />
             </div>}
             <div className="plan" ref={plan} key={open} aria-live="polite">
               {typeof pick === "object" ? <Plan result={result} pick={pick} why={from?.critical?.because ?? null} kept={kept} /> : (
