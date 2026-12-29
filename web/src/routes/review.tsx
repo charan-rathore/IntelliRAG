@@ -38,12 +38,13 @@ function ReviewPage() {
   const [text, setText] = useState(""), [state, setState] = useState<State>({ status: "example" }), ticket = useRef(0), out = useRef<HTMLDivElement>(null);
   /** Reads the next few, and shows each one as it arrives. */
   async function readTurns(mine: number, before: Turns, queue: Mine[]) {
-    const now = queue.slice(0, AT_ONCE), rest = queue.slice(AT_ONCE);
-    let t: Turns = { ...before, left: rest.length, reading: true };
+    const now = queue.slice(0, AT_ONCE), missed: Mine[] = [];
+    let rest = queue.slice(AT_ONCE), t: Turns = { ...before, left: rest.length, missed: 0, reading: true };
     const show = () => { if (ticket.current === mine) setState({ status: "turns", turns: t, rest }); };
     show();
-    await Promise.all(now.map((p) => turnOf(p, (path) => githubApi(path)).then((row) => { t = { ...t, read: inOrder([...t.read, row]) }; }, () => { t = { ...t, missed: t.missed + 1 }; }).then(show)));
-    t = { ...t, reading: false }; show();
+    await Promise.all(now.map((p) => turnOf(p, (path) => githubApi(path)).then((row) => { t = { ...t, read: inOrder([...t.read, row]) }; }, () => { missed.push(p); t = { ...t, missed: missed.length }; }).then(show)));
+    // The ones GitHub refused stay first in line for the next try.
+    rest = [...missed, ...rest]; t = { ...t, left: rest.length, reading: false }; show();
   }
   async function look(ask: string, push = true) {
     const pr = pullFrom(ask), person = pr ? null : personFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
