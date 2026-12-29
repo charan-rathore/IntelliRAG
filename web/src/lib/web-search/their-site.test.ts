@@ -17,7 +17,7 @@ describe("a project's own website", () => {
     assert.deepEqual(read(["https://x.dev/a/", "https://x.dev/a.md"]), ["https://x.dev/a"]);
   });
   it("leaves out other languages, forums, blogs, other sites and weak matches", () => {
-    assert.deepEqual(read(["https://x.dev/es/a", "https://ja.x.dev/a", "https://discourse.x.dev/t/1", "https://x.dev/blog/a", "https://notx.dev/a", hit("https://x.dev/weak", 0.54), "https://docs.x.dev/a"]), ["https://docs.x.dev/a"]);
+    assert.deepEqual(read(["https://x.dev/es/a", "https://ja.x.dev/a", "https://discourse.x.dev/t/1", "https://x.dev/blog/a", "https://x.dev/en/history/changelog-2.html", "https://x.dev/docs/whatsnew/3", "https://notx.dev/a", hit("https://x.dev/weak", 0.54), "https://docs.x.dev/a"]), ["https://docs.x.dev/a"]);
   });
   it("reads the newest version, and says which one it read", () => {
     assert.deepEqual(read(["https://x.dev/v4/a", "https://x.dev/v10/a", hit("https://x.dev/a", 0.7)]), ["https://x.dev/a", "https://x.dev/v10/a"]);

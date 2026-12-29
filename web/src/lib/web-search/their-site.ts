@@ -22,7 +22,7 @@ export function siteOf(homepage: string | null | undefined): string | null {
 
 // "it" and "id" are also ordinary words in an address, so a language counts only as the first folder or the first part of the host.
 const LANGUAGE = /^(?:ar|bn|cs|da|de|el|es|fa|fi|fr|he|hi|hu|id|it|ja|jp|ko|kr|nl|no|pl|pt|ro|ru|sv|th|tr|uk|vi|zh|cn)(?:[-_][a-z]{2,4})?$/i;
-const TALK = /^(?:blog|forum|forums|community|discuss|discourse|answers|status|jobs|store|shop)\./i, TALK_PATH = /^\/(?:blog|forum|community|message-id|list|news|press|careers|pricing|partners|customers|t)(?:\/|$)/i;
+const TALK = /^(?:blog|forum|forums|community|discuss|discourse|answers|status|jobs|store|shop)\./i, TALK_PATH = /^\/(?:blog|forum|community|message-id|list|news|press|careers|pricing|partners|customers|t)(?:\/|$)|\/(?:history|changelogs?|release-?notes|releases|whats-?new)(?:[\/._-]|$)/i;
 // "2.5-archived", "v4.x" and "1.x-lts" are versions too.
 const VERSION = /^(?:v?\d+(?:[.-]\d+)*(?:[.-]x)?(?:[-_][a-z]+)?|\d+x)$/i;
 
