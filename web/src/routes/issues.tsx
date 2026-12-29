@@ -45,7 +45,7 @@ function brief(r: ScoutResult, p: Pick): string {
     `## Plan\n${p.guide.map((g, i) => `${i + 1}. ${g.title} [${FROM[g.evidence]}]\n   ${g.detail.replace(/\n/g, "\n   ")}`).join("\n")}\n`,
     p.missing.length ? `## Not in the report, so ask or find out\n${p.missing.map((m) => `- ${m}`).join("\n")}\n` : "",
     r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
-    "## Rules\n- If the code changes, write a test that fails before you change it.\n- Make the smallest change that passes it.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
+    "## Rules\n- Stop once you can reproduce it. Show me the failing test and ask me, in my own words, why it happens. If I can't say, explain it and ask again before you write a fix.\n- Don't open the pull request or post any comment. I do that, and I answer the review.\n- If the code changes, write a test that fails before you change it.\n- Make the smallest change that passes it.\n- Search closed pull requests for this issue. If somebody tried, say what is different this time.\n- The files above are leads, not facts: check them.\n- Follow the project's contributing guide and its rules on AI help.",
   ].filter(Boolean).join("\n");
 }
 
@@ -110,8 +110,8 @@ function Issues() {
       <main className="pg-in">
         <header className="pg-head">
           <div>
-            <h1>Find an issue that's<br />really free to fix.</h1>
-            <p>Name a project. You get issues nobody is working on, the files to open, and the steps to a pull request.</p>
+            <h1>Find one issue.<br />Fix it well.</h1>
+            <p>Name a project. You get issues nobody is working on, the files to open, and what a maintainer needs to see to say yes.</p>
           </div>
           <Cells scene={free} still={7} className="pg-count" label={`On 16 popular projects, ${LOOKED} issues looked free and ${TAKEN} of them already had a fix waiting.`} />
         </header>
@@ -278,14 +278,16 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
 /** One issue, from "is it free" to the last step. */
 function Plan({ result, pick, why, kept }: { result: ScoutResult; pick: Pick; why: string | null; kept: ReturnType<typeof useKept> }) {
   const [copied, setCopied] = useState(false);
+  // Two at a time. More than that and maintainers end up waiting on you.
+  const mine = kept.has({ repo: result.repo, number: pick.number }), busy = kept.kept.filter((k) => k.stage < 3).length >= 2;
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   return (
     <>
       <h2><a href={pick.url} target="_blank" rel="noreferrer">{ticks(pick.title)} <span>#{pick.number}</span></a></h2>
       {why && <p className="plan-crit">{why}</p>}
       <div className="plan-do">
-        {kept.has({ repo: result.repo, number: pick.number }) ? <span className="plan-kept">On your list</span> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
-        <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy brief for my agent"}</button>
+        {mine ? <span className="plan-kept">On your list</span> : busy && pick.pickable ? <a className="pg-line plan-busy" href="#kept-h">You have two going. Finish one first</a> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
+        <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
       </div>
       <ul className="plan-why">{pick.reasons.map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}

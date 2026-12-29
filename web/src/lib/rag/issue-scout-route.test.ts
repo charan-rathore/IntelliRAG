@@ -138,6 +138,15 @@ test("an issue whose comments couldn't be fetched is left out, not treated as ha
   assert.ok(body.notes.some((n: string) => /Couldn't read the comments/.test(n)));
 });
 
+test("once GitHub's allowance is used up, it stops asking and says so, instead of offering whatever was left", async () => {
+  const calls = publicRepoWith(40, () => json({ message: "API rate limit exceeded" }, 429));
+  const response = await handleIssuesRequest(new Request("https://intellirag.example/api/issues?repo=owner/busy-repo&limit=6"));
+  const body = await response.json();
+  assert.equal(body.code, "rate_limited", JSON.stringify(body));
+  const asked = calls.filter((c) => /\/comments/.test(c.path)).length;
+  assert.ok(asked <= 14, `asked for ${asked} threads after being told to stop`);
+});
+
 const raw = (number: number, more: object = {}) => ({ number, title: `Crash ${number}`, body: "Steps to reproduce:\n1. run it\n\nTypeError: x is not a function", html_url: `https://github.com/o/r/issues/${number}`, labels: [], comments: 0, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-20T00:00:00Z", assignees: [], user: { login: "a" }, state: "open", ...more });
 const project = (name: string, issues: () => Response) => ({
   [`/repos/o/${name}`]: () => json({ private: false, visibility: "public", default_branch: "main" }),
