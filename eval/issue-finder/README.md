@@ -30,6 +30,8 @@ Both steps were developed on SymPy's 77 bugs and then run on these four projects
 
 **Ordinary words.** On 25 December 2026 the live finder sent someone to pytest's `_py/path.py` because a traceback used the words `file` and `basename`. Plain lowercase words now count only in the title or set as code. That left first place at 68 of 170 (one Django bug lost, one Sphinx bug gained) and moved one more bug into the top three.
 
+**What a form adds.** On 30 December 2026, 18 of 24 open Vite issues were given `CONTRIBUTING.md` as a file to open, and for 12 it came first, because Vite's form makes everyone tick "Read the Contributing Guidelines". Ticked boxes no longer name a file, those pages are only offered for docs issues, and `index.html` no longer points at `html.ts`. Now it's none of 24. First place on the 170 bugs is unchanged, project by project.
+
 It is still wrong first more often than right. For comparison, [the main search](../github-issues/README.md) gets 45.3% first on the same bugs with full text ranking.
 
 `right-file.mts` runs this, with the issue data from the main search's README and one `git ls-files` list per project in `/tmp/swe/<name>.files`.

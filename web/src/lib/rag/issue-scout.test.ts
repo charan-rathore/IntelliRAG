@@ -229,6 +229,20 @@ describe("locateFiles", () => {
   });
 });
 
+describe("what an issue form adds by itself", () => {
+  const FORM = "In production the CSS chunks load in the wrong order, because `manifest.json` lists them late.\nSet `sourcemap` to `true` in `index.html`.\n\n### Validations\n- [x] Follow our [Code of Conduct](https://github.com/vitejs/vite/blob/main/CODE_OF_CONDUCT.md)\n- [x] Read the [Contributing Guidelines](https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md).\n";
+  const VITE = ["CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "packages/vite/misc/true.js", "packages/vite/src/node/plugins/css.ts", "packages/vite/src/node/plugins/html.ts", "packages/vite/src/node/plugins/json.ts", "packages/vite/src/node/security.ts", "playground/css/order.js"];
+  it("doesn't take its checklist, a literal or another file's ending for a name", () => {
+    assert.deepEqual(locateFiles({ title: "CSS bundle order is incorrect", body: FORM }, VITE).map((l) => l.path), []);
+  });
+  it("still offers those pages when the pages are what's wrong", () => {
+    assert.deepEqual(locateFiles({ title: "docs: a broken link in the guide", body: "It's in `CONTRIBUTING.md`." }, VITE).map((l) => l.path), ["CONTRIBUTING.md"]);
+  });
+  it("keeps code that shares a name with one", () => {
+    assert.equal(locateFiles({ title: "The host check is skipped", body: "See `security.ts`." }, VITE)[0]?.path, "packages/vite/src/node/security.ts");
+  });
+});
+
 describe("test files", () => {
   it("recognises test paths across ecosystems", () => {
     for (const p of ["tests/test_x.py", "src/a.test.ts", "pkg/x_test.go", "__tests__/a.js", "spec/b_spec.rb"]) assert.equal(isTestPath(p), true, p);
