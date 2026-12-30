@@ -3482,28 +3482,32 @@ var kindOf2 = (path) => MADE.test(path) ? "made" : isTest(path) ? "tests" : DOCS
 var FIX = /\b(?:fix(?:es|ed)?|bug|regression|crash|hotfix)\b|:bug:|🐛/i;
 var BOT = /\bbump\b|dependabot|renovate|translation|update dependency|release|version/i;
 var LOOKED_UP = 6;
-async function readPull(repo, number, ask2) {
-  const pr = await ask2(`/repos/${repo}/pulls/${number}`), pages = Math.min(3, Math.ceil(pr.changed_files / 100));
-  const issues = closes(`${pr.title}
-${pr.body ?? ""}`, repo).slice(0, 3);
-  const [files, earlier] = await Promise.all([
-    Promise.all(Array.from({ length: pages }, (_, i) => ask2(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${i + 1}`))).then((p) => p.flat()),
+async function readChange(o, files, ask2) {
+  const { said, by, at, base, ...pull } = o, { repo, number } = o, issues = closes(said, repo).slice(0, 3);
+  const [read, earlier] = await Promise.all([
+    files,
     Promise.all(issues.map(async (issue) => {
       const { items } = await ask2(`/search/issues?per_page=50&sort=created&q=${encodeURIComponent(`repo:${repo} is:pr ${issue} in:body,title`)}`);
-      return items.filter((p) => p.number !== number && p.user?.login !== pr.user?.login && p.created_at < pr.created_at && closes(`${p.title}
+      return items.filter((p) => p.number !== number && p.user?.login !== by && p.created_at < at && closes(`${p.title}
 ${p.body ?? ""}`, repo).includes(issue)).map((p) => ({ number: p.number, issue, url: p.html_url, state: p.pull_request?.merged_at ? "merged" : p.state }));
     })).then((all) => [...new Map(all.flat().map((e) => [e.number, e])).values()].sort((a, b) => b.number - a.number)).catch(() => null)
   ]);
   const lines = { code: 0, tests: 0, docs: 0, made: 0 };
-  for (const f of files) lines[kindOf2(f.filename)] += f.additions + f.deletions;
-  const code = files.filter((f) => f.status !== "added" && f.status !== "removed" && kindOf2(f.filename) === "code");
-  const since = new Date(Date.parse(pr.created_at) - 5 * 365 * 864e5).toISOString();
+  for (const f of read) lines[kindOf2(f.filename)] += f.additions + f.deletions;
+  const code = read.filter((f) => f.status !== "added" && f.status !== "removed" && kindOf2(f.filename) === "code");
+  const since = new Date(Date.parse(at) - 5 * 365 * 864e5).toISOString();
   const first = code.length < 3 ? [] : (await Promise.all([...code].sort((a, b) => b.additions + b.deletions - a.additions - a.deletions).slice(0, LOOKED_UP).map(async (f) => {
-    const log = await ask2(`/repos/${repo}/commits?${new URLSearchParams({ sha: pr.base.sha, path: f.previous_filename ?? f.filename, since, per_page: "100" })}`).catch(() => []);
-    const said = log.map((c) => c.commit.message.split("\n")[0]);
-    return { path: f.filename, changes: said.length, fixes: said.filter((s) => FIX.test(s) && !BOT.test(s)).length };
+    const log = await ask2(`/repos/${repo}/commits?${new URLSearchParams({ sha: base, path: f.previous_filename ?? f.filename, since, per_page: "100" })}`).catch(() => []);
+    const said2 = log.map((c) => c.commit.message.split("\n")[0]);
+    return { path: f.filename, changes: said2.length, fixes: said2.filter((s) => FIX.test(s) && !BOT.test(s)).length };
   }))).filter((f) => f.fixes > 0).sort((a, b) => b.changes + 2 * b.fixes - (a.changes + 2 * a.fixes) || (a.path < b.path ? -1 : 1));
-  return { repo, number, title: pr.title, url: pr.html_url, state: pr.merged_at ? "merged" : pr.state, head: pr.head.sha, files: pr.changed_files, unread: pr.changed_files - files.filter((f) => f.patch || !familyOf(f.filename)).length, lines, issues, earlier, first, asked: asked(files), touched: files.map((f) => f.filename) };
+  return { ...pull, unread: pull.files - read.filter((f) => f.patch || !familyOf(f.filename)).length, lines, issues, earlier, first, asked: asked(read), touched: read.map((f) => f.filename) };
+}
+async function readPull(repo, number, ask2) {
+  const pr = await ask2(`/repos/${repo}/pulls/${number}`), pages = Math.min(3, Math.ceil(pr.changed_files / 100));
+  const files = Promise.all(Array.from({ length: pages }, (_, i) => ask2(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${i + 1}`))).then((p) => p.flat());
+  return readChange({ repo, number, title: pr.title, url: pr.html_url, state: pr.merged_at ? "merged" : pr.state, head: pr.head.sha, files: pr.changed_files, said: `${pr.title}
+${pr.body ?? ""}`, by: pr.user?.login, at: pr.created_at, base: pr.base.sha }, files, ask2);
 }
 var times = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 function questions(r) {
