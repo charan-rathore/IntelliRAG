@@ -79,6 +79,11 @@ test("a branch can be checked before it's a pull request", async () => {
   assert.equal(openWith(r, "x".repeat(9000)), null);
   await assert.rejects(readPushed({ repo: "me/lib", branch: "fix" }, gh([])), NothingNew);
 });
+test("one forgotten call is asked about as one call", () => {
+  const left = (count: number) => questions({ ...REVIEW_EXAMPLE, earlier: [], issues: [], around: { ...REVIEW_EXAMPLE.around!, twins: [], left: [{ name: "f", family: "js", how: "changed", path: "a.ts", was: "f(a)", now: "f(a, b)", count, files: 1, places: [{ path: "b.ts", line: 5, text: "f(1)" }] }] } })[0]!;
+  assert.match(left(1), /Does the call in `b\.ts:5` still work\?/);
+  assert.match(left(2), /Do the 2 calls outside/);
+});
 test("the server takes names and nothing else", async () => {
   const post = (body: object) => handleReviewRequest(new Request("http://x/api/review", { method: "POST", body: JSON.stringify(body) }));
   for (const bad of [{}, { repo: "a/b", head: "main", asked: [], touched: [] }, { repo: "a/b", head: "a".repeat(40), asked: [{ name: "a|b", family: "py", how: "gone", path: "x" }], touched: [] }]) assert.equal((await post(bad)).status, 400);
