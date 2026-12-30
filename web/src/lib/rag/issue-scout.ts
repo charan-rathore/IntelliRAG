@@ -855,8 +855,8 @@ export function buildGuide(scored: ScoredIssue, leads: FileLead[], files: string
 
   steps.push(
     testCommand
-      ? { title: "Get the tests running first", detail: `Clone the repo and run \`${testCommand}\` before changing anything, so you know what "green" looks like.`, evidence: "repo" }
-      : { title: "Get the tests running first", detail: "Clone the repo and find how its tests run (CONTRIBUTING.md, the CI workflow, or package scripts). Nothing in the files fetched says the command.", evidence: "missing" },
+      ? { title: "Get the tests running first", detail: `Copy the project to your computer (\`git clone\`) and run \`${testCommand}\` before changing anything. If a test fails now, it isn't because of you.`, evidence: "repo" }
+      : { title: "Get the tests running first", detail: "Copy the project to your computer (`git clone`) and find how its tests run (CONTRIBUTING.md, the CI workflow, or package scripts). Nothing in the files fetched says the command.", evidence: "missing" },
   );
 
   if (features.kind === "feature") {

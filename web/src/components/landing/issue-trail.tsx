@@ -158,7 +158,7 @@ export function IssueTrail() {
           </div>
           <form className="it-try" action="/issues" method="get">
             <label htmlFor="it-repo">Now a repo you want to help with</label>
-            <span><input id="it-repo" name="repo" required placeholder="owner/name" autoComplete="off" spellCheck={false} pattern="(https?://github\.com/)?[^\/\s]+/[^\/\s]+.*" title="owner/name, or a github.com link" /><button type="submit">Find an issue</button></span>
+            <span><input id="it-repo" name="repo" required placeholder="owner/name" autoComplete="off" spellCheck={false} /><button type="submit">Find an issue</button></span>
           </form>
         </div>
       </div>
