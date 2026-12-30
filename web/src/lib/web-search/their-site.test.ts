@@ -43,6 +43,13 @@ describe("which of their pages", () => {
   it("compares versions of one page, not a versioned page with some other page", () => {
     assert.equal(read([hit("https://x.dev/docs/4.x/imports", 0.76), hit("https://x.dev/docs/bridge", 0.7)])[0], "https://x.dev/docs/4.x/imports");
   });
+  it("knows a page called next from the docs for the next version", () => {
+    assert.deepEqual(read([hit("https://x.dev/docs/iterators/next", 0.95), hit("https://x.dev/docs/iterators", 0.6)]), ["https://x.dev/docs/iterators/next", "https://x.dev/docs/iterators"]);
+  });
+  it("reads only the newest front page of the docs", () => {
+    assert.deepEqual(read([hit("https://x.dev/docs/4.x/", 0.95), hit("https://x.dev/docs/5.x/", 0.8), hit("https://x.dev/docs/install", 0.7)]), ["https://x.dev/docs/5.x", "https://x.dev/docs/install"]);
+    assert.deepEqual(read([hit("https://x.dev/docs/next", 0.95), hit("https://x.dev/docs/latest", 0.8)]), ["https://x.dev/docs/latest"]);
+  });
   it("opens the page itself, not the source it was built from", () => {
     assert.equal(tidy("https://x.dev/en/stable/_sources/guide/beat.rst.txt"), "https://x.dev/en/stable/guide/beat.html");
     assert.equal(tidy("https://x.dev/raw/docs/4.x/imports.md"), "https://x.dev/docs/4.x/imports");
@@ -102,6 +109,14 @@ describe("the line on their page", () => {
     const long = [...Array.from({ length: 16 }, (_, i) => `open file ${i}`), "verify webhook signature"].join("\n");
     const a = answerFrom([{ ...page([long, "Verify the signature of a webhook with its secret."]), text: `# Setup\n\n\`\`\`\n${long}\n\`\`\`\n\n# Security\n\nVerify the signature of a webhook with its secret.` }], "How do I verify a webhook signature?")!;
     assert.equal(a.quote, "Verify the signature of a webhook with its secret."); assert.equal(a.close, false);
+  });
+  it("isn't an answer because the page's title sounds like the question", () => {
+    const a = answerFrom([{ url: "https://x.dev/docs/windows", title: "Windows installation", text: "# Support\n\nPlease visit the community forum for further assistance.", passages: ["Please visit the community forum for further assistance."] }], "How does Windows installation work?")!;
+    assert.equal(a.close, true);
+  });
+  it("keeps empty lines that are part of a short example", () => {
+    const code = 'message = """first\n\nlast"""\n\nprint(message)';
+    assert.equal(answerFrom([{ ...page(["Print a message:"]), text: `# Printing\n\nPrint a message:\n\n\`\`\`\n${code}\n\`\`\`` }], "How do I print a message?")!.code, code);
   });
   it("is only ever text that is on the page", () => {
     assert.equal(answerFrom([page(["You can stop any task by pressing the red button in the corner."])], "How do I stop a task?"), null);

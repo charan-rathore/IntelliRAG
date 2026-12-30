@@ -38,16 +38,18 @@ export function versionOf(url: string): string | null {
   const at = partsOf(url).find((p) => VERSION.test(p) && /\d/.test(p));
   return at ? at.replace(/^release-/i, "").replace(/[-_][a-z]+$/i, "").replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
 }
+/** "next" ends an address as a page's own name in /docs/iterators/next, and as a version in /docs/next. */
+const isName = (at: number, last: number) => at === last && at > 1;
 /** The released docs first, then the ones being written, then numbers from high to low. */
 const newness = (url: string) => {
-  const v = versionOf(url); if (v === null) return partsOf(url).some((p) => UNRELEASED.test(p)) ? 1e9 : Infinity;
+  const v = versionOf(url); if (v === null) return partsOf(url).some((p, n, all) => UNRELEASED.test(p) && !isName(n - 2, all.length - 2)) ? 1e9 : Infinity;
   return v.replace(/^v/i, "").split(/[.-]/).slice(0, 2).reduce((n, p, i) => n + (Number.parseInt(p, 10) || 0) / 1000 ** i, 0);
 };
 /** The same for every version of one page. */
 const pageOf = (url: string) => {
-  const u = new URL(url), label = (p: string) => (VERSION.test(p) && /\d/.test(p)) || CURRENT.test(p) || UNRELEASED.test(p) || /^en(?:[-_]us)?$/i.test(p);
+  const u = new URL(url), label = (p: string, named = false) => (VERSION.test(p) && /\d/.test(p)) || (!named && (CURRENT.test(p) || UNRELEASED.test(p))) || /^en(?:[-_]us)?$/i.test(p);
   const host = u.hostname.replace(/^www\./, "").split(".");
-  return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter((p) => p && !label(p)).join("/")}`.toLowerCase();
+  return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter(Boolean).filter((p, n, all) => !label(p, isName(n, all.length - 1))).join("/")}`.toLowerCase();
 };
 /** Where projects keep their docs. The rest of a site is often what users uploaded: plugins, templates, packages. */
 const DOCS = /^(?:docs?|documentation|developers?|manual|reference|learn|guides?|help|support|wiki)$/i;
@@ -114,8 +116,8 @@ export function blocksOf(markdown: string): Block[] {
 
 /** Long examples are cut to the part the question is about. A comment often names it: "# Restart a deployment". */
 function trimmed(code: string, asked: Set<string>): string {
-  // Some pages come back with an empty line after every line of code.
-  const all = code.split("\n"), full = all.filter((l) => l.trim()), lines = full.length * 2 <= all.length + 1 ? full : all; if (lines.length <= 14) return lines.join("\n");
+  // Some pages come back with an empty line after every line of code. A short example may have its own, so it's left alone.
+  const all = code.split("\n"), spaced = all.length > 10 && all.every((l, n) => n % 2 === 0 || !l.trim()), lines = spaced ? all.filter((_, n) => n % 2 === 0) : all; if (lines.length <= 14) return lines.join("\n");
   const about = lines.map((l) => (/^\s*(?:#|\/\/|--)/.test(l) ? contentTokens(l).filter((t) => asked.has(t)).length : 0)), best = about.indexOf(Math.max(...about));
   if (!about[best]) return lines.slice(0, 14).join("\n");
   let end = best + 1; while (end < lines.length && end - best < 10 && (lines[end]!.trim() || end === best + 1) && !(end > best + 1 && /^\s*(?:#|\/\/|--)/.test(lines[end]!))) end++;
@@ -160,8 +162,10 @@ export function answerFrom(pages: Page[], question: string, project = ""): SiteA
   // "This will turn it off" is about the example above it.
   const above = !b.code && /^(?:this|that)\b/i.test(b.text) ? same(blocks[at - 1]) : undefined, code = b.code ? b : above?.code ? above : [blocks[at + 1], blocks[at + 2]].map(same).find((o) => o?.code);
   const quote = prose ? short(prose.text) : "";
-  const example = code ? trimmed(code.text, wanted) : null, has = new Set(contentTokens(`${page.title} ${b.heading} ${quote} ${example ?? ""}`)), shared = [...asked].filter((t) => has.has(t)).length;
-  return { close: shared * 2 <= asked.length, heading: b.heading || null, quote: quote || null, code: example, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
+  const example = code ? trimmed(code.text, wanted) : null, count = (text: string) => { const has = new Set(contentTokens(text)); return asked.filter((t) => has.has(t)).length; };
+  // The page's title can add a word, "Elasticsearch", but the line has to bring its own.
+  const alone = count(`${b.heading} ${quote} ${example ?? ""}`), shared = count(`${page.title} ${b.heading} ${quote} ${example ?? ""}`);
+  return { close: shared * 2 <= asked.length || alone * 2 < asked.length, heading: b.heading || null, quote: quote || null, code: example, title: page.title, url: page.url, link: linkTo(page.url, quote || b.heading), version: versionOf(page.url) };
 }
 /** One or two sentences. The rest is a click away, highlighted. */
 const short = (t: string) => { if (t.length <= 320) return t; const cut = t.slice(0, 320), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? ")); return end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`; };
