@@ -28,10 +28,13 @@ const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONT
 /** Instructions to coding agents are about working on the code, in the voice of a manual. */
 const SKIP = /^(?:external[\w-]*|extern|deps|subprojects|submodules)\/|(?:^|\/)\.(?!github\/)[\w-]+\/|^\.github\/(?:skills|agents|instructions|prompts|chatmodes|copilot[\w-]*)|(?:^|\/)(?:claude|gemini|skill)\.md$|(?:^|\/)test[-_]?suites?\/|(?:^|\/)(?:node_modules|bower_components|vendor|vendored|(?:3rd|third)[-_]?part(?:y|ies)|fixtures?|__tests__|tests?|test-data|testdata|snapshots?|blog|templates?|template-[\w-]+|create-[\w-]+|i18n|locales?|translations?|_?archived?|requirements|announce(?:ments)?|releases?|release[-_]notes|whats?[-_]?new|news|newsfragments|changelogs?|changes)(?:\/|$)|(?:^|\/)(?:pull_request_template|issue_template|commit-convention|security|code[-_]of[-_]conduct|changes|changelog|history|news|releases?|release-notes|authors|contributors|codeowners|license|licence|copying|notice|third[-_]party.*|requirements.*|release[-_.]?\d.*|change[-_]?logs?[-_].*|whats?[-_]?new.*|robots|cmakelists|humans|backers|sponsors)\.[a-z]+$|(?:^|\/)(?:docs?\/)?(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|nl|cs)(?:[-_][a-z]{2,4})?\/|\.(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|cn)(?:[-_][a-z]{2,4})?\.md$|readme[-_.](?!md)[a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
 
+/** A folder or file ending named like a locale (pt-BR, ckb_IR, zh-Hans) holds the same pages in another language. English ones are the originals. */
+const LOCALE = /(?:^|[/._-])(?!en[-_])[a-z]{2,3}[-_](?:[A-Z]{2}|Han[st])(?=[/.]|$)/;
+
 /** What to read, most useful first. */
 export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] { return docsOf(files).now; }
 function docsOf(files: Array<{ path: string; size?: number }>): { now: string[]; older: Older[] } {
-  const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
+  const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && !LOCALE.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
   const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
   return { now: now.sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || a.localeCompare(b)), older };
 }
