@@ -638,14 +638,22 @@ function moduleFile(path: string, files: string[]): string | null {
   for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
   return null;
 }
+/** Boxes an issue form makes everyone tick, "- [x] Read the Contributing Guidelines". The reporter didn't write them, so they name nothing. */
+const TICKED = /^\s*[-*]\s+\[[ xX]\]\s.*$/gm;
+/** Pages about taking part. Reports link them, and a bug is never in one. */
+const HOUSE_RULES = /(^|\/)(?:contributing|code_of_conduct|security|support|governance|licen[cs]e|issue_template|pull_request_template)[^/]*\.(?:mdx?|rst|txt|adoc|ya?ml)$/i;
+/** `true` and `string` are in every report, and say nothing about a file that happens to be called true.js. */
+const LITERAL = new Set(["true", "false", "null", "none", "undefined", "this", "self", "string", "number", "boolean", "object"]);
+/** `index.html` is a file, not something called "html". */
+const FILE_NAME = /^\.?[\w-]+\.(?:html?|json|css|scss|less|svg|png|md|ya?ml|toml|lock|txt|vue|svelte|[cm]?[jt]sx?|py|rs|go|rb|java|php)$/i;
 const sets = new WeakMap<string[], Set<string>>();
 const fileSet = (files: string[]) => { let s = sets.get(files); if (!s) sets.set(files, (s = new Set(files))); return s; };
 
 export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels?: string[] }, files: string[], limit = 5, project = ""): FileLead[] {
-  const title = plainTitle(issue.title), text = `${title}\n${issue.body ?? ""}`;
-  const leads = new Map<string, FileLead>();
+  const title = plainTitle(issue.title), text = `${title}\n${(issue.body ?? "").replace(TICKED, "")}`;
+  const leads = new Map<string, FileLead>(), aboutPages = issueKind({ title: issue.title, labels: issue.labels ?? [] }) === "docs";
   const add = (lead: FileLead) => {
-    if (!leads.has(lead.path)) leads.set(lead.path, lead);
+    if (!leads.has(lead.path) && (aboutPages || !HOUSE_RULES.test(lead.path))) leads.set(lead.path, lead);
   };
 
   for (const re of TRACE_PATH) {
@@ -685,7 +693,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels
   // Symbols in backticks (`useQuery`, `Client.close`) → files whose basename matches.
   for (const m of text.matchAll(/`([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)?)\(?\)?`/g)) {
     const sym = m[1]!.split(".").pop()!.toLowerCase();
-    if (sym.length < 4) continue;
+    if (sym.length < 4 || LITERAL.has(sym) || FILE_NAME.test(m[1]!)) continue;
     const match = files.filter((f) => {
       const base = f.split("/").pop()!.replace(/\.\w+$/, "").toLowerCase().replace(/[-_]/g, "");
       return base === sym.replace(/[-_]/g, "") && !isTestPath(f);
@@ -707,7 +715,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels
     // The title goes in as written: search() stems it itself, and stemming twice loses words ("settings" → "setting" → "sett").
     const hits = index.search(title, limit * 3);
     const pages = hits.filter((h) => isDocPath(h.id)), code = hits.filter((h) => !isDocPath(h.id));
-    for (const hit of issueKind({ title: issue.title, labels: issue.labels ?? [] }) === "docs" ? [...pages, ...code] : [...code, ...pages]) {
+    for (const hit of aboutPages ? [...pages, ...code] : [...code, ...pages]) {
       const base = hit.id.split("/").pop()!.replace(/\.\w+$/, "");
       const baseTerms = contentTokens(base.replace(/[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
       const shared = baseTerms.filter((t) => titleTerms.has(t) && t.length >= 4);
@@ -752,7 +760,7 @@ export function leadsFromCode(issue: Pick<ScoutIssue, "title" | "body">, leads: 
 
 /** Files a fix is written in. Layouts, icons, fixtures and lock files share words with a title but are never where the bug is. */
 export function isCodePath(path: string): boolean {
-  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
+  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
 }
 
 export function isDocPath(path: string): boolean {
