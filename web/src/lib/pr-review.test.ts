@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { asked, breaks, params, RepoReader, type PullFile } from "./pr-review";
-import { closes, kindOf, pullFrom, questions, readPull, type Review } from "./pr-review-run";
+import { closes, kindOf, NothingNew, openWith, pullFrom, pushedFrom, questions, readPull, readPushed, type Review } from "./pr-review-run";
 import { handleReviewRequest } from "./pr-review.server";
 import { REVIEW_EXAMPLE } from "./review-example";
 
@@ -62,6 +62,22 @@ test("GitHub refusing to search is not the same as nobody trying", async () => {
   assert.deepEqual(r.earlier?.map((e) => e.number), [3]);
   assert.deepEqual(questions({ ...r, around: null }), ["#3 tried this before. What's different this time?", "Is there a test that fails without this change?"]);
   assert.equal((await readPull("a/b", 9, gh(() => { throw new Error("403"); }))).earlier, null);
+});
+test("a branch can be checked before it's a pull request", async () => {
+  assert.deepEqual(pushedFrom("https://github.com/me/lib/pull/new/fix/the-bug"), { repo: "me/lib", branch: "fix/the-bug" });
+  assert.deepEqual(pushedFrom("https://github.com/a/lib/compare/main...me:lib:fix/the-bug?expand=1"), { repo: "a/lib", base: "main", owner: "me", name: "lib", branch: "fix/the-bug" });
+  assert.deepEqual(pushedFrom("github.com/a/lib/compare/fix"), { repo: "a/lib", branch: "fix" });
+  for (const t of ["https://github.com/a/b/pull/12", "a/b", "me"]) assert.equal(pushedFrom(t), null);
+  assert.equal(pullFrom("https://github.com/me/lib/pull/new/fix"), null);
+  const seen: string[] = [], changed = [file("src/x.ts", "-export function old(a) {")];
+  const gh = (files: PullFile[]) => async <T,>(path: string) => { seen.push(path); return (path === "/repos/me/lib" ? { full_name: "me/lib", name: "lib", default_branch: "stale", owner: { login: "me" }, parent: { full_name: "a/lib", default_branch: "main" } } : path.includes("/compare/") ? { files, merge_base_commit: { sha: "b" }, commits: [{ sha: "h", commit: { message: "Fix the crash\n\nFixes #7" } }, { sha: "m", commit: { message: "Merge branch 'main'" } }] } : { items: [{ number: 3, html_url: "", state: "closed", created_at: "2020", title: "Fix #7", body: "", user: { login: "x" } }, { number: 4, html_url: "", state: "open", created_at: "2020", title: "Fix #7", body: "", user: { login: "me" } }] }) as T; };
+  const r = await readPushed({ repo: "me/lib", branch: "fix/the-bug" }, gh(changed));
+  // Compared with the project it was copied from, not with the copy's own old main.
+  assert.ok(seen.includes("/repos/a/lib/compare/main...me:lib:fix%2Fthe-bug?per_page=100"));
+  assert.deepEqual([r.repo, r.from, r.head, r.state, r.title, r.issues, r.earlier?.map((e) => e.number)], ["a/lib", "me/lib", "m", "not open yet", "Fix the crash", [7], [3]]);
+  assert.equal(new URL(openWith(r, "a & b\n#7")!).searchParams.get("body"), "a & b\n#7");
+  assert.equal(openWith(r, "x".repeat(9000)), null);
+  await assert.rejects(readPushed({ repo: "me/lib", branch: "fix" }, gh([])), NothingNew);
 });
 test("the server takes names and nothing else", async () => {
   const post = (body: object) => handleReviewRequest(new Request("http://x/api/review", { method: "POST", body: JSON.stringify(body) }));
