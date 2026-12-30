@@ -38,16 +38,18 @@ export function versionOf(url: string): string | null {
   const at = partsOf(url).find((p) => VERSION.test(p) && /\d/.test(p));
   return at ? at.replace(/^release-/i, "").replace(/[-_][a-z]+$/i, "").replace(/^v(\d+)-(\d+)$/i, "v$1.$2") : null;
 }
+/** "next" ends an address as a page's own name in /docs/iterators/next, and as a version in /docs/next. */
+const isName = (at: number, last: number) => at === last && at > 1;
 /** The released docs first, then the ones being written, then numbers from high to low. */
 const newness = (url: string) => {
-  const v = versionOf(url); if (v === null) return partsOf(url).slice(0, -1).some((p) => UNRELEASED.test(p)) ? 1e9 : Infinity;
+  const v = versionOf(url); if (v === null) return partsOf(url).some((p, n, all) => UNRELEASED.test(p) && !isName(n - 2, all.length - 2)) ? 1e9 : Infinity;
   return v.replace(/^v/i, "").split(/[.-]/).slice(0, 2).reduce((n, p, i) => n + (Number.parseInt(p, 10) || 0) / 1000 ** i, 0);
 };
-/** The same for every version of one page. The last part is the page's own name, even when it's "next". */
+/** The same for every version of one page. */
 const pageOf = (url: string) => {
-  const u = new URL(url), label = (p: string) => (VERSION.test(p) && /\d/.test(p)) || CURRENT.test(p) || UNRELEASED.test(p) || /^en(?:[-_]us)?$/i.test(p);
+  const u = new URL(url), label = (p: string, named = false) => (VERSION.test(p) && /\d/.test(p)) || (!named && (CURRENT.test(p) || UNRELEASED.test(p))) || /^en(?:[-_]us)?$/i.test(p);
   const host = u.hostname.replace(/^www\./, "").split(".");
-  return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter(Boolean).filter((p, n, all) => n === all.length - 1 || !label(p)).join("/")}`.toLowerCase();
+  return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter(Boolean).filter((p, n, all) => !label(p, isName(n, all.length - 1))).join("/")}`.toLowerCase();
 };
 /** Where projects keep their docs. The rest of a site is often what users uploaded: plugins, templates, packages. */
 const DOCS = /^(?:docs?|documentation|developers?|manual|reference|learn|guides?|help|support|wiki)$/i;

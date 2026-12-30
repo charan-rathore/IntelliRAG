@@ -46,6 +46,10 @@ describe("which of their pages", () => {
   it("knows a page called next from the docs for the next version", () => {
     assert.deepEqual(read([hit("https://x.dev/docs/iterators/next", 0.95), hit("https://x.dev/docs/iterators", 0.6)]), ["https://x.dev/docs/iterators/next", "https://x.dev/docs/iterators"]);
   });
+  it("reads only the newest front page of the docs", () => {
+    assert.deepEqual(read([hit("https://x.dev/docs/4.x/", 0.95), hit("https://x.dev/docs/5.x/", 0.8), hit("https://x.dev/docs/install", 0.7)]), ["https://x.dev/docs/5.x", "https://x.dev/docs/install"]);
+    assert.deepEqual(read([hit("https://x.dev/docs/next", 0.95), hit("https://x.dev/docs/latest", 0.8)]), ["https://x.dev/docs/latest"]);
+  });
   it("opens the page itself, not the source it was built from", () => {
     assert.equal(tidy("https://x.dev/en/stable/_sources/guide/beat.rst.txt"), "https://x.dev/en/stable/guide/beat.html");
     assert.equal(tidy("https://x.dev/raw/docs/4.x/imports.md"), "https://x.dev/docs/4.x/imports");
