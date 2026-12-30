@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { ReviewMap } from "@/components/review-map";
 import { Branch, happen } from "@/components/landing/squares/branch";
 import { ReadingFiles } from "@/components/reading";
+import { SayFirst } from "@/components/say-first";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
@@ -99,8 +100,9 @@ function ReviewPage() {
           </div>
         </section>
         <section className="how" aria-labelledby="how-h">
-          <h2 id="how-h">What it won't say</h2>
+          <h2 id="how-h">What it won't do</h2>
           <div>
+            <p><b>Write your answers.</b> It checks that they name the code you changed and say what you ran. A guess that does both gets through, so the review still counts.</p>
             <p><b>Whether AI wrote it.</b> We measured 2,069 pull requests. Long text, emoji and em dashes turn up in good work about as often. <a href={`${REPO}/tree/main/eval/slop#readme`}>The numbers</a></p>
             <p><b>Anything about the author.</b> Not their account, their history or their country. A newcomer gets the same four checks as you.</p>
             <p><b>That it's good.</b> It finds what a diff can't show. Whether the idea is right is still yours to judge. <a href={`${REPO}/tree/main/eval/pull-review#readme`}>How often it's wrong</a></p>
@@ -177,6 +179,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
           : <p>{r.around || !reads ? "Nothing to ask from these checks. Read it for what it does." : "Nothing to ask from the checks that ran."}</p>}
         {r.unread > 0 && <small>GitHub didn't show the changes in {r.unread} {r.unread === 1 ? "file" : "files"}, so {r.unread === 1 ? "it wasn't" : "they weren't"} checked.</small>}
       </footer>
+      {(example || r.state === "open") && <SayFirst r={r} />}
     </article>
   );
 }
