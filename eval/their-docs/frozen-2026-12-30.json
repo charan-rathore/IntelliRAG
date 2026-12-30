@@ -1,0 +1,481 @@
+[
+ {
+  "repo": "traefik/traefik",
+  "site": "traefik.io",
+  "question": "How to set idle timeout between the client and Traefik",
+  "from": "https://github.com/traefik/traefik/issues/11038",
+  "siteAnswers": true,
+  "line": "transport.respondingTimeouts.idleTimeout: how long an idle keep-alive connection stays open",
+  "page": "https://doc.traefik.io/traefik/reference/install-configuration/entrypoints",
+  "must": "respondingTimeouts[\\s\\S]*idleTimeout|idleTimeout[\\s\\S]*(maximum|idle)",
+  "bestScore": 0.78,
+  "read": [
+   "https://doc.traefik.io/traefik/v2.5/routing/entrypoints",
+   "https://doc.traefik.io/traefik-hub/api-gateway/reference/install/providers/ref-provider-multicluster"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "go-gorm/gorm",
+  "site": "gorm.io",
+  "question": "How to dynamically create table names",
+  "from": "https://github.com/go-gorm/gorm/issues/7549",
+  "siteAnswers": true,
+  "line": "TableName doesn't allow a dynamic name; use Scopes (or db.Table)",
+  "page": "https://gorm.io/docs/conventions.html",
+  "must": "Scopes|\\.Table\\(",
+  "bestScore": 0.68,
+  "read": [
+   "https://gorm.io/gen/database_to_structs.html",
+   "https://gorm.io/gen/sql_annotation.html"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "site": "scrapy.org",
+  "question": "How to append a middleware in specific spider along with the ones set in settings.py",
+  "from": "https://github.com/scrapy/scrapy/issues/6496",
+  "siteAnswers": true,
+  "line": "Set SPIDER_MIDDLEWARES or DOWNLOADER_MIDDLEWARES in the spider's custom_settings (or update_settings)",
+  "page": "https://docs.scrapy.org/en/latest/topics/settings.html",
+  "must": "custom_settings|update_settings",
+  "bestScore": 0.53,
+  "read": [
+   "https://docs.scrapy.org/en/latest/topics/spider-middleware.html"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": false,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "squidfunk/mkdocs-material",
+  "site": "squidfunk.github.io",
+  "question": "How to add Toggle line selection in code blocks?",
+  "from": "https://github.com/squidfunk/mkdocs-material/issues/7483",
+  "siteAnswers": true,
+  "line": "Code selection button: the content.code.select feature, or { .select } on one block",
+  "page": "https://squidfunk.github.io/mkdocs-material/reference/code-blocks",
+  "must": "content\\.code\\.select|\\.select\\b|allow for the selection of line ranges",
+  "bestScore": 0.44,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "squidfunk/mkdocs-material",
+  "site": "squidfunk.github.io",
+  "question": "How to use meilisearch, is there a plugin?",
+  "from": "https://github.com/squidfunk/mkdocs-material/issues/1931",
+  "siteAnswers": false,
+  "line": "Only the built-in lunr search is documented",
+  "bestScore": 0.56,
+  "read": [
+   "https://squidfunk.github.io/mkdocs-material/plugins/search"
+  ],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "pola-rs/polars",
+  "site": "docs.polars.io",
+  "question": "How to convert pandas filter to polars?",
+  "from": "https://github.com/pola-rs/polars/issues/12429",
+  "siteAnswers": true,
+  "line": "\"in Polars you use the .filter method\": df.filter(pl.col(\"a\") < 10)",
+  "page": "https://docs.polars.io/user-guide/migration/pandas",
+  "must": "\\.filter\\(",
+  "bestScore": 0.72,
+  "read": [
+   "https://docs.polars.io/user-guide/migration/pandas",
+   "https://docs.polars.io/py-polars/html/reference/dataframe/api/polars.DataFrame.filter.html"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "wrong line",
+  "withModel": "right page, line not enough",
+  "note": "the pattern said right; read by eye, the line is about empty rows, not how to convert a filter"
+ },
+ {
+  "repo": "pola-rs/polars",
+  "site": "docs.polars.io",
+  "question": "How to read sam file by polars?",
+  "from": "https://github.com/pola-rs/polars/issues/17953",
+  "siteAnswers": false,
+  "line": "No SAM reader is documented",
+  "bestScore": 0.47,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "fastapi/typer",
+  "site": "typer.tiangolo.com",
+  "question": "How to display commands grouped by category when running using `--help` argument",
+  "from": "https://github.com/fastapi/typer/issues/514",
+  "siteAnswers": true,
+  "line": "Pass rich_help_panel to @app.command()",
+  "page": "https://typer.tiangolo.com/tutorial/commands/help/",
+  "must": "rich_help_panel",
+  "bestScore": 0.51,
+  "read": [
+   "https://typer.tiangolo.com/tutorial/commands"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "helix-editor/helix",
+  "site": "helix-editor.com",
+  "question": "How to map space a a to \"scroll_up\"",
+  "from": "https://github.com/helix-editor/helix/issues/11188",
+  "siteAnswers": true,
+  "line": "Minor modes: nest the keys, [keys.normal.space.a] a = \"scroll_up\"",
+  "page": "https://docs.helix-editor.com/remapping.html",
+  "must": "keys\\.\\w+\\.\\w+|nesting definitions|= \\{",
+  "bestScore": 0.39,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "helix-editor/helix",
+  "site": "helix-editor.com",
+  "question": "How to prevent repeated use hjkl",
+  "from": "https://github.com/helix-editor/helix/issues/12632",
+  "siteAnswers": false,
+  "line": "Nothing limits repeated hjkl",
+  "bestScore": 0.37,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "starship/starship",
+  "site": "starship.rs",
+  "question": "How to remove ~ sign from prompt",
+  "from": "https://github.com/starship/starship/issues/2972",
+  "siteAnswers": true,
+  "line": "directory module, home_symbol",
+  "page": "https://starship.rs/config",
+  "must": "home_symbol",
+  "bestScore": 0.46,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": false,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "nushell/nushell",
+  "site": "nushell.sh",
+  "question": "How to escape spaces?",
+  "from": "https://github.com/nushell/nushell/issues/14010",
+  "siteAnswers": true,
+  "line": "Quote it: \"Quote a string to keep its spaces inside one argument\"; backticks for paths and bare strings with spaces",
+  "page": "https://www.nushell.sh/book/working_with_strings.html",
+  "must": "Quote a string to keep its spaces|[Bb]acktick[\\s\\S]*(space|whitespace)|(space|whitespace)[\\s\\S]*([Bb]acktick|quot)",
+  "bestScore": 0.67,
+  "read": [
+   "https://www.nushell.sh/commands/docs/to_xml.html",
+   "https://www.nushell.sh/commands/docs/polars_selector_alpha.html"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "nushell/nushell",
+  "site": "nushell.sh",
+  "question": "How to make flux command good output to markdown",
+  "from": "https://github.com/nushell/nushell/issues/12631",
+  "siteAnswers": false,
+  "line": "flux is another program; not mentioned",
+  "bestScore": 0.5,
+  "read": [
+   "https://www.nushell.sh/commands/docs/to_md.html"
+  ],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "meilisearch/meilisearch",
+  "site": "meilisearch.com",
+  "question": "How to limit semantic search to relevant results only?",
+  "from": "https://github.com/meilisearch/meilisearch/issues/5952",
+  "siteAnswers": true,
+  "line": "rankingScoreThreshold leaves out results below a score",
+  "page": "https://www.meilisearch.com/blog/meilisearch-1-9",
+  "must": "rankingScoreThreshold|ranking_score_threshold|[Rr]anking score threshold|relevancy threshold",
+  "bestScore": 0.75,
+  "read": [
+   "https://meilisearch.com/docs/guides/improve_relevancy_large_documents",
+   "https://www.meilisearch.com/docs/capabilities/conversational_search/how_to/optimize_chat_prompts"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "axios/axios",
+  "site": "axios-http.com",
+  "question": "how to set global paramsSerializer?",
+  "from": "https://github.com/axios/axios/issues/5217",
+  "siteAnswers": true,
+  "line": "Config defaults apply to every request: axios.defaults.<option>, or axios.create({ paramsSerializer })",
+  "page": "https://axios-http.com/docs/config_defaults",
+  "must": "defaults[\\s\\S]*(every request|paramsSerializer)|paramsSerializer[\\s\\S]*defaults|create\\([\\s\\S]*paramsSerializer",
+  "bestScore": 0.63,
+  "read": [
+   "https://axios-http.com/docs/req_config",
+   "https://axios-http.com/zhTW/docs/req_config"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "right line",
+  "withModel": "missed",
+  "note": "the model scored the right line -0.7"
+ },
+ {
+  "repo": "axios/axios",
+  "site": "axios-http.com",
+  "question": "How to mock OneSignal - getToken using Jest - Typescript",
+  "from": "https://github.com/axios/axios/issues/6148",
+  "siteAnswers": false,
+  "line": "Jest and OneSignal aren't mentioned",
+  "bestScore": 0.13,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "knex/knex",
+  "site": "knexjs.org",
+  "question": "How to commit or rollback inside transaction handler?",
+  "from": "https://github.com/knex/knex/issues/5710",
+  "siteAnswers": true,
+  "line": "Call trx.commit / trx.rollback, or return a promise from the handler: resolved commits, rejected rolls back",
+  "page": "https://knexjs.org/guide/transactions.html",
+  "must": "trx\\.(commit|rollback)|(resolve|return|throw|reject)[\\s\\S]*(commit|rolled? ?back)|(commit|rolled? ?back)[\\s\\S]*(resolve|return|throw|reject)",
+  "bestScore": 0.72,
+  "read": [
+   "https://knexjs.org/guide/transactions",
+   "https://knexjs.org/faq/recipes"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "right line",
+  "withModel": "right line"
+ },
+ {
+  "repo": "knex/knex",
+  "site": "knexjs.org",
+  "question": "how to supports soft delete?",
+  "from": "https://github.com/knex/knex/issues/5052",
+  "siteAnswers": false,
+  "line": "No soft delete",
+  "bestScore": 0.24,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "duckdb/duckdb",
+  "site": "duckdb.org",
+  "question": "How to unset an already SET configuration?",
+  "from": "https://github.com/duckdb/duckdb/issues/4998",
+  "siteAnswers": true,
+  "line": "RESET <option>",
+  "page": "https://duckdb.org/docs/current/sql/statements/set",
+  "must": "\\bRESET\\b",
+  "bestScore": 0.35,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "duckdb/duckdb",
+  "site": "duckdb.org",
+  "question": "How to set timeout on query execution?",
+  "from": "https://github.com/duckdb/duckdb/issues/8564",
+  "siteAnswers": true,
+  "line": "max_execution_time, in milliseconds, 0 = no limit (new in 2.0); in Java, setQueryTimeout",
+  "page": "https://duckdb.org/docs/2.0/configuration/overview.html",
+  "must": "max_execution_time|setQueryTimeout",
+  "bestScore": 0.75,
+  "read": [
+   "https://duckdb.org/docs/2.0/extensions/thirdparty_extensions/aws/athena/settings",
+   "https://duckdb.org/docs/2.0/core_extensions/postgres/settings"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": false,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "nlohmann/json",
+  "site": "json.nlohmann.me",
+  "question": "How to check if a key exists without silently generating null objects on the path",
+  "from": "https://github.com/nlohmann/json/issues/2041",
+  "siteAnswers": true,
+  "line": "Use contains (also with a JSON pointer) or find; operator[] inserts null",
+  "page": "https://json.nlohmann.me/home/faq",
+  "must": "contains|\\bfind\\b",
+  "bestScore": 0.56,
+  "read": [
+   "https://json.nlohmann.me/home/faq"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "wrong line",
+  "withModel": "missed",
+  "note": "now: quotes the FAQ's question instead of its answer"
+ },
+ {
+  "repo": "godotengine/godot",
+  "site": "godotengine.org",
+  "question": "How to disable and enable vsync from code Godot 4 beta 13",
+  "from": "https://github.com/godotengine/godot/issues/71926",
+  "siteAnswers": true,
+  "line": "DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)",
+  "page": "https://docs.godotengine.org/en/stable/classes/class_displayserver.html",
+  "must": "window_set_vsync_mode",
+  "bestScore": 0.65,
+  "read": [
+   "https://docs.godotengine.org/en/4.0/tutorials/editor/command_line_tutorial.html"
+  ],
+  "rightPageRead": false,
+  "inTheTenResults": false,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "immich-app/immich",
+  "site": "immich.app",
+  "question": "How to scan the external library",
+  "from": "https://github.com/immich-app/immich/discussions/29523",
+  "siteAnswers": true,
+  "line": "External Libraries, three-dots menu, Scan New Library Files (or the Scan button; or the periodic scan)",
+  "page": "https://docs.immich.app/guides/external-library",
+  "must": "Scan (New|All|Library|button)|click[\\s\\S]*[Ss]can|[Ss]can[\\s\\S]*(cron|interval|nightly|every)|(interval|cron)[\\s\\S]*(re)?scan",
+  "bestScore": 0.77,
+  "read": [
+   "https://docs.immich.app/guides/external-library",
+   "https://v1.102.0.archive.immich.app/docs/features/libraries"
+  ],
+  "rightPageRead": true,
+  "inTheTenResults": true,
+  "now": "right line",
+  "withModel": "right line"
+ },
+ {
+  "repo": "TanStack/query",
+  "site": "tanstack.com",
+  "question": "How to cancel/abort a mutation query?",
+  "from": "https://github.com/TanStack/query/discussions/1551",
+  "siteAnswers": false,
+  "line": "Queries can be cancelled; the docs show no way to cancel a mutation",
+  "bestScore": 0.64,
+  "read": [
+   "https://tanstack.com/query/latest/docs/framework/preact/guides/mutations",
+   "https://tanstack.com/query/latest/docs/framework/solid/guides/mutations"
+  ],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "chartjs/Chart.js",
+  "site": "chartjs.org",
+  "question": "How to reduce the number of divisions in charts ?",
+  "from": "https://github.com/chartjs/Chart.js/issues/11537",
+  "siteAnswers": true,
+  "line": "ticks.stepSize or ticks.maxTicksLimit",
+  "page": "https://www.chartjs.org/docs/latest/axes/cartesian/linear.html",
+  "must": "stepSize|maxTicksLimit",
+  "bestScore": 0.44,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": false,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "chartjs/Chart.js",
+  "site": "chartjs.org",
+  "question": "How to create RRG (Relative Rotation Graphs) in chartjs?",
+  "from": "https://github.com/chartjs/Chart.js/issues/11277",
+  "siteAnswers": false,
+  "line": "No such chart type",
+  "bestScore": 0.25,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "restic/restic",
+  "site": "restic.net",
+  "question": "how to list files in a snapshot",
+  "from": "https://github.com/restic/restic/issues/1177",
+  "siteAnswers": true,
+  "line": "restic ls <snapshot>. These docs are on readthedocs; the site the repo names, restic.net, has only a forum",
+  "page": "https://restic.readthedocs.io/en/stable/045_working_with_repos.html",
+  "must": "restic ls|`?ls`? command",
+  "bestScore": 0.78,
+  "read": [],
+  "rightPageRead": false,
+  "inTheTenResults": true,
+  "now": "missed",
+  "withModel": "missed"
+ },
+ {
+  "repo": "yhirose/cpp-httplib",
+  "site": "yhirose.github.io",
+  "question": "How to use SOCKS5 proxy with client?",
+  "from": "https://github.com/yhirose/cpp-httplib/issues/1760",
+  "siteAnswers": false,
+  "line": "Only HTTP proxies are covered",
+  "bestScore": 0.46,
+  "read": [],
+  "now": "right no",
+  "withModel": "right no"
+ },
+ {
+  "repo": "BurntSushi/ripgrep",
+  "site": null,
+  "question": "how to search java file only",
+  "from": "https://github.com/BurntSushi/ripgrep/issues/1115",
+  "docsAnswer": true,
+  "line": "rg -t java (the docs show it with -tpy and -trust). No website",
+  "page": "https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md",
+  "must": "(^|\\s)-t ?\\w+|--type\\b|\\*\\.",
+  "result": "not run: no website to ask"
+ },
+ {
+  "repo": "sharkdp/bat",
+  "site": null,
+  "question": "how to hide line number",
+  "from": "https://github.com/sharkdp/bat/issues/813",
+  "docsAnswer": true,
+  "line": "bat -p / --plain, or --style without numbers. No website",
+  "page": "https://github.com/sharkdp/bat/blob/master/README.md",
+  "must": "--plain|\\s-p\\b|--style",
+  "result": "not run: no website to ask"
+ }
+]
