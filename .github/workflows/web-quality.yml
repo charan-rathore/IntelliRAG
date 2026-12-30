@@ -8,19 +8,46 @@ on:
   workflow_dispatch:
   workflow_call:
 jobs:
-  web:
+  # Found by name, so a new test file runs without being added to a list. 28 of them had been missed that way.
+  tests:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
+      # Installing took 67 s of a 170 s run. The lockfile decides what is in here, so it is the key.
+      - uses: actions/cache@v4
+        id: installed
+        with:
+          path: web/node_modules
+          key: web-${{ runner.os }}-node24-${{ hashFiles('web/package-lock.json') }}
+      - if: steps.installed.outputs.cache-hit != 'true'
+        run: npm ci
+      - run: find src \( -name '*.test.ts' -o -name '*.test.tsx' \) -print0 | sort -z | xargs -0 node_modules/.bin/tsx --test --test-shard=${{ matrix.part }}/3
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # Installing took 67 s of a 170 s run. The lockfile decides what is in here, so it is the key.
+      - uses: actions/cache@v4
+        id: installed
+        with:
+          path: web/node_modules
+          key: web-${{ runner.os }}-node24-${{ hashFiles('web/package-lock.json') }}
+      - if: steps.installed.outputs.cache-hit != 'true'
+        run: npm ci
       - run: npm run build
       - run: npm run typecheck
       - run: npm run test:generation
@@ -28,12 +55,17 @@ jobs:
       - run: npm run test:persistence
       - run: npm run test:scripts
       - run: node --test scripts/release-gate.test.mjs
-      - run: npx --yes tsx --test src/lib/rag/*.test.ts
-      - run: npx --yes tsx --test src/lib/proofread.test.ts src/lib/proofread.server.test.ts src/lib/pages.test.ts src/lib/ask-repo.test.ts src/lib/kept.test.ts src/lib/landing-repo.test.ts
       - run: npm run evals
-      - run: npx --yes tsx scripts/learning-eval.ts --distractors --check
+      - run: node_modules/.bin/tsx scripts/learning-eval.ts --distractors --check
       - name: CoSQA code search (search bar vs BM25)
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/microsoft/CodeXGLUE /tmp/cxg
           git -C /tmp/cxg sparse-checkout set Text-Code/NL-code-search-WebQuery/CoSQA
-          COSQA_DIR=/tmp/cxg/Text-Code/NL-code-search-WebQuery/CoSQA npx --yes tsx scripts/cosqa-bench.ts --check
+          COSQA_DIR=/tmp/cxg/Text-Code/NL-code-search-WebQuery/CoSQA node_modules/.bin/tsx scripts/cosqa-bench.ts --check
+  # One name for "all of it passed", whatever the jobs above are called.
+  web:
+    needs: [tests, checks]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success && test "${{ needs.checks.result }}" = success
