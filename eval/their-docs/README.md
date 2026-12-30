@@ -2,6 +2,51 @@
 
 Express, React, Redis and many others keep their docs on a website, so the files in the repo can't answer. `/ask` now offers to read that site: Tavily finds the page, Firecrawl reads it, and the line is quoted from it. No model writes anything.
 
+## Can a small model pick the line? Not well enough to ship
+
+On 30 December 2026 we froze 30 more questions from issues and discussions in 22 projects (Python, Go, Rust, JavaScript, C++, two without a website). The right line, or "no answer", was written down and pushed before any of our code saw them. So was the rule for shipping. Then they were run once.
+
+| 28 with a website | Today | With the model |
+| --- | ---: | ---: |
+| **The docs answer** | 19 | 19 |
+| Right line | 3 | **2** |
+| Right page, line not enough | 0 | 1 |
+| Quoted a wrong line | 2 | **0** |
+| Said no, though the docs cover it | 14 | 16 |
+| **The docs don't answer** | 9 | 9 |
+| Said no | 9 | 9 |
+
+**It isn't shipped.** It took away both wrong quotes, and also one of three right ones. Two fewer wrong quotes out of 28 is too few to call a win.
+
+**The real problem is earlier.** The page with the answer was read for only 6 of the 19. For 14 of the 19 it was among the ten pages the search had already returned, and we didn't open it. No picker can quote a page nobody read.
+
+**What was tried**, on the 48 development questions, 34 with an answer. A pattern written for each question marked these, so they don't match the hand-marked table below.
+
+| | Right | Wrong | Right no, of 14 |
+| --- | ---: | ---: | ---: |
+| Today: count shared words | 13 | 9 | 12 |
+| Words pick, cross-encoder can veto (cut-off 2) | **16** | **4** | 13 |
+| Words pick, MiniLM embeddings can veto (0.5) | 14 | 4 | 14 |
+| Words pick, EnergeticAI embeddings can veto (0.4) | 15 | 8 | 12 |
+| Tavily's advanced search, words pick, cross-encoder can veto | 13 | 8 | 11 |
+
+- **Letting a model choose the line was no better than counting words.** With no cut-off, on the same two pages, words put the right line first 16 times, the cross-encoder 14 and MiniLM 13. The cross-encoder likes echoes too. In a check with three made-up lines, "whitelisted metrics" scored -9.7 against one about `metric_relabel_configs`, and +2.9 against one that only says Prometheus scrapes metrics.
+- **Reading more pages** put the answer within reach for 30 of 34 instead of 24, but brought in more wrong lines, so the total didn't improve.
+- **Asking again with the project's own headings** was tried on the 10 questions where the right page wasn't read. It found the page for 4, and a line for one, which was a link list.
+- **It would have fitted.** ms-marco-MiniLM-L-6-v2 is 23 MB as int8, plus 46 MB for onnxruntime. It loads in 0.1 s and took at most 0.44 s a question on two cores, not on the server. EnergeticAI took up to 5 s.
+
+**What still fails**
+
+- Pages the search scores under 0.5 are never opened. Five of the 19 stopped there, such as `mkdocs-material`'s select button and Helix's key map.
+- For GORM the search mostly returned translations of the right page. Those are skipped, and the English page isn't looked for.
+- restic's docs are on readthedocs, but the repo names restic.net, which has only a forum.
+- Options in tables can't be quoted: `max_execution_time`, `home_symbol`, `maxTicksLimit`.
+- An FAQ's question can be quoted as if it were the answer.
+
+**Next:** choose better among the ten pages the search already returns. These 30 have now been seen, so that needs new questions.
+
+One person marked them. [Every question, its line and both results](frozen-2026-12-30.json). Models tried: [ms-marco-MiniLM-L-6-v2 and all-MiniLM-L6-v2](https://www.npmjs.com/package/kontexta-reranker-model) and [EnergeticAI's Universal Sentence Encoder](https://www.npmjs.com/package/@energetic-ai/model-embeddings-en), all Apache-2.0.
+
 ## Questions from real issues: much worse
 
 On 30 December 2026 we took 46 questions from public issues and discussions, titles as people wrote them, in projects that weren't tested before. **The code from the day before got 2 of the first 20 right.** It had 14 of 20 on questions we wrote ourselves, so that number said more about our questions than about the tool.
