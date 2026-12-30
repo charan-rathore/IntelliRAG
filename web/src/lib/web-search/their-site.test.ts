@@ -156,13 +156,13 @@ describe("GET /api/web with a site", () => {
     const { urls, fetchImpl } = net(good), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
     assert.equal(body.site.answer.code, "stop(id);"); assert.deepEqual(body.hits, []); assert.equal(urls.length, 2);
   });
-  it("says the site doesn't say, and then looks further", async () => {
-    const { urls, fetchImpl } = net([{ ...good[0], score: 0.3 }]), body = await (await webHandler()(get("Does it work with COBOL?"), env, fetchImpl)).json();
-    assert.deepEqual(body.site, { host: "x.dev", answer: null }); assert.ok(!urls.some((u) => u.includes("firecrawl"))); assert.ok(urls.length > 1);
+  it("offers the page when the search is unsure of it, and then looks further", async () => {
+    const { urls, fetchImpl } = net([{ ...good[0], score: 0.35 }]), body = await (await webHandler()(get("Does it work with COBOL?"), env, fetchImpl)).json();
+    assert.deepEqual(body.site, { host: "x.dev", answer: null, pages: [{ title: "Tasks", url: "https://x.dev/docs/tasks" }] }); assert.ok(!urls.some((u) => u.includes("firecrawl"))); assert.ok(urls.length > 1);
   });
   it("says no, and names the nearest page, when the line only shares some words", async () => {
     const { fetchImpl } = net([{ ...good[0], content: "Pausing isn't possible yet." }]), body = await (await webHandler()(get("Can pausing wait for billing invoices?"), env, fetchImpl)).json();
-    assert.deepEqual(body.site, { host: "x.dev", answer: null, near: { title: "Tasks", url: "https://x.dev/docs/tasks" } });
+    assert.deepEqual(body.site, { host: "x.dev", answer: null, pages: [{ title: "Tasks", url: "https://x.dev/docs/tasks" }] });
   });
   it("uses the search's copy when the page can't be read", async () => {
     const { fetchImpl } = net([{ ...good[0], raw_content: text }], () => new Response("", { status: 401 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
@@ -174,6 +174,13 @@ describe("GET /api/web with a site", () => {
   });
   it("never says a page it couldn't open doesn't answer", async () => {
     const { fetchImpl } = net(good, () => new Response("", { status: 500 })), body = await (await webHandler()(get("How do I stop a task?"), env, fetchImpl)).json();
-    assert.equal(body.site, undefined);
+    assert.deepEqual(body.site, { host: "x.dev", answer: null, pages: [{ title: "Tasks", url: "https://x.dev/docs/tasks" }] });
+  });
+  it("offers nothing when nothing is close", async () => {
+    const { fetchImpl } = net([{ ...good[0], score: 0.1 }]), body = await (await webHandler()(get("Does it work with COBOL?"), env, fetchImpl)).json();
+    assert.deepEqual(body.site, { host: "x.dev", answer: null });
+  });
+  it("knows a book is where Rust projects keep their docs", () => {
+    assert.deepEqual(read([hit("https://x.dev/commands/docs/to_xml", 0.6), hit("https://x.dev/book/strings", 0.57), hit("https://x.dev/showcase", 0.62)]), ["https://x.dev/commands/docs/to_xml", "https://x.dev/book/strings"]);
   });
 });
