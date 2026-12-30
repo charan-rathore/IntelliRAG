@@ -36,6 +36,10 @@ test("a version or a thing no page mentions is a no", () => {
   assert.deepEqual([askRepo(lib, "does it support python 3.13?").outcome, askRepo(lib, "does it support python 3.13?").absent], ["refused", ["3.13"]]);
   assert.equal(askRepo(lib, "does it support kubernetes?").outcome, "refused");
 });
+test("the same page in another language doesn't use up the pages we read", () => {
+  // starship keeps 28 languages beside the English pages: 387 of its 522 docs. gorm.io does the same with az_AZ.
+  assert.deepEqual(docsWorthReading(["docs/config/README.md", "docs/bn-BD/config/README.md", "docs/ckb-IR/config/README.md", "docs/no-NO/faq/README.md", "pages/az_AZ/docs/logger.md", "docs/zh-Hans/a.md", "guide.pt-BR.md", "docs/en-US/start.md", "docs/go-ON/start.md".toLowerCase(), "docs/pre-commit.md"].map((path) => ({ path }))).sort(), ["docs/config/README.md", "docs/en-US/start.md", "docs/go-on/start.md", "docs/pre-commit.md"]);
+});
 test("guides are read before the rest, and release notes, translations and tests are not", () => {
   assert.deepEqual(docsWorthReading(["docs/z.md", "README.md", "CHANGELOG.md", "docs/guide/start.md", "docs/zh/start.md", "tests/a.md", "CONTRIBUTING.md", "doc/en/announce/release-2.0.rst", "src/a.ts", "README.zh-CN.md", "docs/blog/x.md"].map((path) => ({ path }))), ["README.md", "CONTRIBUTING.md", "docs/guide/start.md", "docs/z.md"]);
   // A C++ project that keeps its libraries in the repo has hundreds of docs that are not its own.
