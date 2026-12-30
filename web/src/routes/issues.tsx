@@ -1,3 +1,4 @@
+import { Names } from "@/components/names";
 import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -160,10 +161,6 @@ function Issues() {
   );
 }
 
-function Names({ asked, found, go }: { asked: string; found: Array<{ repo: string; about: string; stars: number }>; go: (r: string) => void }) {
-  return <section className="names"><h2>Which {asked}?</h2><ul>{found.map((f) => <li key={f.repo}><button type="button" onClick={() => go(f.repo)}><b>{f.repo}</b><span>{f.about}</span><em>{f.stars.toLocaleString("en-US")} stars</em></button></li>)}</ul></section>;
-}
-
 /** `names` in backticks, set as code. */
 const ticks = (text: string) => text.split(/`([^`\n]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t));
 /** The same, with addresses you can open. Some playgrounds put the whole program in theirs, so what's shown is cut. */
@@ -282,6 +279,7 @@ function Plan({ result, pick, why, kept }: { result: ScoutResult; pick: Pick; wh
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}
       <h3>Then</h3>
       <ol className="plan-steps">{pick.guide.filter((g) => !pick.leads.length || !LISTED.has(g.title)).map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em>{steps(g.detail)}</li>)}</ol>
+      <p className="plan-test">First time? <a href={`/first-contribution?repo=${encodeURIComponent(result.repo)}`}>Every step from here to the pull request</a>, with the commands filled in for {result.repo.split("/")[1]}.</p>
       {result.testCommand && pick.guide.some((g) => /tests running/.test(g.title)) && <p className="plan-test">Run the tests with <code>{result.testCommand}</code></p>}
       {pick.seenElsewhere.length > 0 && <><h3>The same error elsewhere on the web</h3><ul className="plan-files">{pick.seenElsewhere.map((h) => <li key={h.url}><a href={h.url} target="_blank" rel="noreferrer nofollow">{h.title}</a></li>)}</ul></>}
     </>

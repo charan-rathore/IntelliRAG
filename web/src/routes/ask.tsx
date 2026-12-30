@@ -7,6 +7,7 @@ import { ask as asking } from "@/components/landing/squares/scenes";
 import { Flags } from "@/components/ask/flags";
 import { WebAnswer } from "@/components/ask/web-answer";
 import { Branch, happen } from "@/components/landing/squares/branch";
+import { Names, type Named } from "@/components/names";
 import { ReadingFiles } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
@@ -34,7 +35,7 @@ const TRY = [
 ] as const;
 const COMMON = ["What does it do?", "How do I install it?", "How do I run the tests?", "How do I contribute?"];
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
-type Loaded = { status: "none" } | { status: "reading"; repo: string; files: string[]; got: Set<string> } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library };
+type Loaded = { status: "none" } | { status: "looking"; asked: string } | { status: "reading"; repo: string; files: string[]; got: Set<string> } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library } | { status: "names"; asked: string; found: Named[]; first?: string };
 
 /** The repo and question on screen, so a refresh, a shared link and Back all show the same thing. */
 function address(repo: string, q?: string) {
@@ -69,7 +70,14 @@ function Ask() {
 
   const load = useCallback(async (text: string, first?: string, push = true) => {
     const name = repoFrom(text), mine = ++ticket.current;
-    if (!name) return setState({ status: "failed", repo: text });
+    if (!name) {
+      // "react" is how people say it. Nobody new to GitHub knows to write facebook/react.
+      const said = text.trim(); if (!/^[\w .-]{2,60}$/.test(said)) return setState({ status: "failed", repo: text });
+      setState({ status: "looking", asked: said });
+      const { projectsNamed } = await import("@/lib/rag/issue-scout.browser"), found = await projectsNamed(said);
+      if (ticket.current !== mine) return;
+      return setState(found.length ? { status: "names", asked: said, found, first } : { status: "failed", repo: text });
+    }
     setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, files: [], got: new Set() });
     const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (files, got) => { if (ticket.current === mine) setState((s) => (s.status !== "reading" ? s : got ? { ...s, got: new Set(s.got).add(got) } : { ...s, files })); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
     if (ticket.current !== mine) return;
@@ -113,7 +121,7 @@ function Ask() {
   const choose = (path: string, line = 1) => setOpen({ path, line });
   const known = threads[`${lib?.repo}|${answer?.question}`];
 
-  if (state.status === "none" || state.status === "failed") return (
+  if (state.status === "none" || state.status === "failed" || state.status === "looking" || state.status === "names") return (
     <div className="pg">
       <Branch tale="ask" />
       <SiteBar at="ask" action={<a className="bar-go" href="/issues">Find an issue</a>} />
@@ -128,13 +136,14 @@ function Ask() {
         <div className="find">
           <form data-stage className="find-form" data-ask onSubmit={(e) => { e.preventDefault(); void load(repo, question || undefined); }}>
             <div className="find-fields">
-              <label><span>Public repo <em>or an issue</em></span><input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, or paste an issue link" autoComplete="off" spellCheck={false} /></label>
+              <label><span>Public repo <em>or an issue</em></span><input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="react, owner/name or an issue link" autoComplete="off" spellCheck={false} /></label>
               <label><span>Your question <em>optional, or ask once it's open</em></span><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="How do I run the tests?" autoComplete="off" /></label>
-              <button type="submit" className="pg-go">Open repo</button>
+              <button type="submit" className="pg-go" disabled={state.status === "looking"}>{state.status === "looking" ? "Looking it up…" : "Open repo"}</button>
               <p className="find-check">The reading happens in your browser. Nothing is stored on our side.</p>
             </div>
           </form>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.why === "missing" ? `GitHub has no public repo called ${state.repo}. Check the spelling. If it's private, it can't be read here.` : state.why === "empty" ? `${state.repo} is there, but it has nothing to read yet.` : state.why === "offline" ? `GitHub didn't answer, so ${state.repo} couldn't be read. Try again in a minute.` : `${state.repo ? `"${state.repo.slice(0, 80)}" isn't a repo. ` : ""}Type a public repo as owner/name, or paste its GitHub link.`}</p>}
+          {state.status === "names" && <div className="find-main" aria-live="polite"><Names asked={state.asked} found={state.found} go={(r) => void load(r, state.first)} /></div>}
           <section className="start asks" aria-labelledby="asks-h">
             <div className="start-top"><h2 id="asks-h">Or open one of these questions</h2>{recent.length > 0 && <div role="group" aria-label="Repos you opened before">{recent.slice(0, 4).map((r) => <button key={r} type="button" onClick={() => void load(r)}>{r}</button>)}</div>}</div>
             <ul>{TRY.map(([r, q]) => <li key={r}><button type="button" onClick={() => void load(r, q)}><i className="gh" aria-hidden="true" /><em>{r.split("/")[1]}</em><b>{q}</b></button></li>)}</ul>
@@ -223,6 +232,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
             : <p className="said-src">Nothing similar in the issues. <a href={`https://github.com/${lib.repo}/issues/new/choose`} target="_blank" rel="noreferrer">Ask the maintainers</a>, and you may have found their next docs fix.</p>}
         </div>}
       {next.length > 0 && <div className="said-next"><h3>Ask next</h3><ul>{next.map((q) => <li key={q}><button type="button" onClick={() => ask(q)}>{q}</button></li>)}</ul></div>}
+      <p className="said-src">Want to help with {lib.repo.split("/")[1]}? <a href={`/issues?repo=${encodeURIComponent(lib.repo)}`}>Find an issue nobody is working on</a></p>
     </article>
   );
 }
