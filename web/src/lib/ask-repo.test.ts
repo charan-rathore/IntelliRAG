@@ -41,7 +41,7 @@ test("guides are read before the rest, and release notes, translations and tests
   // A C++ project that keeps its libraries in the repo has hundreds of docs that are not its own.
   assert.deepEqual(docsWorthReading(["3rdParty/wolfssl/README.md", "third-party/fmt/doc/index.md", "extern/zlib/README.md", "vendored/a.md", "doc/auth.md", "docs/external/api.md", "README.md"].map((path) => ({ path }))), ["README.md", "doc/auth.md", "docs/external/api.md"]);
   // Release notes answer for a version nobody runs any more.
-  assert.deepEqual(docsWorthReading(["docs/news/1.x.rst", "docs/history/changelog-2.0.rst", "docs/history/index.rst", "docs/changelogging.md"].map((path) => ({ path }))), ["docs/history/index.rst", "docs/changelogging.md"].sort((a, b) => a.split("/").length - b.split("/").length));
+  assert.deepEqual(docsWorthReading(["docs/news/1.x.rst", "docs/history/changelog-2.0.rst", "docs/history/index.rst", "docs/changelogging.md"].map((path) => ({ path }))), ["docs/history/index.rst", "docs/changelogging.md"]);
 });
 
 const only = (text: string, path = "README.md"): Library => ({ repo: "a/tool", left: 0, docs: [{ path, text: `${text}\n\n## Other\n\nThe tool reads files from a folder and prints a report.\n` }] });
