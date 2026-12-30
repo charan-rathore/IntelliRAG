@@ -18,7 +18,7 @@ On 30 December 2026 we froze 30 more questions from issues and discussions in 22
 
 **It isn't shipped.** It took away both wrong quotes, and also one of three right ones. Two fewer wrong quotes out of 28 is too few to call a win.
 
-**The real problem is earlier.** The page with the answer was read for only 6 of the 19. For 14 of the 19 it was among the ten pages the search had already returned, and we didn't open it. No picker can quote a page nobody read.
+**The real problem is earlier.** The page with the answer was read for only 6 of the 19. For 8 more it was among the ten pages the search had already returned, and we didn't open it. For the last 5 the search didn't return it. No picker can quote a page nobody read. (For restic, one of the 8, that page is a forum thread, which we skip on purpose.)
 
 **What was tried**, on the 48 development questions, 34 with an answer. A pattern written for each question marked these, so they don't match the hand-marked table below.
 
