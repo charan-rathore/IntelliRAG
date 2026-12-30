@@ -1,0 +1,206 @@
+[
+ {
+  "repo": "fastapi/fastapi",
+  "question": "How to work with form data?",
+  "issue": "https://github.com/fastapi/fastapi/issues/201",
+  "answer": "Form\\(|\\bForm\\b"
+ },
+ {
+  "repo": "fastapi/fastapi",
+  "question": "How to pass list in query parameters?",
+  "issue": "https://github.com/fastapi/fastapi/issues/50",
+  "answer": "list\\[str\\]|multiple values|receive a list"
+ },
+ {
+  "repo": "fastapi/fastapi",
+  "question": "How to send 204 response?",
+  "issue": "https://github.com/fastapi/fastapi/issues/717",
+  "answer": "204"
+ },
+ {
+  "repo": "pytest-dev/pytest",
+  "question": "How to change the default rootdir ($PWD) to some other path",
+  "issue": "https://github.com/pytest-dev/pytest/issues/4594",
+  "answer": "--rootdir"
+ },
+ {
+  "repo": "pytest-dev/pytest",
+  "question": "How to make testing utilities importable when using importlib mode",
+  "issue": "https://github.com/pytest-dev/pytest/issues/8964",
+  "answer": "pythonpath|sys\\.path"
+ },
+ {
+  "repo": "pytest-dev/pytest",
+  "question": "parametrized pytest - how to run concurrently",
+  "issue": "https://github.com/pytest-dev/pytest/issues/5799",
+  "answer": "xdist"
+ },
+ {
+  "repo": "pytest-dev/pytest",
+  "question": "How to disable plugin based on environment?",
+  "issue": "https://github.com/pytest-dev/pytest/issues/7675",
+  "answer": "-p no:|PYTEST_ADDOPTS|PYTEST_DISABLE_PLUGIN"
+ },
+ {
+  "repo": "astral-sh/uv",
+  "question": "how to change default python version in uv? ",
+  "issue": "https://github.com/astral-sh/uv/issues/8135",
+  "answer": "uv python pin|\\.python-version|--default\\b"
+ },
+ {
+  "repo": "astral-sh/uv",
+  "question": "How to install Python ",
+  "issue": "https://github.com/astral-sh/uv/issues/6067",
+  "answer": "uv python install|installs? Python"
+ },
+ {
+  "repo": "vitejs/vite",
+  "question": "Question: How to use modes and environment variables in vite.config.js ?",
+  "issue": "https://github.com/vitejs/vite/issues/512",
+  "answer": "loadEnv"
+ },
+ {
+  "repo": "vitejs/vite",
+  "question": "How to disable console log `hmr update`",
+  "issue": "https://github.com/vitejs/vite/issues/1785",
+  "answer": "logLevel"
+ },
+ {
+  "repo": "vitejs/vite",
+  "question": "How to support safari 10？",
+  "issue": "https://github.com/vitejs/vite/issues/4832",
+  "answer": "plugin-legacy|legacy browsers|build\\.target"
+ },
+ {
+  "repo": "celery/celery",
+  "question": "How to change celerybeat.pid file path?",
+  "issue": "https://github.com/celery/celery/issues/3828",
+  "answer": "--pidfile"
+ },
+ {
+  "repo": "celery/celery",
+  "question": "How to define periodic_task in v5.x",
+  "issue": "https://github.com/celery/celery/issues/6707",
+  "answer": "add_periodic_task|beat_schedule\\b"
+ },
+ {
+  "repo": "restic/restic",
+  "question": "How to run backups on a schedule?",
+  "issue": "https://github.com/restic/restic/issues/519",
+  "answer": "\\bcron\\b|systemd timer|scheduling (utility|tool)|built-in way of scheduling"
+ },
+ {
+  "repo": "restic/restic",
+  "question": "How to restore specific files?",
+  "issue": "https://github.com/restic/restic/issues/992",
+  "answer": "--include|subset of"
+ },
+ {
+  "repo": "restic/restic",
+  "question": "How to take backup from one object storage to other object storage?",
+  "issue": "https://github.com/restic/restic/issues/2649",
+  "answer": "rclone|restic copy|``?copy``?"
+ },
+ {
+  "repo": "restic/restic",
+  "question": "Unclear how to recover from \"pack ID does not match\" errors from \"restic check\"",
+  "issue": "https://github.com/restic/restic/issues/2191",
+  "answer": "repair (index|packs|snapshots)"
+ },
+ {
+  "repo": "BurntSushi/ripgrep",
+  "question": "[Question] how to search by filenames only?",
+  "issue": "https://github.com/BurntSushi/ripgrep/issues/193",
+  "answer": "--files\\b"
+ },
+ {
+  "repo": "sharkdp/bat",
+  "question": "How to use bat as MANPAGER / PAGER? bat is disallowed as a pager.",
+  "issue": "https://github.com/sharkdp/bat/issues/1433",
+  "answer": "MANPAGER"
+ },
+ {
+  "repo": "sharkdp/bat",
+  "question": "How to fuzzy find bat content ?",
+  "issue": "https://github.com/sharkdp/bat/issues/2077",
+  "answer": "fzf"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "How do I save scraped items to multiple .jl files?",
+  "issue": "https://github.com/scrapy/scrapy/issues/3193",
+  "answer": "FEEDS|-[oO] \\S*jsonl?|feed export"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "How to get request/response meta info when errback is called?",
+  "issue": "https://github.com/scrapy/scrapy/issues/1003",
+  "answer": "failure\\.request|errback[\\s\\S]*(cb_kwargs|meta)"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "how to run Multiple spider ** independently ** at the same time ?",
+  "issue": "https://github.com/scrapy/scrapy/issues/3216",
+  "answer": "multiple spiders|CrawlerProcess|CrawlerRunner"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "How to work with a very large “allowed_domains” attribute in scrapy?",
+  "issue": "https://github.com/scrapy/scrapy/issues/1908",
+  "answer": "allowed_domains"
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "How to enable certificate verification when Scrapy accesses https?",
+  "issue": "https://github.com/scrapy/scrapy/issues/5747",
+  "answer": "VERIFY_CERTIFICATES|verify the server TLS"
+ },
+ {
+  "repo": "fastapi/fastapi",
+  "question": "How does one setup a global timeout to all requests?",
+  "issue": "https://github.com/fastapi/fastapi/issues/1752",
+  "answer": null
+ },
+ {
+  "repo": "astral-sh/uv",
+  "question": "How to run uv behind a corporate proxy?",
+  "issue": "https://github.com/astral-sh/uv/issues/1474",
+  "answer": null
+ },
+ {
+  "repo": "BurntSushi/ripgrep",
+  "question": "How to install ripgrep in atom editor",
+  "issue": "https://github.com/BurntSushi/ripgrep/issues/420",
+  "answer": null
+ },
+ {
+  "repo": "BurntSushi/ripgrep",
+  "question": "How To Convert Case Using ripgrep",
+  "issue": "https://github.com/BurntSushi/ripgrep/issues/1546",
+  "answer": null
+ },
+ {
+  "repo": "sharkdp/bat",
+  "question": "How to read files with page breaks",
+  "issue": "https://github.com/sharkdp/bat/issues/1594",
+  "answer": null
+ },
+ {
+  "repo": "sharkdp/bat",
+  "question": "how to install on CentOS 7?",
+  "issue": "https://github.com/sharkdp/bat/issues/325",
+  "answer": null
+ },
+ {
+  "repo": "scrapy/scrapy",
+  "question": "Scrapy: how to rename project",
+  "issue": "https://github.com/scrapy/scrapy/issues/2484",
+  "answer": null
+ },
+ {
+  "repo": "astral-sh/uv",
+  "question": "How to install `flash-attn` and `transformer-engine[pytorch]` using `uv sync` in a clean environment (e.g., Docker)",
+  "issue": "https://github.com/astral-sh/uv/issues/13959",
+  "answer": null
+ }
+]
