@@ -155,3 +155,9 @@ test("when GitHub's hourly limit is up, the list comes from jsDelivr and the fil
   globalThis.fetch = (async (u: string) => { const url = String(u); asked.push(url); if (url.startsWith("https://api.github.com/")) return new Response("", { status: 403 }); if (url.includes("jsdelivr") && url.includes("@main")) return Response.json({ files: [{ name: "/README.md", hash: "x", size: 90 }, { name: "/docs/timeouts.md", hash: "y", size: 90 }] }); if (/README\.md$/i.test(url)) return new Response("# Clock\n\nClock tells the time."); if (url.endsWith("timeouts.md")) return new Response("# Timeouts\n\nSet `ttl` to choose how long a call waits."); return new Response("", { status: 404 }); }) as typeof fetch;
   try { const got = await readRepo("a/clock"); assert.deepEqual(got.docs.map((d) => d.path), ["README.md", "docs/timeouts.md"]); assert.equal(got.limited, undefined); assert.ok(asked.some((u) => u.startsWith("https://raw.githubusercontent.com/") && u.endsWith("timeouts.md"))); } finally { globalThis.fetch = real; }
 });
+test("the page a question is about is listed even when another page is quoted", () => {
+  const filler = Array.from({ length: 40 }, (_, i) => ({ path: `docs/topic-${i}.md`, text: `# Topic ${i}\n\nShop is a tool. This page describes number ${i}. If a task has failed you may retry it here, see the guide.\n` }));
+  const page = { path: "docs/userguide/tasks.md", text: "# Tasks\n\nA task is a unit of work.\n\n## Retrying a failed task\n\nCall `self.retry()` inside the task to retry it when it has failed.\n\nA task can retry three times. Every retry of a task waits longer.\n" };
+  const a = askRepo({ repo: "a/shop", left: 0, docs: [{ path: "README.md", text: "# Shop\n\nShop runs jobs.\n" }, ...filler, page] }, "how do I retry a failed task in shop?");
+  assert.ok([a.path, ...a.also.map((n) => n.path)].includes("docs/userguide/tasks.md"));
+});
