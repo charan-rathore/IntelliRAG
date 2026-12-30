@@ -16,13 +16,20 @@ import { lacksAmount } from "./how-much";
 import { definitionsOf, inTheirNames, namesIn, type Names } from "./option-names";
 import { currentDocs, olderAsked, type Older } from "./doc-versions";
 import { wholeTree, type Listing } from "./repo-tree";
+import { onAnyPage, pagesAbout } from "./rag/pages";
 import { listOf, textOf, tidy } from "./kept";
 
 export type Doc = { path: string; text: string };
 export type Library = { repo: string; docs: Doc[]; /** Docs the repo has that weren't read, because there are too many. */ left: number; /** Folders GitHub didn't list in full, because the repo is so big. */ unlisted?: string[]; /** Copies of the docs for earlier versions, left out so they can't answer for this one. */ older?: Older[]; /** Its manifests, licence, changelog and CI, for what the docs don't say. */ project?: Project; /** GitHub wouldn't list the files (sixty visits an hour), so only the usual ones were read. */ limited?: true };
 export type Answer = { question: string; outcome: "found" | /** Not an answer: the nearest thing the docs say. */ "close" | "refused"; quotes: Quote[]; absent: string[]; path: string | null; lines: number[]; /** Other places that talk about it. */ also: Array<{ path: string; line: number; heading: string | null }>; /** The code the docs show right after it. */ example?: { code: string; line: number }; /** Where it's from, when that isn't a page of the docs. */ note?: string; /** GitHub knows the rest. */ live?: Fact["live"]; /** Found by the words it shares with the question. Right less often than a fact read from its own file, so it says so. */ matched?: true; /** The question is in this language and the docs aren't, so it couldn't be looked up. */ language?: string; /** Where GitHub shows it. */ link?: { url: string; text: string }; ms: number };
 
-const MAX_FILES = 100, MAX_CHARS = 1_600_000;
+/**
+ * Enough for all of a big project's docs. A hundred used to be, and the page that answered was often number
+ * two hundred: Django's own guide to queries was never opened, whatever anyone asked.
+ */
+const MAX_FILES = 400, MAX_CHARS = 6_000_000;
+/** In a repo with more, an ordinary question is answered from this many pages, the ones most about it. */
+const NEAREST = 4;
 const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONTRIBUTING|INSTALL|BUILDING|HACKING)$/i;
 /** Not documentation, or the same documentation again in another language. */
 /** Instructions to coding agents are about working on the code, in the voice of a manual. */
@@ -144,7 +151,7 @@ export async function readRepo(repo: string, onRead?: (files: string[], got?: st
   let size = readme?.text.length ?? 0;
   const queue = [...want, ...extra];
   onRead?.([...queue]);
-  await Promise.all(Array.from({ length: 12 }, async () => {
+  await Promise.all(Array.from({ length: 24 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
       const text = size < MAX_CHARS || facts.includes(path) ? await textOf(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, marks.get(path)).catch(() => "") : "";
       if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
@@ -163,13 +170,13 @@ export async function readRepo(repo: string, onRead?: (files: string[], got?: st
 type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[]; names?: Names };
 let joined: Whole | null = null;
 /** All the docs as one text, the line each file starts on, and the letters alone with the line each came from. */
-function whole(lib: Library): Whole {
-  if (joined?.of === lib) return joined;
+const whole = (lib: Library): Whole => (joined?.of === lib ? joined : (joined = joinedUp(lib)));
+function joinedUp(lib: Library): Whole {
   const starts: number[] = []; let line = 0;
   const text = lib.docs.map((d) => { starts.push(line); const t = `${asMarkdown(d.path, d.text).trimEnd()}\n\n`; line += t.split("\n").length - 1; return t; }).join("");
   const at: number[] = []; let bare = "";
   for (const l of text.split("\n")) { at.push(bare.length); bare += bones(l); }
-  return (joined = { of: lib, text, starts, bare, at });
+  return { of: lib, text, starts, bare, at };
 }
 /** The last index in a rising list whose value is at most n. */
 const under = (list: number[], n: number) => { let lo = 0, hi = list.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (list[m]! <= n) lo = m; else hi = m - 1; } return lo; };
@@ -399,7 +406,9 @@ export function askRepo(whatWasRead: Library, asked: string): Answer {
   if (same) return told(same);
   const asIs = definitionsOf(lib.docs, question), [defined, ...others] = asIs.length ? asIs : definitionsOf(lib.docs, inTheirNames(question, (w.names ??= namesIn(w.text))));
   if (defined) return done({ outcome: "found", quotes: [defined, ...others].map((d) => ({ heading: null, text: d.text })), absent: [], path: defined.path, lines: [defined.line], also: others.map((d) => ({ path: d.path, line: d.line, heading: null })) });
-  const r = askDocument(w.text, question, lib.repo, true), section = r.from ? Math.max(0, w.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(w, q.text, section)) : [];
+  // Which pages first, then which line. "What is it?" has no words to choose a page by, so that one still reads from the top.
+  const pages = usualAsk(w.text, question, lib.repo) ? [] : pagesAbout(question, lib.docs, lib.repo), nearest = pages.slice(0, NEAREST), v = nearest.length && lib.docs.length > NEAREST ? joinedUp({ ...lib, docs: nearest }) : w;
+  const r = askDocument(v.text, question, lib.repo, true), section = r.from ? Math.max(0, v.bare.indexOf(bones(r.from).slice(0, 80))) : 0, hits = r.outcome === "found" ? r.quotes.map((q) => linesOf(v, q.text, section)) : [];
   // A fact its own file didn't settle, or an install step that never names the project, is at best a pointer.
   const loose = (kind !== null && kind !== "licence") || TESTING(question) || (/\binstall(?:ed|ing|ation)?\b/i.test(question) && contentTokens(question).length < 3);
   const weak = r.sure !== undefined && r.sure < SURE;
@@ -407,16 +416,20 @@ export function askRepo(whatWasRead: Library, asked: string): Answer {
   // Nobody can say the docs don't cover it when the question is in letters they don't use.
   const theirs = outcome === "refused" ? notTheirs(question, w.text) : null;
   if (theirs) return done({ outcome, quotes: [], absent: [], path: null, lines: [], also: [], language: theirs });
-  if (outcome === "refused") return done({ outcome, quotes: [], absent: r.absent, path: null, lines: [], also: [] });
+  // A word missing from three pages may well be on a fourth, and "the docs never mention it" has to be true of them all.
+  const absent = v === w ? r.absent : r.absent.filter((word) => !onAnyPage(word, lib.docs));
+  if (outcome === "refused") return done({ outcome, quotes: [], absent, path: null, lines: [], also: [] });
   const first = hits.find((h) => h.length)?.[0];
-  if (first === undefined) return done({ outcome, quotes: r.quotes, absent: r.absent, path: null, lines: [], also: [] });
-  const file = under(w.starts, first), from = w.starts[file]!, to = w.starts[file + 1] ?? Infinity;
+  if (first === undefined) return done({ outcome, quotes: r.quotes, absent, path: null, lines: [], also: [] });
+  const file = under(v.starts, first), from = v.starts[file]!, to = v.starts[file + 1] ?? Infinity;
   // Sentences can come from two pages, and one answer cites one page. The others are linked, not credited to this one.
   const here = (h: number[]) => h.some((n) => n >= from && n < to), elsewhere = r.quotes.filter((_, i) => hits[i]!.length && !here(hits[i]!));
-  const also = [...(r.near ?? []), ...elsewhere].flatMap((n) => { const l = linesOf(w, n.text)[0]; if (l === undefined) return []; const f = under(w.starts, l); return [{ path: lib.docs[f]!.path, line: l - w.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
+  const also = [...(r.near ?? []), ...elsewhere].flatMap((n) => { const l = linesOf(v, n.text)[0]; if (l === undefined) return []; const f = under(v.starts, l); return [{ path: v.of.docs[f]!.path, line: l - v.starts[f]! + 1, heading: n.heading }]; }).filter((n, i, all) => all.findIndex((o) => o.path === n.path && o.heading === n.heading) === i);
+  // The other pages most about it. The answer is on one of them more often than on the page that was quoted.
+  for (const page of nearest) if (page.path !== v.of.docs[file]!.path && !also.some((n) => n.path === page.path)) also.push({ path: page.path, line: 1, heading: null });
   const lines = [...new Set(hits.flat())].filter((n) => n >= from && n < to).map((n) => n - from + 1).sort((a, b) => a - b);
-  const example = outcome === "found" && /\bhow\b|\bexample\b/i.test(question) ? exampleAfter(asMarkdown(lib.docs[file]!.path, lib.docs[file]!.text), hits.find((h) => h.length)!.at(-1)! - from + 1) : undefined;
-  return done({ outcome, quotes: r.quotes.filter((_, i) => here(hits[i]!)), absent: r.absent, path: lib.docs[file]!.path, lines, also, ...(outcome === "found" && r.from ? { matched: true as const } : {}), ...(example ? { example } : {}) });
+  const example = outcome === "found" && /\bhow\b|\bexample\b/i.test(question) ? exampleAfter(asMarkdown(v.of.docs[file]!.path, v.of.docs[file]!.text), hits.find((h) => h.length)!.at(-1)! - from + 1) : undefined;
+  return done({ outcome, quotes: r.quotes.filter((_, i) => here(hits[i]!)), absent, path: v.of.docs[file]!.path, lines, also, ...(outcome === "found" && r.from ? { matched: true as const } : {}), ...(example ? { example } : {}) });
 }
 
 const GITHUB = "https://api.github.com/repos/";
