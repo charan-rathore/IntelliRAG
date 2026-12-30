@@ -35,7 +35,7 @@ const TRY = [
 ] as const;
 const COMMON = ["What does it do?", "How do I install it?", "How do I run the tests?", "How do I contribute?"];
 const bare = (s: string) => s.replace(/\*\*|``?|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
-type Loaded = { status: "none" } | { status: "looking"; asked: string } | { status: "reading"; repo: string; files: string[]; got: Set<string> } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library } | { status: "names"; asked: string; found: Named[]; first?: string };
+type Loaded = { status: "none" } | { status: "looking"; asked: string } | { status: "reading"; repo: string; files: string[]; got: Set<string> } | { status: "failed"; repo: string; why?: "missing" | "empty" | "offline" } | { status: "ready"; lib: Library } | { status: "names"; asked: string; found: Named[] };
 
 /** The repo and question on screen, so a refresh, a shared link and Back all show the same thing. */
 function address(repo: string, q?: string) {
@@ -76,7 +76,9 @@ function Ask() {
       setState({ status: "looking", asked: said });
       const { projectsNamed } = await import("@/lib/rag/issue-scout.browser"), found = await projectsNamed(said);
       if (ticket.current !== mine) return;
-      return setState(found.length ? { status: "names", asked: said, found, first } : { status: "failed", repo: text });
+      // The question waits in its box, where it can still be changed.
+      if (first) setQuestion((q) => q || first);
+      return setState(found.length ? { status: "names", asked: said, found } : { status: "failed", repo: text });
     }
     setRepo(name); setAsked([]); setAt(0); setOpen(null); setState({ status: "reading", repo: name, files: [], got: new Set() });
     const { readRepo, Unreadable } = await import("@/lib/ask-repo"), got = await readRepo(name, (files, got) => { if (ticket.current === mine) setState((s) => (s.status !== "reading" ? s : got ? { ...s, got: new Set(s.got).add(got) } : { ...s, files })); }).catch((e: unknown) => (e instanceof Unreadable ? e.why : ("offline" as const)));
@@ -143,7 +145,7 @@ function Ask() {
             </div>
           </form>
           {state.status === "failed" && <p role="alert" className="find-bad">{state.why === "missing" ? `GitHub has no public repo called ${state.repo}. Check the spelling. If it's private, it can't be read here.` : state.why === "empty" ? `${state.repo} is there, but it has nothing to read yet.` : state.why === "offline" ? `GitHub didn't answer, so ${state.repo} couldn't be read. Try again in a minute.` : `${state.repo ? `"${state.repo.slice(0, 80)}" isn't a repo. ` : ""}Type a public repo as owner/name, or paste its GitHub link.`}</p>}
-          {state.status === "names" && <div className="find-main" aria-live="polite"><Names asked={state.asked} found={state.found} go={(r) => void load(r, state.first)} /></div>}
+          {state.status === "names" && <div className="find-main" aria-live="polite"><Names asked={state.asked} found={state.found} go={(r) => void load(r, question || undefined)} /></div>}
           <section className="start asks" aria-labelledby="asks-h">
             <div className="start-top"><h2 id="asks-h">Or open one of these questions</h2>{recent.length > 0 && <div role="group" aria-label="Repos you opened before">{recent.slice(0, 4).map((r) => <button key={r} type="button" onClick={() => void load(r)}>{r}</button>)}</div>}</div>
             <ul>{TRY.map(([r, q]) => <li key={r}><button type="button" onClick={() => void load(r, q)}><i className="gh" aria-hidden="true" /><em>{r.split("/")[1]}</em><b>{q}</b></button></li>)}</ul>
