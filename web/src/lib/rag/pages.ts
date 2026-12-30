@@ -20,8 +20,8 @@ function count(page: Page): Counted {
 }
 
 /**
- * The pages a question is about, best first. Whole pages are ranked before any
- * line is: a line that shares three words with the question can come from any
+ * The pages a question is about, best first. Whole pages
+ * against whole pages: a line that shares three words with the question can come from any
  * page, while the page it belongs on shares them all the way through (BM25 over
  * whole pages, which "Embeddings vs. Grep", arXiv 2611.20455, found to be most
  * of what embeddings add). A word in the page's name or a heading counts again.
@@ -35,5 +35,3 @@ export function pagesAbout<P extends Page>(question: string, pages: P[], repo = 
   const score = (c: Counted) => words.reduce((sum, w) => { const n = c.times.get(w) ?? 0, rare = worth.get(w)!; return sum + rare * n * 3 / (n + 2 * (0.5 + 0.5 * c.length / average)) + (c.title.has(w) ? rare : 0); }, 0);
   return each.map((c, i) => ({ page: pages[i]!, score: score(c) })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.page);
 }
-/** Is the word on any page at all? */
-export const onAnyPage = (word: string, pages: Page[]): boolean => { const w = contentTokens(word); return !w.length || pages.some((p) => { const c = count(p); return w.every((t) => c.times.has(t)); }); };
