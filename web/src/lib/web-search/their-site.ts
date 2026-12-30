@@ -51,8 +51,8 @@ const pageOf = (url: string) => {
   const host = u.hostname.replace(/^www\./, "").split(".");
   return `${(label(host[0]!) ? host.slice(1) : host).join(".")}/${u.pathname.replace(/\.html?$/, "").split("/").filter(Boolean).filter((p, n, all) => !label(p, isName(n, all.length - 1))).join("/")}`.toLowerCase();
 };
-/** Where projects keep their docs. The rest of a site is often what users uploaded: plugins, templates, packages. */
-const DOCS = /^(?:docs?|documentation|developers?|manual|reference|learn|guides?|help|support|wiki)$/i;
+/** Where projects keep their docs: "book" is what mdBook, Rust's usual choice, calls them. The rest of a site is often what users uploaded: plugins, templates, packages. */
+const DOCS = /^(?:docs?|documentation|developers?|manual|reference|learn|guides?|book|help|support|wiki)$/i;
 const OUTDATED = /deprecated|legacy|obsolete/i;
 
 /** The search's score alone doesn't tell a page that answers from one that doesn't. Below this, none did. See eval/their-docs. */
@@ -60,12 +60,12 @@ export const ON_TOPIC = 0.5;
 
 type Found = { url: string; title: string; score: number };
 /** The pages worth reading: this project's docs, in English, each in its newest version. `copies` are the addresses of all of them. */
-export function pagesToRead(hits: Found[], site: string, most = 2): Array<Found & { copies: string[] }> {
+export function pagesToRead(hits: Found[], site: string, most = 2, least = ON_TOPIC): Array<Found & { copies: string[] }> {
   const pages = new Map<string, Found & { copies: string[] }>();
   for (const h of [...hits].sort((a, b) => b.score - a.score)) {
     let url: string; try { url = tidy(h.url); } catch { continue; }
     const u = new URL(url), host = u.hostname.toLowerCase().replace(/^www\./, "");
-    if (h.score < ON_TOPIC || (host !== site && !host.endsWith(`.${site}`)) || TALK.test(host) || TALK_PATH.test(u.pathname)) continue;
+    if (h.score < least || (host !== site && !host.endsWith(`.${site}`)) || TALK.test(host) || TALK_PATH.test(u.pathname)) continue;
     const folder = u.pathname.split("/")[1] ?? "", sub = host === site ? "" : host.split(".")[0]!;
     if (LANGUAGE.test(folder) || LANGUAGE.test(sub)) continue;
     const key = pageOf(url), had = pages.get(key);
@@ -79,6 +79,12 @@ export function pagesToRead(hits: Found[], site: string, most = 2): Array<Found 
   const worth = (p: Found) => p.score - (OUTDATED.test(`${p.url} ${p.title}`) ? 0.2 : 0) - (docs && !partsOf(p.url).some((x) => DOCS.test(x)) ? 0.15 : 0) - 0.15 * Math.max(0, 1 - newness(p.url) / Math.max(1, newest));
   return found.sort((a, b) => worth(b) - worth(a)).slice(0, most);
 }
+
+/**
+ * Links to offer when no line can be quoted. The search is often right about the page and unsure about it: in
+ * eval/their-docs, pages that answer scored from 0.31. A link claims nothing, so the bar is lower than for a quote.
+ */
+export const pagesToOffer = (hits: Found[], site: string) => pagesToRead(hits, site, 3, 0.3).map(({ url, title }) => ({ url, title }));
 
 /** Markdown as it reads on the page. Names in code and escaped signs keep every character: `EXPO_PUBLIC_[NAME]`. */
 const spoken = (s: string) => {

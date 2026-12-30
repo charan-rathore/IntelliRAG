@@ -43,7 +43,9 @@ On 30 December 2026 we froze 30 more questions from issues and discussions in 22
 - Options in tables can't be quoted: `max_execution_time`, `home_symbol`, `maxTicksLimit`.
 - An FAQ's question can be quoted as if it were the answer.
 
-**Next:** choose better among the ten pages the search already returns. These 30 have now been seen, so that needs new questions.
+**Since then: it offers the page.** When it had no line, `/ask` used to say the site "doesn't say either". For 14 of these 19 that was false. Now it says it couldn't find one line, and links up to three pages, down to a search score of 0.3 because a link claims nothing. We searched again for six of the questions whose page was never opened: the right page is now among the links for four (Helix, mkdocs-material, Typer, Nushell), and DuckDB's links include a page that also has the answer. GORM's is still missing, because the search returns translations. These are questions we had already seen, so new ones may do worse. Nothing here makes it quote more lines.
+
+**Next:** choose better among the ten pages the search already returns, for the quote itself. These 30 have now been seen, so that needs new questions.
 
 One person marked them. [Every question, its line and both results](frozen-2026-12-30.json). Models tried: [ms-marco-MiniLM-L-6-v2 and all-MiniLM-L6-v2](https://www.npmjs.com/package/kontexta-reranker-model) and [EnergeticAI's Universal Sentence Encoder](https://www.npmjs.com/package/@energetic-ai/model-embeddings-en), all Apache-2.0.
 

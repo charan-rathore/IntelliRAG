@@ -1,6 +1,6 @@
 import { firecrawlConfig, scrapeWithFirecrawl } from "../rag/firecrawl.server";
 import { postJson } from "./request";
-import { answerFrom, type Page, pagesToRead, type SiteAnswer, tidy } from "./their-site";
+import { answerFrom, type Page, pagesToOffer, pagesToRead, type SiteAnswer, tidy } from "./their-site";
 
 type Env = Record<string, string | undefined>;
 type Found = { title?: string; url?: string; content?: string; raw_content?: string | null; score?: number };
@@ -10,8 +10,8 @@ const PAGE_MS = 25_000;
 /** Tavily finds the page and sends a copy of it. Firecrawl, when there's a key, reads the page itself, which is cleaner. */
 export const canReadSites = (env: Env) => !!env.TAVILY_API_KEY?.trim();
 
-/** One search and at most two pages. Null when the site doesn't answer. Throws when nothing could be read, which isn't a no. */
-export async function askTheirSite(repo: string, site: string, question: string, env: Env = process.env, fetchImpl: typeof fetch = fetch): Promise<SiteAnswer | null> {
+/** One search and at most two pages read. `pages` are the closest ones, to link when there's no line to quote. Throws when there's nothing to show because nothing could be read. */
+export async function askTheirSite(repo: string, site: string, question: string, env: Env = process.env, fetchImpl: typeof fetch = fetch): Promise<{ answer: SiteAnswer | null; pages: Array<{ title: string; url: string }> } | null> {
   const key = env.TAVILY_API_KEY?.trim(), reader = firecrawlConfig(env);
   if (!key) return null;
   const { results = [] } = await postJson<{ results?: Found[] }>(
@@ -30,6 +30,9 @@ export async function askTheirSite(repo: string, site: string, question: string,
     return text ? { url, title: page?.title ?? title, text, passages } : null;
   }));
   const open = read.filter((p): p is Page => p !== null);
-  if (read.length && !open.length) throw new Error("The page couldn't be read.");
-  return answerFrom(open, question, repo.split("/")[1]);
+  const answer = answerFrom(open, question, repo.split("/")[1]), offered = pagesToOffer(hits, site);
+  // The page with the nearest line first, if there was one.
+  const pages = [...(answer ? [{ title: answer.title, url: answer.url }] : []), ...offered].filter((p, n, all) => all.findIndex((o) => o.url === p.url) === n).slice(0, 3);
+  if (read.length && !open.length && !pages.length) throw new Error("The page couldn't be read.");
+  return { answer, pages };
 }
