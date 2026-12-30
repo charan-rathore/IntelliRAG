@@ -94,7 +94,8 @@ function Guide() {
       <Term title="Terminal">{`git add --intent-to-add .\ngit add -p`}</Term>
       <p>Git shows each change, new files too. Press <b>y</b> for the ones that belong to this fix and <b>n</b> for the rest. Then:</p>
       <Term title="Terminal">{`git commit -m "Fix crash when the username has a backslash"\ngit push -u origin fix-the-bug`}</Term>
-      <p>GitHub prints a link that opens the form. Say what was wrong, what you changed and how you checked. "Fixes" plus the number closes the issue when it's merged.</p>
+      <p>GitHub prints a link that opens the form. <a href="/review">Paste it here first</a>. You'll see what your change missed, and answer the three questions a maintainer would ask. Your answers become the description.</p>
+      <p>Writing it yourself? Say what was wrong, what you changed and how you checked. "Fixes" plus the number closes the issue when it's merged.</p>
       <Term title="Pull request description">{`Fixes #1234\n\nWhat was wrong: [one sentence]\nWhat I changed: [one sentence]\nHow I checked: added a test that fails without this change, and ran the full test suite.`}</Term>
     </> },
     { id: "get-it-merged", title: "Stay for the review", body: <>

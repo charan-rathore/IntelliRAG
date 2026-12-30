@@ -8,7 +8,7 @@ import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
 import { familyOf, type Neighbours, type Place } from "@/lib/pr-review";
-import { pullFrom, questions, readPull, type Kind, type Review } from "@/lib/pr-review-run";
+import { NothingNew, pullFrom, pushedFrom, questions, readPull, readPushed, type Kind, type Pull, type Review } from "@/lib/pr-review-run";
 import { GithubApiError, githubApi } from "@/lib/rag/github";
 import { REVIEW_EXAMPLE } from "@/lib/review-example";
 import { page } from "@/lib/seo";
@@ -27,16 +27,16 @@ type State = { status: "example" } | { status: "reading"; what: string; all?: bo
 const REPO = "https://github.com/charan-rathore/IntelliRAG";
 
 /** GitHub is asked from here, on the visitor's own allowance. Our server only reads the repo's archive. */
-async function review(repo: string, number: number, seen: (pull: Review) => void): Promise<{ review: Review; why?: string }> {
-  const pull = await readPull(repo, number, (p) => githubApi(p));
+async function review(reading: Promise<Pull>, seen: (pull: Review) => void): Promise<{ review: Review; why?: string }> {
+  const pull = await reading;
   seen({ ...pull, around: null });
   try {
-    const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: pull.head, asked: pull.asked, touched: pull.touched.slice(0, 300) }), signal: AbortSignal.timeout(45_000) });
+    const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo: pull.from ?? pull.repo, head: pull.head, asked: pull.asked, touched: pull.touched.slice(0, 300) }), signal: AbortSignal.timeout(45_000) });
     const body = (await res.json()) as Neighbours & { error?: string };
     return res.ok ? { review: { ...pull, around: body } } : { review: { ...pull, around: null }, why: body.error };
   } catch { return { review: { ...pull, around: null }, why: "The rest of the repo couldn't be read. Try again in a minute." }; }
 }
-const WHY: Record<number, string> = { 404: "GitHub has no public pull request at that address.", 403: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 429: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 504: "GitHub took too long to answer. Try again in a minute." };
+const WHY: Record<number, string> = { 404: "GitHub has nothing public at that address.", 403: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 429: "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit.", 504: "GitHub took too long to answer. Try again in a minute." };
 
 function ReviewPage() {
   const [text, setText] = useState(""), [state, setState] = useState<State>({ status: "example" }), ticket = useRef(0), out = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ function ReviewPage() {
     rest = [...missed, ...rest]; t = { ...t, left: rest.length, reading: false }; show();
   }
   async function look(ask: string, push = true) {
-    const pr = pullFrom(ask), person = pr ? null : personFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
+    const pr = pullFrom(ask), pushed = pr ? null : pushedFrom(ask), person = pr || pushed ? null : personFrom(ask), mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
     if (person) {
       if (push) try { window.history.pushState(window.history.state, "", `/review?by=${person}`); } catch { /* it still runs without its own link */ }
       setState({ status: "reading", what: `what ${person} has open`, all: true });
@@ -61,12 +61,13 @@ function ReviewPage() {
       } catch (e) { done({ status: "failed", message: e instanceof GithubApiError && e.status === 422 ? `GitHub has no public account called ${person}.` : (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
       return;
     }
-    if (!pr) return done({ status: "failed", message: "Paste a pull request's link, write it as owner/name#12, or type a GitHub username." });
-    if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr.repo}/pull/${pr.number}`); } catch { /* it still runs without its own link */ }
-    setState({ status: "reading", what: `${pr.repo} #${pr.number}` });
+    if (!pr && !pushed) return done({ status: "failed", message: "Paste a pull request's link, the link git push printed, or a GitHub username." });
+    const what = pr ? `${pr.repo} #${pr.number}` : pushed!.branch, asked = pr ? `${pr.repo}/pull/${pr.number}` : ask.trim();
+    if (push) try { window.history.pushState(window.history.state, "", `/review?pr=${pr ? asked : encodeURIComponent(asked)}`); } catch { /* it still runs without its own link */ }
+    setState({ status: "reading", what });
     if (window.innerWidth < 1000) out.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    try { const read = await review(pr.repo, pr.number, (p) => done({ status: "reading", what: `${pr.repo} #${pr.number}`, title: p.title, files: p.touched })); if (ticket.current === mine) happen("pull"); done({ status: "done", ...read }); }
-    catch (e) { done({ status: "failed", message: (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
+    try { const api = <T,>(p: string) => githubApi<T>(p), read = await review(pr ? readPull(pr.repo, pr.number, api) : readPushed(pushed!, api), (p) => done({ status: "reading", what, title: p.title, files: p.touched })); if (ticket.current === mine) happen("pull"); done({ status: "done", ...read }); }
+    catch (e) { done({ status: "failed", message: e instanceof NothingNew ? "That branch has nothing the project doesn't have yet. Commit, push, and try again." : (e instanceof GithubApiError && WHY[e.status]) || "Couldn't reach GitHub. Are you online?" }); }
   }
   useEffect(() => {
     const read = () => { const at = new URL(window.location.href).searchParams, asked = (at.get("pr") ?? at.get("by"))?.slice(0, 300); if (asked) { setText(asked); void look(asked, false); } else { ticket.current++; setState({ status: "example" }); } };
@@ -82,7 +83,7 @@ function ReviewPage() {
         <header className="rv-head">
           <h1>{state.status === "turns" || (state.status === "reading" && state.all) ? <>Whose turn<br />is it now?</> : <>What did this<br />pull request miss?</>}</h1>
           <form onSubmit={submit}>
-            <label htmlFor="pr">Paste one to check it against the rest of the repo. Or type your GitHub username to see whose turn it is on everything you have open.</label>
+            <label htmlFor="pr">Paste its link, or the one <code>git push</code> prints before you open it. Or type your username to see whose turn it is on everything you have open.</label>
             <div><input id="pr" value={text} onChange={(e) => setText(e.target.value)} required placeholder="A pull request's link, or your username" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go" disabled={state.status === "reading"}>{state.status === "reading" ? "Checking…" : "Check it"}</button></div>
           </form>
         </header>
@@ -141,16 +142,16 @@ function Snippet({ title, text, children }: { title: string; text: string; child
 const KINDS: Array<[Kind, string]> = [["code", "code"], ["tests", "tests"], ["docs", "docs"], ["made", "written by a tool"]];
 const said = { open: "still open", closed: "closed, not merged", merged: "merged" };
 function Result({ r, why, example }: { r: Review; why?: string; example: boolean }) {
-  const [copied, setCopied] = useState(false), ask = questions(r), all = KINDS.reduce((n, [k]) => n + r.lines[k], 0) || 1, blob = `https://github.com/${r.repo}/blob/${r.head}`;
+  const [copied, setCopied] = useState(false), ask = questions(r), all = KINDS.reduce((n, [k]) => n + r.lines[k], 0) || 1, blob = `https://github.com/${r.from ?? r.repo}/blob/${r.head}`;
   const copy = async () => { try { await navigator.clipboard.writeText(ask.map((q) => `- ${q}`).join("\n")); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   const at = (p: Place) => <a href={`${blob}/${p.path}#L${p.line}`} target="_blank" rel="noreferrer">{p.path}:{p.line}</a>;
   const reads = r.touched.some((p) => familyOf(p)), unread = "Not checked, because the rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
   const tried = r.earlier?.length ?? 0;
   return (
-    <article data-stage className="rv" aria-label={`Pull request ${r.number} in ${r.repo}, checked`}>
+    <article data-stage className="rv" aria-label={r.number ? `Pull request ${r.number} in ${r.repo}, checked` : `Your branch for ${r.repo}, checked`}>
       <header>
         <p>{example ? "One of our own, and it caught us" : r.repo}<span>{r.state}</span></p>
-        <h2><a href={r.url} target="_blank" rel="noreferrer">{r.title} <em>#{r.number}</em></a></h2>
+        <h2><a href={r.url} target="_blank" rel="noreferrer">{r.title}{r.number > 0 && <> <em>#{r.number}</em></>}</a></h2>
         <div className="rv-read">
           <strong>{r.lines.code.toLocaleString("en-US")} of {all.toLocaleString("en-US")} lines are code to read</strong>
           <div aria-hidden="true">{KINDS.map(([k]) => r.lines[k] > 0 && <i key={k} data-k={k} style={{ flexGrow: Math.max(r.lines[k] / all, 0.015) }} />)}</div>
@@ -175,11 +176,11 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
         </dl>
       </div>
       <footer>
-        {ask.length ? <><div><h3>Ask the author</h3><ul>{ask.map((q) => <li key={q}>{q.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</li>)}</ul></div><button type="button" className="pg-go" onClick={() => void copy()}>{copied ? "Copied" : "Copy as a comment"}</button></>
+        {ask.length ? <><div><h3>{r.number ? "Ask the author" : "They would ask you"}</h3><ul>{ask.map((q) => <li key={q}>{q.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</li>)}</ul></div>{r.number > 0 && <button type="button" className="pg-go" onClick={() => void copy()}>{copied ? "Copied" : "Copy as a comment"}</button>}</>
           : <p>{r.around || !reads ? "Nothing to ask from these checks. Read it for what it does." : "Nothing to ask from the checks that ran."}</p>}
         {r.unread > 0 && <small>GitHub didn't show the changes in {r.unread} {r.unread === 1 ? "file" : "files"}, so {r.unread === 1 ? "it wasn't" : "they weren't"} checked.</small>}
       </footer>
-      {(example || r.state === "open") && <SayFirst r={r} />}
+      {(example || r.state === "open" || !r.number) && <SayFirst r={r} />}
     </article>
   );
 }
