@@ -12,6 +12,7 @@ import { ReadingFiles } from "@/components/reading";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import type { Answer, Library, Thread } from "@/lib/ask-repo";
+import { askAside, readAhead } from "@/lib/ask-aside";
 import { issueIn, questionOf } from "@/lib/issue-question";
 import { repoFrom } from "@/lib/landing-repo";
 import { page, sharedAsk } from "@/lib/seo";
@@ -45,13 +46,14 @@ function address(repo: string, q?: string) {
 
 function Ask() {
   const [repo, setRepo] = useState(""), [state, setState] = useState<Loaded>({ status: "none" }), [recent, setRecent] = useState<string[]>([]);
-  const [question, setQuestion] = useState(""), [asked, setAsked] = useState<Answer[]>([]), [at, setAt] = useState(0), [open, setOpen] = useState<{ path: string; line: number } | null>(null), [threads, setThreads] = useState<Record<string, Thread[] | "looking">>({});
+  const [question, setQuestion] = useState(""), [looking, setLooking] = useState(false), [asked, setAsked] = useState<Answer[]>([]), [at, setAt] = useState(0), [open, setOpen] = useState<{ path: string; line: number } | null>(null), [threads, setThreads] = useState<Record<string, Thread[] | "looking">>({});
   const box = useRef<HTMLInputElement>(null), ticket = useRef(0), lib = state.status === "ready" ? state.lib : null, answer = asked[at] ?? null;
 
   const ask = useCallback(async (text: string, from: Library, push = true) => {
     const issue = issueIn(text), same = issue?.repo.toLowerCase() === from.repo.toLowerCase();
     const q = ((same && (await questionOf(from.repo, issue!.number))) || text).trim().slice(0, 500); if (!/[\p{L}\p{N}]/u.test(q)) return; // "?" has nothing to look up
-    const { askRepo, askedBefore, fromGitHub } = await import("@/lib/ask-repo"), mine = ticket.current, read = askRepo(from, q);
+    const mine = ticket.current, slow = setTimeout(() => setLooking(true), 250), [{ askedBefore, fromGitHub }, read] = await Promise.all([import("@/lib/ask-repo"), askAside(from, q)]).finally(() => { clearTimeout(slow); setLooking(false); });
+    if (ticket.current !== mine) return;
     let a = read;
     setAsked((all) => [a, ...all.filter((x) => x.question !== q)]); setAt(0); setQuestion(""); if (a.path) setOpen({ path: a.path, line: a.lines[0] ?? 1 });
     if (push) address(from.repo, q);
@@ -91,7 +93,7 @@ function Ask() {
     const pasted = first ? null : issueIn(text), wanted = first ?? (pasted ? ((await questionOf(name, pasted.number)) ?? undefined) : undefined);
     if (ticket.current !== mine) return;
     if (push) address(name, wanted);
-    if (wanted) void ask(wanted, got, false); else box.current?.focus({ preventScroll: true });
+    if (wanted) void ask(wanted, got, false); else { readAhead(got); box.current?.focus({ preventScroll: true }); }
   }, [ask]);
 
   const now = useRef({ lib, asked }); now.current = { lib, asked };
@@ -182,6 +184,7 @@ function Ask() {
         <section className="talk" aria-live="polite">
           {lib ? <>
             <form className="talk-box" onSubmit={submit}><input ref={box} aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={`Ask ${lib.repo.split("/")[1]} anything`} autoComplete="off" /><button type="submit" className="pg-go">Ask</button></form>
+            {looking && <p className="talk-wait">Looking through {lib.docs.length} docs</p>}
             {answer ? <Said key={answer.question} answer={answer} lib={lib} threads={known} choose={choose} next={COMMON.filter((q) => !asked.some((a) => a.question === q)).slice(0, 3)} ask={(q) => void ask(q, lib)} /> : <div className="talk-start"><h2>What do you want to know?</h2><ul>{COMMON.map((q) => <li key={q}><button type="button" onClick={() => void ask(q, lib)}>{q}</button></li>)}</ul></div>}
           </> : state.status === "reading" ? (
             <ReadingFiles title={`Reading ${state.repo}`} say={state.files.length ? `${state.got.size} of ${state.files.length} files` : "Finding its docs"} files={state.files} got={state.got} />
