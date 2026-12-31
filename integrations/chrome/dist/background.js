@@ -426,6 +426,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
         const after = Number(res.headers.get("retry-after")), reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) * 1e3 : 0;
         const until = Math.max(after > 0 ? Date.now() + after * 1e3 : 0, reset);
         if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 6e4);
+        if (typeof window === "undefined" && process.env.VERCEL) console.warn(`github limit: ${JSON.stringify({ which, status: res.status, limit: res.headers.get("x-ratelimit-limit"), left: res.headers.get("x-ratelimit-remaining"), after: res.headers.get("retry-after"), token: Boolean(token) })}`);
       }
       throw new GithubApiError(res.status, path);
     }
