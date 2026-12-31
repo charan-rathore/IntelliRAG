@@ -1,0 +1,11 @@
+{
+  "name": "intellirag",
+  "version": "0.2.0",
+  "description": "Finds an open source issue nobody is on, answers from a repo's own files with the lines that say so, and checks a change before a maintainer does.",
+  "author": { "name": "Charan Rathore", "url": "https://github.com/charan-rathore" },
+  "homepage": "https://tryintellirag.vercel.app",
+  "repository": "https://github.com/charan-rathore/IntelliRAG",
+  "license": "MIT",
+  "keywords": ["open-source", "github", "code-review", "retrieval", "citations", "mcp"],
+  "mcpServers": { "intellirag": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/dist/intellirag-mcp.mjs"] } }
+}

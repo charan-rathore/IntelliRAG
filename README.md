@@ -120,7 +120,15 @@ https://tryintellirag.vercel.app/mcp
 
 It finds free issues, quotes a repo's docs, says what a pull request missed and sorts a maintainer's queue. [Where to paste it, and one-press buttons for Cursor and VS Code](https://tryintellirag.vercel.app/connect).
 
-**Claude Code and other agents in a terminal** get more, because this one can read your folder:
+**Claude Code** gets more, because this one can read your folder. One line inside Claude Code adds the tools and the skill that says when to use them:
+
+```
+/plugin install intellirag --marketplace charan-rathore/IntelliRAG
+```
+
+An answer is about 5,000 characters. The files it quotes are about 53,000, opened whole ([how that was measured, and what it still gets wrong](eval/code-answers/README.md)).
+
+**Other agents in a terminal** take the tools on their own:
 
 ```sh
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG

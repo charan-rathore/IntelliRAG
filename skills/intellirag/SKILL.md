@@ -1,7 +1,7 @@
 ---
 name: intellirag
-description: Answer from a repo's docs with citations or refuse, and check a change against the rest of the repo before a pull request.
-version: 0.1.0
+description: Use to find an open source issue nobody is working on, to answer how a repo works from its own files with the lines that say so (or a plain no), and to check a change or pull request before a maintainer does.
+version: 0.2.0
 author: Charan Rathore (charan-rathore), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -39,7 +39,7 @@ mcp_servers:
       GITHUB_TOKEN: ${GITHUB_TOKEN}   # optional: raises GitHub's rate limit for index_github
 ```
 
-Claude Code: `claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG`.
+Claude Code, this skill and the server together: `/plugin install intellirag --marketplace charan-rathore/IntelliRAG`. The server alone: `claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG`.
 Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", "github:charan-rathore/IntelliRAG"]` to `~/.codex/config.toml`.
 
 ## How to Run
@@ -50,22 +50,6 @@ Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", 
 4. If the result says **REFUSED**, tell the user the source doesn't establish it. Don't answer from memory.
 5. If `search_web` is listed, call it after a refusal, with the query and the goal of the search. Say its results come from the web and cite their URLs. They don't change what the source establishes.
 6. Optionally call `feedback(session, ref, helpful)` on a passage, so later follow-ups lean toward the right part of the docs.
-
-## Quick Reference
-
-| Tool | Use |
-|---|---|
-| `index_folder` | Index docs and source in a local folder (`include: docs` for Markdown only) |
-| `index_github` | Index a GitHub repo at a pinned commit (docs by default, `include: all` for source) |
-| `ask` | Supported passages, or a refusal; reads follow-ups with the session |
-| `search` | Ranked candidates before the support gate, for exploring only |
-| `feedback` | Mark a passage helpful or not for this session |
-| `new_topic` | Clear a session so the next question is searched on its own |
-| `find_issue` | Open issues nobody is on, and for each: can they take it, does it matter, does it suit them, which files to open |
-| `check_changes` | Your local changes against the rest of the repo: calls left behind, helpers written twice, conflicts with the main branch, leftovers and pasted keys. No model unless there's a `JEV_API_KEY` |
-| `explain_change` | The questions a maintainer will ask, for the person to answer. Says which answers don't explain the change yet |
-| `check_pull_request` | The same for a public pull request, plus earlier attempts at its issue and what to ask the author |
-| `sources` | List indexed corpora and their pinned origins |
 
 ## Procedure
 
