@@ -230,6 +230,8 @@ async function askNow<T>(path: string, token: string | undefined, waitMs: number
       // Never longer than a few minutes on its word: an hourly limit can also come back when a new token does.
       const until = Math.max(after > 0 ? Date.now() + after * 1000 : 0, reset);
       if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 60_000);
+      // Which limit it was, for whoever runs the server. Never what was asked, or for whom.
+      if (typeof window === "undefined" && process.env.VERCEL) console.warn(`github limit: ${JSON.stringify({ which, status: res.status, limit: res.headers.get("x-ratelimit-limit"), left: res.headers.get("x-ratelimit-remaining"), after: res.headers.get("retry-after"), token: Boolean(token) })}`);
     }
     throw new GithubApiError(res.status, path);
   }

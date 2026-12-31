@@ -298,7 +298,7 @@ function Worth({ result, pick, known }: { result: ScoutResult; pick: Pick; known
     { ask: "Will they merge it?", answer: answerOf(w), why: [w?.say ?? "We couldn't read how this project treats pull requests from outside."], is: w?.mood === "good" ? "yes" : w?.mood === "shut" ? "no" : "so" },
     { ask: "Does it suit me?", answer: fit.length ? (fit.some((r) => r.sign === "+") ? "Looks like it" : "It'd be new to you") : known ? "Nothing says so" : "We don't know you yet", why: fit.length ? fit.map((r) => r.text) : [known ? "It isn't close to what you've done or asked for. That can still be a good reason to pick it." : "Open “Make it fit you” above and add your GitHub name, or what you like. Then this fills in."], is: fit.some((r) => r.sign === "+") ? "yes" : "so" },
   ];
-  if (pick.fit) { const said = fitSays(pick.fit), sure = Math.min(pick.fit.suits ?? 1, pick.fit.clear ?? 1); rows.push({ ask: "What does Jev think?", answer: sure >= 0.7 ? "Good one for you" : sure >= 0.4 ? "Could go either way" : "Probably not this one", why: [...said, "A guess, from your own key. Read the issue before you trust it."], is: sure >= 0.7 ? "yes" : "so" }); }
+  if (pick.fit) { const said = fitSays(pick.fit), sure = Math.min(pick.fit.suits ?? 1, pick.fit.clear ?? 1); rows.push({ ask: "What does Jev think?", answer: sure >= 0.7 ? "Good one for you" : sure >= 0.4 ? "Could go either way" : "Probably not this one", why: [...said, "A guess. Read the issue before you trust it."], is: sure >= 0.7 ? "yes" : "so" }); }
   return <dl className="worth">{rows.map((r) => <div key={r.ask} data-is={r.is}><dt>{r.ask}</dt><dd><b>{r.answer}</b>{r.why.slice(0, 4).map((t) => <p key={t}>{linked(t)}</p>)}</dd></div>)}</dl>;
 }
 

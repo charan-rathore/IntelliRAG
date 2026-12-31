@@ -3069,14 +3069,14 @@ function planTurn(query, history, idf, opts = {}) {
   }
   const from = topicStart(history, idf);
   const prior = history.slice(from).filter((t) => !t.refused);
-  const window = mode === "related" ? prior.slice(-1) : prior;
+  const window2 = mode === "related" ? prior.slice(-1) : prior;
   const focus = sessionFocus(history, idf, opts);
   const liked = [...focus.values()].filter((c) => c.from === "feedback").sort((a, b) => b.weight - a.weight).slice(0, 3).map((c) => c.term);
-  const resolved = [...window.map((t) => t.query), query, ...liked].join(" ").trim();
+  const resolved = [...window2.map((t) => t.query), query, ...liked].join(" ").trim();
   const ownSet = new Set(contentTokens(query));
   const carried = [...focus.values()].filter((c) => !ownSet.has(c.term)).sort((a, b) => b.weight - a.weight || (a.term < b.term ? -1 : 1)).slice(0, opts.maxCarried ?? 5);
-  if (!window.length && !liked.length) return { mode, resolved: query, carried: [], own: own2, usedContext: false, why: "Nothing earlier in the conversation to add." };
-  const why = `${mode === "follow-up" ? "Read as a follow-up" : "Same topic"}: searched together with ${window.length === 1 ? "the previous question" : `the ${window.length} earlier questions on this topic`}${carried.length ? ` (about ${carried.slice(0, 3).map((c) => c.term).join(", ")})` : ""}.`;
+  if (!window2.length && !liked.length) return { mode, resolved: query, carried: [], own: own2, usedContext: false, why: "Nothing earlier in the conversation to add." };
+  const why = `${mode === "follow-up" ? "Read as a follow-up" : "Same topic"}: searched together with ${window2.length === 1 ? "the previous question" : `the ${window2.length} earlier questions on this topic`}${carried.length ? ` (about ${carried.slice(0, 3).map((c) => c.term).join(", ")})` : ""}.`;
   return { mode, resolved, carried, own: own2, usedContext: true, why };
 }
 function ownTermsUncovered(own2, packedTexts) {
@@ -3710,6 +3710,7 @@ async function askNow(path, token, waitMs) {
       const after = Number(res.headers.get("retry-after")), reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) * 1e3 : 0;
       const until = Math.max(after > 0 ? Date.now() + after * 1e3 : 0, reset);
       if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 6e4);
+      if (typeof window === "undefined" && process.env.VERCEL) console.warn(`github limit: ${JSON.stringify({ which, status: res.status, limit: res.headers.get("x-ratelimit-limit"), left: res.headers.get("x-ratelimit-remaining"), after: res.headers.get("retry-after"), token: Boolean(token) })}`);
     }
     throw new GithubApiError(res.status, path);
   }

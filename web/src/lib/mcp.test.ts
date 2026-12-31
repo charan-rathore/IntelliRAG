@@ -53,3 +53,9 @@ test("the key comes in a header, and only for the maker's own address", () => {
   assert.equal(at({}), null); assert.equal(at({ "x-jev-key": "short" }), null); assert.equal(at({ "x-jev-key": "has a space in it" }), null);
   assert.equal(at({ "x-jev-key": "k".repeat(30), "x-jev-url": "https://evil.example" })!.url, undefined);
 });
+
+test("the owner's key is for everybody only when the owner says so", async () => {
+  const { sharedJev } = await import("./rag/issue-scout.server"), key = { TYPESAFE_API_KEY: "k".repeat(30) };
+  assert.equal(sharedJev(key), null); assert.equal(sharedJev({ ...key, VERCEL_ENV: "production" }), null);
+  assert.equal(sharedJev({ ...key, JEV_FOR_EVERYONE: "1" })!.key, "k".repeat(30)); assert.equal(sharedJev({ JEV_FOR_EVERYONE: "1" }), null);
+});
