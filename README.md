@@ -6,15 +6,15 @@
 
 <p align="center">
   <b>Go from reading your first line of a big repo to being someone its maintainers know.</b><br>
-  Practise on real bugs, ask any repo a question and get the line that answers it,<br>
-  and find an issue nobody else is already fixing. No sign-in, no key.
+  Practice on real bugs, ask any repo a question and get the line that answers it,<br>
+  and find an issue nobody else is already fixing. No sign-in, no key, and nothing you type is kept.
 </p>
 
 <p align="center">
   <a href="https://tryintellirag.vercel.app/"><b>Open it</b></a> ·
-  <a href="https://tryintellirag.vercel.app/practice">Practise on a real bug</a> ·
+  <a href="https://tryintellirag.vercel.app/practice">Practice on a real bug</a> ·
   <a href="https://tryintellirag.vercel.app/first-contribution">First pull request</a> ·
-  <a href="#use-it-from-your-coding-agent">Use it from Claude Code or Codex</a>
+  <a href="#add-it-to-your-ai">Use it from Claude Code or Codex</a>
 </p>
 
 <p align="center">
@@ -33,16 +33,16 @@
 | | Undo any attempt, and show how you got to the fix | [**git trail**](https://tryintellirag.vercel.app/trail): one file you add to git. It keeps your files at every test run, and [prints an account](integrations/trail/) a mentor can ask about |
 | 1 | Get good at reading other people's code | [**Practice**](https://tryintellirag.vercel.app/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
 | 2 | Understand one project | [**Ask a repo**](https://tryintellirag.vercel.app/ask): plain words in, the exact line of its docs out |
-| 3 | Find something to fix | [**Find an issue**](https://tryintellirag.vercel.app/issues): only ones without an open pull request, with the files to open first |
+| 3 | Find something to fix | [**Find an issue**](https://tryintellirag.vercel.app/issues): only ones without an open pull request, untried issues before ones many people gave up on, why each one matters, and the files to open first |
 | 4 | Get it merged, then do it again | [**First pull request**](https://tryintellirag.vercel.app/first-contribution): every command filled in for your project, and what to do after |
 | | Know if a project merges work from strangers | Change `github.com` to [`tryintellirag.vercel.app`](https://tryintellirag.vercel.app/pandas-dev/pandas) in any address: what happened to every pull request sent there, and whether that issue is taken |
 | | Know if an AI made something up | [**Check an answer**](https://tryintellirag.vercel.app/check): every file, function and command it named, looked up in the code |
-| | See what a pull request missed | [**Review a PR**](https://tryintellirag.vercel.app/review): who tried before, what still calls the old code, what was already written |
+| | See what a pull request missed | [**Review a PR**](https://tryintellirag.vercel.app/review): who tried before, what still calls the old code, what was already written, and a whole queue sorted by whose turn it is |
 | | Know whose turn it is | [**Your username**](https://tryintellirag.vercel.app/review) on the same page: which of your open pull requests wait on you, and when one follow-up is fair |
 | | Ask all of this on GitHub itself | [**The Chrome extension**](integrations/chrome/): one button on issues, pull requests and the queue. Not in the store yet, so you load it from a folder |
 | | Get those checks on every pull request | [**Prove the test**](integrations/prove/): a GitHub Action that says if the issue was tried before, and if the new tests fail without the fix |
 
-### Practise on bugs that are already fixed
+### Practice on bugs that are already fixed
 
 Each one is shown as it was the day before the fix. You click the line you'd change. Hints are about that exact code, and the answer waits until you've tried. Then you see the real fix, the test that came with it, and why it happened.
 
@@ -56,6 +56,12 @@ We asked an AI how Ollama works, from memory. It sounded right. 5 of the 20 file
 
 Paste any answer and get this back, with every real name linked to its line. No AI does the marking: a small [Rust program](crates/proofread/) looks each name up in the code as it is today.
 
+## New, and built to be used in public
+
+The short address is the product now: [tryintellirag.vercel.app](https://tryintellirag.vercel.app/). Paste its MCP link into any AI that takes one, open it on GitHub through the Chrome extension, or change `github.com` to `tryintellirag.vercel.app` in a repo address to see whether that project merges work from strangers.
+
+It is also built for the day many people arrive at once. Pages come from cache, shared threads are read once, one address cannot use up GitHub's limit for everybody, and hostile text is calmed down before it can hold the server. If an answer is wrong, you can say so on the page. Nothing you type is kept.
+
 ## Does it work?
 
 | On real questions and bug reports | Without it | With it |
@@ -67,7 +73,7 @@ Paste any answer and get this back, with every real name linked to its line. No 
 | Wrong names caught by the checker, planted on purpose | | **287 of 287** |
 | Calls left behind when a function is taken away, planted in 10 projects | | **1,771 of 1,868** |
 
-Being careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many. [Every result, including the ones we lost](eval/README.md), can be rerun, and the main ones run on every push.
+Being careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many. That trade is the point: a plain no beats a polite guess. [Every result, including the ones we lost](eval/README.md), can be rerun, and the main ones run on every push.
 
 ## How it fits together
 
