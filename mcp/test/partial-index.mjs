@@ -64,5 +64,13 @@ try {
   const lease = await tool("ask", { question: "When has a lease expired?" });
   assert.match(lease.content[0].text, /zorblat/, "a small folder is read before the rest of a huge one");
   assert.equal(lease.structuredContent, undefined, "an answer is sent once, not again as data");
+
+  mkdirSync(join(tree, "retry/tests"), { recursive: true });
+  writeFileSync(join(tree, "retry/watch.py"), "def watch_events(server):\n    \"\"\"Retry the watch when the server says 410.\"\"\"\n    return server.list()\n");
+  writeFileSync(join(tree, "retry/tests/test_watch.py"), "def test_watch_retry_410():\n    \"\"\"Does the watch retry on a 410? The watch must retry when the watch gets a 410.\"\"\"\n    assert watch_events(fake)\n");
+  await tool("index_folder", { path: "retry" });
+  const code = (await tool("ask", { question: "Does the watch retry when the server says 410?" })).content[0].text;
+  assert.match(code, /watch\.py/); assert.doesNotMatch(code, /test_watch/, "the code answers a question about the code");
+  assert.match((await tool("ask", { question: "Which test covers the watch retry on a 410?" })).content[0].text, /test_watch/, "asked for a test, it quotes the test");
   console.log("partial-index: ok");
 } finally { server.kill(); github.close(); rmSync(tree, { recursive: true, force: true }); }
