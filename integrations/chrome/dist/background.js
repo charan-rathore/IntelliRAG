@@ -394,7 +394,21 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       });
     }
   }
+  var AT_ONCE = 24;
+  var going = 0;
+  var line = [];
   async function askGithub(path, token, waitMs) {
+    if (going >= AT_ONCE) await new Promise((go) => line.push(go));
+    else going++;
+    try {
+      return await askNow(path, token, waitMs);
+    } finally {
+      const next = line.shift();
+      if (next) next();
+      else going--;
+    }
+  }
+  async function askNow(path, token, waitMs) {
     const headers = {
       Accept: "application/vnd.github+json",
       "User-Agent": "IntelliRAG"
@@ -402,13 +416,30 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
     if (res.status === 401 && token) {
-      return askGithub(path, void 0, waitMs);
+      return askNow(path, void 0, waitMs);
     }
     if (!res.ok) {
       throw new GithubApiError(res.status, path);
     }
     return await res.json();
   }
+
+  // web/src/lib/rag/jev-fit.ts
+  var known = (p) => Boolean(p.likes.trim() || p.languages.length || p.merged.length);
+  async function fitOf(jev, issue2, person) {
+    const questions2 = {
+      clear: { type: "noul", instructions: "Could a newcomer start on this today with what the issue says, without asking anybody a question first?", criteria: { true: "It says what's wrong or wanted, how to see it, and what should happen instead.", false: "Something they'd need is missing, still being argued about, or left for the maintainers to decide." } },
+      size: { type: "choice", instructions: "How much of the project would the smallest good fix touch?", criteria: { small: "One place, a few lines and a test.", medium: "A few files that belong together.", large: "Many files, a new design, or a change other people depend on." } },
+      ...known(person) ? { suits: { type: "noul", instructions: "Is this issue close to what `person` has done or says they'd like to do?", criteria: { true: "The same kind of problem, tool or part of a project.", false: "Nothing about them points to it." } } } : {}
+    };
+    const got = await decide(jev, { issue: { title: issue2.title, labels: issue2.labels.slice(0, 8), body: (issue2.body ?? "").slice(0, 6e3) }, ...known(person) ? { person: { would_like: person.likes.slice(0, 80), languages: person.languages.slice(0, 5), merged_pull_requests: person.merged.slice(0, 12) } } : {} }, questions2);
+    const p = (k) => {
+      const a = got[k];
+      return a?.type === "noul" ? a.noul : null;
+    }, size = got.size;
+    return { clear: p("clear"), suits: p("suits"), size: size?.type === "choice" ? size.choice : null };
+  }
+  var worthOfFit = (f) => (f.suits ?? 0.5) + (f.clear ?? 0.5) + ({ small: 0.3, medium: 0.15, large: 0 }[f.size ?? "medium"] ?? 0);
 
   // web/src/lib/project-facts.ts
   var NOT_ITS_OWN = /(?:^|\/)(?:node_modules|bower_components|vendor(?:ed)?|(?:3rd|third)[-_]?part(?:y|ies)|external[\w-]*|extern|deps|submodules|subprojects|dist|build|out|target|testdata|fixtures?|__\w+__|tests?|prototypes?|scripts|tools|test[-_]?suite|specs?|examples?|samples?|demos?|benchmarks?|docs?|website|site|public|static|templates?)\//i;
@@ -695,11 +726,13 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     return c.label && all.some(same) && !labels.some(same) ? `It doesn't have the ${c.label} label, and this project wants a maintainer's yes before a pull request for those.` : void 0;
   }
   var LINK = /<[\w./]*:|<https?:/;
-  var ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?:docs?|lint(?:ing)?|style|typing)\s*$/;
+  var ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?!(?:py|test|unit)[\w.-]*\s*$)\S+\s*$/;
+  var WHOLE = (c) => c.replace(/^((?:\S+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
+  var BARE = /^(?:vitest|jest|mocha)\b/;
   function testCommandIn(docs, guess = null) {
     const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !THEIRS.test(s.heading));
     const cmds = says.flatMap((s) => s.code ? [s.text.replace(/^[$>]\s*/, "")] : [...s.text.matchAll(/`([^`]+)`/g)].map((m) => m[1])).map((c) => c.replace(/\s+#.*$/, "").trim());
-    const runs = cmds.filter((c) => c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
+    const runs = cmds.map(WHOLE).filter((c) => !(BARE.test(c) && guess) && c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
     return (/^(?:make|just|tox|nox)\b/.test(runs[0] ?? "") ? runs[0] : runs.find((c) => tool && c.split(/\s+/).includes(tool)) ?? runs[0]) ?? null;
   }
   function ruleOf(docs, project, rule) {
@@ -1113,7 +1146,7 @@ ${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")
     const text = m?.[1]?.trim();
     return text ? text : null;
   }
-  var stripRunner = (line) => line.trim().replace(/^E\s{2,}/, "");
+  var stripRunner = (line2) => line2.trim().replace(/^E\s{2,}/, "");
   var ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\s]/;
   function isProgramOutput(block) {
     return /^(?:\w+\s+)?Traceback \(most recent call last\)/m.test(block) || // IPython puts the error's name first
@@ -1147,8 +1180,8 @@ ${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")
     const words = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
     const told = !steps.length && !stepsText?.includes("```") && words.length >= 20 && !/^_?no response_?$/i.test(words) ? words : null;
     const errorLines = /* @__PURE__ */ new Set();
-    for (const line of body.split("\n")) {
-      const t = stripRunner(line);
+    for (const line2 of body.split("\n")) {
+      const t = stripRunner(line2);
       if (ERROR_LINE.test(t) || /^Traceback \(most recent call last\)/.test(t) || /\bthread '.*' panicked at\b/.test(t)) {
         errorLines.add(t.slice(0, 300));
       }
@@ -1345,10 +1378,13 @@ ${issue2.body ?? ""}`;
       else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
       if (liked.length) {
         const named = new Set(contentTokens(`${issue2.title} ${issue2.labels.join(" ")}`)), spoken = new Set(contentTokens((issue2.body ?? "").slice(0, 4e3)));
+        if (!/\b(?:types|typing|typed)\b|\btype[- ](?:hint|annotation|check|stub)|mypy|pyright/i.test(`${issue2.title} ${issue2.labels.join(" ")}`)) {
+          named.delete("type");
+        }
         const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
         score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
         const own2 = (w) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
-        if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `“${own2(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+        if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${(strong.length ? strong : weak).slice(0, 3).map((w) => `“${own2(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
       }
       if (profile) {
         score += 1.5 * languageFit;
@@ -1468,8 +1504,8 @@ ${issue2.body ?? ""}`;
     return null;
   }
   function moduleFile(path, files) {
-    const known = fileSet(files);
-    for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
+    const known2 = fileSet(files);
+    for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known2.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
     return null;
   }
   var TICKED = /^\s*[-*]\s+\[[ xX]\]\s.*$/gm;
@@ -1506,12 +1542,12 @@ ${(issue2.body ?? "").replace(TICKED, "")}`;
       if (hit && !isTestPath(hit)) add({ path: hit, why: `the issue names it (\`${m[1]}\`)`, strength: "named" });
     }
     const spoken = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Map();
-    for (const line of text.split("\n")) for (const m of line.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
+    for (const line2 of text.split("\n")) for (const m of line2.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
       const parts = m[1].split(".");
       for (let take = parts.length; take >= 2; take -= 1) {
         const hit = moduleFile(parts.slice(0, take).join("/"), files);
         if (!hit) continue;
-        const into = /^\W*(?:from|import)\s/.test(line) || hit.endsWith("__init__.py") ? used : spoken;
+        const into = /^\W*(?:from|import)\s/.test(line2) || hit.endsWith("__init__.py") ? used : spoken;
         if (!into.has(hit)) into.set(hit, m[1]);
         break;
       }
@@ -1550,7 +1586,7 @@ ${(issue2.body ?? "").replace(TICKED, "")}`;
     return [...leads.values()].slice(0, limit);
   }
   function isCodePath(path) {
-    return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
+    return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path) && !/\.min\.|(?:^|\/)(?:jquery|bootstrap)[\w.-]*\.(?:js|css)$|\/(?:test|main)\/resources\/(?!.*\.(?:java|kt|sql|html)$)/i.test(path);
   }
   function isDocPath(path) {
     return /\.(md|mdx|rst|txt|adoc)$/i.test(path) || /^(docs?|changelog)\//i.test(path);
@@ -1712,9 +1748,16 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       record: { judged: judged.length, merged: merged.length, waiting, closed, newcomers: { judged: once.length, merged: once.filter((p) => p.merged_at).length }, sampled }
     };
   }
+  var BY_HAND = /^(?:GitHub-Pull-Request: \S+#\d+|Pull Request resolved: https:\/\/github\.com\/\S+\/pull\/\d+|Closes #\d+ from \S+)/m;
+  function landedByHand(w, messages) {
+    const n = messages.filter((m) => BY_HAND.test(m)).length;
+    if (n < 5) return w;
+    return { ...w, mood: "slow", byHand: n, record: null, say: `It takes changes without GitHub's merge button, so its pull requests look closed even when they went in. ${n} of its last ${messages.length} changes came from one. Read how in its contributing guide first.` };
+  }
   function answerOf(w) {
     const r = w?.record;
     if (!w || !r && w.mood === "few") return "Too early to say.";
+    if (w?.byHand) return "Yes, in its own way.";
     if (!w.merged) return "Not lately.";
     if (r && r.waiting > r.judged / 2) return "Most are still waiting.";
     const share = w.merged / w.outside;
@@ -1838,6 +1881,14 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       ...raw.milestone?.title && raw.milestone.state !== "closed" && !LATER2.test(raw.milestone.title) ? { milestone: raw.milestone.title.slice(0, 60) } : {}
     };
   }
+  function trackerIn(texts, repo) {
+    for (const t of texts) for (const m of t.matchAll(/https?:\/\/[^\s)>\]"'`]+/g)) {
+      const at = m[0].replace(/[.,;:]+$/, "");
+      if (/^https:\/\/github\.com\//i.test(at) && (!/\/(?:issues|discussions)/i.test(at) || at.toLowerCase().includes(`${repo.toLowerCase()}/issues`))) continue;
+      if (/\b(?:issues?|bugs?|bugzilla|jira|trac|tickets?|tracker|code\.djangoproject)\b/i.test(at) && !/\.(?:svg|png)\b|badge|shields/i.test(at)) return at;
+    }
+    return null;
+  }
   function guessTestCommand(files, packageJson) {
     const has = (...names) => names.some((f) => files.includes(f)), node = packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test);
     const ways = [
@@ -1847,10 +1898,13 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       [has("pyproject.toml", "setup.py", "pytest.ini", "tox.ini"), /\.pyx?$/, files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null],
       [has("pom.xml"), /\.(?:java|kt|scala)$/, "mvn test"],
       [has("build.gradle", "build.gradle.kts"), /\.(?:java|kt|scala|groovy)$/, "./gradlew test"],
+      [has("x.py") && has("Cargo.toml"), /\.rs$/, "./x test"],
+      [files.includes("src/all.bash") && files.includes("src/make.bash"), /\.go$/, "cd src && ./all.bash"],
+      [files.includes("tests/runtests.py"), /\.py$/, "python tests/runtests.py"],
       [has("Gemfile") && files.some((f) => f.startsWith("spec/")), /\.rb$/, "bundle exec rspec"]
     ];
     const found = ways.filter(([is]) => is).map(([, code, run]) => ({ run, n: files.filter((f) => code.test(f)).length }));
-    return found.sort((x, y) => y.n - x.n)[0]?.run ?? null;
+    return found.reverse().sort((x, y) => y.n - x.n)[0]?.run ?? null;
   }
   async function fetchProfile(login, token) {
     if (!NAME.test(login)) throw new Error("Not a valid GitHub username.");
@@ -1926,10 +1980,12 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
     const branch = visibility.default_branch ?? "main";
     prepare?.(owner, repo, branch);
+    const shut = visibility.has_issues === false;
     if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
-    else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
+    else if (shut) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
     const [rawIssues, repoLanguages, tree, closed, record] = await Promise.all([
-      readOpen(owner, repo, token, notes),
+      // Nothing to list, so nothing to page through.
+      shut ? Promise.resolve([]) : readOpen(owner, repo, token, notes),
       githubApi(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
       githubApi(
         `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -1938,18 +1994,26 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       githubApi(`/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token).catch(() => []),
       readRecord(owner, repo, token).catch(() => null)
     ]);
-    const welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+    let welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+    if (welcome && welcome.outside >= 5 && welcome.merged / welcome.outside < 0.1) {
+      const commits = await githubApi(`/repos/${owner}/${repo}/commits?per_page=100`, token).catch(() => []);
+      welcome = landedByHand(welcome, commits.map((c) => c.commit.message));
+    }
     const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
     if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
     const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
     const readText = (path) => githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+    const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
     const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
     const guides = read2.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
     if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0].path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
     else if (claiming.free) notes.unshift("You don't need permission to start here, its contributing guide says so. Leave a comment that you're on it, so nobody does it twice.");
     if (gate) notes.unshift(`${gate.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate.path} says: "${gate.text.replace(/[*`]/g, "")}"`);
     const ai = ruleOf(guides, void 0, "ai");
-    if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate?.text) notes.push(`If you use AI: ${ai.path} says "${ai.quotes[0].text.replace(/[*`]/g, "")}"`);
+    if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate?.text) {
+      const said2 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
+      notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said2) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said2}"`);
+    }
     let packageJson = null;
     if (files.includes("package.json")) {
       packageJson = await githubApi(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token).then((r) => r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null).catch(() => null);
@@ -1958,7 +2022,8 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
     const listed2 = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
     const testCommand2 = said ?? listed2 ?? guess;
-    return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+    const tracker = shut ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
+    return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
   }
   function fromShelf(shelf2, owner, repo, token, prepare) {
     const key = `${owner}/${repo}`.toLowerCase(), was = shelf2?.get(key);
@@ -1985,9 +2050,10 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
     const { owner, repo, issue: asked2 } = target;
     const token = input.token;
-    const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+    const wanted = Math.max(1, Math.min(10, input.limit ?? 5));
+    const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
     const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-    const { branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+    const { tracker, branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
     let one = null;
     if (asked2) {
       one = rawIssues.find((i) => i.number === asked2) ?? await githubApi(`/repos/${owner}/${repo}/issues/${asked2}`, token).catch(() => null);
@@ -2018,9 +2084,9 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     for (const pr of rawIssues) if (pr.pull_request) {
       for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
     }
-    const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known = [...new Set(open.flatMap((i) => i.labels))];
+    const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate), known2 = [...new Set(open.flatMap((i) => i.labels))];
     const stillOpen = new Set(rawIssues.map((i) => i.number));
-    const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? void 0, openFix: fixes.get(i.number), tried: tried.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+    const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? void 0, openFix: fixes.get(i.number), tried: tried.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known2), askFirst: askFirstFor(claiming, i.labels, known2) }));
     const spoken = issues.filter((i) => i.openFix).length;
     const first = rankIssues(issues, profile, repoLanguages, void 0, input.first, input.likes ?? "");
     const unreadable = /* @__PURE__ */ new Set();
@@ -2069,6 +2135,19 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
         ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
       }
     }
+    const fits = /* @__PURE__ */ new Map();
+    if (input.jev && ranked.length) {
+      const person = { likes: input.likes ?? "", languages: profile ? Object.entries(profile.languages).sort((a, b) => b[1] - a[1]).map(([l]) => l) : [], merged: profile?.mergedPrTitles ?? [] };
+      let why2 = "";
+      await Promise.all(ranked.map((s) => fitOf(input.jev, s.issue, person).then((f) => {
+        fits.set(s.issue.number, f);
+      }, (e) => {
+        why2 = e instanceof JevError ? e.message : "It didn't answer.";
+      })));
+      if (!fits.size) notes.push(`No second opinion this time. ${why2} The order below is ours.`);
+      else ranked = ranked.map((s, i) => ({ s, i, v: fits.has(s.issue.number) ? worthOfFit(fits.get(s.issue.number)) : 0 })).sort((a, b) => Number(b.s.pickable) - Number(a.s.pickable) || b.v - a.v || a.i - b.i).map((x) => x.s);
+    }
+    ranked = ranked.slice(0, wanted);
     const byName = ranked.map((s) => locateFiles(s.issue, files, void 0, repo));
     const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: byName[i] }))) : null;
     if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
@@ -2102,6 +2181,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
           reasons: s.reasons,
           matters: worthOf(s.issue, s.features.kind).matters,
           wanted: worthOf(s.issue, s.features.kind).short,
+          ...fits.has(s.issue.number) ? { fit: fits.get(s.issue.number) } : {},
           leads,
           guide: buildGuide(s, leads, files, testCommand2),
           missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
@@ -2126,6 +2206,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       } : null,
       considered: issues.length - (one?.state === "closed" ? 1 : 0),
       alreadyBeingFixed: spoken,
+      tracker,
       picks,
       all,
       welcome,
@@ -2139,7 +2220,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   var kept = async () => await chrome.storage.local.get(["github", "jev", "jevUrl"]);
   var jevOf = (k) => k.jev || k.jevUrl ? { key: k.jev || void 0, url: k.jevUrl || void 0 } : null;
   var cap = (t) => t[0].toUpperCase() + t.slice(1);
-  var gh = (repo, path, line, at = "HEAD") => `https://github.com/${repo}/blob/${at}/${path.split("/").map(encodeURIComponent).join("/")}${line ? `#L${line}` : ""}`;
+  var gh = (repo, path, line2, at = "HEAD") => `https://github.com/${repo}/blob/${at}/${path.split("/").map(encodeURIComponent).join("/")}${line2 ? `#L${line2}` : ""}`;
   var shelf = /* @__PURE__ */ new Map();
   async function scout(repo, k) {
     const res = await fetch(`${SITE}/api/issues?${new URLSearchParams({ repo, limit: "1" })}`, { signal: AbortSignal.timeout(45e3) }).catch(() => null);
@@ -2171,7 +2252,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const files = [...said].filter(([path]) => path.startsWith(`/repos/${repo}/pulls/${number}/files`)).flatMap(([, r2]) => r2);
     const near = await fetch(`${SITE}/api/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: p.head, asked: p.asked, touched: p.touched.slice(0, 300) }), signal: AbortSignal.timeout(45e3) }).then(async (r2) => r2.ok ? await r2.json() : null).catch(() => null);
     const r = { ...p, around: near }, left = near?.left ?? [], twins = near?.twins ?? [], sure = certain(files), tried = (p.earlier ?? []).filter((e) => e.state !== "merged"), done = (p.earlier ?? []).filter((e) => e.state === "merged");
-    const at = (path, line) => gh(repo, path, line, p.head);
+    const at = (path, line2) => gh(repo, path, line2, p.head);
     const missed = [
       ...left.flatMap((l) => l.places.slice(0, 2).map((x) => ({ text: `${x.path}:${x.line} still calls ${l.name}(), which ${l.how === "gone" ? "is gone" : `now takes ${l.now.slice(l.name.length)}`}`, href: at(x.path, x.line) }))),
       ...twins.map((t) => ({ text: `${t.path} adds ${t.name}(), and ${t.place.path}:${t.place.line} already has one`, href: at(t.place.path, t.place.line) }))

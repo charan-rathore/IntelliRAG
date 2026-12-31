@@ -102,7 +102,17 @@ You need Node 20 or newer, and no key. The database is a folder on your disk. If
 
 IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key in `EXA_API_KEY`, it then offers to search the web, and shows what it finds as links from other sites, never as the project's own answer. Tavily works too: it looks through the project's own issues, releases and discussions first, and says nothing when the best page it finds is a poor one. With Tavily it also reads the project's own website first and quotes the line, with a link that opens there. When the line only comes near, it says no and links the page. It's early: [on questions from real issues it's right far less often than on ones we wrote](eval/their-docs/README.md), 8 of 20 against 15 of 20, measured with a [Firecrawl](https://firecrawl.dev) key reading the pages. With no key, the button isn't there and nothing else changes.
 
-### Use it from your coding agent
+### Add it to your AI
+
+**ChatGPT, Claude, or anything that takes an MCP server by its link:** no install, no sign-in.
+
+```
+https://tryintellirag.vercel.app/mcp
+```
+
+It finds free issues, quotes a repo's docs, says what a pull request missed and sorts a maintainer's queue. [Where to paste it, and one-press buttons for Cursor and VS Code](https://tryintellirag.vercel.app/connect).
+
+**Claude Code and other agents in a terminal** get more, because this one can read your folder:
 
 ```sh
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG

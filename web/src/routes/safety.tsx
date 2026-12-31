@@ -22,7 +22,8 @@ const SEES: Array<{ when: string; sees: string; check: string; file: string }> =
   { when: "Look for an issue", sees: "Our server gets the project, and your GitHub name and interests if you typed them. It reads what's already public.", check: "issue-scout.server.ts", file: "web/src/lib/rag/issue-scout.server.ts" },
   { when: "Check a pull request", sees: "Your browser reads it from GitHub. Our server gets the project, the names of the files and functions that changed and what they take, not the change itself.", check: "review.tsx", file: "web/src/routes/review.tsx" },
   { when: "Explain your change, or keep a list", sees: "Nobody. It stays in this browser until you clear it.", check: "say-first.tsx", file: "web/src/components/say-first.tsx" },
-  { when: "Use your own Jev key", sees: "Only Jev, straight from your machine. This site has no box for a key and refuses one.", check: "jev.ts", file: "web/src/lib/jev.ts" },
+  { when: "Use your own Jev key", sees: "Jev. On this site the key passes through our server with that one search, and isn't kept or logged. In your terminal or the Chrome extension it goes straight there.", check: "jev-kept.ts", file: "web/src/lib/jev-kept.ts" },
+  { when: "Add it to ChatGPT or Claude", sees: "Our server gets the project and the question your AI sends, not your chat. It isn't kept.", check: "mcp.server.ts", file: "web/src/lib/mcp.server.ts" },
 ];
 
 function Safety() {

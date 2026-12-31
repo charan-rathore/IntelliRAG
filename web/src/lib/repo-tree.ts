@@ -16,7 +16,10 @@ const inOrder = (e: Entry) => (e.type === "tree" ? `${e.path}/` : e.path);
 /** Docs, then the folder named after the project, then the rest as listed. */
 const rank = (name: string, repo: string) => (/^(?:docs?|documentation|website|site)$/i.test(name) ? 0 : repo.toLowerCase().startsWith(name.toLowerCase()) ? 1 : /^(?:third[-_]?party|vendor|external|deps|tests?|testdata|x-pack)$/i.test(name) ? 3 : 2);
 
-export async function wholeTree(first: Listing, repo: string, list: (ref: string, deep: boolean) => Promise<Listing | null>): Promise<{ tree: Entry[]; missing: string[] }> {
+/** Where a project keeps pages for people. The rest is code, and in a list this long most of it. */
+const DOCS = /^(?:docs?|documentation|website|site|guides?|manual|\.github)$/i;
+
+export async function wholeTree(first: Listing, repo: string, list: (ref: string, deep: boolean) => Promise<Listing | null>, docsOnly = false): Promise<{ tree: Entry[]; missing: string[] }> {
   if (!first.truncated) return { tree: first.tree, missing: [] };
   const root = await list("HEAD", false), last = first.tree.at(-1)?.path ?? "";
   // Without the top level there is no telling which folders were left out.
@@ -24,7 +27,7 @@ export async function wholeTree(first: Listing, repo: string, list: (ref: string
   // The folder the list ended in is only half there, so it is read again with the ones after it.
   const reached = last.includes("/") ? `${last.split("/")[0]}/` : last;
   const later = root.tree.filter((e) => inOrder(e) >= reached), folders = later.filter((e) => e.type === "tree" && e.sha);
-  const asked = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]!) - rank(b.path, repo.split("/")[1]!)).slice(0, MOST_FOLDERS);
+  const asked = folders.filter((e) => !docsOnly || DOCS.test(e.path)).sort((a, b) => rank(a.path, repo.split("/")[1]!) - rank(b.path, repo.split("/")[1]!)).slice(0, MOST_FOLDERS);
   const inside = await Promise.all(asked.map((f) => list(f.sha!, true).catch(() => null)));
   const seen = new Map(first.tree.map((e) => [e.path, e]));
   for (const e of later) seen.set(e.path, e);

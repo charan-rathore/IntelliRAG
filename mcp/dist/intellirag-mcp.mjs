@@ -365,10 +365,10 @@ function extractHeader(text) {
   const header = [];
   let i = 0;
   for (; i < lines.length; i += 1) {
-    const line = lines[i] ?? "";
-    const trimmed = line.trim();
+    const line2 = lines[i] ?? "";
+    const trimmed = line2.trim();
     if (/^(import|from|package|using|#include|export \* from|export \{)/.test(trimmed) || /^\/\/|^#\s|^\/\*/.test(trimmed) || trimmed === "") {
-      header.push(line);
+      header.push(line2);
       continue;
     }
     break;
@@ -391,11 +391,11 @@ function splitCodeUnits(body, language, targetChars) {
     bufChars = 0;
     hasContent = false;
   };
-  for (const line of lines) {
-    if (re.test(line) && hasContent) flush();
-    bufChars += line.length + (buf.length ? 1 : 0);
-    hasContent ||= line.trim().length > 0;
-    buf.push(line);
+  for (const line2 of lines) {
+    if (re.test(line2) && hasContent) flush();
+    bufChars += line2.length + (buf.length ? 1 : 0);
+    hasContent ||= line2.trim().length > 0;
+    buf.push(line2);
     if (bufChars > targetChars * 1.6) {
       const joined = buf.join("\n");
       const parts = recursiveSplit(joined, ["\n\n", "\n"], targetChars);
@@ -452,24 +452,24 @@ function chunkProse(body, chunkSize, overlap2, extra) {
     }
   }
   for (let i = 0; i < lines.length - 2; i += 1) {
-    const line = lines[i] ?? "";
-    const indentWidth = line.charCodeAt(0) === 32 ? /^ */.exec(line)[0].length : 0;
-    if (fenceRun === null && indentWidth < line.length) {
+    const line2 = lines[i] ?? "";
+    const indentWidth = line2.charCodeAt(0) === 32 ? /^ */.exec(line2)[0].length : 0;
+    if (fenceRun === null && indentWidth < line2.length) {
       while (listIndents.length && indentWidth < listIndents[listIndents.length - 1]) listIndents.pop();
-      const fc = line.charAt(indentWidth);
+      const fc = line2.charAt(indentWidth);
       if (fc === "-" || fc === "*" || fc === "+" || fc >= "0" && fc <= "9") {
-        const listMarker = /^( *)([-*+]|\d{1,9}[.)])( {1,4}|\t)/.exec(line);
+        const listMarker = /^( *)([-*+]|\d{1,9}[.)])( {1,4}|\t)/.exec(line2);
         if (listMarker) {
           const padding = listMarker[3] === "	" ? 4 : listMarker[3].length;
           listIndents.push(indentWidth + listMarker[2].length + padding);
         }
       }
     }
-    const firstNonWs = line.charAt(indentWidth);
-    const fenceMatch = firstNonWs === "`" || firstNonWs === "~" ? /^(`{3,}|~{3,})/.exec(line.trim()) : null;
+    const firstNonWs = line2.charAt(indentWidth);
+    const fenceMatch = firstNonWs === "`" || firstNonWs === "~" ? /^(`{3,}|~{3,})/.exec(line2.trim()) : null;
     if (fenceMatch) {
       const run2 = fenceMatch[1];
-      const rest = line.trim().slice(run2.length);
+      const rest = line2.trim().slice(run2.length);
       if (fenceRun === null) {
         if (run2[0] !== "`" || !rest.includes(run2)) {
           fenceRun = run2;
@@ -481,10 +481,10 @@ function chunkProse(body, chunkSize, overlap2, extra) {
       }
     }
     if (fenceRun !== null) continue;
-    const header = line;
+    const header = line2;
     const separator = lines[i + 1] ?? "";
     const activeListIndent = listIndents[listIndents.length - 1];
-    if (/^\t/.test(line) || indentWidth >= 4 && (activeListIndent === void 0 || indentWidth > activeListIndent)) continue;
+    if (/^\t/.test(line2) || indentWidth >= 4 && (activeListIndent === void 0 || indentWidth > activeListIndent)) continue;
     if (!header.includes("|") || !separatorRow.test(separator.trim())) continue;
     const tableHeader = `${header}
 ${separator}`;
@@ -512,7 +512,7 @@ ${separator}`;
     i = row - 1;
   }
   const longRows = [...tableHeadersByRow.keys()].filter((row) => row.length > targetChars);
-  const rowMatchesFragment = (row, line) => line.length >= 20 ? row.includes(line) : line.length >= 6 && (row.includes(` ${line} `) || row.startsWith(`${line} `) || row.endsWith(` ${line}`));
+  const rowMatchesFragment = (row, line2) => line2.length >= 20 ? row.includes(line2) : line2.length >= 6 && (row.includes(` ${line2} `) || row.startsWith(`${line2} `) || row.endsWith(` ${line2}`));
   const standaloneLines = new Set(body.split("\n"));
   const raw = recursiveSplit(body, SEPARATORS, targetChars);
   const merged = [];
@@ -527,17 +527,17 @@ ${separator}`;
   const sourceHeadings = [];
   let headingFence = null;
   let lineOffset = 0;
-  for (const line of lines) {
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  for (const line2 of lines) {
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line2);
     if (headingFence) {
       if (fence && fence[1][0] === headingFence[0] && fence[1].length >= headingFence.length && !fence[2].trim()) headingFence = null;
     } else if (fence && (fence[1][0] !== "`" || !fence[2].includes("`"))) {
       headingFence = fence[1];
     } else {
-      const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+      const heading = /^(#{1,4})\s+(.+)$/.exec(line2);
       if (heading) sourceHeadings.push({ offset: lineOffset, level: heading[1].length, title: heading[2].trim() });
     }
-    lineOffset += line.length + 1;
+    lineOffset += line2.length + 1;
   }
   const stack = [];
   let headingIndex = 0;
@@ -584,9 +584,9 @@ ${merged[i]}` : merged[i]).trim();
       const textStartAbs = pieceStart - (overlapText ? overlapText.length + 1 : 0);
       let cursor = 0;
       for (let li = 0; li < lines2.length; li += 1) {
-        const line = lines2[li];
-        const at = text.indexOf(line, cursor);
-        if (at !== -1) cursor = at + line.length;
+        const line2 = lines2[li];
+        const at = text.indexOf(line2, cursor);
+        if (at !== -1) cursor = at + line2.length;
         const absStart = textStartAbs + (at === -1 ? 0 : at);
         const idx = tableSpans.findIndex(([s, e]) => absStart >= s && absStart < e);
         lineSpanIdx[li] = idx === -1 ? null : idx;
@@ -594,14 +594,14 @@ ${merged[i]}` : merged[i]).trim();
     }
     const missingHeaders = Array.from(
       new Set(
-        lines2.map((line, li) => {
-          const rowKey = line.charCodeAt(0) <= 32 && line.length ? line.trimStart() : line;
+        lines2.map((line2, li) => {
+          const rowKey = line2.charCodeAt(0) <= 32 && line2.length ? line2.trimStart() : line2;
           const exact = tableHeadersByRow.get(rowKey);
           if (exact !== void 0) return exact;
           const spanIdx = lineSpanIdx ? lineSpanIdx[li] : null;
-          if (standaloneLines.has(line) && spanIdx === null) return void 0;
+          if (standaloneLines.has(line2) && spanIdx === null) return void 0;
           const candidates = spanIdx === null ? longRows : longRows.filter((row) => rowSpanIdx.get(row) === spanIdx);
-          return candidates.find((row) => rowMatchesFragment(row, line)) ? tableHeadersByRow.get(candidates.find((row) => rowMatchesFragment(row, line))) ?? void 0 : void 0;
+          return candidates.find((row) => rowMatchesFragment(row, line2)) ? tableHeadersByRow.get(candidates.find((row) => rowMatchesFragment(row, line2))) ?? void 0 : void 0;
         }).filter((header) => Boolean(header && !text.includes(header)))
       )
     );
@@ -655,19 +655,19 @@ function sectionsOf(body, chunkSize) {
   const parts = [{ level: 0, title: "", path: "", lines: [] }];
   const stack = [];
   let fence = null;
-  for (const line of body.split("\n")) {
-    const run2 = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+  for (const line2 of body.split("\n")) {
+    const run2 = /^ {0,3}(`{3,}|~{3,})/.exec(line2)?.[1];
     if (run2) {
       if (!fence) fence = run2;
-      else if (run2[0] === fence[0] && run2.length >= fence.length && line.trim() === run2) fence = null;
+      else if (run2[0] === fence[0] && run2.length >= fence.length && line2.trim() === run2) fence = null;
     }
-    const h = fence || run2 ? null : /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+    const h = fence || run2 ? null : /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/.exec(line2);
     if (h) {
       const level = h[1].length;
       while (stack.length && stack.at(-1).level >= level) stack.pop();
       stack.push({ level, title: h[2].trim() });
-      parts.push({ level, title: h[2].trim(), path: stack.map((x) => x.title).join(" > "), lines: [line] });
-    } else parts.at(-1).lines.push(line);
+      parts.push({ level, title: h[2].trim(), path: stack.map((x) => x.title).join(" > "), lines: [line2] });
+    } else parts.at(-1).lines.push(line2);
   }
   if (parts.length < 13) return null;
   const out = [];
@@ -723,7 +723,7 @@ var newer = (a, b) => {
   return 0;
 };
 function currentDocs(paths) {
-  const has = (folder) => known[folder] ??= paths.some((p) => p.startsWith(folder)), known = /* @__PURE__ */ Object.create(null);
+  const has = (folder) => known2[folder] ??= paths.some((p) => p.startsWith(folder)), known2 = /* @__PURE__ */ Object.create(null);
   const at = new Map(paths.map((p) => [p, place(p, has)])), roots = /* @__PURE__ */ new Map();
   for (const [path, p] of at) if (p.version !== null) {
     const r = roots.get(p.root) ?? /* @__PURE__ */ new Map();
@@ -751,13 +751,14 @@ function currentDocs(paths) {
 var MOST_FOLDERS = 12;
 var inOrder = (e) => e.type === "tree" ? `${e.path}/` : e.path;
 var rank = (name, repo) => /^(?:docs?|documentation|website|site)$/i.test(name) ? 0 : repo.toLowerCase().startsWith(name.toLowerCase()) ? 1 : /^(?:third[-_]?party|vendor|external|deps|tests?|testdata|x-pack)$/i.test(name) ? 3 : 2;
-async function wholeTree(first, repo, list2) {
+var DOCS = /^(?:docs?|documentation|website|site|guides?|manual|\.github)$/i;
+async function wholeTree(first, repo, list2, docsOnly = false) {
   if (!first.truncated) return { tree: first.tree, missing: [] };
   const root = await list2("HEAD", false), last = first.tree.at(-1)?.path ?? "";
   if (!root) return { tree: first.tree, missing: ["part of it"] };
   const reached = last.includes("/") ? `${last.split("/")[0]}/` : last;
   const later = root.tree.filter((e) => inOrder(e) >= reached), folders = later.filter((e) => e.type === "tree" && e.sha);
-  const asked2 = [...folders].sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
+  const asked2 = folders.filter((e) => !docsOnly || DOCS.test(e.path)).sort((a, b) => rank(a.path, repo.split("/")[1]) - rank(b.path, repo.split("/")[1])).slice(0, MOST_FOLDERS);
   const inside = await Promise.all(asked2.map((f) => list2(f.sha, true).catch(() => null)));
   const seen = new Map(first.tree.map((e) => [e.path, e]));
   for (const e of later) seen.set(e.path, e);
@@ -1901,11 +1902,11 @@ var SAME = [
 ].map((g) => g.split(" "));
 var THING = new RegExp(`\\b(?:have|get|keep|own|include|is there|are there)\\s+(?:a|an|any)\\s+(${WORD})(?:\\s+(${WORD}))?`, "gi");
 var JOINS = /^(?:in|on|at|for|to|with|of|from|by|when|if|while|that|which|and|or|after|before|during|per|as|than)$/i;
-function absentThings(question, known) {
+function absentThings(question, known2) {
   const out = [];
   for (const [, a, b] of question.matchAll(THING)) {
     const words3 = b && !JOINS.test(b) ? [a, b] : [a];
-    if (words3.every((w) => !known(w))) out.push(words3.join(" "));
+    if (words3.every((w) => !known2(w))) out.push(words3.join(" "));
   }
   return out;
 }
@@ -1919,16 +1920,16 @@ function askedActions(question) {
   return [...new Set(verbs)];
 }
 function absentActions(question, vocab) {
-  const known = (word) => {
+  const known2 = (word) => {
     const tokens = contentTokens(word);
     return !tokens.length || tokens.some((t) => tokenSetMatches(t, vocab));
   };
   const actions = askedActions(question).filter((verb) => {
     const v = verb.toLowerCase();
-    if (known(v)) return false;
-    return !SAME.some((group) => group.includes(v) && group.some(known));
+    if (known2(v)) return false;
+    return !SAME.some((group) => group.includes(v) && group.some(known2));
   });
-  return [.../* @__PURE__ */ new Set([...actions, ...absentThings(question, known)])];
+  return [.../* @__PURE__ */ new Set([...actions, ...absentThings(question, known2)])];
 }
 
 // web/src/lib/rag/foreign-name.ts
@@ -3437,9 +3438,9 @@ var RepoReader = class {
     for (const m of text.matchAll(this.find)) {
       const n = this.by.get(`${family}:${m[1]}`);
       if (!n) continue;
-      const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line = text.slice(from, end < 0 ? void 0 : end);
-      if (COMMENT.test(line)) continue;
-      const place2 = { path, line: lineOf(text, m.index), text: line.trim().slice(0, 160) }, def = HEAD[family].exec(line), add = (to, v) => {
+      const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line2 = text.slice(from, end < 0 ? void 0 : end);
+      if (COMMENT.test(line2)) continue;
+      const place2 = { path, line: lineOf(text, m.index), text: line2.trim().slice(0, 160) }, def = HEAD[family].exec(line2), add = (to, v) => {
         const have = to.get(n);
         if (have) have.push(v);
         else to.set(n, [v]);
@@ -3478,8 +3479,8 @@ function closes(text, repo) {
   return [...out];
 }
 var MADE = /\.lock$|lock\.(?:json|ya?ml)$|go\.sum$|\.min\.|zz_generated|_pb2|\.pb\.|\.(?:snap|svg|map)$|(?:^|\/)(?:vendor|node_modules|dist|gen(?:erated)?)\//i;
-var DOCS = /\.(?:mdx?|rst|txt|adoc)$|(?:^|\/)docs?\/|CHANGE|LICENSE/i;
-var kindOf2 = (path) => MADE.test(path) ? "made" : isTest(path) ? "tests" : DOCS.test(path) ? "docs" : "code";
+var DOCS2 = /\.(?:mdx?|rst|txt|adoc)$|(?:^|\/)docs?\/|CHANGE|LICENSE/i;
+var kindOf2 = (path) => MADE.test(path) ? "made" : isTest(path) ? "tests" : DOCS2.test(path) ? "docs" : "code";
 var FIX = /\b(?:fix(?:es|ed)?|bug|regression|crash|hotfix)\b|:bug:|🐛/i;
 var BOT = /\bbump\b|dependabot|renovate|translation|update dependency|release|version/i;
 var LOOKED_UP = 6;
@@ -3519,6 +3520,31 @@ function questions(r) {
   for (const t of r.around?.twins.slice(0, 4) ?? []) out.push(`There's already a \`${t.name}()\` in \`${t.place.path}:${t.place.line}\`. Could this use that one, or does it do something else?`);
   if (r.issues.length && r.lines.code && !r.lines.tests) out.push("Is there a test that fails without this change?");
   return out;
+}
+
+// web/src/lib/pr-review-text.ts
+var LIMITS2 = "Found by name, so a function called through a string or a re-export can be missed.";
+function around(a) {
+  return [
+    ...a.left.map((l) => `LEFT BEHIND: ${l.name}() ${l.how === "gone" ? "is gone" : `changed from ${l.was} to ${l.now}`}, and ${l.count} ${l.count === 1 ? "call" : "calls"} outside the change still ${l.count === 1 ? "uses" : "use"} it:
+${l.places.map((p) => `  ${p.path}:${p.line}  ${p.text}`).join("\n")}${l.count > l.places.length ? `
+  and ${l.count - l.places.length} more` : ""}`),
+    ...a.twins.map((t) => `ALREADY HERE: ${t.path} adds ${t.name}(), and ${t.place.path}:${t.place.line} has one. Read it, and use it if it does the same job.`)
+  ];
+}
+function reviewText(r, why = "") {
+  const near = r.around, ask2 = questions(r), l = r.lines;
+  const text = [
+    `${r.title} (${r.repo}#${r.number}, ${r.state})`,
+    `${r.files} files. Lines changed: ${l.code} code, ${l.tests} tests, ${l.docs} docs, ${l.made} written by a tool.`,
+    r.earlier === null ? "Earlier attempts: GitHub wouldn't search just now, so unknown." : r.earlier.length ? `Earlier attempts: ${r.earlier.map((e) => `#${e.number} for #${e.issue} (${e.state})`).join(", ")}. Read why those stopped first.` : r.issues.length ? `Earlier attempts: none by anyone else for ${r.issues.map((i) => `#${i}`).join(", ")}.` : "Earlier attempts: it names no issue it closes.",
+    ...near ? around(near).length ? around(near) : ["Rest of the repository: nothing calls what it removed or changed, and nothing it adds shares a name with what's there."] : [`Rest of the repository: not read, because ${why}. Don't say it's fine.`],
+    r.first.length ? `Read first: ${r.first.slice(0, 3).map((f) => `${f.path} (${f.fixes} of its last ${f.changes} changes were fixes)`).join(", ")}` : "",
+    ask2.length ? `Questions for the author:
+${ask2.map((q) => `- ${q}`).join("\n")}` : "",
+    r.unread ? `GitHub didn't show the changes in ${r.unread} files, so they weren't checked.` : ""
+  ].filter(Boolean).join("\n\n");
+  return { text, ask: ask2 };
 }
 
 // web/src/lib/landing-repo.ts
@@ -3652,7 +3678,21 @@ async function githubApi(path, token, waitMs = 8e3) {
     });
   }
 }
+var AT_ONCE = 24;
+var going = 0;
+var line = [];
 async function askGithub(path, token, waitMs) {
+  if (going >= AT_ONCE) await new Promise((go) => line.push(go));
+  else going++;
+  try {
+    return await askNow(path, token, waitMs);
+  } finally {
+    const next = line.shift();
+    if (next) next();
+    else going--;
+  }
+}
+async function askNow(path, token, waitMs) {
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG"
@@ -3660,7 +3700,7 @@ async function askGithub(path, token, waitMs) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
-    return askGithub(path, void 0, waitMs);
+    return askNow(path, void 0, waitMs);
   }
   if (!res.ok) {
     throw new GithubApiError(res.status, path);
@@ -3892,15 +3932,6 @@ function codeRules(guides) {
 }
 
 // mcp/src/review.ts
-var LIMITS2 = "Found by name, so a function called through a string or a re-export can be missed.";
-function around(a) {
-  return [
-    ...a.left.map((l) => `LEFT BEHIND: ${l.name}() ${l.how === "gone" ? "is gone" : `changed from ${l.was} to ${l.now}`}, and ${l.count} ${l.count === 1 ? "call" : "calls"} outside the change still ${l.count === 1 ? "uses" : "use"} it:
-${l.places.map((p) => `  ${p.path}:${p.line}  ${p.text}`).join("\n")}${l.count > l.places.length ? `
-  and ${l.count - l.places.length} more` : ""}`),
-    ...a.twins.map((t) => `ALREADY HERE: ${t.path} adds ${t.name}(), and ${t.place.path}:${t.place.line} has one. Read it, and use it if it does the same job.`)
-  ];
-}
 function clashes(git, from) {
   let mine = "HEAD";
   try {
@@ -4016,17 +4047,7 @@ async function checkPull(link, token) {
     why = e.why === "big" ? "it's over 300 MB packed" : "GitHub didn't send it";
     return null;
   });
-  const r = { ...pull, around: near }, ask2 = questions(r), l = r.lines;
-  const text = [
-    `${r.title} (${r.repo}#${r.number}, ${r.state})`,
-    `${r.files} files. Lines changed: ${l.code} code, ${l.tests} tests, ${l.docs} docs, ${l.made} written by a tool.`,
-    r.earlier === null ? "Earlier attempts: GitHub wouldn't search just now, so unknown." : r.earlier.length ? `Earlier attempts: ${r.earlier.map((e) => `#${e.number} for #${e.issue} (${e.state})`).join(", ")}. Read why those stopped first.` : r.issues.length ? `Earlier attempts: none by anyone else for ${r.issues.map((i) => `#${i}`).join(", ")}.` : "Earlier attempts: it names no issue it closes.",
-    ...near ? around(near).length ? around(near) : ["Rest of the repository: nothing calls what it removed or changed, and nothing it adds shares a name with what's there."] : [`Rest of the repository: not read, because ${why}. Don't say it's fine.`],
-    r.first.length ? `Read first: ${r.first.slice(0, 3).map((f) => `${f.path} (${f.fixes} of its last ${f.changes} changes were fixes)`).join(", ")}` : "",
-    ask2.length ? `Questions for the author:
-${ask2.map((q) => `- ${q}`).join("\n")}` : "",
-    r.unread ? `GitHub didn't show the changes in ${r.unread} files, so they weren't checked.` : ""
-  ].filter(Boolean).join("\n\n");
+  const r = { ...pull, around: near }, { text, ask: ask2 } = reviewText(r, why);
   const { asked: _names, ...rest } = r;
   return { text, data: { ...rest, around: near && { files: near.files, left: near.left, twins: near.twins }, questions: ask2 } };
 }
@@ -4123,7 +4144,7 @@ function section(body, names) {
   const text = m?.[1]?.trim();
   return text ? text : null;
 }
-var stripRunner = (line) => line.trim().replace(/^E\s{2,}/, "");
+var stripRunner = (line2) => line2.trim().replace(/^E\s{2,}/, "");
 var ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\s]/;
 function isProgramOutput(block) {
   return /^(?:\w+\s+)?Traceback \(most recent call last\)/m.test(block) || // IPython puts the error's name first
@@ -4157,8 +4178,8 @@ function extractRepro(rawBody) {
   const words3 = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
   const told = !steps.length && !stepsText?.includes("```") && words3.length >= 20 && !/^_?no response_?$/i.test(words3) ? words3 : null;
   const errorLines = /* @__PURE__ */ new Set();
-  for (const line of body.split("\n")) {
-    const t = stripRunner(line);
+  for (const line2 of body.split("\n")) {
+    const t = stripRunner(line2);
     if (ERROR_LINE.test(t) || /^Traceback \(most recent call last\)/.test(t) || /\bthread '.*' panicked at\b/.test(t)) {
       errorLines.add(t.slice(0, 300));
     }
@@ -4355,10 +4376,13 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
     else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
     if (liked.length) {
       const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4e3)));
+      if (!/\b(?:types|typing|typed)\b|\btype[- ](?:hint|annotation|check|stub)|mypy|pyright/i.test(`${issue.title} ${issue.labels.join(" ")}`)) {
+        named.delete("type");
+      }
       const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
       score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
       const own2 = (w) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
-      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `\u201C${own2(w)}\u201D`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${(strong.length ? strong : weak).slice(0, 3).map((w) => `\u201C${own2(w)}\u201D`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
     }
     if (profile) {
       score += 1.5 * languageFit;
@@ -4478,8 +4502,8 @@ function resolveToRepo(candidate, files) {
   return null;
 }
 function moduleFile(path, files) {
-  const known = fileSet(files);
-  for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
+  const known2 = fileSet(files);
+  for (const root of ["", "src/", "lib/"]) for (const end of [".py", "/__init__.py"]) if (known2.has(root + path + end) && !isTestPath(root + path + end)) return root + path + end;
   return null;
 }
 var TICKED = /^\s*[-*]\s+\[[ xX]\]\s.*$/gm;
@@ -4516,12 +4540,12 @@ ${(issue.body ?? "").replace(TICKED, "")}`;
     if (hit && !isTestPath(hit)) add({ path: hit, why: `the issue names it (\`${m[1]}\`)`, strength: "named" });
   }
   const spoken = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Map();
-  for (const line of text.split("\n")) for (const m of line.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
+  for (const line2 of text.split("\n")) for (const m of line2.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
     const parts = m[1].split(".");
     for (let take = parts.length; take >= 2; take -= 1) {
       const hit = moduleFile(parts.slice(0, take).join("/"), files);
       if (!hit) continue;
-      const into = /^\W*(?:from|import)\s/.test(line) || hit.endsWith("__init__.py") ? used : spoken;
+      const into = /^\W*(?:from|import)\s/.test(line2) || hit.endsWith("__init__.py") ? used : spoken;
       if (!into.has(hit)) into.set(hit, m[1]);
       break;
     }
@@ -4560,7 +4584,7 @@ ${(issue.body ?? "").replace(TICKED, "")}`;
   return [...leads.values()].slice(0, limit);
 }
 function isCodePath(path) {
-  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
+  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path) && !/\.min\.|(?:^|\/)(?:jquery|bootstrap)[\w.-]*\.(?:js|css)$|\/(?:test|main)\/resources\/(?!.*\.(?:java|kt|sql|html)$)/i.test(path);
 }
 function isDocPath(path) {
   return /\.(md|mdx|rst|txt|adoc)$/i.test(path) || /^(docs?|changelog)\//i.test(path);
@@ -4766,6 +4790,47 @@ function freeOf(p) {
   const said = p.reasons.filter((r) => r.about === "free").map((r) => r.text);
   if (!p.pickable) return { answer: "Not right now", why: said };
   return said.length ? { answer: "Ask first", why: said } : { answer: "Yes", why: ["No open pull request, nobody assigned, and nobody in the thread has asked for it."] };
+}
+
+// web/src/lib/rag/jev-fit.ts
+var known = (p) => Boolean(p.likes.trim() || p.languages.length || p.merged.length);
+async function fitOf(jev, issue, person) {
+  const questions2 = {
+    clear: { type: "noul", instructions: "Could a newcomer start on this today with what the issue says, without asking anybody a question first?", criteria: { true: "It says what's wrong or wanted, how to see it, and what should happen instead.", false: "Something they'd need is missing, still being argued about, or left for the maintainers to decide." } },
+    size: { type: "choice", instructions: "How much of the project would the smallest good fix touch?", criteria: { small: "One place, a few lines and a test.", medium: "A few files that belong together.", large: "Many files, a new design, or a change other people depend on." } },
+    ...known(person) ? { suits: { type: "noul", instructions: "Is this issue close to what `person` has done or says they'd like to do?", criteria: { true: "The same kind of problem, tool or part of a project.", false: "Nothing about them points to it." } } } : {}
+  };
+  const got = await decide(jev, { issue: { title: issue.title, labels: issue.labels.slice(0, 8), body: (issue.body ?? "").slice(0, 6e3) }, ...known(person) ? { person: { would_like: person.likes.slice(0, 80), languages: person.languages.slice(0, 5), merged_pull_requests: person.merged.slice(0, 12) } } : {} }, questions2);
+  const p = (k) => {
+    const a = got[k];
+    return a?.type === "noul" ? a.noul : null;
+  }, size = got.size;
+  return { clear: p("clear"), suits: p("suits"), size: size?.type === "choice" ? size.choice : null };
+}
+var worthOfFit = (f) => (f.suits ?? 0.5) + (f.clear ?? 0.5) + ({ small: 0.3, medium: 0.15, large: 0 }[f.size ?? "medium"] ?? 0);
+var pct = (n) => `${Math.round(n * 100)}%`;
+function fitSays(f) {
+  return [
+    f.suits === null ? "" : `${pct(f.suits)} likely to be close to what you do.`,
+    f.clear === null ? "" : `${pct(f.clear)} likely to say enough to start today.`,
+    f.size ? { small: "Looks like one place and a few lines.", medium: "Looks like a few files.", large: "Looks big. Fine to learn on, slow to get merged." }[f.size] : ""
+  ].filter(Boolean);
+}
+
+// web/src/lib/rag/scout-text.ts
+var under = (title, lines) => lines.length ? `${title}
+${lines.map((l) => `  - ${l}`).join("\n")}` : "";
+function scoutText(r) {
+  const about = (p, a) => p.reasons.filter((x) => x.about === a).map((x) => x.text);
+  const text = [
+    `${r.repo}: read ${r.considered} open issues. ${r.alreadyBeingFixed} already have a pull request open.`,
+    r.welcome ? `How it treats pull requests from outside: ${r.welcome.say}` : "",
+    ...r.picks.map((p) => [`${p.pickable ? "FREE" : "NOT FREE"}: #${p.number} ${p.title}
+${p.url}`, under("Can they take it?", freeOf(p).why), under("Does it matter?", p.matters), under("Does it suit them?", about(p, "fit")), under("Second opinion from a decision model, a guess", p.fit ? fitSays(p.fit) : []), under("What the work is like", about(p, "work")), under("Files to open first", p.leads.map((l) => `${l.path} (${l.why})`))].filter(Boolean).join("\n")),
+    ...r.notes.filter((n) => !/files are suggested by name only/.test(n)),
+    "Let the person choose. Then help them reproduce it and read the code themselves before anybody writes a fix."
+  ].filter(Boolean).join("\n\n");
+  return text;
 }
 
 // web/src/lib/project-facts.ts
@@ -5053,11 +5118,13 @@ function askFirstFor(c, labels, all) {
   return c.label && all.some(same) && !labels.some(same) ? `It doesn't have the ${c.label} label, and this project wants a maintainer's yes before a pull request for those.` : void 0;
 }
 var LINK = /<[\w./]*:|<https?:/;
-var ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?:docs?|lint(?:ing)?|style|typing)\s*$/;
+var ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?!(?:py|test|unit)[\w.-]*\s*$)\S+\s*$/;
+var WHOLE = (c) => c.replace(/^((?:\S+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
+var BARE = /^(?:vitest|jest|mocha)\b/;
 function testCommandIn(docs, guess = null) {
   const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !THEIRS.test(s.heading));
   const cmds = says.flatMap((s) => s.code ? [s.text.replace(/^[$>]\s*/, "")] : [...s.text.matchAll(/`([^`]+)`/g)].map((m) => m[1])).map((c) => c.replace(/\s+#.*$/, "").trim());
-  const runs = cmds.filter((c) => c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
+  const runs = cmds.map(WHOLE).filter((c) => !(BARE.test(c) && guess) && c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
   return (/^(?:make|just|tox|nox)\b/.test(runs[0] ?? "") ? runs[0] : runs.find((c) => tool && c.split(/\s+/).includes(tool)) ?? runs[0]) ?? null;
 }
 function ruleOf(docs, project, rule) {
@@ -5143,6 +5210,12 @@ function recordOf(opened, team, sampled) {
     record: { judged: judged.length, merged: merged.length, waiting, closed, newcomers: { judged: once.length, merged: once.filter((p) => p.merged_at).length }, sampled }
   };
 }
+var BY_HAND = /^(?:GitHub-Pull-Request: \S+#\d+|Pull Request resolved: https:\/\/github\.com\/\S+\/pull\/\d+|Closes #\d+ from \S+)/m;
+function landedByHand(w, messages) {
+  const n = messages.filter((m) => BY_HAND.test(m)).length;
+  if (n < 5) return w;
+  return { ...w, mood: "slow", byHand: n, record: null, say: `It takes changes without GitHub's merge button, so its pull requests look closed even when they went in. ${n} of its last ${messages.length} changes came from one. Read how in its contributing guide first.` };
+}
 
 // web/src/lib/rag/issue-scout-run.ts
 var PAGES = 3;
@@ -5173,6 +5246,14 @@ function toScoutIssue(raw) {
     ...raw.milestone?.title && raw.milestone.state !== "closed" && !LATER2.test(raw.milestone.title) ? { milestone: raw.milestone.title.slice(0, 60) } : {}
   };
 }
+function trackerIn(texts, repo) {
+  for (const t of texts) for (const m of t.matchAll(/https?:\/\/[^\s)>\]"'`]+/g)) {
+    const at = m[0].replace(/[.,;:]+$/, "");
+    if (/^https:\/\/github\.com\//i.test(at) && (!/\/(?:issues|discussions)/i.test(at) || at.toLowerCase().includes(`${repo.toLowerCase()}/issues`))) continue;
+    if (/\b(?:issues?|bugs?|bugzilla|jira|trac|tickets?|tracker|code\.djangoproject)\b/i.test(at) && !/\.(?:svg|png)\b|badge|shields/i.test(at)) return at;
+  }
+  return null;
+}
 function guessTestCommand(files, packageJson) {
   const has = (...names) => names.some((f) => files.includes(f)), node = packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test);
   const ways = [
@@ -5182,10 +5263,13 @@ function guessTestCommand(files, packageJson) {
     [has("pyproject.toml", "setup.py", "pytest.ini", "tox.ini"), /\.pyx?$/, files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null],
     [has("pom.xml"), /\.(?:java|kt|scala)$/, "mvn test"],
     [has("build.gradle", "build.gradle.kts"), /\.(?:java|kt|scala|groovy)$/, "./gradlew test"],
+    [has("x.py") && has("Cargo.toml"), /\.rs$/, "./x test"],
+    [files.includes("src/all.bash") && files.includes("src/make.bash"), /\.go$/, "cd src && ./all.bash"],
+    [files.includes("tests/runtests.py"), /\.py$/, "python tests/runtests.py"],
     [has("Gemfile") && files.some((f) => f.startsWith("spec/")), /\.rb$/, "bundle exec rspec"]
   ];
   const found = ways.filter(([is]) => is).map(([, code, run2]) => ({ run: run2, n: files.filter((f) => code.test(f)).length }));
-  return found.sort((x, y) => y.n - x.n)[0]?.run ?? null;
+  return found.reverse().sort((x, y) => y.n - x.n)[0]?.run ?? null;
 }
 async function fetchProfile(login, token) {
   if (!NAME2.test(login)) throw new Error("Not a valid GitHub username.");
@@ -5261,10 +5345,12 @@ async function readProject(owner, repo, token, prepare) {
   if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
   const branch = visibility.default_branch ?? "main";
   prepare?.(owner, repo, branch);
+  const shut = visibility.has_issues === false;
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
-  else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
+  else if (shut) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
   const [rawIssues, repoLanguages, tree, closed, record] = await Promise.all([
-    readOpen(owner, repo, token, notes),
+    // Nothing to list, so nothing to page through.
+    shut ? Promise.resolve([]) : readOpen(owner, repo, token, notes),
     githubApi(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
     githubApi(
       `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -5273,18 +5359,26 @@ async function readProject(owner, repo, token, prepare) {
     githubApi(`/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token).catch(() => []),
     readRecord(owner, repo, token).catch(() => null)
   ]);
-  const welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+  let welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+  if (welcome && welcome.outside >= 5 && welcome.merged / welcome.outside < 0.1) {
+    const commits = await githubApi(`/repos/${owner}/${repo}/commits?per_page=100`, token).catch(() => []);
+    welcome = landedByHand(welcome, commits.map((c) => c.commit.message));
+  }
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   const readText = (path) => githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+  const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
   const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
   const guides = read2.filter((f) => f !== null), gate2 = gateOf(guides), claiming = claimingOf(guides);
   if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0].path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate2?.text).map((r) => `"${r.text}"`).join(" ")}`);
   else if (claiming.free) notes.unshift("You don't need permission to start here, its contributing guide says so. Leave a comment that you're on it, so nobody does it twice.");
   if (gate2) notes.unshift(`${gate2.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate2.path} says: "${gate2.text.replace(/[*`]/g, "")}"`);
   const ai = ruleOf(guides, void 0, "ai");
-  if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate2?.text) notes.push(`If you use AI: ${ai.path} says "${ai.quotes[0].text.replace(/[*`]/g, "")}"`);
+  if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate2?.text) {
+    const said2 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
+    notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said2) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said2}"`);
+  }
   let packageJson = null;
   if (files.includes("package.json")) {
     packageJson = await githubApi(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token).then((r) => r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null).catch(() => null);
@@ -5293,7 +5387,8 @@ async function readProject(owner, repo, token, prepare) {
   const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
   const listed = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
   const testCommand2 = said ?? listed ?? guess;
-  return { branch, rawIssues, repoLanguages, files, gate: gate2, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+  const tracker = shut ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
+  return { tracker, branch, rawIssues, repoLanguages, files, gate: gate2, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
 }
 function fromShelf(shelf, owner, repo, token, prepare) {
   const key = `${owner}/${repo}`.toLowerCase(), was = shelf?.get(key);
@@ -5320,9 +5415,10 @@ async function scoutRepository(input, help) {
   if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
   const { owner, repo, issue: asked2 } = target;
   const token = input.token;
-  const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+  const wanted = Math.max(1, Math.min(10, input.limit ?? 5));
+  const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
   const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-  const { branch, repoLanguages, files, gate: gate2, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+  const { tracker, branch, repoLanguages, files, gate: gate2, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
   let one = null;
   if (asked2) {
     one = rawIssues.find((i) => i.number === asked2) ?? await githubApi(`/repos/${owner}/${repo}/issues/${asked2}`, token).catch(() => null);
@@ -5353,9 +5449,9 @@ async function scoutRepository(input, help) {
   for (const pr of rawIssues) if (pr.pull_request) {
     for (const n of issuesNamedBy(pr, `${owner}/${repo}`)) if (n !== pr.number) named.set(n, { number: pr.number, url: pr.html_url });
   }
-  const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate2), known = [...new Set(open.flatMap((i) => i.labels))];
+  const open = rawIssues.filter((i) => !i.pull_request).map(toScoutIssue), rule = labelRule(gate2), known2 = [...new Set(open.flatMap((i) => i.labels))];
   const stillOpen = new Set(rawIssues.map((i) => i.number));
-  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? void 0, openFix: fixes.get(i.number), tried: tried.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known), askFirst: askFirstFor(claiming, i.labels, known) }));
+  const issues = open.map((i) => ({ ...i, waits: waitsFor(i, stillOpen) ?? void 0, openFix: fixes.get(i.number), tried: tried.get(i.number), mentionedBy: named.get(i.number), barred: (i.number === one?.number && one.state === "closed" ? `#${i.number} is closed. Only take it up again if it still happens on the newest code, and say so in the thread first.` : null) ?? barredByForm(i.body) ?? barredBy(rule, i.labels, known2), askFirst: askFirstFor(claiming, i.labels, known2) }));
   const spoken = issues.filter((i) => i.openFix).length;
   const first = rankIssues(issues, profile, repoLanguages, void 0, input.first, input.likes ?? "");
   const unreadable = /* @__PURE__ */ new Set();
@@ -5404,6 +5500,19 @@ async function scoutRepository(input, help) {
       ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
     }
   }
+  const fits = /* @__PURE__ */ new Map();
+  if (input.jev && ranked.length) {
+    const person = { likes: input.likes ?? "", languages: profile ? Object.entries(profile.languages).sort((a, b) => b[1] - a[1]).map(([l]) => l) : [], merged: profile?.mergedPrTitles ?? [] };
+    let why = "";
+    await Promise.all(ranked.map((s) => fitOf(input.jev, s.issue, person).then((f) => {
+      fits.set(s.issue.number, f);
+    }, (e) => {
+      why = e instanceof JevError ? e.message : "It didn't answer.";
+    })));
+    if (!fits.size) notes.push(`No second opinion this time. ${why} The order below is ours.`);
+    else ranked = ranked.map((s, i) => ({ s, i, v: fits.has(s.issue.number) ? worthOfFit(fits.get(s.issue.number)) : 0 })).sort((a, b) => Number(b.s.pickable) - Number(a.s.pickable) || b.v - a.v || a.i - b.i).map((x) => x.s);
+  }
+  ranked = ranked.slice(0, wanted);
   const byName = ranked.map((s) => locateFiles(s.issue, files, void 0, repo));
   const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: byName[i] }))) : null;
   if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
@@ -5437,6 +5546,7 @@ async function scoutRepository(input, help) {
         reasons: s.reasons,
         matters: worthOf(s.issue, s.features.kind).matters,
         wanted: worthOf(s.issue, s.features.kind).short,
+        ...fits.has(s.issue.number) ? { fit: fits.get(s.issue.number) } : {},
         leads,
         guide: buildGuide(s, leads, files, testCommand2),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
@@ -5461,6 +5571,7 @@ async function scoutRepository(input, help) {
     } : null,
     considered: issues.length - (one?.state === "closed" ? 1 : 0),
     alreadyBeingFixed: spoken,
+    tracker,
     picks,
     all,
     welcome,
@@ -5469,19 +5580,9 @@ async function scoutRepository(input, help) {
 }
 
 // mcp/src/issues.ts
-var under = (title, lines) => lines.length ? `${title}
-${lines.map((l) => `  - ${l}`).join("\n")}` : "";
 async function findIssue(input) {
-  const r = await scoutRepository({ ...input, limit: 5, token: process.env.GITHUB_TOKEN?.trim() || void 0 }, { last: true, fromCode: async () => null });
-  const about = (p, a) => p.reasons.filter((x) => x.about === a).map((x) => x.text);
-  const text = [
-    `${r.repo}: read ${r.considered} open issues. ${r.alreadyBeingFixed} already have a pull request open.`,
-    r.welcome ? `How it treats pull requests from outside: ${r.welcome.say}` : "",
-    ...r.picks.map((p) => [`${p.pickable ? "FREE" : "NOT FREE"}: #${p.number} ${p.title}
-${p.url}`, under("Can they take it?", freeOf(p).why), under("Does it matter?", p.matters), under("Does it suit them?", about(p, "fit")), under("What the work is like", about(p, "work")), under("Files to open first", p.leads.map((l) => `${l.path} (${l.why})`))].filter(Boolean).join("\n")),
-    ...r.notes.filter((n) => !/files are suggested by name only/.test(n)),
-    "Let the person choose. Then help them reproduce it and read the code themselves before anybody writes a fix."
-  ].filter(Boolean).join("\n\n");
+  const r = await scoutRepository({ ...input, limit: 5, token: process.env.GITHUB_TOKEN?.trim() || void 0, jev: jevFrom(process.env) }, { last: true, fromCode: async () => null });
+  const text = scoutText(r);
   return { text, data: { repo: r.repo, welcome: r.welcome, testCommand: r.testCommand, picks: r.picks.map(({ guide: _g, ...p }) => p), notes: r.notes } };
 }
 
@@ -5673,11 +5774,11 @@ async function handle(msg) {
 }
 var chain = Promise.resolve();
 var rl = createInterface({ input: process.stdin });
-rl.on("line", (line) => {
-  if (!line.trim()) return;
+rl.on("line", (line2) => {
+  if (!line2.trim()) return;
   let msg;
   try {
-    msg = JSON.parse(line);
+    msg = JSON.parse(line2);
   } catch {
     return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   }

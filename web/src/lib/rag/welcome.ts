@@ -24,6 +24,8 @@ export type Welcome = {
   say: string;
   /** Every pull request from outside opened one to four months ago, and where it is now. Null when only closed ones could be read. */
   record: Record | null;
+  /** Of the last hundred changes, how many came from a pull request that GitHub shows as closed. */
+  byHand?: number;
 };
 
 export type Record = {
@@ -91,10 +93,19 @@ export function recordOf(opened: Opened[], team: ReadonlySet<string>, sampled: b
   };
 }
 
+/** What each project writes in a commit when it takes a pull request without GitHub's merge button. */
+const BY_HAND = /^(?:GitHub-Pull-Request: \S+#\d+|Pull Request resolved: https:\/\/github\.com\/\S+\/pull\/\d+|Closes #\d+ from \S+)/m;
+export function landedByHand(w: Welcome, messages: string[]): Welcome {
+  const n = messages.filter((m) => BY_HAND.test(m)).length;
+  if (n < 5) return w;
+  return { ...w, mood: "slow", byHand: n, record: null, say: `It takes changes without GitHub's merge button, so its pull requests look closed even when they went in. ${n} of its last ${messages.length} changes came from one. Read how in its contributing guide first.` };
+}
+
 /** The answer in a few words. Close to a line, it says "about": two hundred pull requests can be several points off the whole. */
 export function answerOf(w: Welcome | null): string {
   const r = w?.record;
   if (!w || (!r && w.mood === "few")) return "Too early to say.";
+  if (w?.byHand) return "Yes, in its own way.";
   if (!w.merged) return "Not lately.";
   if (r && r.waiting > r.judged / 2) return "Most are still waiting.";
   const share = w.merged / w.outside;

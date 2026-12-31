@@ -10,7 +10,7 @@ import type { Quote } from "./readme-asks";
 export type File = { path: string; text: string };
 export type Entry = { path: string; size?: number };
 /** The files that say these things, and the sizes of all the others. */
-export type Project = { files: File[]; tree: Entry[]; /** owner/name */ repo?: string };
+export type Project = { files: File[]; tree: Entry[]; /** owner/name */ repo?: string; /** Only the top and the docs folders were listed, so nothing may be counted. */ partial?: true };
 export type Fact = {
   quotes: Quote[]; path: string | null; lines: number[];
   /** Where it's from, when "quoted from the docs" would be wrong. */
@@ -281,6 +281,7 @@ export function factOf(p: Project, kind: Asks, question: string, readme?: File):
   }
   if (kind === "licence") return licenceOf(p);
   if (kind === "language") {
+    if (p.partial) return null;
     const { shares, files } = languages(p.tree), pc = (n: number) => `${Math.round(n * 100)}%`, rest = shares.slice(1, 3).filter((s) => s.share >= 0.05);
     // A repo that only gathers others with submodules says nothing about them.
     if (!shares.length || (files < 6 && p.tree.some((f) => f.path === ".gitmodules"))) return null;

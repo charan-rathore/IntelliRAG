@@ -5,6 +5,9 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
+import type { Jev } from "../jev";
+import { JevError } from "../jev";
+import { type Fit, fitOf, worthOfFit } from "./jev-fit";
 import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, ruleOf, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import type { WebHit } from "../web-search/types";
@@ -25,7 +28,7 @@ import {
   type ScoutIssue,
   waitsFor,
 } from "./issue-scout";
-import { type ClosedPull, type Opened, recordOf, stretches, type Welcome, welcomeOf } from "./welcome";
+import { type ClosedPull, type Opened, recordOf, stretches, type Welcome, landedByHand, welcomeOf } from "./welcome";
 import { issueMap, type MapIssue } from "./issue-map";
 import { worthOf } from "./issue-worth";
 
@@ -95,6 +98,16 @@ export function toScoutIssue(raw: RawIssue): ScoutIssue {
   };
 }
 
+/** The address of a project's own bug tracker, from its README or guide. */
+export function trackerIn(texts: string[], repo: string): string | null {
+  for (const t of texts) for (const m of t.matchAll(/https?:\/\/[^\s)>\]"'`]+/g)) {
+    const at = m[0].replace(/[.,;:]+$/, "");
+    if (/^https:\/\/github\.com\//i.test(at) && (!/\/(?:issues|discussions)/i.test(at) || at.toLowerCase().includes(`${repo.toLowerCase()}/issues`))) continue;
+    if (/\b(?:issues?|bugs?|bugzilla|jira|trac|tickets?|tracker|code\.djangoproject)\b/i.test(at) && !/\.(?:svg|png)\b|badge|shields/i.test(at)) return at;
+  }
+  return null;
+}
+
 /** The usual test command, from which build files exist. Many projects have several, so the language most of the code is in decides. Null when unclear. */
 export function guessTestCommand(files: string[], packageJson: { scripts?: Record<string, string> } | null): string | null {
   const has = (...names: string[]) => names.some((f) => files.includes(f)), node = packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test);
@@ -105,10 +118,14 @@ export function guessTestCommand(files: string[], packageJson: { scripts?: Recor
     [has("pyproject.toml", "setup.py", "pytest.ini", "tox.ini"), /\.pyx?$/, files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null],
     [has("pom.xml"), /\.(?:java|kt|scala)$/, "mvn test"],
     [has("build.gradle", "build.gradle.kts"), /\.(?:java|kt|scala|groovy)$/, "./gradlew test"],
+    [has("x.py") && has("Cargo.toml"), /\.rs$/, "./x test"],
+    [files.includes("src/all.bash") && files.includes("src/make.bash"), /\.go$/, "cd src && ./all.bash"],
+    [files.includes("tests/runtests.py"), /\.py$/, "python tests/runtests.py"],
     [has("Gemfile") && files.some((f) => f.startsWith("spec/")), /\.rb$/, "bundle exec rspec"],
   ];
   const found = ways.filter(([is]) => is).map(([, code, run]) => ({ run, n: files.filter((f) => code.test(f)).length }));
-  return found.sort((x, y) => y.n - x.n)[0]?.run ?? null;
+  // Between two ways for one language, the project's own beats the usual one, and it's listed later.
+  return found.reverse().sort((x, y) => y.n - x.n)[0]?.run ?? null;
 }
 
 export async function fetchProfile(login: string, token?: string): Promise<ContributorProfile> {
@@ -181,6 +198,8 @@ export type ScoutResult = {
   considered: number;
   /** Open issues left out of the running because a pull request for them is already open. */
   alreadyBeingFixed: number;
+  /** Where a project that doesn't use GitHub's issues keeps them, when it says. */
+  tracker?: string | null;
   picks: Array<{
     number: number;
     title: string;
@@ -193,6 +212,8 @@ export type ScoutResult = {
     matters: string[];
     /** The strongest of those in a few words. Null when only the reporter has asked. */
     wanted: string | null;
+    /** What the person's own decision model made of it. A guess. */
+    fit?: Fit;
     leads: FileLead[];
     guide: GuideStep[];
     missing: string[];
@@ -234,10 +255,12 @@ async function readProject(owner: string, repo: string, token: string | undefine
 
   const branch = visibility.default_branch ?? "main";
   prepare?.(owner, repo, branch);
+  const shut = visibility.has_issues === false;
   if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
-  else if (visibility.has_issues === false) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
+  else if (shut) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
   const [rawIssues, repoLanguages, tree, closed, record] = await Promise.all([
-    readOpen(owner, repo, token, notes),
+    // Nothing to list, so nothing to page through.
+    shut ? Promise.resolve<RawIssue[]>([]) : readOpen(owner, repo, token, notes),
     githubApi<Record<string, number>>(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
     githubApi<{ tree: Array<{ path: string; type: string }>; truncated?: boolean }>(
       `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -246,7 +269,13 @@ async function readProject(owner: string, repo: string, token: string | undefine
     githubApi<ClosedPull[]>(`/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token).catch(() => []),
     readRecord(owner, repo, token).catch(() => null),
   ]);
-  const welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+  let welcome = visibility.archived ? null : record ?? welcomeOf(Array.isArray(closed) ? closed : [], rawIssues.filter((i) => i.pull_request).length);
+  // Go, Spark and PyTorch bring a change in themselves and close the pull request, so GitHub calls it unmerged. Before
+  // saying that a project turns everybody away, its own history gets to answer.
+  if (welcome && welcome.outside >= 5 && welcome.merged / welcome.outside < 0.1) {
+    const commits = await githubApi<Array<{ commit: { message: string } }>>(`/repos/${owner}/${repo}/commits?per_page=100`, token).catch(() => []);
+    welcome = landedByHand(welcome, commits.map((c) => c.commit.message));
+  }
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
 
@@ -255,6 +284,8 @@ async function readProject(owner: string, repo: string, token: string | undefine
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   const readText = (path: string) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
     .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+  // Where the issues are kept, when it isn't here.
+  const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : undefined;
   const read = await Promise.all(rules.map((path) => readText(path).then((text) => (text ? { path, text } : null))));
   const guides = read.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
   if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0]!.path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
@@ -263,7 +294,11 @@ async function readProject(owner: string, repo: string, token: string | undefine
 
   // Breaking this one gets a pull request closed however good it is, and most people learn it afterwards.
   const ai = ruleOf(guides, undefined, "ai");
-  if (ai.quotes.length && ai.path && ai.quotes[0]!.text !== gate?.text) notes.push(`If you use AI: ${ai.path} says "${ai.quotes[0]!.text.replace(/[*`]/g, "")}"`);
+  if (ai.quotes.length && ai.path && ai.quotes[0]!.text !== gate?.text) {
+    // Half a rule is worse than being sent to read it: "follow two core principles:" says nothing, and a form's own question isn't one.
+    const said = ai.quotes[0]!.text.replace(/[*`]/g, "").trim();
+    notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said}"`);
+  }
 
   let packageJson: { scripts?: Record<string, string> } | null = null;
   if (files.includes("package.json")) {
@@ -276,7 +311,8 @@ async function readProject(owner: string, repo: string, token: string | undefine
   const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
   const listed = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
   const testCommand = said ?? listed ?? guess;
-  return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+  const tracker = shut ? trackerIn([...(readme ? [await readText(readme)] : []), ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
+  return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
 }
 
 function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]): Promise<ProjectRead> {
@@ -302,15 +338,19 @@ export async function scoutRepository(input: {
   first?: boolean;
   limit?: number;
   token?: string;
+  /** The person's own decision model, for a second opinion on which one suits them. */
+  jev?: Jev | null;
 }, help: ScoutHelp): Promise<ScoutResult> {
   const target = parseRepoInput(input.repo);
   if (!target) throw new Error("Give a repository as owner/name or a github.com URL.");
   const { owner, repo, issue: asked } = target;
   const token = input.token;
-  const limit = Math.max(1, Math.min(10, input.limit ?? 5));
+  const wanted = Math.max(1, Math.min(10, input.limit ?? 5));
+  // A second opinion has something to choose between.
+  const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
 
   const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-  const { branch, repoLanguages, files, gate, claiming, testCommand, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+  const { tracker, branch, repoLanguages, files, gate, claiming, testCommand, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -409,6 +449,17 @@ export async function scoutRepository(input: {
     }
   }
 
+  const fits = new Map<number, Fit>();
+  if (input.jev && ranked.length) {
+    const person = { likes: input.likes ?? "", languages: profile ? Object.entries(profile.languages).sort((a, b) => b[1] - a[1]).map(([l]) => l) : [], merged: profile?.mergedPrTitles ?? [] };
+    let why = "";
+    await Promise.all(ranked.map((s) => fitOf(input.jev!, s.issue, person).then((f) => { fits.set(s.issue.number, f); }, (e: unknown) => { why = e instanceof JevError ? e.message : "It didn't answer."; })));
+    if (!fits.size) notes.push(`No second opinion this time. ${why} The order below is ours.`);
+    // What's free still comes first. It only chooses between equals.
+    else ranked = ranked.map((s, i) => ({ s, i, v: fits.has(s.issue.number) ? worthOfFit(fits.get(s.issue.number)!) : 0 })).sort((a, b) => Number(b.s.pickable) - Number(a.s.pickable) || b.v - a.v || a.i - b.i).map((x) => x.s);
+  }
+  ranked = ranked.slice(0, wanted);
+
   const byName = ranked.map((s) => locateFiles(s.issue, files, undefined, repo));
   const better = ranked.length ? await help.fromCode(owner, repo, branch, ranked.map((s, i) => ({ title: s.issue.title, body: s.issue.body, named: byName[i]! }))) : null;
   if (ranked.length && !better) notes.push("The code itself couldn't be read this time, so files are suggested by name only.");
@@ -445,6 +496,7 @@ export async function scoutRepository(input: {
         reasons: s.reasons,
         matters: worthOf(s.issue, s.features.kind).matters,
         wanted: worthOf(s.issue, s.features.kind).short,
+        ...(fits.has(s.issue.number) ? { fit: fits.get(s.issue.number)! } : {}),
         leads,
         guide: buildGuide(s, leads, files, testCommand),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
@@ -473,6 +525,7 @@ export async function scoutRepository(input: {
       : null,
     considered: issues.length - (one?.state === "closed" ? 1 : 0),
     alreadyBeingFixed: spoken,
+    tracker,
     picks,
     all,
     welcome,

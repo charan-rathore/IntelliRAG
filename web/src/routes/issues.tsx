@@ -2,6 +2,8 @@ import { Names } from "@/components/names";
 import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { nextFor } from "@/components/going";
+import { JevKey } from "@/components/jev-key";
 import { STAGES, useKept } from "@/components/kept-issues";
 import { Cells } from "@/components/landing/squares/cells";
 import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
@@ -13,6 +15,7 @@ import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
 import { scout } from "@/lib/scout-client";
 import { page, sharedIssues } from "@/lib/seo";
+import { fitSays } from "@/lib/rag/jev-fit";
 import { freeOf } from "@/lib/rag/issue-worth";
 import { answerOf } from "@/lib/rag/welcome";
 import type { MapIssue } from "@/lib/rag/issue-map";
@@ -100,7 +103,8 @@ function Issues() {
       <Branch tale="issues" />
       <SiteBar at="issues" action={<a className="bar-go" href="/first-contribution">New to this?</a>} />
       <main className="pg-in">
-        <header className="pg-head">
+        {/* Once there's something to read, the page is the tool and the introduction gets out of its way. */}
+        <header className={state.status === "idle" || state.status === "error" ? "pg-head" : "sr-only"}>
           <div>
             <h1>Find one issue.<br />Fix it well.</h1>
             <p>Name a project. You get issues nobody is working on, the files to open, and what a maintainer needs to see to say yes.</p>
@@ -110,16 +114,21 @@ function Issues() {
 
         <div className="find">
             <form onSubmit={submit} data-stage className="find-form">
-              <div className="find-fields">
-                <label>Project or issue<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, a link, or react" autoComplete="off" spellCheck={false} /></label>
-                <label><span>Your GitHub username <em>optional, ranks by what you know</em></span><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
-                <label><span>What you'd like to work on <em>optional</em></span><input value={likes} onChange={(e) => setLikes(e.target.value)} placeholder="typing, windows, docs" autoComplete="off" maxLength={80} /></label>
-                <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
-                <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
+              <div className="find-one">
+                <label htmlFor="find-repo">Which project?</label>
+                <div><input id="find-repo" value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="react, owner/name, or an issue's link" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button></div>
               </div>
-              <p className="find-swap">Already on GitHub? Change <code>github.com</code> to <code>tryintellirag.vercel.app</code> in the address, and see if that project merges work from newcomers.</p>
+              <details className="find-fit" open={Boolean(user || likes) || undefined}>
+                <summary>Make it fit you <span>{[user && `ranked for ${user}`, likes && `likes ${likes}`, first ? "beginner issues first" : ""].filter(Boolean).join(", ") || "optional"}</span></summary>
+                <div className="find-fields">
+                  <label><span>Your GitHub username <em>to rank by what you know</em></span><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
+                  <label><span>What you'd like to work on</span><input value={likes} onChange={(e) => setLikes(e.target.value)} placeholder="typing, windows, docs" autoComplete="off" maxLength={80} /></label>
+                  <JevKey />
+                  <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
+                </div>
+              </details>
             </form>
-            {board.kept.length > 0 && (
+            {board.kept.length > 0 && (state.status === "idle" || state.status === "error") && (
               <section className="kept" aria-labelledby="kept-h">
                 <h2 id="kept-h">What you're working on</h2>
                 <ul>{board.kept.map((k) => (
@@ -172,6 +181,20 @@ const linked = (text: string) => text.split(/(https?:\/\/[^\s”]+)/).map((t, i)
 
 /** A step's text, with any snippet in it set as a block you can copy. */
 const steps = (text: string) => text.split(/^```\n([\s\S]*?)\n```$/m).map((t, i) => (i % 2 ? <pre key={i} tabIndex={0}>{t}</pre> : t.trim() ? <p key={i}>{linked(t.trim())}</p> : null));
+
+/** No list to show. Says where the issues are, and what to do instead. */
+function Elsewhere({ result, go }: { result: ScoutResult; go: (r: string) => void }) {
+  const away = /doesn't take issues/.test(result.notes.join(" ")), gone = /archived/.test(result.notes.join(" ")), repo = `https://github.com/${result.repo}`;
+  const others = START.filter(([name]) => name.toLowerCase() !== result.repo.toLowerCase()).slice(0, 4);
+  return (
+    <div className="found-none">
+      <p><b>{gone ? "Nobody works on this project any more." : away ? `${result.repo.split("/")[1]} keeps its issues somewhere else.` : "Nothing open to work on here."}</b> {gone ? "" : away ? "We only read the ones on GitHub, so pick one there. You can still ask its docs how to send a change." : "Ask its maintainers where they need help, or try another project."}</p>
+      <p className="found-go">{away && <a className="pg-go" href={result.tracker ?? `${repo}#readme`} target="_blank" rel="noreferrer">{result.tracker ? "Open its issue tracker" : "See where, in its README"}</a>}{!gone && <a className="pg-line" href={`/ask?${new URLSearchParams({ repo: result.repo, q: "How do I contribute?" })}`}>How do I contribute?</a>}</p>
+      <p>Or find one in</p>
+      <div>{others.map(([name]) => <button key={name} type="button" onClick={() => go(name)}>{name.split("/")[1]}</button>)}</div>
+    </div>
+  );
+}
 
 /** Said before the list, so nobody reads six plans to learn that none can be started. */
 function NoneFree({ result, go }: { result: ScoutResult; go: (r: string) => void }) {
@@ -229,11 +252,11 @@ function Found({ result, kept, go, who, likes, first }: { result: ScoutResult; k
 
   return (
     <section className="found" aria-label={`Issues in ${result.repo}`}>
-      <p className="found-sum">Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
+      <p className="found-sum" hidden={!result.considered}>Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
       {result.welcome && !listed && <p className="found-sum">{result.welcome.say}</p>}
-      {result.notes.map((n) => <p key={n} className="found-note">{n}</p>)}
+      {result.notes.filter((n) => !/doesn't take issues/.test(n)).map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
-      {!result.picks.length ? /doesn't take issues|archived/.test(result.notes.join(" ")) ? null : <p className="find-bad">Nothing open to rank here. Try a related project, or ask its maintainers where they need help.</p> : (
+      {!result.picks.length ? <Elsewhere result={result} go={go} /> : (
         <div className="mac found-win">
           <div className="mac-bar"><i aria-hidden="true"><b /><b /><b /></i><span>{result.repo} / issues</span></div>
           {all.length > 0 && <div className="found-tabs" role="group" aria-label="Which issues to show">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => turnTo(t.id)}>{t.name}<span>{t.n}</span></button>)}</div>}
@@ -273,9 +296,10 @@ function Worth({ result, pick, known }: { result: ScoutResult; pick: Pick; known
     { ask: "Can I take it?", ...free, is: free.answer === "Yes" ? "yes" : pick.pickable ? "so" : "no" },
     { ask: "Does it matter?", answer: pick.wanted ? cap(pick.wanted) : "To one person so far", why: pick.matters, is: pick.wanted ? "yes" : "so" },
     { ask: "Will they merge it?", answer: answerOf(w), why: [w?.say ?? "We couldn't read how this project treats pull requests from outside."], is: w?.mood === "good" ? "yes" : w?.mood === "shut" ? "no" : "so" },
-    { ask: "Does it suit me?", answer: fit.length ? (fit.some((r) => r.sign === "+") ? "Looks like it" : "It'd be new to you") : known ? "Nothing says so" : "Tell us above", why: fit.length ? fit.map((r) => r.text) : [known ? "It isn't close to what you've done or asked for. That can still be a good reason to pick it." : "Add your GitHub name, or what you'd like to work on, and this fills in."], is: fit.some((r) => r.sign === "+") ? "yes" : "so" },
+    { ask: "Does it suit me?", answer: fit.length ? (fit.some((r) => r.sign === "+") ? "Looks like it" : "It'd be new to you") : known ? "Nothing says so" : "We don't know you yet", why: fit.length ? fit.map((r) => r.text) : [known ? "It isn't close to what you've done or asked for. That can still be a good reason to pick it." : "Open “Make it fit you” above and add your GitHub name, or what you like. Then this fills in."], is: fit.some((r) => r.sign === "+") ? "yes" : "so" },
   ];
-  return <dl className="worth">{rows.map((r) => <div key={r.ask} data-is={r.is}><dt>{r.ask}</dt><dd><b>{r.answer}</b>{r.why.slice(0, 3).map((t) => <p key={t}>{linked(t)}</p>)}</dd></div>)}</dl>;
+  if (pick.fit) { const said = fitSays(pick.fit), sure = Math.min(pick.fit.suits ?? 1, pick.fit.clear ?? 1); rows.push({ ask: "What does Jev think?", answer: sure >= 0.7 ? "Good one for you" : sure >= 0.4 ? "Could go either way" : "Probably not this one", why: [...said, "A guess, from your own key. Read the issue before you trust it."], is: sure >= 0.7 ? "yes" : "so" }); }
+  return <dl className="worth">{rows.map((r) => <div key={r.ask} data-is={r.is}><dt>{r.ask}</dt><dd><b>{r.answer}</b>{r.why.slice(0, 4).map((t) => <p key={t}>{linked(t)}</p>)}</dd></div>)}</dl>;
 }
 
 /** One issue, from "is it free" to the last step. */
@@ -283,15 +307,16 @@ function Plan({ result, pick, kept, known }: { result: ScoutResult; pick: Pick; 
   const [copied, setCopied] = useState(false);
   // Two at a time. More than that and maintainers end up waiting on you.
   const mine = kept.has({ repo: result.repo, number: pick.number }), busy = kept.kept.filter((k) => k.stage < 3).length >= 2;
+  const going = kept.kept.find((k) => k.repo === result.repo && k.number === pick.number && k.stage < STAGES.length - 1);
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   return (
     <>
       <h2><a href={pick.url} target="_blank" rel="noreferrer">{ticks(pick.title)} <span>#{pick.number}</span></a></h2>
-      <Worth result={result} pick={pick} known={known} />
       <div className="plan-do">
-        {mine ? <span className="plan-kept">On your list</span> : busy && pick.pickable ? <a className="pg-line plan-busy" href="#kept-h">You have two going. Finish one first</a> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
+        {going ? <><a className="pg-go" href={nextFor(going).href}>{nextFor(going).go}</a><span className="plan-kept">Yours now. Next: {nextFor(going).say[0]!.toLowerCase() + nextFor(going).say.slice(1)}.</span></> : mine ? <span className="plan-kept">On your list</span> : busy && pick.pickable ? <a className="pg-line plan-busy" href="/issues#kept-h">You have two going. Finish one first</a> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
         <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
       </div>
+      <Worth result={result} pick={pick} known={known} />
       <ul className="plan-why" aria-label="What the work is like">{pick.reasons.filter((r) => r.about === "work").map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}
       <h3>Then</h3>

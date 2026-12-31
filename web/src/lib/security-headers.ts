@@ -48,7 +48,7 @@ export function headersFor(o: { page: boolean; nonce: string; dev?: boolean; pre
 }
 
 /** What the visit counter is told. /pallets/flask becomes /a-project, and a question or a username never leaves. */
-const OURS = new Set(["", "ask", "issues", "review", "check", "trail", "git", "practice", "lab", "walkthrough", "first-contribution", "sources", "safety"]);
+const OURS = new Set(["", "ask", "issues", "review", "check", "trail", "git", "practice", "lab", "walkthrough", "first-contribution", "sources", "safety", "connect"]);
 export function plainAddress(url: string): string {
   const at = new URL(url), first = at.pathname.split("/")[1] ?? "";
   return `${at.origin}${OURS.has(first) ? (first ? `/${first}` : "/") : "/a-project"}`;
@@ -59,6 +59,6 @@ const BEFORE = new Set(["intellirag-live-own-track.vercel.app", "branchling.verc
 export function movedTo(request: Request): string | null {
   const at = new URL(request.url);
   // Tools that call the API stay where they are: not all of them follow a move.
-  if (!BEFORE.has(at.host) || !/^(?:GET|HEAD)$/.test(request.method) || /^\/(?:api|_)/.test(at.pathname)) return null;
+  if (!BEFORE.has(at.host) || !/^(?:GET|HEAD)$/.test(request.method) || /^\/(?:api|_|mcp)/.test(at.pathname)) return null;
   return `${SITE}${at.pathname}${at.search}`;
 }
