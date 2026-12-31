@@ -53,7 +53,7 @@ test("a follow-up is cached under the question that was searched", async (t) => 
     writeSpy.mock.restore();
     syncBuiltinESMExports();
   });
-  process.env = { VERCEL: "1" };
+  process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1" };
   globals.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   globals.__intelliragSuggestions = { rows: [] };
   globals.__intelliragGraph = undefined;

@@ -1,7 +1,7 @@
 import { repoFrom } from "./landing-repo";
 
 /** What search engines and link previews read, the same way for every page. */
-export const SITE = "https://intellirag-live-own-track.vercel.app";
+export const SITE = "https://tryintellirag.vercel.app";
 
 /** Pages with a picture of their own, taken by scripts/previews.py. The rest show the home page. */
 export const PREVIEWS = new Set(["ask", "check", "first-contribution", "git", "issues", "practice", "review", "trail"]);

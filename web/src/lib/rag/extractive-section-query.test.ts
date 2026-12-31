@@ -51,7 +51,7 @@ test("section heading relevance through the no-provider query path", async (t) =
     writeSpy.mock.restore();
     syncBuiltinESMExports();
   });
-  process.env = { VERCEL: "1", INTELLIRAG_GRAPH_PATH: graphPath };
+  process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1", INTELLIRAG_GRAPH_PATH: graphPath };
   globals.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   globals.__intelliragSuggestions = { rows: [] };
   delete globals.__intelliragGraph;

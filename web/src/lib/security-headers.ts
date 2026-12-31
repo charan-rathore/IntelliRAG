@@ -1,3 +1,5 @@
+import { SITE } from "./seo";
+
 /**
  * What a browser may do on our pages.
  *
@@ -50,4 +52,13 @@ const OURS = new Set(["", "ask", "issues", "review", "check", "trail", "git", "p
 export function plainAddress(url: string): string {
   const at = new URL(url), first = at.pathname.split("/")[1] ?? "";
   return `${at.origin}${OURS.has(first) ? (first ? `/${first}` : "/") : "/a-project"}`;
+}
+
+/** The site's old addresses. Links people already shared keep working, and end up at the one name we use. */
+const BEFORE = new Set(["intellirag-live-own-track.vercel.app", "branchling.vercel.app"]);
+export function movedTo(request: Request): string | null {
+  const at = new URL(request.url);
+  // Tools that call the API stay where they are: not all of them follow a move.
+  if (!BEFORE.has(at.host) || !/^(?:GET|HEAD)$/.test(request.method) || /^\/(?:api|_)/.test(at.pathname)) return null;
+  return `${SITE}${at.pathname}${at.search}`;
 }

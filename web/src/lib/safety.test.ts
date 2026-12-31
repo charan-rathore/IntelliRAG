@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import { keepsWhatVisitorsType } from "./rag/deployment-posture.server";
 import { isOperator } from "./rag/operator.server";
-import { ASKED, headersFor, newNonce, plainAddress } from "./security-headers";
+import { ASKED, headersFor, movedTo, newNonce, plainAddress } from "./security-headers";
 
 const csp = (o: Partial<Parameters<typeof headersFor>[0]> = {}) => headersFor({ page: true, nonce: "abc", https: true, ...o })["Content-Security-Policy"]!;
 
@@ -40,4 +41,21 @@ test("the visit counter learns the page and nothing about the person", () => {
   assert.equal(plainAddress("https://a.dev/issues?repo=acme/secret-plan&user=ana"), "https://a.dev/issues");
   assert.equal(plainAddress("https://a.dev/acme/secret-plan/issues/4"), "https://a.dev/a-project");
   assert.equal(plainAddress("https://a.dev/"), "https://a.dev/");
+});
+
+test("a link to an old address goes to the new one, and nothing else moves", () => {
+  const to = (u: string, method = "GET") => movedTo(new Request(u, { method }));
+  assert.equal(to("https://intellirag-live-own-track.vercel.app/issues?repo=a/b"), "https://tryintellirag.vercel.app/issues?repo=a/b");
+  assert.equal(to("https://intellirag-live-own-track.vercel.app/api/issues?repo=a/b"), null);
+  assert.equal(to("https://tryintellirag.vercel.app/issues"), null);
+  assert.equal(to("https://intellirag-live-own-track-abc.vercel.app/"), null, "previews stay themselves");
+  assert.equal(to("https://evil.example//x"), null);
+});
+
+test("the public demo keeps nothing a visitor types", () => {
+  const was = process.env;
+  try {
+    process.env = { VERCEL: "1" }; assert.equal(keepsWhatVisitorsType(), false);
+    process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1" }; assert.equal(keepsWhatVisitorsType(), true);
+  } finally { process.env = was; }
 });
