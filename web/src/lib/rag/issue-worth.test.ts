@@ -35,5 +35,6 @@ test("what somebody likes comes first, and never makes a taken issue free", () =
   const all = [issue({ number: 1, title: "Crash in the parser", labels: ["bug"] }), issue({ number: 2, title: "Wrong typing for Client.send", labels: ["typing"] }), issue({ number: 3, title: "typing: overloads missing", assignees: ["bo"] })];
   const ranked = rankIssues(all, null, {}, NOW, false, "typing, docs");
   assert.deepEqual(ranked.map((r) => [r.issue.number, r.pickable]), [[2, true], [1, true], [3, false]]);
+  assert.equal(rankIssues([issue({ number: 5, title: "Crash", labels: ["bug"] }), issue({ number: 6, title: "Install page is out of date", labels: ["Documentation"] })], null, {}, NOW, false, "docs")[0]!.issue.number, 6, "docs means documentation");
   assert.deepEqual(ranked[0]!.reasons.filter((r) => r.about === "fit").map((r) => r.text), ["You asked for “typing”, and its title or labels say so."]);
 });

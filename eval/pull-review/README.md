@@ -1,6 +1,6 @@
 # Checking a pull request against the rest of its repo
 
-A diff shows what changed. It can't show the call somewhere else that still expects the old function, or the helper that was already there. [/review](https://intellirag-live-own-track.vercel.app/review), `check_pull_request` and `check_changes` look for those two things by name. No model is involved, so a check costs nothing and says the same thing twice.
+A diff shows what changed. It can't show the call somewhere else that still expects the old function, or the helper that was already there. [/review](https://tryintellirag.vercel.app/review), `check_pull_request` and `check_changes` look for those two things by name. No model is involved, so a check costs nothing and says the same thing twice.
 
 ## How often it's wrong
 

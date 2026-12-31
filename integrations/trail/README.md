@@ -21,7 +21,7 @@ git trail smallest                                      # which of your changes 
 git trail share                                         # a short account for a mentor or a pull request
 ```
 
-[See a real bug worked through with it](https://intellirag-live-own-track.vercel.app/trail).
+[See a real bug worked through with it](https://tryintellirag.vercel.app/trail).
 
 ## What it tells you that git can't
 

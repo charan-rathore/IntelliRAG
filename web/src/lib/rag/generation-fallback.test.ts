@@ -19,7 +19,7 @@ it("a failed generation falls back to the source's own cited lines", async (t) =
     g.__intelliragGraph = previous.graph;
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", OPENROUTER_API_KEY: "test-key", INTELLIRAG_GRAPH_PATH: path.join(dir, "graph.json") };
+  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", INTELLIRAG_KEEP: "1", OPENROUTER_API_KEY: "test-key", INTELLIRAG_GRAPH_PATH: path.join(dir, "graph.json") };
   g.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   g.__intelliragSuggestions = { rows: [] };
   delete g.__intelliragGraph;
@@ -86,7 +86,7 @@ it("a cache write outage does not cost the visitor a finished answer", async (t)
     g.__intelliragGraph = previous.graph;
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", INTELLIRAG_GRAPH_PATH: path.join(dir, "graph.json") };
+  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", INTELLIRAG_KEEP: "1", INTELLIRAG_GRAPH_PATH: path.join(dir, "graph.json") };
   g.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   g.__intelliragSuggestions = { rows: [] };
   delete g.__intelliragGraph;

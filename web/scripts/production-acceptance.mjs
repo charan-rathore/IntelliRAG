@@ -1,7 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
-const base = process.argv[2] || "https://intellirag-live-own-track.vercel.app";
+const base = process.argv[2] || "https://tryintellirag.vercel.app";
 const destination = process.argv[3] || "../docs/audit/production-acceptance.json";
 const fixture = JSON.parse(
   await readFile(new URL("../../docs/audit/golden.json", import.meta.url), "utf8"),

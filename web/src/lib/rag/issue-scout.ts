@@ -462,6 +462,7 @@ export type Reason = { sign: "+" | "-"; text: string; about: "free" | "fit" | "w
 /** "No response to the vulnerability I reported": labelled a bug, with no code in it to fix. */
 const REPORTING = /\b(?:security|vulnerabilit(?:y|ies))\b.*\b(?:reports?|reported|disclosures?|submitted|contact|policy)\b|\breport(?:ing)? (?:a |of )?(?:security|vulnerabilit)/i;
 
+const SAME = [["docs", "doc", "documentation"], ["perf", "performance", "slow", "speed"], ["tests", "test", "testing"], ["types", "typing", "typed"], ["a11y", "accessibility"], ["i18n", "translation", "localization"], ["ci", "build"], ["windows", "win32"], ["macos", "mac", "osx"]];
 export function rankIssues(
   issues: ScoutIssue[],
   profile: ContributorProfile | null,
@@ -483,7 +484,8 @@ export function rankIssues(
   const newcomer = first || (profile !== null && profile.mergedPrCount < 3);
   const experience = Math.min(1, (profile?.mergedPrCount ?? 0) / 20);
 
-  const liked = [...new Set(contentTokens(likes))].slice(0, 12);
+  // People type "docs" and the label says "Documentation".
+  const liked = [...new Set(contentTokens(likes))].slice(0, 12), means = (w: string) => SAME.find((s) => s.some((x) => contentTokens(x).includes(w)))?.flatMap((x) => contentTokens(x)) ?? [w];
   const scored = issues.map((issue): ScoredIssue => {
     const f = issueFeatures(issue, now);
     const reasons: ScoredIssue["reasons"] = [];
@@ -522,8 +524,8 @@ export function rankIssues(
 
     if (liked.length) {
       const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4000)));
-      const strong = liked.filter((w) => named.has(w)), weak = liked.filter((w) => !named.has(w) && spoken.has(w));
-      score += Math.min(3, 2 * strong.length + 0.7 * weak.length);
+      const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
+      score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
       const own = (w: string) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
       if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `“${own(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
     }

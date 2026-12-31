@@ -18,6 +18,7 @@ import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as ReviewRouteImport } from './routes/review'
+import { Route as SafetyRouteImport } from './routes/safety'
 import { Route as TrailRouteImport } from './routes/trail'
 import { Route as WalkthroughRouteImport } from './routes/walkthrough'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
@@ -78,6 +79,11 @@ const PracticeRoute = PracticeRouteImport.update({
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SafetyRoute = SafetyRouteImport.update({
+  id: '/safety',
+  path: '/safety',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrailRoute = TrailRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
+  '/safety': typeof SafetyRoute
   '/trail': typeof TrailRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
+  '/safety': typeof SafetyRoute
   '/trail': typeof TrailRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/lab': typeof LabRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
+  '/safety': typeof SafetyRoute
   '/trail': typeof TrailRoute
   '/walkthrough': typeof WalkthroughRoute
   '/api/check': typeof ApiCheckRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/practice'
     | '/review'
+    | '/safety'
     | '/trail'
     | '/walkthrough'
     | '/api/check'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/practice'
     | '/review'
+    | '/safety'
     | '/trail'
     | '/walkthrough'
     | '/api/check'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/practice'
     | '/review'
+    | '/safety'
     | '/trail'
     | '/walkthrough'
     | '/api/check'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   LabRoute: typeof LabRoute
   PracticeRoute: typeof PracticeRoute
   ReviewRoute: typeof ReviewRoute
+  SafetyRoute: typeof SafetyRoute
   TrailRoute: typeof TrailRoute
   WalkthroughRoute: typeof WalkthroughRoute
   ApiCheckRoute: typeof ApiCheckRoute
@@ -418,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/review'
       fullPath: '/review'
       preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/safety': {
+      id: '/safety'
+      path: '/safety'
+      fullPath: '/safety'
+      preLoaderRoute: typeof SafetyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trail': {
@@ -545,6 +565,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabRoute: LabRoute,
   PracticeRoute: PracticeRoute,
   ReviewRoute: ReviewRoute,
+  SafetyRoute: SafetyRoute,
   TrailRoute: TrailRoute,
   WalkthroughRoute: WalkthroughRoute,
   ApiCheckRoute: ApiCheckRoute,
@@ -567,10 +588,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

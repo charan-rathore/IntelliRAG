@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
+import { plainAddress } from "@/lib/security-headers";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "IntelliRAG";
@@ -32,7 +33,8 @@ export const Route = createRootRoute({
       <body className="min-h-dvh bg-bg font-sans text-fg">
         <Outlet />
         <Scripts />
-        <Analytics />
+        {/* Which page was opened, never what was asked: the part after "?" and people's project names stay here. */}
+        <Analytics beforeSend={(e) => ({ ...e, url: plainAddress(e.url) })} />
       </body>
     </html>
   ),

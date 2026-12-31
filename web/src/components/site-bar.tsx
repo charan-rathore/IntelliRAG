@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 
-export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review" | "git";
+export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review" | "git" | "safety";
 const PAGES: Array<{ id: SitePage; href: string; label: string; short: string }> = [
   { id: "home", href: "/", label: "Home", short: "Home" },
   { id: "ask", href: "/ask", label: "Ask a repo", short: "Ask" },
