@@ -84,3 +84,15 @@ test("the reporter offering a fix in the thread counts like offering it in the r
   const f = issueFeatures(issue({ commentBodies: ["if its valid then I can submit a PR!"], commentAuthors: ["rep"], commentDates: [on("2026-12-22")] }), NOW);
   assert.equal(f.reporterOffers, true);
 });
+
+test("one that five people asked for comes after one that nobody has", () => {
+  const five = ["a", "b", "c", "d", "e"];
+  const tried = issue({ number: 1, labels: ["bug", "good first issue"], comments: 5, commentBodies: five.map(() => "I'd like to work on this"), commentAuthors: five, commentDates: five.map(() => on("2026-06-01")) });
+  assert.deepEqual(rankIssues([tried, issue({ number: 2 })], null, {}, NOW).map((s) => s.issue.number), [2, 1]);
+});
+test("a complaint about how a security report was handled isn't suggested before a bug", () => {
+  const ranked = rankIssues([issue({ number: 1, title: "No response to security vulnerability report submitted to GitHub Security" }), issue({ number: 2, title: "Crash when a security group has no rules" })], null, {}, NOW);
+  assert.deepEqual(ranked.map((s) => s.issue.number), [2, 1]);
+  assert.ok(ranked[1]!.reasons.some((r) => /security report is handled/.test(r.text)));
+  assert.ok(!ranked[0]!.reasons.some((r) => /security report/.test(r.text)));
+});

@@ -455,6 +455,9 @@ export type ScoredIssue = {
  * language mix (GitHub /languages), used to judge whether the person's
  * languages are the ones this repo's fixes are written in.
  */
+/** "No response to the vulnerability I reported": labelled a bug, with no code in it to fix. */
+const REPORTING = /\b(?:security|vulnerabilit(?:y|ies))\b.*\b(?:reports?|reported|disclosures?|submitted|contact|policy)\b|\breport(?:ing)? (?:a |of )?(?:security|vulnerabilit)/i;
+
 export function rankIssues(
   issues: ScoutIssue[],
   profile: ContributorProfile | null,
@@ -554,8 +557,12 @@ export function rankIssues(
       blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
     } else if (f.taker) {
       // Five people asking and nobody finishing says it's harder than it looks, or that somebody still is on it.
-      score -= 0.3 * Math.min(4, f.askers);
+      score -= 0.3 * Math.min(4, f.askers) + (f.askers > 2 ? 0.8 : 0);
       reasons.push({ sign: "-", text: f.taker });
+    }
+    if (REPORTING.test(issue.title)) {
+      score -= 2;
+      reasons.push({ sign: "-", text: "It's about how a security report is handled, which only the maintainers can change." });
     }
     if (issue.openFix) {
       pickable = false;
