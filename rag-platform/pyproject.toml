@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
 	"celery>=5.7.0",
 	"chromadb>=1.5.9",
-	"fastapi>=0.148.0",
+	"fastapi>=0.169.1",
 	"httpx>=0.28.1",
 	"numpy>=2.4.6",
 	"redis>=5.0.0",
