@@ -304,6 +304,34 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
   return null;
 }
 
+/**
+ * "We have removed it from dependencies", "won't fix": the thing the issue asks for is going, or isn't wanted. Found by
+ * the first person who tried this on Feast: #5087 looked free, and a maintainer had said in July that the library was out.
+ */
+const GONE = new RegExp([
+  // What "we removed" names has to be the thing itself: a maintainer also removes a warning, a fallback, a test.
+  String.raw`\bwe(?:'ve| have|'re| are|'ll| will)? (?:just |already |now |been |also |planning to |going to |plan to )*(?:deprecat(?:e|ed|ing)|remov(?:e|ed|ing)|drop(?:ped|ping)?|phas(?:e|ed|ing) out) (?:it|this|that|(?:the )?support)\b`,
+  String.raw`\b(?:it|this|that)(?:'s| is| was| has been| will be|'ll be) (?:now |being |already |going to be )*(?:deprecated|removed|dropped|sunset(?:ted)?|phased out)\b`,
+  String.raw`\bno (?:longer|more) (?:be )?(?:needed|need|using|use|used|supported|support|supporting|dependent|depend|depending|relevant|planned|maintained|maintain|necessary|applicable|applies|apply)\b`,
+  String.raw`\b(?:won't|will not|(?:not|n't) (?:going|plan(?:ning)?) to) (?:be )?(?:fix(?:ed|ing)?|support(?:ed|ing)?|implement(?:ed|ing)?|accept(?:ed|ing)?|merg(?:e|ed|ing)|add(?:ed|ing)?|do(?:ing)?) (?:this|that|it)\b|\bwon't[- ]?fix\b|\b(?:is|as) (?:not planned|out of scope|working as intended)\b`,
+].join("|"), "i");
+/** Taking a label or a person off isn't taking the feature out, and a question or an "if" isn't a decision. */
+const NOT_GONE = /\b(?:label|assign\w*|milestone|comment|tag|stale|unless|if|once|until|whether|should we|could we|maybe|might|workaround|temporar\w*)\b|\?\s*$/i;
+const WANTED = /\b(?:go ahead|feel free|assigned (?:it |this )?to you|(?:PRs?|pull requests?|contributions?|help) (?:is |are )?(?:very |always )?welcome|happy to (?:review|accept|merge)|all yours|still (?:want|need|relevant|valid)|would be (?:great|nice|good))\b/i;
+
+/** The maintainer's sentence saying it, unless a maintainer has since asked for it again. */
+export function goingAway(issue: Pick<ScoutIssue, "commentBodies" | "byMaintainer">): string | null {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    if (!issue.byMaintainer?.[i]) continue;
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
+    if (WANTED.test(body)) return null;
+    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
+    if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 280 ? `${quote.slice(0, 279).trimEnd()}…` : quote; }
+  }
+  return null;
+}
+
 /** "I have a fix and can open a PR". A ticked box counts; an unticked one in a template doesn't. */
 const OFFERS = new RegExp([
   // "I have a small fix with tests", "I already have a tested patch"
@@ -397,6 +425,8 @@ export type IssueFeatures = {
   likelyHasFix: boolean;
   /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
   shipped: string | null;
+  /** A maintainer's own words that this is being removed or isn't wanted. */
+  going: string | null;
   /** The reporter says they have a fix, or will send one. */
   reporterOffers: boolean;
   /** The reporter's own words that the fix is written or theirs to do. */
@@ -429,6 +459,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
+    going: goingAway(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day)),
     repro,
@@ -589,6 +620,9 @@ export function rankIssues(
     } else if (f.shipped) {
       pickable = false;
       blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.`, about: "free" });
+    } else if (f.going) {
+      pickable = false;
+      blockers.push({ sign: "-", text: `A maintainer says this is going away or isn't wanted: “${f.going}” Ask in the thread if there is still something to do.`, about: "free" });
     } else if (f.likelyHasFix) {
       pickable = false;
       blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });

@@ -1322,6 +1322,29 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
     }
     return null;
   }
+  var GONE = new RegExp([
+    // What "we removed" names has to be the thing itself: a maintainer also removes a warning, a fallback, a test.
+    String.raw`\bwe(?:'ve| have|'re| are|'ll| will)? (?:just |already |now |been |also |planning to |going to |plan to )*(?:deprecat(?:e|ed|ing)|remov(?:e|ed|ing)|drop(?:ped|ping)?|phas(?:e|ed|ing) out) (?:it|this|that|(?:the )?support)\b`,
+    String.raw`\b(?:it|this|that)(?:'s| is| was| has been| will be|'ll be) (?:now |being |already |going to be )*(?:deprecated|removed|dropped|sunset(?:ted)?|phased out)\b`,
+    String.raw`\bno (?:longer|more) (?:be )?(?:needed|need|using|use|used|supported|support|supporting|dependent|depend|depending|relevant|planned|maintained|maintain|necessary|applicable|applies|apply)\b`,
+    String.raw`\b(?:won't|will not|(?:not|n't) (?:going|plan(?:ning)?) to) (?:be )?(?:fix(?:ed|ing)?|support(?:ed|ing)?|implement(?:ed|ing)?|accept(?:ed|ing)?|merg(?:e|ed|ing)|add(?:ed|ing)?|do(?:ing)?) (?:this|that|it)\b|\bwon't[- ]?fix\b|\b(?:is|as) (?:not planned|out of scope|working as intended)\b`
+  ].join("|"), "i");
+  var NOT_GONE = /\b(?:label|assign\w*|milestone|comment|tag|stale|unless|if|once|until|whether|should we|could we|maybe|might|workaround|temporar\w*)\b|\?\s*$/i;
+  var WANTED = /\b(?:go ahead|feel free|assigned (?:it |this )?to you|(?:PRs?|pull requests?|contributions?|help) (?:is |are )?(?:very |always )?welcome|happy to (?:review|accept|merge)|all yours|still (?:want|need|relevant|valid)|would be (?:great|nice|good))\b/i;
+  function goingAway(issue2) {
+    const bodies = issue2.commentBodies ?? [];
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      if (!issue2.byMaintainer?.[i]) continue;
+      const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
+      if (WANTED.test(body)) return null;
+      const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
+      if (said) {
+        const quote2 = said.trim().replace(/\s+/g, " ");
+        return quote2.length > 280 ? `${quote2.slice(0, 279).trimEnd()}…` : quote2;
+      }
+    }
+    return null;
+  }
   var OFFERS = new RegExp([
     // "I have a small fix with tests", "I already have a tested patch"
     String.raw`\bI(?:'ve| have)(?: already)?(?: got)? an? (?:(?:working|tested|small|local|simple|ready|potential|one-line|minimal|candidate) )*(?:fix|patch|PR)\b`,
@@ -1404,6 +1427,7 @@ ${issue2.body ?? ""}`;
       reporterOffers: offersFix(issue2.body) || thread.some((c) => c.author === issue2.author && offersFix(c.body)),
       likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
       shipped: shippedFix(issue2),
+      going: goingAway(issue2),
       ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue2.createdAt)) / day2)),
       idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue2.updatedAt)) / day2)),
       repro,
@@ -1517,6 +1541,9 @@ ${issue2.body ?? ""}`;
       } else if (f.shipped) {
         pickable = false;
         blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.`, about: "free" });
+      } else if (f.going) {
+        pickable = false;
+        blockers.push({ sign: "-", text: `A maintainer says this is going away or isn't wanted: “${f.going}” Ask in the thread if there is still something to do.`, about: "free" });
       } else if (f.likelyHasFix) {
         pickable = false;
         blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
