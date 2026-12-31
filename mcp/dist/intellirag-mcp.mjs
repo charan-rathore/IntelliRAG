@@ -4419,7 +4419,7 @@ var CHECKED = new RegExp([
 function saidGone(issue) {
   const bodies = issue.commentBodies ?? [];
   for (let i = bodies.length - 1; i >= 0; i--) {
-    const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/[\u2018\u2019]/g, "'");
+    const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
     if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
     const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
     if (said2) {

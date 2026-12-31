@@ -122,7 +122,8 @@ test("somebody who ran it and says it's gone is worth hearing, maintainer or not
   const { saidGone } = await import("./issue-scout");
   const gone = (...commentBodies: string[]) => saidGone({ commentBodies });
   // fsspec #775: called free on 1 January 2027, a week after this comment.
-  const real = "I reproduced KeyError: 'commit' with the GitHub backend from 3cc5b48. Since 8722684 the listing filters out gitlinks, and on fb4acc3 I verified that both calls return all 23 ordinary entries.";
+  // Word for word, links and all: people write a commit as a link.
+  const real = "I reproduced `KeyError: 'commit'` with the GitHub backend from 3cc5b48 against `apache/arrow-go@602282f`, which has two submodules at the root. Since [8722684](https://github.com/fsspec/filesystem_spec/commit/8722684df1a026d672672da6b4cb5df0f2307715) the listing filters out gitlinks, and on fb4acc3 I verified that both `ls(\"\")` and `ls(\"\", detail=True)` return all 23 ordinary entries while skipping `arrow-testing` and `parquet-testing`.\n";
   assert.match(gone(real)!, /^Since 8722684/); for (const t of ["This no longer happens on main for me.", "This is a duplicate of #2479, and it no longer happens in Recharts 3.", "I cannot reproduce this on the latest release"]) assert.ok(gone(t), t);
   for (const t of ["It broke since 3cc5b48 and returns nothing", "Does this no longer happen on main?", "After abc1234 it still fails", "It no longer happens in 3 of the cases", "It may already be fixed in 2.15, but I haven't tested that version", "It would be great if this no longer happened on main"]) assert.equal(gone(t), null, t);
   assert.equal(gone(real, "I can reproduce this on the latest version."), null);
