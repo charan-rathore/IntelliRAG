@@ -5116,7 +5116,7 @@ function welcomeOf(closed, waiting) {
   const mood = outside.length < ENOUGH ? "few" : !merged.length ? "shut" : share >= 0.5 && hours <= 24 * 7 ? "good" : "slow";
   const people = new Set(merged.map((p) => p.user?.login)).size;
   const queue = waiting >= CROWDED ? ` ${waiting >= 100 ? "Over 100" : waiting} are waiting now, so yours may too.` : "";
-  const say = mood === "few" ? `Only ${outside.length} of the last ${closed.length} pull requests closed here came from outside, so ask in the issue before you put in much work.` : mood === "shut" ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.` : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours)}.${queue}`;
+  const say = mood === "few" ? `${outside.length ? `Only ${outside.length}` : "None"} of the last ${closed.length} pull requests closed here came from outside, so ask in the issue before you put in much work.` : mood === "shut" ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.` : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours)}.${queue}`;
   return { outside: outside.length, merged: merged.length, people, hours: hours === null ? null : Math.round(hours * 10) / 10, waiting, mood, say, record: null };
 }
 var DAY = 864e5;
