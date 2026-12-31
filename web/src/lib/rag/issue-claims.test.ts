@@ -24,6 +24,14 @@ const ASKS = [
   "/assign",
   "take",
   "@rustbot claim",
+  // pandas, scikit-learn, vite, LangChain, Grafana and promptfoo, January 2027. None says "work on".
+  "I'll open a PR shortly.",
+  "I can prepare a fix + tests if maintainers confirm.",
+  "I'd like to investigate this. Plan: look into the NoData alert behaviour.",
+  "Happy to open the PR once assigned.",
+  "Could I be assigned to this issue so I can open a PR?",
+  "If this is a direction the maintainers would be interested in, I'd be willing to investigate the dependency structure, prototype a solution, and run tests.",
+  "I'd like to fix this",
 ];
 const NOT_ASKS = [
   "Happy to take a look at the logs if you send them.",
@@ -35,6 +43,10 @@ const NOT_ASKS = [
   "/remove-lifecycle stale",
   "I won't be able to take up M3 after all, so I'm freeing it up for someone else.",
   "Is this fixed? It takes a while to start.",
+  "I'd be happy to investigate if you share the logs.",
+  "Would you be willing to submit a PR?",
+  "Can you open a PR for this?",
+  "I'll open a separate issue for that.",
 ];
 for (const text of ASKS) test(`asks for it: ${text.slice(0, 60)}`, () => assert.equal(claimsWork(text), true));
 for (const text of NOT_ASKS) test(`doesn't: ${text.slice(0, 60)}`, () => assert.equal(claimsWork(text), false));
@@ -95,4 +107,13 @@ test("a complaint about how a security report was handled isn't suggested before
   assert.deepEqual(ranked.map((s) => s.issue.number), [2, 1]);
   assert.ok(ranked[1]!.reasons.some((r) => /security report is handled/.test(r.text)));
   assert.ok(!ranked[0]!.reasons.some((r) => /security report/.test(r.text)));
+});
+
+test("a merged pull request that did part of it is a good sign, one that only mentions it isn't", async () => {
+  const { landedOn } = await import("./issue-scout");
+  const pr = (number: number, body: string, merged = true) => ({ number, title: "x", body, html_url: `https://github.com/o/r/pull/${number}`, pull_request: { merged_at: merged ? on("2026-12-20") : null }, user: { login: "ana" } });
+  const landed = landedOn([pr(9, "Relates to #5. I moved one package out."), pr(8, "Similar to #6."), pr(7, "Part of #5", false), pr(10, "Related to https://github.com/other/repo/issues/5")], "o/r");
+  assert.deepEqual([...landed].map(([n, a]) => [n, a.map((x) => x.number)]), [[5, [9]]]);
+  const [s] = rankIssues([{ number: 5, title: "Package is 500 MB", body: "Install it and look", url: "", labels: [], comments: 0, reactions: 0, createdAt: on("2026-12-01"), updatedAt: on("2026-12-20"), assignees: [], author: "z", landed: landed.get(5) } as ScoutIssue], null, {});
+  assert.ok(s!.reasons.some((r) => r.sign === "+" && /#9 by ana did part of this and was merged/.test(r.text)));
 });

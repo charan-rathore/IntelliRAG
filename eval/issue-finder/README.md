@@ -8,6 +8,12 @@ The finder now reads open pull requests and drops those issues. On the same data
 
 Limits: up to 100 open pull requests per project were read, and a pull request that never names its issue can't be seen. The 30 were matched by text; each was checked one by one, and two are related work rather than a direct fix.
 
+## Who is already on it, from the comments
+
+On 1 January 2027 a real reader's issue came back as free while somebody in its thread had offered to do the work. They wrote "I'd be willing to investigate and prototype a solution", and the finder only knew "work on", "take" and the like. We read the newest comments on 12 projects, 591 of them on issues: the old wording found 119 people asking for the work, and the new one finds 33 more. We read all 33 to see they were real; a few only offer a follow-up. How many it still misses isn't known. An offer in the report itself still counts as a hint only, since forms ask everyone.
+
+The same issue had a merged pull request that did part of it. The finder now says so, because it's the best sign that a small piece is welcome.
+
 ## Bug, request or question
 
 The finder used to call an issue a bug if a word like "regression" was anywhere in its title, and gave every issue the same plan: reproduce it, then write a failing test. On urwid, it told people to reproduce a feature request. It now reads the title's own tag first (`[Feature]`, `DOC:`), then the labels, then the words. On 779 open issues from the projects above, that changed the answer for 8, and going by their titles, all 8 are now right: 3 requests or docs issues were no longer bugs, one was labelled an enhancement, and 4 crashes were bugs it had missed. Requests now say to ask first, and docs issues get a docs plan.

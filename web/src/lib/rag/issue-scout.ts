@@ -25,7 +25,7 @@ import { calmPost } from "../calm";
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
-import { CLAIM_DAYS, claimsOn, claimsWork, whoHasIt } from "./issue-claims";
+import { CLAIM_DAYS, claimsOn, asksForIt, whoHasIt } from "./issue-claims";
 
 // ---------- inputs ----------
 
@@ -55,6 +55,8 @@ export type ScoutIssue = {
   openFix?: { number: number; url: string; count: number };
   /** Pull requests that said they'd fix it and were closed without being merged, newest first. */
   tried?: Attempt[];
+  /** Pull requests that did part of it and were merged, while the issue stayed open. Newest first. */
+  landed?: Attempt[];
   /** An open pull request that names this issue without saying it fixes it. */
   mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
@@ -94,6 +96,18 @@ export function issuesNamedBy(pr: { title: string; body: string | null }, repo: 
 export type Attempt = { number: number; url: string; by: string };
 
 const TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+const PART = /\b(?:relat(?:es|ed) to|part of|partial(?:ly)?(?: (?:fix(?:es)?|address(?:es)?|for))?|towards?|(?:a |first |next |another )?step (?:for|in|of)|follow[- ]?up (?:to|for|on)|contributes to|progress on)(?:\s+issues?)?[\s:]*(?:https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi;
+/** Merged pull requests that say they did part of an issue. It's the best sign that a small piece is welcome there. */
+export function landedOn(pulls: Parameters<typeof triedOn>[0], repo: string): Map<number, Attempt[]> {
+  const out = new Map<number, Attempt[]>();
+  for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+    if (!pr.html_url || !(pr.merged_at || pr.pull_request?.merged_at) || pr.user?.type === "Bot") continue;
+    const said = `${pr.title ?? ""}\n${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    for (const n of new Set([...said.matchAll(PART)].filter((m) => !m[1] || m[1].toLowerCase() === repo.toLowerCase()).map((m) => Number(m[2])))) if (n !== pr.number) out.set(n, [...(out.get(n) ?? []), { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+  }
+  return out;
+}
+
 /**
  * Who already tried each issue and didn't get it merged. Reading why is the
  * fastest way to not be the next one. "Refs #12" isn't a try, and neither is
@@ -357,7 +371,7 @@ const HAS_IT = [
 ];
 export function reporterHasIt(body: string | null): string | null {
   const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
-  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
+  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || asksForIt(t));
   if (!said) return null;
   const quote = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
   return quote.length > 200 ? `${quote.slice(0, 199).trimEnd()}…` : quote;
@@ -637,6 +651,10 @@ export function rankIssues(
       score -= people > 1 ? 1 : 0.5;
       // Said among what holds it up: where maintainers label slop, much of it is one more try at an issue like this.
       blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
+    }
+    if (issue.landed?.length && !issue.openFix) {
+      const [l] = issue.landed;
+      reasons.push({ sign: "+", text: `#${l!.number} by ${l!.by} did part of this and was merged${issue.landed.length > 1 ? `, and so were ${issue.landed.length - 1} more` : ""}. See what is left, and send one small piece like that one.`, about: "free" });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
