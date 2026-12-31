@@ -1,5 +1,6 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { testCommandIn } from "../contributing-facts.ts";
 import { guessTestCommand, parseRepoInput, scoutRepository } from "./issue-scout.server.ts";
 
 const realFetch = globalThis.fetch;
@@ -100,6 +101,18 @@ describe("guessTestCommand", () => {
     assert.equal(guessTestCommand(["Cargo.toml"], null), "cargo test");
     assert.equal(guessTestCommand(["pyproject.toml", "tests/test_a.py"], null), "pytest");
     assert.equal(guessTestCommand(["README.md"], null), null);
+  });
+  it("takes the make target for all or the unit tests, not one for something else", () => {
+    const say = (text: string) => testCommandIn([{ path: "CONTRIBUTING.md", text: "```bash\n" + text + "\n```" }], "pytest");
+    assert.equal(say("make test-python-unit   # unit tests\nmake test-python-integration"), "make test-python-unit");
+    assert.equal(say("make test-docs"), null);
+  });
+  it("goes by the language most of the code is in", () => {
+    // Feast: a Go module at the root of a Python project. A tester was about to be told to run Go.
+    const feast = ["go.mod", "pyproject.toml", "go/main.go", "sdk/python/feast/a.py", "sdk/python/feast/b.py", "sdk/python/tests/test_a.py"];
+    assert.equal(guessTestCommand(feast, null), "pytest");
+    assert.equal(guessTestCommand(["package.json", "setup.py", "a.py", "b.py", "test_a.py", "x.js"], { scripts: { test: "grunt" } }), "pytest");
+    assert.equal(guessTestCommand(["Cargo.toml", "pyproject.toml", "src/a.rs", "src/b.rs", "tests/test_a.py"], null), "cargo test");
   });
 });
 

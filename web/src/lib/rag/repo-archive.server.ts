@@ -5,7 +5,8 @@
 import { createGunzip } from "node:zlib";
 import { Readable } from "node:stream";
 
-const MAX_PACKED = 60_000_000;
+/** Airflow is 84 MB packed, Feast 136, Superset 164 and Ray 203. It streams, so size costs seconds, not memory. */
+const MAX_PACKED = 300 << 20;
 
 /** The regular files in a tar stream, one at a time. `want` decides whose contents are read. Returns the commit it was made from, or false when it was cut short. */
 export async function* tarFiles(stream: AsyncIterable<Uint8Array>, want: (path: string, size: number) => boolean): AsyncGenerator<{ path: string; text: string }, { commit: string | null } | false> {
@@ -56,7 +57,7 @@ export async function* tarFiles(stream: AsyncIterable<Uint8Array>, want: (path: 
 /**
  * Every file of a repository at a branch, tag or commit. `want` sees each path
  * once and decides whose text is read. Throws when the archive can't be had, is
- * over 60 MB packed, or takes longer than `timeMs`: half a repository would let
+ * over 300 MB packed, or takes longer than `timeMs`: half a repository would let
  * a caller say "nowhere" about something it never reached.
  */
 export async function* archiveFiles(repo: string, ref: string, want: (path: string, size: number) => boolean, timeMs = 12_000, most = MAX_PACKED): AsyncGenerator<{ path: string; text: string }, { commit: string | null }> {

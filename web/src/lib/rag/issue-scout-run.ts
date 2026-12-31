@@ -89,21 +89,20 @@ export function toScoutIssue(raw: RawIssue): ScoutIssue {
   };
 }
 
-/** The usual test command, from which build files exist. Null when unclear. */
+/** The usual test command, from which build files exist. Many projects have several, so the language most of the code is in decides. Null when unclear. */
 export function guessTestCommand(files: string[], packageJson: { scripts?: Record<string, string> } | null): string | null {
-  const has = (f: string) => files.includes(f);
-  if (packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test)) {
-    return has("pnpm-lock.yaml") ? "pnpm test" : has("yarn.lock") ? "yarn test" : "npm test";
-  }
-  if (has("Cargo.toml")) return "cargo test";
-  if (has("go.mod")) return "go test ./...";
-  if (has("pyproject.toml") || has("setup.py") || has("pytest.ini") || has("tox.ini")) {
-    return files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null;
-  }
-  if (has("pom.xml")) return "mvn test";
-  if (has("build.gradle") || has("build.gradle.kts")) return "./gradlew test";
-  if (has("Gemfile") && files.some((f) => f.startsWith("spec/"))) return "bundle exec rspec";
-  return null;
+  const has = (...names: string[]) => names.some((f) => files.includes(f)), node = packageJson?.scripts?.test && !/no test specified/.test(packageJson.scripts.test);
+  const ways: Array<[boolean, RegExp, string | null]> = [
+    [Boolean(node), /\.(?:[cm]?[jt]sx?|vue|svelte)$/, has("pnpm-lock.yaml") ? "pnpm test" : has("yarn.lock") ? "yarn test" : "npm test"],
+    [has("Cargo.toml"), /\.rs$/, "cargo test"],
+    [has("go.mod"), /\.go$/, "go test ./..."],
+    [has("pyproject.toml", "setup.py", "pytest.ini", "tox.ini"), /\.pyx?$/, files.some((f) => /(^|\/)(test_[^/]+|[^/]+_test)\.py$/.test(f)) ? "pytest" : null],
+    [has("pom.xml"), /\.(?:java|kt|scala)$/, "mvn test"],
+    [has("build.gradle", "build.gradle.kts"), /\.(?:java|kt|scala|groovy)$/, "./gradlew test"],
+    [has("Gemfile") && files.some((f) => f.startsWith("spec/")), /\.rb$/, "bundle exec rspec"],
+  ];
+  const found = ways.filter(([is]) => is).map(([, code, run]) => ({ run, n: files.filter((f) => code.test(f)).length }));
+  return found.sort((x, y) => y.n - x.n)[0]?.run ?? null;
 }
 
 export async function fetchProfile(login: string, token?: string): Promise<ContributorProfile> {
@@ -244,8 +243,9 @@ async function readProject(owner: string, repo: string, token: string | undefine
   // Some projects close a stranger's pull request unless its issue has the right label, and a few take none at all.
   // That matters more than which issue is easiest, so it's the first thing said.
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
-  const read = await Promise.all(rules.map((path) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
-    .then((r) => ({ path, text: new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0))) })).catch(() => null)));
+  const readText = (path: string) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
+    .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+  const read = await Promise.all(rules.map((path) => readText(path).then((text) => (text ? { path, text } : null))));
   const guides = read.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
   if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0]!.path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
   else if (claiming.free) notes.unshift("You don't need permission to start here, its contributing guide says so. Leave a comment that you're on it, so nobody does it twice.");
@@ -261,7 +261,11 @@ async function readProject(owner: string, repo: string, token: string | undefine
       .then((r) => (r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null))
       .catch(() => null);
   }
-  const guess = guessTestCommand(files, packageJson), testCommand = testCommandIn(guides, guess) ?? guess;
+  const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
+  // The guide often sends you to another page. The notes a project keeps for coding agents are short and list the commands.
+  const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
+  const listed = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
+  const testCommand = said ?? listed ?? guess;
   return { branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
 }
 

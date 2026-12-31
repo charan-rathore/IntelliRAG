@@ -3523,7 +3523,7 @@ function questions(r) {
 // web/src/lib/rag/repo-archive.server.ts
 import { createGunzip } from "node:zlib";
 import { Readable } from "node:stream";
-var MAX_PACKED = 6e7;
+var MAX_PACKED = 300 << 20;
 async function* tarFiles(stream, want) {
   let held = Buffer.alloc(0), long = null, commit = null;
   const source = stream[Symbol.asyncIterator]();
