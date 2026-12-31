@@ -870,10 +870,25 @@ function readFirst(paths) {
   const rank2 = (p) => /^readme(?:\.|$)/i.test(p) ? 0 : /^(?:\.github\/|docs?\/)?contributing(?:\.|$)/i.test(p) ? 1 : kindOf(p)?.kind === "prose" ? 2 : 3;
   return [...paths].sort((a, b) => rank2(a) - rank2(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
 }
+var folderOf = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+function fairShare(paths, limit) {
+  if (paths.length <= limit) return paths;
+  const seen2 = /* @__PURE__ */ new Map();
+  const turn2 = new Map(paths.map((p) => {
+    const n = seen2.get(folderOf(p)) ?? 0;
+    seen2.set(folderOf(p), n + 1);
+    return [p, n];
+  }));
+  const kept = new Set([...paths].sort((a, b) => turn2.get(a) - turn2.get(b)).slice(0, limit));
+  return paths.filter((p) => kept.has(p));
+}
+function mostlyIn(unread) {
+  const count2 = /* @__PURE__ */ new Map();
+  for (const p of unread) count2.set(folderOf(p) || "the top folder", (count2.get(folderOf(p) || "the top folder") ?? 0) + 1);
+  return [...count2].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([folder]) => folder.replace(/\/$/, "")).join(", ");
+}
 function readFolder(root, include = "all", left = {}) {
-  const out = [];
-  let total = 0;
-  const tree = realpathSync(root);
+  const tree = realpathSync(root), found = /* @__PURE__ */ new Map();
   const walk = (dir) => {
     let names;
     try {
@@ -882,10 +897,6 @@ function readFolder(root, include = "all", left = {}) {
       return;
     }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) {
-        left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`;
-        return;
-      }
       if (name.startsWith(".") && name !== ".github") continue;
       const full = insideRoot(join(dir, name), tree);
       if (!full) continue;
@@ -905,13 +916,21 @@ function readFolder(root, include = "all", left = {}) {
         left.big = (left.big ?? 0) + 1;
         continue;
       }
-      const text = readFileSync(full, "utf8");
-      if (text.includes("\0")) continue;
-      total += text.length;
-      out.push({ path: relative(tree, full).split(sep).join("/"), text });
+      found.set(relative(tree, full).split(sep).join("/"), full);
     }
   };
   walk(root);
+  const all = [...found.keys()], wanted = fairShare(all, LIMITS.files);
+  const out = [];
+  let total = 0, at = 0;
+  for (; at < wanted.length && total < LIMITS.totalBytes; at++) {
+    const text = readFileSync(found.get(wanted[at]), "utf8");
+    if (text.includes("\0")) continue;
+    total += text.length;
+    out.push({ path: wanted[at], text });
+  }
+  const read2 = new Set(wanted.slice(0, at)), unread = all.filter((p) => !read2.has(p));
+  if (unread.length) left.stopped = `${many(unread.length, "file")} past the size of one index, mostly in ${mostlyIn(unread)}`;
   return out;
 }
 function folderCorpus(path, include = "all") {
@@ -948,7 +967,7 @@ async function githubCorpus(repo, opts = {}) {
   const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
   const { now, older } = currentDocs(small.filter(prose)), current2 = new Set(now);
   const fits = readFirst(small.filter((p) => !prose(p) || current2.has(p)));
-  const wanted = fits.slice(0, include === "all" ? 800 : 300);
+  const wanted = fairShare(fits, include === "all" ? 800 : 300);
   const files = [];
   for (let i = 0; i < wanted.length; i += 8) {
     const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {
@@ -5952,7 +5971,7 @@ async function handle(msg) {
     if (method === "tools/call") {
       try {
         const out = await call(params2?.name, params2?.arguments ?? {});
-        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
+        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], ...process.env.INTELLIRAG_DATA ? { structuredContent: { result: out.data } } : {} } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });
       }

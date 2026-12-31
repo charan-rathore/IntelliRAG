@@ -115,16 +115,33 @@ export function readFirst(paths: string[]): string[] {
   return [...paths].sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
 }
 
+const folderOf = (p: string) => p.slice(0, p.lastIndexOf("/") + 1);
+/**
+ * Which files to read when there are more than one index holds: a turn for each
+ * folder, so a few hand-written files aren't lost behind thousands that a
+ * generator wrote into the folder before them.
+ */
+export function fairShare(paths: string[], limit: number): string[] {
+  if (paths.length <= limit) return paths;
+  const seen = new Map<string, number>();
+  const turn = new Map(paths.map((p) => { const n = seen.get(folderOf(p)) ?? 0; seen.set(folderOf(p), n + 1); return [p, n]; }));
+  const kept = new Set([...paths].sort((a, b) => turn.get(a)! - turn.get(b)!).slice(0, limit));
+  return paths.filter((p) => kept.has(p));
+}
+/** The folders most of the unread files are in, largest first. */
+export function mostlyIn(unread: string[]): string {
+  const count = new Map<string, number>();
+  for (const p of unread) count.set(folderOf(p) || "the top folder", (count.get(folderOf(p) || "the top folder") ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([folder]) => folder.replace(/\/$/, "")).join(", ");
+}
+
 /** Walk a folder for docs and source files, skipping build output and dependencies. */
 export function readFolder(root: string, include: "docs" | "all" = "all", left: Parameters<typeof unreadNote>[0] = {}): Array<{ path: string; text: string }> {
-  const out: Array<{ path: string; text: string }> = [];
-  let total = 0;
-  const tree = realpathSync(root);
+  const tree = realpathSync(root), found = new Map<string, string>();
   const walk = (dir: string) => {
     let names: string[];
     try { names = readdirSync(dir).sort(); } catch { return; }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) { left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`; return; }
       if (name.startsWith(".") && name !== ".github") continue;
       // Resolved through symlinks and confined to the tree: a link out of it is
       // skipped rather than followed.
@@ -136,13 +153,21 @@ export function readFolder(root: string, include: "docs" | "all" = "all", left: 
       const k = kindOf(name);
       if (!k || (include === "docs" && k.kind !== "prose")) continue;
       if (st.size > LIMITS.bytesPerFile) { left.big = (left.big ?? 0) + 1; continue; }
-      const text = readFileSync(full, "utf8");
-      if (text.includes("\u0000")) continue;
-      total += text.length;
-      out.push({ path: relative(tree, full).split(sep).join("/"), text });
+      found.set(relative(tree, full).split(sep).join("/"), full);
     }
   };
   walk(root);
+  const all = [...found.keys()], wanted = fairShare(all, LIMITS.files);
+  const out: Array<{ path: string; text: string }> = [];
+  let total = 0, at = 0;
+  for (; at < wanted.length && total < LIMITS.totalBytes; at++) {
+    const text = readFileSync(found.get(wanted[at]!)!, "utf8");
+    if (text.includes("\u0000")) continue;
+    total += text.length;
+    out.push({ path: wanted[at]!, text });
+  }
+  const read = new Set(wanted.slice(0, at)), unread = all.filter((p) => !read.has(p));
+  if (unread.length) left.stopped = `${many(unread.length, "file")} past the size of one index, mostly in ${mostlyIn(unread)}`;
   return out;
 }
 
@@ -187,7 +212,7 @@ export async function githubCorpus(repo: string, opts: { ref?: string; include?:
   const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p: string) => kindOf(p)?.kind === "prose";
   const { now, older } = currentDocs(small.filter(prose)), current = new Set(now);
   const fits = readFirst(small.filter((p) => !prose(p) || current.has(p)));
-  const wanted = fits.slice(0, include === "all" ? 800 : 300);
+  const wanted = fairShare(fits, include === "all" ? 800 : 300);
   const files: Array<{ path: string; text: string }> = [];
   for (let i = 0; i < wanted.length; i += 8) {
     const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {

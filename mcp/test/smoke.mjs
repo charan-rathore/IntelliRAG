@@ -7,7 +7,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_HOME: mkdtempSync(join(tmpdir(), "intellirag-")) } });
+const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_DATA: "1", INTELLIRAG_HOME: mkdtempSync(join(tmpdir(), "intellirag-")) } });
 let buf = "";
 const waiting = new Map();
 server.stdout.on("data", (d) => {
