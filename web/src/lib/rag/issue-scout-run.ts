@@ -11,7 +11,7 @@ import { type Fit, fitOf, worthOfFit } from "./jev-fit";
 import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, ruleOf, testCommandIn } from "../contributing-facts";
 import { repoFrom } from "../landing-repo";
 import type { WebHit } from "../web-search/types";
-import { GithubApiError, githubApi } from "./github";
+import { GithubApiError, fileText, githubApi, githubThreads } from "./github";
 import {
   type ScoredIssue,
   buildGuide,
@@ -225,12 +225,41 @@ export type ScoutResult = {
   /** How it treats pull requests from outside. Null when that couldn't be read. */
   welcome: Welcome | null;
   notes: string[];
+  /** When GitHub was asked. A shared answer can be a little old, and whether an issue is free is about now. */
+  readAt: string;
 };
+
+type Comment = { body?: string; author_association?: string; created_at?: string; user?: { login: string } | null };
+/** A thread's comments. GitHub lists the oldest first, so a long one is read from its last two pages: that's where the news is. */
+async function readThread(owner: string, repo: string, issue: { number: number; comments: number }, token: string | undefined): Promise<Comment[]> {
+  const last = Math.max(1, Math.ceil(issue.comments / 100));
+  const read = (page: number) => githubApi<Comment[]>(`/repos/${owner}/${repo}/issues/${issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
+  return (await Promise.all(last > 1 ? [read(last - 1), read(last)] : [read(1)])).flat();
+}
+/**
+ * Several threads in one request, where that's possible: a request each used to be a third of what a search costs. With
+ * a token GitHub answers for all of them at once. Without one, a small project's latest hundred comments often hold
+ * them. A thread only counts as read when every comment it says it has is there; the others are read one by one.
+ */
+async function readTogether(owner: string, repo: string, issues: Array<{ number: number; comments: number }>, threads: Map<number, Promise<Comment[]>>, small: boolean, token: string | undefined): Promise<void> {
+  const need = issues.filter((i) => i.comments <= 100 && !threads.has(i.number));
+  if (need.length < 3 || !(token || small)) return;
+  const got = new Map<number, Comment[]>();
+  if (token) for (const [n, c] of await githubThreads(owner, repo, need.map((i) => i.number), token).catch(() => [])) got.set(n, c);
+  else {
+    const latest = await githubApi<Array<Comment & { issue_url?: string }>>(`/repos/${owner}/${repo}/issues/comments?sort=updated&direction=desc&per_page=100`, token).catch(() => []);
+    if (Array.isArray(latest)) for (const c of latest) { const n = Number(/\/(\d+)$/.exec(c.issue_url ?? "")?.[1]); if (n) got.set(n, [...(got.get(n) ?? []), c]); }
+  }
+  for (const i of need) {
+    const all = got.get(i.number);
+    if (all && all.length >= i.comments) threads.set(i.number, Promise.resolve(all.sort((x, y) => (x.created_at ?? "").localeCompare(y.created_at ?? ""))));
+  }
+}
 
 type ProjectRead = Awaited<ReturnType<typeof readProject>>;
 /** Projects read a moment ago, so opening a second issue doesn't read the project again. */
 export type Shelf = Map<string, { at: number; read: Promise<ProjectRead> }>;
-const SHELF_MS = 10 * 60_000, SHELF_SIZE = 6;
+const SHELF_MS = 10 * 60_000, SHELF_SIZE = 24;
 
 /** Everything about a project that doesn't depend on who asks or which issue: its open work, its files, its rules. */
 async function readProject(owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]) {
@@ -282,7 +311,8 @@ async function readProject(owner: string, repo: string, token: string | undefine
   // Some projects close a stranger's pull request unless its issue has the right label, and a few take none at all.
   // That matters more than which issue is easiest, so it's the first thing said.
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
-  const readText = (path: string) => githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
+  // The files themselves come from where GitHub doesn't count, so a search leaves more of the hour for the next one.
+  const readText = async (path: string) => await fileText(owner, repo, branch, path) ?? githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
     .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
   // Where the issues are kept, when it isn't here.
   const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : undefined;
@@ -302,9 +332,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
 
   let packageJson: { scripts?: Record<string, string> } | null = null;
   if (files.includes("package.json")) {
-    packageJson = await githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token)
-      .then((r) => (r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null))
-      .catch(() => null);
+    try { packageJson = JSON.parse(await readText("package.json")) as typeof packageJson; } catch { /* not there, or not JSON */ }
   }
   const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
   // The guide often sends you to another page. The notes a project keeps for coding agents are short and list the commands.
@@ -312,7 +340,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
   const listed = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
   const testCommand = said ?? listed ?? guess;
   const tracker = shut ? trackerIn([...(readme ? [await readText(readme)] : []), ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
-  return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+  return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: new Map<number, Promise<Comment[]>>() };
 }
 
 function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token: string | undefined, prepare: ScoutHelp["prepare"]): Promise<ProjectRead> {
@@ -349,8 +377,9 @@ export async function scoutRepository(input: {
   // A second opinion has something to choose between.
   const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
 
+  const readAt = new Date().toISOString();
   const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-  const { tracker, branch, repoLanguages, files, gate, claiming, testCommand, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+  const { tracker, branch, repoLanguages, files, gate, claiming, testCommand, welcome, tried, threads } = project, small = project.rawIssues.length < 100, rawIssues = [...project.rawIssues], notes = [...project.notes];
 
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
@@ -394,11 +423,13 @@ export async function scoutRepository(input: {
   // Told to stop once, it stops: asking for forty more threads finds nothing, and the one quiet issue left over looks like the best pick.
   let spent: GithubApiError | null = null;
   const readComments = async (s: ScoredIssue) => {
-    // GitHub lists the oldest first, so a long thread is read from its last two pages: that's where the news is.
-    type Raw = { body?: string; author_association?: string; created_at?: string; user?: { login: string } | null };
-    const last = Math.max(1, Math.ceil(s.issue.comments / 100));
-    const read = (page: number) => githubApi<Raw[]>(`/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
-    const comments = await Promise.all(last > 1 ? [read(last - 1), read(last)] : [read(1)]).then((pages) => pages.flat(), (e: unknown) => { if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e; return null; });
+    let read = threads.get(s.issue.number);
+    if (!read) {
+      read = readThread(owner, repo, s.issue, token);
+      threads.set(s.issue.number, read);
+      read.catch(() => threads.delete(s.issue.number));
+    }
+    const comments = await read.catch((e: unknown) => { if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e; return null; });
     if (comments) {
       s.issue.commentBodies = comments.map((c) => c.body ?? "");
       s.issue.commentAuthors = comments.map((c) => c.user?.login ?? "ghost");
@@ -410,7 +441,8 @@ export async function scoutRepository(input: {
   const isUnread = (s: ScoredIssue) =>
     s.issue.comments > 0 && s.issue.commentBodies === undefined;
   const front = first.slice(0, one ? 0 : COMMENT_FETCH).filter((s) => s.issue.comments > 0);
-  await Promise.all(front.map(readComments));
+  const readAll = async (list: ScoredIssue[]) => { await readTogether(owner, repo, list.map((s) => s.issue), threads, small, token); await Promise.all(list.map(readComments)); };
+  await readAll(front);
   // Whatever a pick is ranked on has to have been read: a second ranking can promote an issue whose thread was never
   // fetched, so read the threads of the picks it selects and rank again until the returned picks are all checked.
   // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
@@ -422,7 +454,7 @@ export async function scoutRepository(input: {
       .slice(0, limit)
       .filter(isUnread);
     if (!unchecked.length) break;
-    await Promise.all(unchecked.map((s) => readComments(s)));
+    await readAll(unchecked);
     ranked = rank();
   }
   // The visitor's own browser has an allowance of its own, so our server hands over. There, what was read is still worth showing.
@@ -530,5 +562,6 @@ export async function scoutRepository(input: {
     all,
     welcome,
     notes,
+    readAt,
   };
 }

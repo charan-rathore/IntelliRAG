@@ -48,10 +48,11 @@ export function jevHeader(request: Request): Jev | null {
 
 const none = { "Cache-Control": "no-store" };
 /**
- * An answer that isn't about anybody can be shared for ten minutes, by Vercel and never by a browser. Each instance of
+ * An answer that isn't about anybody can be shared for ten minutes, by Vercel and never by a browser. For half an hour
+ * after that the next visitor still gets it at once while a new one is made; the page says how old it is. Each instance of
  * this server kept its own before, so the same popular project was read again and again until GitHub had enough of us.
  */
-const shared = { ...none, "Vercel-CDN-Cache-Control": "max-age=600", Vary: "X-Jev-Key" };
+const shared = { ...none, "Vercel-CDN-Cache-Control": "max-age=600, stale-while-revalidate=1800", Vary: "X-Jev-Key" };
 /** A lead as the browser sends it back, or nothing. */
 function asLead(v: unknown): FileLead | null {
   const l = v as Partial<FileLead> | null;

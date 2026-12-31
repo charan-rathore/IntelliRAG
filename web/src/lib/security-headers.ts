@@ -16,7 +16,7 @@ export const ASKED = [
   "https://cdn.jsdelivr.net", // the same files, from there
 ];
 
-export function headersFor(o: { page: boolean; nonce: string; dev?: boolean; preview?: boolean; https?: boolean }): Record<string, string> {
+export function headersFor(o: { page: boolean; nonce: string; /** The page's own scripts, by what is in them. Then the number isn't needed. */ scripts?: string[]; dev?: boolean; preview?: boolean; https?: boolean }): Record<string, string> {
   const always = {
     "X-Content-Type-Options": "nosniff",
     // The address of a page here says which project and whose pull requests somebody looked up. Other sites don't get to know.
@@ -32,7 +32,7 @@ export function headersFor(o: { page: boolean; nonce: string; dev?: boolean; pre
     "X-Frame-Options": "DENY",
     "Content-Security-Policy": [
       "default-src 'self'",
-      `script-src 'self' 'nonce-${o.nonce}'${live}${o.dev ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' ${o.scripts ? o.scripts.map((h) => `'sha256-${h}'`).join(" ") : `'nonce-${o.nonce}'`}${live}${o.dev ? " 'unsafe-eval'" : ""}`,
       // React sets styles on elements, which can't carry a number. A style can't run anything.
       `style-src 'self' 'unsafe-inline'${live}`,
       "img-src 'self' data: blob: https:",
@@ -46,6 +46,21 @@ export function headersFor(o: { page: boolean; nonce: string; dev?: boolean; pre
     ].join("; "),
   };
 }
+
+/**
+ * The same page for everybody, so it can be kept close to them and still be there when this server isn't. A number made
+ * for one visit can't be shared, so the page's own scripts are allowed by their exact contents instead. Only scripts
+ * that carry the number count: one that got in with somebody's README has none, and still doesn't run.
+ */
+export async function sealed(html: string, nonce: string): Promise<{ html: string; scripts: string[] }> {
+  const ours = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => m[1]!.includes(`nonce="${nonce}"`) && !/\ssrc=/.test(m[1]!)).map((m) => m[2]!);
+  const scripts = await Promise.all([...new Set(ours)].map(async (s) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))))));
+  return { html: html.replaceAll(nonce, ""), scripts };
+}
+/** Pages that show what's stored on this server now. The rest only change when we ship. */
+export const changes = (path: string) => /^\/(?:lab|sources)(?:\/|$)/.test(path);
+/** Five minutes fresh. For a day after that it's shown at once while a new one is made, and for a week when we can't make one. */
+export const KEEP_PAGE = "max-age=300, stale-while-revalidate=86400, stale-if-error=604800";
 
 /** What the visit counter is told. /pallets/flask becomes /a-project, and a question or a username never leaves. */
 const OURS = new Set(["", "ask", "issues", "review", "check", "trail", "git", "practice", "lab", "walkthrough", "first-contribution", "sources", "safety", "connect"]);

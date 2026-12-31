@@ -346,11 +346,11 @@ ${i.body ?? ""}`, repo).filter((n) => n !== i.number)]));
     }
     return out;
   }
-  async function readQueue(repo, ask, seen = () => {
+  async function readQueue(repo, ask, seen2 = () => {
   }, now = Date.now()) {
     const find = async (q, pages, full = 0) => {
       const at = (p) => ask(`/search/issues?q=${encodeURIComponent(`repo:${repo} ${q}`)}&sort=updated&order=desc&per_page=${PAGE}&page=${p}`), first = await at(1), all = [...first.items];
-      if (full) seen(first.total_count, first.items.map((i) => i.title));
+      if (full) seen2(first.total_count, first.items.map((i) => i.title));
       const more = await Promise.all(Array.from({ length: Math.min(pages, Math.ceil(first.total_count / PAGE)) - 1 }, (_, i) => at(i + 2)));
       for (const m of more) all.push(...m.items);
       return { total: first.total_count, all: [...new Map(all.map((i) => [i.number, i])).values()] };
@@ -376,6 +376,12 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   }
 
   // web/src/lib/rag/github.ts
+  function githubFilePath(path) {
+    return path.split("/").map(encodeURIComponent).join("/");
+  }
+  function githubRawUrl(owner, repo, ref, path) {
+    return `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}/${githubFilePath(path)}`;
+  }
   var GithubApiError = class extends Error {
     constructor(status, path) {
       super(`GitHub API ${status} for ${path}`);
@@ -409,6 +415,45 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       else going--;
     }
   }
+  async function fileText(owner, repo, ref, path, waitMs = 6e3) {
+    try {
+      const r = await fetch(githubRawUrl(owner, repo, ref, path), { signal: AbortSignal.timeout(waitMs) });
+      return r.ok ? await r.text() : r.status === 404 ? "" : null;
+    } catch {
+      return null;
+    }
+  }
+  async function githubThreads(owner, repo, numbers, token, waitMs = 8e3) {
+    const ask = numbers.filter(Number.isSafeInteger).slice(0, 25);
+    if (!ask.length) return [];
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      signal: AbortSignal.timeout(waitMs),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "IntelliRAG" },
+      body: JSON.stringify({ query: `query($o:String!,$r:String!){repository(owner:$o,name:$r){${ask.map((n) => `i${n}:issue(number:${n}){comments(last:100){nodes{body createdAt authorAssociation author{login}}}}`).join(" ")}}}`, variables: { o: owner, r: repo } })
+    });
+    if (!res.ok) throw new GithubApiError(res.status, "/graphql");
+    const said = await res.json();
+    return ask.flatMap((n) => {
+      const t = said.data?.repository?.[`i${n}`];
+      return t ? [[n, t.comments.nodes.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation, user: c.author }))]] : [];
+    });
+  }
+  var seen = /* @__PURE__ */ new Map();
+  var held = 0;
+  var HOLD = 48e6;
+  function remember(key, mark, body, size) {
+    held -= seen.get(key)?.size ?? 0;
+    seen.delete(key);
+    if (size > HOLD / 8) return;
+    seen.set(key, { mark, body, size });
+    held += size;
+    for (const [old, was] of seen) {
+      if (held <= HOLD) break;
+      seen.delete(old);
+      held -= was.size;
+    }
+  }
   async function askNow(path, token, waitMs) {
     const which = path.startsWith("/search/") ? "search" : "core";
     if (Date.now() < shut[which]) throw new GithubApiError(403, path);
@@ -417,9 +462,16 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       "User-Agent": "IntelliRAG"
     };
     if (token) headers.Authorization = `Bearer ${token}`;
+    const key = token && typeof window === "undefined" ? `${token} ${path}` : null, was = key ? seen.get(key) : void 0;
+    if (was) headers["If-None-Match"] = was.mark;
     const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
     if (res.status === 401 && token) {
       return askNow(path, void 0, waitMs);
+    }
+    if (res.status === 304 && was) {
+      seen.delete(key);
+      seen.set(key, was);
+      return structuredClone(was.body);
     }
     if (!res.ok) {
       if (res.status === 403 || res.status === 429) {
@@ -430,7 +482,11 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       }
       throw new GithubApiError(res.status, path);
     }
-    return await res.json();
+    const mark = key ? res.headers.get("etag") : null;
+    if (!mark) return await res.json();
+    const text = await res.text(), body = JSON.parse(text);
+    remember(key, mark, structuredClone(body), text.length * 2);
+    return body;
   }
 
   // web/src/lib/rag/jev-fit.ts
@@ -570,25 +626,25 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   var NOT = /\b(?:do not|don't|never|must not|should not|shouldn't|no|not allowed|not accept(?:ed|ing)?)\b/i;
   function sentences(f, rank, onlyAbout) {
     const out = [], rows = f.text.split("\n");
-    let heading = "", lead = "", code = false, held = [];
+    let heading = "", lead = "", code = false, held2 = [];
     const flush = () => {
-      if (!held.length) return;
+      if (!held2.length) return;
       let all = "";
       const at = [];
-      for (const h of held) {
+      for (const h of held2) {
         const t = (all ? " " : "") + h.t;
         for (let i = 0; i < t.length; i++) at.push(h.n);
         all += t;
       }
       let from = 0;
-      const item = held[0].item;
+      const item = held2[0].item;
       if (!item) lead = /:[*_\s]*$/.test(all) && NOT.test(all) ? all : "";
       for (const m of [...all.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|no|St|Dr))[.!?:](?:["'`*)\]]{0,3})(?=\s+(?:["'`*([_]{0,3}[A-Z0-9]))/g)].map((x) => x.index + x[0].length).concat(all.length)) {
         const t = all.slice(from, m).trim();
-        if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held[0].n, path: f.path, heading, rank, code: false, ...item && lead ? { lead } : {} });
+        if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held2[0].n, path: f.path, heading, rank, code: false, ...item && lead ? { lead } : {} });
         from = m;
       }
-      held = [];
+      held2 = [];
     };
     const about = () => !onlyAbout || ABOUT_US.test(heading);
     rows.forEach((raw, i) => {
@@ -618,7 +674,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       if (!about()) return;
       const item = /^\s*(?:[-*+]|\d+[.)]|#\.)\s+(?:\[[ xX]\]\s*)?(.*)$/.exec(l) ?? /^\s*>\s?(?:\[!\w+\]\s*)?(.*)$/.exec(l);
       if (/^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l)) flush();
-      held.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held.length ? held[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
+      held2.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held2.length ? held2[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
     });
     flush();
     return out;
@@ -1974,8 +2030,30 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     ]);
     return recordOf(pages.flatMap((p) => p.items.map((i) => ({ ...i, merged_at: i.pull_request?.merged_at ?? null }))), new Set(team.map((t) => t.login.toLowerCase())), pages.some((p) => p.total_count > p.items.length));
   }
+  async function readThread(owner, repo, issue2, token) {
+    const last = Math.max(1, Math.ceil(issue2.comments / 100));
+    const read2 = (page) => githubApi(`/repos/${owner}/${repo}/issues/${issue2.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
+    return (await Promise.all(last > 1 ? [read2(last - 1), read2(last)] : [read2(1)])).flat();
+  }
+  async function readTogether(owner, repo, issues, threads, small, token) {
+    const need = issues.filter((i) => i.comments <= 100 && !threads.has(i.number));
+    if (need.length < 3 || !(token || small)) return;
+    const got = /* @__PURE__ */ new Map();
+    if (token) for (const [n, c] of await githubThreads(owner, repo, need.map((i) => i.number), token).catch(() => [])) got.set(n, c);
+    else {
+      const latest = await githubApi(`/repos/${owner}/${repo}/issues/comments?sort=updated&direction=desc&per_page=100`, token).catch(() => []);
+      if (Array.isArray(latest)) for (const c of latest) {
+        const n = Number(/\/(\d+)$/.exec(c.issue_url ?? "")?.[1]);
+        if (n) got.set(n, [...got.get(n) ?? [], c]);
+      }
+    }
+    for (const i of need) {
+      const all = got.get(i.number);
+      if (all && all.length >= i.comments) threads.set(i.number, Promise.resolve(all.sort((x, y) => (x.created_at ?? "").localeCompare(y.created_at ?? ""))));
+    }
+  }
   var SHELF_MS = 10 * 6e4;
-  var SHELF_SIZE = 6;
+  var SHELF_SIZE = 24;
   async function readProject(owner, repo, token, prepare) {
     const notes = [];
     const visibility = await githubApi(
@@ -2011,7 +2089,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
     if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
     const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
-    const readText = (path) => githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+    const readText = async (path) => await fileText(owner, repo, branch, path) ?? githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
     const readme = shut2 ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
     const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
     const guides = read2.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
@@ -2025,14 +2103,17 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     }
     let packageJson = null;
     if (files.includes("package.json")) {
-      packageJson = await githubApi(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token).then((r) => r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null).catch(() => null);
+      try {
+        packageJson = JSON.parse(await readText("package.json"));
+      } catch {
+      }
     }
     const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
     const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
     const listed2 = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
     const testCommand2 = said ?? listed2 ?? guess;
     const tracker = shut2 ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
-    return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+    return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: /* @__PURE__ */ new Map() };
   }
   function fromShelf(shelf2, owner, repo, token, prepare) {
     const key = `${owner}/${repo}`.toLowerCase(), was = shelf2?.get(key);
@@ -2061,8 +2142,9 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const token = input.token;
     const wanted = Math.max(1, Math.min(10, input.limit ?? 5));
     const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
+    const readAt = (/* @__PURE__ */ new Date()).toISOString();
     const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-    const { tracker, branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+    const { tracker, branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried, threads } = project, small = project.rawIssues.length < 100, rawIssues = [...project.rawIssues], notes = [...project.notes];
     let one = null;
     if (asked2) {
       one = rawIssues.find((i) => i.number === asked2) ?? await githubApi(`/repos/${owner}/${repo}/issues/${asked2}`, token).catch(() => null);
@@ -2101,9 +2183,13 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const unreadable = /* @__PURE__ */ new Set();
     let spent = null;
     const readComments = async (s) => {
-      const last = Math.max(1, Math.ceil(s.issue.comments / 100));
-      const read2 = (page) => githubApi(`/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
-      const comments = await Promise.all(last > 1 ? [read2(last - 1), read2(last)] : [read2(1)]).then((pages) => pages.flat(), (e) => {
+      let read2 = threads.get(s.issue.number);
+      if (!read2) {
+        read2 = readThread(owner, repo, s.issue, token);
+        threads.set(s.issue.number, read2);
+        read2.catch(() => threads.delete(s.issue.number));
+      }
+      const comments = await read2.catch((e) => {
         if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e;
         return null;
       });
@@ -2116,7 +2202,11 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     };
     const isUnread = (s) => s.issue.comments > 0 && s.issue.commentBodies === void 0;
     const front = first.slice(0, one ? 0 : COMMENT_FETCH).filter((s) => s.issue.comments > 0);
-    await Promise.all(front.map(readComments));
+    const readAll = async (list) => {
+      await readTogether(owner, repo, list.map((s) => s.issue), threads, small, token);
+      await Promise.all(list.map(readComments));
+    };
+    await readAll(front);
     const rank = () => {
       const all2 = rankIssues(issues, profile, repoLanguages, void 0, input.first, input.likes ?? "");
       return one ? all2.filter((s) => s.issue.number === one.number) : all2;
@@ -2125,7 +2215,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     while (!spent) {
       const unchecked = ranked.filter((s) => !unreadable.has(s.issue.number)).slice(0, limit).filter(isUnread);
       if (!unchecked.length) break;
-      await Promise.all(unchecked.map((s) => readComments(s)));
+      await readAll(unchecked);
       ranked = rank();
     }
     if (spent && (!help.last || !ranked.some((s) => s.issue.comments > 0 && !isUnread(s)))) throw spent;
@@ -2219,7 +2309,8 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       picks,
       all,
       welcome,
-      notes
+      notes,
+      readAt
     };
   }
 
