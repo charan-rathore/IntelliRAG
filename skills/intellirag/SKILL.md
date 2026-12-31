@@ -103,7 +103,8 @@ When reviewing with `check_pull_request`, pass on what it found and where. Don't
 - `search` results are candidates, not evidence. Only cite what `ask` returns.
 - Passing a new session id on every call turns follow-ups back into fresh questions.
 - A refusal is a result, not an error. Don't retry with paraphrases to get around it.
-- Large monorepos: index a subfolder (`path: packages/core`) rather than the whole tree.
+- Large monorepos: an index holds 4,000 files, a turn for each folder. `Not read:` names the folders that were cut. If the answer should be in one of them, index that folder (`path: packages/core`).
+- Don't open a quoted file whole to double-check it. The passage is the file's own text; read around that line only if you need more.
 
 ## Verification
 

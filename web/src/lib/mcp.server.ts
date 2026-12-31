@@ -115,7 +115,7 @@ async function answer(m: Message, request: Request): Promise<object | null> {
     case "tools/list": return ok({ tools: TOOLS });
     case "tools/call": {
       const given = m.params?.arguments, args = given && typeof given === "object" && !Array.isArray(given) ? (given as Record<string, unknown>) : {};
-      try { const r = await run(m.params?.name, args, request); return ok({ content: [{ type: "text", text: r.text }], structuredContent: { result: r.data } }); }
+      try { const r = await run(m.params?.name, args, request); return ok({ content: [{ type: "text", text: r.text }] }); }
       catch (e) { return ok({ content: [{ type: "text", text: why(e) }], isError: true }); }
     }
     default: return { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: `Method not found: ${m.method.slice(0, 80)}` } };

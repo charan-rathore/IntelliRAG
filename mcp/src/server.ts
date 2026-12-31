@@ -174,7 +174,8 @@ async function handle(msg: any) {
     if (method === "tools/call") {
       try {
         const out = await call(params?.name, params?.arguments ?? {});
-        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
+        // The text says all of it. Sending the data as well made an agent read, and pay for, every answer twice.
+        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], ...(process.env.INTELLIRAG_DATA ? { structuredContent: { result: out.data } } : {}) } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });
       }

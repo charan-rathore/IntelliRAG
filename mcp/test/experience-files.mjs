@@ -17,7 +17,7 @@ for (const f of folders) {
 }
 
 async function vote(folder, question = "How do I pause the queue?") {
-  const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { cwd: tmp, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_MCP_ROOT: tmp, INTELLIRAG_HOME: home } });
+  const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { cwd: tmp, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_DATA: "1", INTELLIRAG_MCP_ROOT: tmp, INTELLIRAG_HOME: home } });
   let buf = "", next = 1;
   const waiting = new Map();
   server.stdout.on("data", (d) => {
