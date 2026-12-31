@@ -106,6 +106,7 @@ describe("guessTestCommand", () => {
     const say = (text: string) => testCommandIn([{ path: "CONTRIBUTING.md", text: "```bash\n" + text + "\n```" }], "pytest");
     assert.equal(say("make test-python-unit   # unit tests\nmake test-python-integration"), "make test-python-unit");
     assert.equal(say("make test-docs"), null);
+    assert.equal(say("pytest providers/<provider>/tests/..."), null);
   });
   it("goes by the language most of the code is in", () => {
     // Feast: a Go module at the root of a Python project. A tester was about to be told to run Go.
