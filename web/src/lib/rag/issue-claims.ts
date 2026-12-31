@@ -13,15 +13,18 @@ export type Claim = { by: string | null; /** Named by a maintainer or the projec
 export const CLAIM_DAYS = 30;
 
 const DO = String.raw`(?:work(?:ing)?|continue working|start(?:ing)? work(?:ing)?) on|(?:take|taking|pick|picking)(?! (?:a (?:look|closer|step)|part|note|into|place|advantage|the (?:time|opportunity)|this opportunity))|tackl(?:e|ing)|handl(?:e|ing)|solv(?:e|ing)|(?:give|giving) (?:it|this|that) a (?:try|shot|go)|contribut(?:e|ing) to th(?:is|e) (?:issue|one)`;
-const CLAIMS: RegExp[] = [
+/** Saying what they'll do instead of "work on": "I'll open a PR", "I'd like to fix this", "willing to investigate". Not when it hangs on the reader: "happy to investigate if you share logs". */
+const MAKE = String.raw`(?:(?:open|submit|send|rais|prepar|creat|mak)(?:e|ing)?|put(?:ting)? (?:up|together)) (?:(?:a|an|the|my|small|quick|draft|focused) )*(?:PR|pull request|patch|fix)\b|(?:fix|implement)(?:ing)? (?:this|it|that)\b|(?:investigat|prototyp)(?:e|ing)\b(?![^.!?\n]{0,60}\b(?:if|once|when) (?:you|someone|anyone)\b)`;
+const claims = (DO: string): RegExp[] => [
   new RegExp(String.raw`\bi(?:'d| would)? (?:really |also |still |just )?(?:like|love|want|wanted|wish|be (?:happy|glad|interested|willing|keen)) (?:to |in )(?:\w+ (?:and|or) )?(?:${DO})\b`, "i"),
   new RegExp(String.raw`(?:^|[.!,\n]\s*|\bi(?:'m| am)? (?:\w+ )?)(?:really |very )?(?:interested in|happy to|willing to|glad to|keen to|planning to|going to) (?:${DO})\b`, "i"),
-  new RegExp(String.raw`\bi(?:'ll| will) (?:${DO})\b`, "i"),
+  new RegExp(String.raw`\bi(?:'ll| will) (?:\w+ (?:and|or) )?(?:${DO})\b`, "i"),
   new RegExp(String.raw`\b(?:can|could|may|shall) i (?:please |still |also )?(?:${DO}|(?:be|get) (?:please )?assigned|have (?:this|it))\b`, "i"),
   /\bi(?:'ve| have) (?:already |just )?(?:picked (?:this|it)|picked up this|started (?:working )?on (?:this|it))\b/i,
   /\bi(?:'m| am) (?:already |currently |actively |now )?(?:working on (?:this|it|that|the (?:issue|fix|bug))|on it)\b/i,
   /\bassign(?:ed)?\b[^.?!\n]{0,40}\b(?:to )?me\b(?! know)/i,
 ];
+const ASKS_FOR = claims(DO), CLAIMS = [...claims(`${DO}|${MAKE}`), new RegExp(String.raw`\bi can (?:also |probably )?(?:${MAKE})\b`, "i")];
 /** How a few projects do it with a bot: Kubernetes, scikit-learn, pandas and Rust. */
 const COMMAND = /^\s*(?:\/assign(?:\s+@?(\S+))?|\/(?:take|claim)|\.?take|@rustbot claim)\s*$/im;
 /** A maintainer answering the next person who asks: "@danvau7 is already working on that". */
@@ -35,7 +38,11 @@ const BOT = /\[bot\]$|^(?:stale|github-actions|k8s-ci-robot|codecov)$/i;
 /** What the person wrote themselves: no quotes, code or hidden template text, and straight apostrophes. */
 const own = (body: string) => body.replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/^\s*>.*$/gm, " ").replace(/[’‘]/g, "'").trim();
 
-export const claimsWork = (body: string): boolean => { const t = own(body); return !GIVES_UP.test(t) && (COMMAND.test(t) || CLAIMS.some((re) => re.test(t))); };
+const said = (ways: RegExp[]) => (body: string): boolean => { const t = own(body); return !GIVES_UP.test(t) && (COMMAND.test(t) || ways.some((re) => re.test(t))); };
+/** In a comment. */
+export const claimsWork = said(CLAIMS);
+/** In the report itself, where forms ask everybody if they'd send a fix and few do. An offer there is only worth a question (see `offersFix`). */
+export const asksForIt = said(ASKS_FOR);
 
 const isLive = (c: Claim) => c.days === null || c.days <= CLAIM_DAYS;
 

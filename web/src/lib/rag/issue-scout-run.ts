@@ -21,6 +21,7 @@ import {
   issuesNamedBy,
   locateFiles,
   rankIssues,
+  landedOn,
   triedOn,
   type ContributorProfile,
   type Reason,
@@ -474,15 +475,20 @@ export async function scoutRepository(input: {
   const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
   if (chosen.length) {
     type Found = Parameters<typeof triedOn>[0][number] & { number: number; html_url: string; title: string; body: string | null; state?: string };
-    const items = await githubApi<{ items?: Found[] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr -is:merged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => found.items ?? [], () => []);
+    const find = (more: string) => githubApi<{ total_count?: number; items?: Found[] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr${more} in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).catch(() => null);
+    // One search finds them all. Where a short number matches more than a page of them, the open ones matter most, so they're asked for alone.
+    let found = await find("");
+    if (found && (found.total_count ?? 0) > 100) found = (await find(" -is:merged")) ?? found;
+    const items = found?.items ?? [], landed = landedOn(items, `${owner}/${repo}`);
     const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
     let taken = false;
     for (const i of chosen) {
       i.tried = older.get(i.number) ?? i.tried;
+      i.landed = landed.get(i.number);
       const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
       if (prs[0]) { i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length }; taken = true; }
     }
-    if (older.size || taken) {
+    if (older.size || landed.size || taken) {
       const again = rank();
       // Somebody is on one of them: the next free issue takes its place. Otherwise the same picks in the same order, now saying it.
       ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
