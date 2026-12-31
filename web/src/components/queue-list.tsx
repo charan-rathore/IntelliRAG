@@ -2,9 +2,9 @@ import { useState } from "react";
 import { noteFor, YOURS, type Pile, type Queue, type Waiting } from "@/lib/queue";
 
 const NAMES: Record<Pile, [string, string]> = {
-  merge: ["Ready to merge", "Approved, and no check fails"],
-  same: ["Several people, one issue", "Pick one, thank the rest"],
-  done: ["The issue is already closed", "Ask if anything is left"],
+  merge: ["Approved, waiting", "No check fails. Look for conflicts, then merge"],
+  same: ["Two on one issue", "Pick one, thank the rest"],
+  done: ["Issue already closed", "Ask if anything is left"],
   answered: ["They answered you", "It's your turn again"],
   unread: ["Nobody has replied", "Longest wait first"],
   theirs: ["Waiting on them", ""],
@@ -55,7 +55,7 @@ function Line({ r, q, race, first }: { r: Waiting; q: Queue; race: number; first
   return (
     <li data-race={race && !first ? "" : undefined}>
       {race > 0 && first && <p className="qu-race">Fixing <a href={`https://github.com/${q.repo}/issues/${race}`} target="_blank" rel="noreferrer">#{race}</a></p>}
-      <div><a href={r.url} target="_blank" rel="noreferrer"><strong>{r.title}</strong></a><p>#{r.number} by {r.author}. {r.why}</p></div>
+      <div><a href={r.url} target="_blank" rel="noreferrer"><strong>{r.title}</strong></a><p>#{r.number} by {r.author}. {r.pile === "merge" ? `Opened ${new Date(r.opened).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` : r.why}</p></div>
       <div className="qu-do"><a className="pg-line" href={`/review?pr=${q.repo}/pull/${r.number}`}>Check it</a>{note && <button type="button" className="pg-line" onClick={() => void copy()}>{copied ? "Copied" : "Copy a kind note"}</button>}</div>
     </li>
   );

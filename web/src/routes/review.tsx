@@ -108,7 +108,7 @@ function ReviewPage() {
         <section className="mt" id="maintainers" aria-labelledby="mt-h">
           <header><h2 id="mt-h">Look after a project?</h2><p>Fewer pull requests you have to explain, and the good ones easier to spot. Nothing here comments on, labels or closes anything. Mentoring someone? Ask for <a href="/trail#mentors">how they got there</a>.</p></header>
           <form className="mt-q" onSubmit={(e) => { e.preventDefault(); const p = projectFrom(String(new FormData(e.currentTarget).get("project") ?? "")); if (p) { setText(p); void look(p); window.scrollTo({ top: 0, behavior: "smooth" }); } }}>
-            <label htmlFor="proj"><b>Sort your queue</b>Every open pull request, split by what you have to decide: ready to merge, two people on one issue, already solved, answered, or never replied to. No login.</label>
+            <label htmlFor="proj"><b>Sort your queue</b>Every open pull request, split by what you have to decide: approved and waiting, two people on one issue, already solved, answered, or never replied to. No login.</label>
             <div><input id="proj" name="project" required placeholder="owner/name" autoComplete="off" spellCheck={false} /><button type="submit" className="pg-go">Sort it</button></div>
           </form>
           <div>
