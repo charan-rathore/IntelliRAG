@@ -254,6 +254,7 @@ function Found({ result, kept, go, who, likes, first }: { result: ScoutResult; k
     <section className="found" aria-label={`Issues in ${result.repo}`}>
       <p className="found-sum" hidden={!result.considered}>Read <b>{result.considered}</b> open {result.considered === 1 ? "issue" : "issues"} in <b>{result.repo}</b>{result.profile ? <> for <b>{result.profile.login}</b></> : null}.{result.alreadyBeingFixed ? <> <b>{result.alreadyBeingFixed}</b> already {result.alreadyBeingFixed === 1 ? "has" : "have"} a pull request.</> : null}</p>
       {result.welcome && !listed && <p className="found-sum">{result.welcome.say}</p>}
+      {Date.now() - Date.parse(result.readAt) > 15 * 60_000 && <p className="found-note">Read {Math.round((Date.now() - Date.parse(result.readAt)) / 60_000)} minutes ago. Look at the thread once more before you start.</p>}
       {result.notes.filter((n) => !/doesn't take issues/.test(n)).map((n) => <p key={n} className="found-note">{n}</p>)}
       {result.picks.length > 0 && !result.picks.some((p) => p.pickable) && <NoneFree result={result} go={go} />}
       {!result.picks.length ? <Elsewhere result={result} go={go} /> : (

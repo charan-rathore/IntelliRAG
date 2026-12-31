@@ -7,7 +7,7 @@
  * Fixed rules, no AI, and nothing about who the author is. Each pull request lands in one pile, with the reason.
  */
 import { closes } from "./pr-review-run";
-import { robot } from "./whose-turn";
+import { order, robot } from "./whose-turn";
 
 type Ask = <T>(path: string) => Promise<T>;
 type User = { login: string; type?: string } | null;
@@ -67,7 +67,7 @@ export function wordsIn(all: Comment[]): Map<number, Word[]> {
   const out = new Map<number, Word[]>();
   for (const c of [...all].sort((a, b) => (a.created_at < b.created_at ? -1 : 1))) {
     const n = Number((c.pull_request_url ?? c.issue_url ?? "").split("/").at(-1));
-    if (!n || robot(c.user) || !c.body?.trim() || /^\s*(?:\/[a-z][\w-]*[^\n]*\s*)+$/i.test(c.body)) continue;
+    if (!n || robot(c.user) || !c.body?.trim() || order(c.body)) continue;
     out.set(n, [...(out.get(n) ?? []), { by: c.user!.login, inside: INSIDE.test(c.author_association ?? ""), at: Date.parse(c.created_at) }]);
   }
   return out;

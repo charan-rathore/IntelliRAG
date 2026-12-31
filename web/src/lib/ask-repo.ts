@@ -4,6 +4,7 @@
  * same engine the lab runs, and an answer is traced back to its file and line.
  * One GitHub API call for the list of files; the files themselves don't count.
  */
+import { calm } from "./calm";
 import { ruleAsked, ruleOf } from "./contributing-facts";
 import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
@@ -161,13 +162,13 @@ export async function readRepo(repo: string, onRead?: (files: string[], got?: st
   await Promise.all(Array.from({ length: 24 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
       const text = size < MAX_CHARS || facts.includes(path) ? await textOf(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, marks.get(path)).catch(() => "") : "";
-      if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
+      if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, facts.includes(path) ? text.replace(/\r\n?/g, "\n") : calm(text)); }
       onRead?.([], path);
     }
   }));
   void tidy();
   // The listing knows the README's real name; "readme.md" and "README.md" are different files to GitHub.
-  const first = readme && { path: tree.find((e) => e.path.toLowerCase() === readme.file.toLowerCase())?.path ?? readme.file, text: readme.text };
+  const first = readme && { path: tree.find((e) => e.path.toLowerCase() === readme.file.toLowerCase())?.path ?? readme.file, text: calm(readme.text) };
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));
   // Some repos have no page of docs at all. Their licence and manifest still answer something.
   if (!docs.length && !files.length) throw new Unreadable("empty");

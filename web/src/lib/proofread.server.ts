@@ -16,7 +16,7 @@ const WHY = {
   missing: [404, "GitHub has no public repo with that name."],
   big: [413, "That repo is over 300 MB packed. The command-line tool has no limit."],
   slow: [504, "GitHub took too long to send that repo. Try again, or use the command-line tool."],
-  failed: [502, "GitHub didn't send the whole repo, so nothing was marked. Try again."],
+  busy: [429, "A few checks are already running. Try again in a moment."], failed: [502, "GitHub didn't send the whole repo, so nothing was marked. Try again."],
 } as const;
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 

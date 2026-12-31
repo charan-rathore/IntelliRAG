@@ -50,7 +50,7 @@ export function certain(files: PullFile[]): Remark[] {
   return out;
 }
 
-const COMMENT = /^\s*(?:\/\/|#(?!!|\[|include|define|if|endif|pragma)|\*|\/\*)\s*(.*?)\s*(?:\*\/)?\s*$/;
+const COMMENT = /^\s*(?:\/\/|#(?!!|\[|include|define|if|endif|pragma)|\*|\/\*)(.*)$/;
 /** Told to a tool, not to a reader. */
 const DIRECTIVE = /^(?:eslint|prettier|ts-|@ts|noqa|type:|pylint|mypy|pragma|nolint|go:|\+build|clippy|SPDX|copyright|TODO|FIXME|region|endregion|v8 ignore|istanbul|noinspection|@)/i;
 const CATCHES = /^\s*(?:\}?\s*catch\b.*\{?|except\b.*:)\s*(?:#.*|\/\/.*)?$/;
@@ -65,7 +65,7 @@ export function toAsk(files: PullFile[], said: string, rules: ProjectRule[] = []
   const put = (kind: Remark["kind"], at: { path: string; line: number }, text: string, say: string, q: Question) => { if (out.filter((o) => o.kind === kind).length < MOST[kind as keyof typeof MOST]) out.push({ kind, path: at.path, line: at.line, text: text.trim().slice(0, 160), say, q }); };
 
   lines.forEach((l, i) => {
-    const words = COMMENT.exec(l.text)?.[1];
+    const words = COMMENT.exec(l.text)?.[1]?.slice(0, 2_000).trim().replace(/\*\/$/, "").trimEnd();
     // One line above code is where a comment that repeats it lives. A block explaining something is left alone.
     const before = lines[i - 1], next = lines[i + 1], alone = (o?: Added) => !o || o.path !== l.path || Math.abs(o.line - l.line) > 1 || !COMMENT.test(o.text);
     if (words && !DIRECTIVE.test(words) && words.split(/\s+/).length > 1 && words.length < 90 && alone(before) && alone(next) && next?.line === l.line + 1 && next.path === l.path && next.text.trim())

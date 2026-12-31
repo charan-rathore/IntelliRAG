@@ -1,5 +1,21 @@
 // Built from integrations/chrome/src by build.mjs. Do not edit.
 (() => {
+  // web/src/lib/calm.ts
+  var LINE = 3e3;
+  var RUN = 200;
+  function calm(text) {
+    let t = text.replace(/\r\n?/g, "\n").replace(/[\u2028\u2029]/g, " ");
+    t = t.replace(/([^\S\n]|[^\w\s])\1{200,}/g, (run) => run.slice(0, RUN));
+    t = t.replace(/\w{400,}/g, (word) => word.slice(0, 400));
+    return t.length <= LINE ? t : t.split("\n").map((l) => l.length > LINE ? l.slice(0, LINE) : l).join("\n");
+  }
+  function calmPost(text) {
+    if (!text) return "";
+    let gap = 0, notes = 0, fences = 0;
+    const few = calm(text).replace(/<!--|```/g, (mark) => (mark === "```" ? ++fences > 400 : ++notes > 100) ? "" : mark);
+    return few.split("\n").filter((l) => (gap = l.trim() ? 0 : gap + 1) < 4).join("\n");
+  }
+
   // web/src/lib/pr-review.ts
   var FAMILY = { py: "py", pyi: "py", js: "js", jsx: "js", mjs: "js", cjs: "js", ts: "js", tsx: "js", mts: "js", cts: "js", go: "go", rs: "rs" };
   var familyOf = (path) => /\.d\.ts$|\.min\.js$/.test(path) ? null : FAMILY[path.split(".").at(-1)] ?? null;
@@ -92,7 +108,7 @@
 
   // web/src/lib/pr-review-run.ts
   function closes(text, repo) {
-    const said = (text ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
+    const said = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
     for (const m of said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
       const where = m[1] ?? m[2];
       if (!where || where.toLowerCase() === repo.toLowerCase()) out.add(Number(m[3]));
@@ -238,7 +254,7 @@ ${pr.body ?? ""}`, by: pr.user?.login, at: pr.created_at, base: pr.base.sha }, f
     }
     return out;
   }
-  var COMMENT = /^\s*(?:\/\/|#(?!!|\[|include|define|if|endif|pragma)|\*|\/\*)\s*(.*?)\s*(?:\*\/)?\s*$/;
+  var COMMENT = /^\s*(?:\/\/|#(?!!|\[|include|define|if|endif|pragma)|\*|\/\*)(.*)$/;
   var DIRECTIVE = /^(?:eslint|prettier|ts-|@ts|noqa|type:|pylint|mypy|pragma|nolint|go:|\+build|clippy|SPDX|copyright|TODO|FIXME|region|endregion|v8 ignore|istanbul|noinspection|@)/i;
   var CATCHES = /^\s*(?:\}?\s*catch\b.*\{?|except\b.*:)\s*(?:#.*|\/\/.*)?$/;
   var MOST = { comment: 14, hides: 8, unrelated: 10, rule: 8 };
@@ -250,7 +266,7 @@ ${pr.body ?? ""}`, by: pr.user?.login, at: pr.created_at, base: pr.base.sha }, f
       if (out.filter((o) => o.kind === kind).length < MOST[kind]) out.push({ kind, path: at.path, line: at.line, text: text.trim().slice(0, 160), say, q });
     };
     lines.forEach((l, i) => {
-      const words = COMMENT.exec(l.text)?.[1];
+      const words = COMMENT.exec(l.text)?.[1]?.slice(0, 2e3).trim().replace(/\*\/$/, "").trimEnd();
       const before = lines[i - 1], next = lines[i + 1], alone = (o) => !o || o.path !== l.path || Math.abs(o.line - l.line) > 1 || !COMMENT.test(o.text);
       if (words && !DIRECTIVE.test(words) && words.split(/\s+/).length > 1 && words.length < 90 && alone(before) && alone(next) && next?.line === l.line + 1 && next.path === l.path && next.text.trim())
         put("comment", l, l.text, "The comment says what the next line already says. Say why, or drop it.", {
@@ -297,6 +313,7 @@ ${h.body}`).join("\n").slice(0, 24e3);
 
   // web/src/lib/whose-turn.ts
   var robot = (u) => !u || u.type === "Bot" || /\[bot\]$|-(?:bot|robot)$|^(?:codecov|copilot|k8s-ci-robot)\b/i.test(u.login);
+  var order = (body) => Boolean(body.trim()) && body.split("\n").every((l) => !l.trim() || /^\s*\/[a-z]/i.test(l));
 
   // web/src/lib/queue.ts
   var YOURS = ["merge", "same", "done", "answered", "unread"];
@@ -341,16 +358,16 @@ ${i.body ?? ""}`, repo).filter((n) => n !== i.number)]));
     const out = /* @__PURE__ */ new Map();
     for (const c of [...all].sort((a, b) => a.created_at < b.created_at ? -1 : 1)) {
       const n = Number((c.pull_request_url ?? c.issue_url ?? "").split("/").at(-1));
-      if (!n || robot(c.user) || !c.body?.trim() || /^\s*(?:\/[a-z][\w-]*[^\n]*\s*)+$/i.test(c.body)) continue;
+      if (!n || robot(c.user) || !c.body?.trim() || order(c.body)) continue;
       out.set(n, [...out.get(n) ?? [], { by: c.user.login, inside: INSIDE.test(c.author_association ?? ""), at: Date.parse(c.created_at) }]);
     }
     return out;
   }
-  async function readQueue(repo, ask, seen = () => {
+  async function readQueue(repo, ask, seen2 = () => {
   }, now = Date.now()) {
     const find = async (q, pages, full = 0) => {
       const at = (p) => ask(`/search/issues?q=${encodeURIComponent(`repo:${repo} ${q}`)}&sort=updated&order=desc&per_page=${PAGE}&page=${p}`), first = await at(1), all = [...first.items];
-      if (full) seen(first.total_count, first.items.map((i) => i.title));
+      if (full) seen2(first.total_count, first.items.map((i) => i.title));
       const more = await Promise.all(Array.from({ length: Math.min(pages, Math.ceil(first.total_count / PAGE)) - 1 }, (_, i) => at(i + 2)));
       for (const m of more) all.push(...m.items);
       return { total: first.total_count, all: [...new Map(all.map((i) => [i.number, i])).values()] };
@@ -376,6 +393,12 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   }
 
   // web/src/lib/rag/github.ts
+  function githubFilePath(path) {
+    return path.split("/").map(encodeURIComponent).join("/");
+  }
+  function githubRawUrl(owner, repo, ref, path) {
+    return `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}/${githubFilePath(path)}`;
+  }
   var GithubApiError = class extends Error {
     constructor(status, path) {
       super(`GitHub API ${status} for ${path}`);
@@ -409,6 +432,45 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       else going--;
     }
   }
+  async function fileText(owner, repo, ref, path, waitMs = 6e3) {
+    try {
+      const r = await fetch(githubRawUrl(owner, repo, ref, path), { signal: AbortSignal.timeout(waitMs) });
+      return r.ok ? await r.text() : r.status === 404 ? "" : null;
+    } catch {
+      return null;
+    }
+  }
+  async function githubThreads(owner, repo, numbers, token, waitMs = 8e3) {
+    const ask = numbers.filter(Number.isSafeInteger).slice(0, 25);
+    if (!ask.length) return [];
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      signal: AbortSignal.timeout(waitMs),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "IntelliRAG" },
+      body: JSON.stringify({ query: `query($o:String!,$r:String!){repository(owner:$o,name:$r){${ask.map((n) => `i${n}:issue(number:${n}){comments(last:100){nodes{body createdAt authorAssociation author{login}}}}`).join(" ")}}}`, variables: { o: owner, r: repo } })
+    });
+    if (!res.ok) throw new GithubApiError(res.status, "/graphql");
+    const said = await res.json();
+    return ask.flatMap((n) => {
+      const t = said.data?.repository?.[`i${n}`];
+      return t ? [[n, t.comments.nodes.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation, user: c.author }))]] : [];
+    });
+  }
+  var seen = /* @__PURE__ */ new Map();
+  var held = 0;
+  var HOLD = 48e6;
+  function remember(key, mark, body, size) {
+    held -= seen.get(key)?.size ?? 0;
+    seen.delete(key);
+    if (size > HOLD / 8) return;
+    seen.set(key, { mark, body, size });
+    held += size;
+    for (const [old, was] of seen) {
+      if (held <= HOLD) break;
+      seen.delete(old);
+      held -= was.size;
+    }
+  }
   async function askNow(path, token, waitMs) {
     const which = path.startsWith("/search/") ? "search" : "core";
     if (Date.now() < shut[which]) throw new GithubApiError(403, path);
@@ -417,9 +479,16 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       "User-Agent": "IntelliRAG"
     };
     if (token) headers.Authorization = `Bearer ${token}`;
+    const key = token && typeof window === "undefined" ? `${token} ${path}` : null, was = key ? seen.get(key) : void 0;
+    if (was) headers["If-None-Match"] = was.mark;
     const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
     if (res.status === 401 && token) {
       return askNow(path, void 0, waitMs);
+    }
+    if (res.status === 304 && was) {
+      seen.delete(key);
+      seen.set(key, was);
+      return structuredClone(was.body);
     }
     if (!res.ok) {
       if (res.status === 403 || res.status === 429) {
@@ -430,7 +499,11 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       }
       throw new GithubApiError(res.status, path);
     }
-    return await res.json();
+    const mark = key ? res.headers.get("etag") : null;
+    if (!mark) return await res.json();
+    const text = await res.text(), body = JSON.parse(text);
+    remember(key, mark, structuredClone(body), text.length * 2);
+    return body;
   }
 
   // web/src/lib/rag/jev-fit.ts
@@ -511,7 +584,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     [/^[\w-]*version[\w-]*(?:\.(?:txt|cmake|properties|props|in|json))?$/i, new RegExp(`^(?:[\\w."' ]*(?:version|[=:])[\\w."' ]*[=: ]\\s*)?["']?(${NUMBER})["']?`, "im")]
   ];
   var TESTS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|vendor\/bin\/|php|\.\/)\s*)*(?:pytest(?=\s*$|\s+[-."']|\s+\S*[/.:])|tox\b|nox\b|unittest|npm (?:run )?test|npm t\b|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?::?\w+[: ])*(?:test|check)|mvnw? .*\b(?:test|verify)|dotnet test|rake (?:test|spec)|rspec|composer (?:run )?test|phpunit|ctest|meson test|mix test|swift test|xcodebuild .*\btest|busted|bats|make (?:\w+-)?(?:test|check)|just test)(?![\w-]*:)(?:[ \t][^\n]*)?)/;
-  var BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make(?=(?: +-(?!C (?:docs?|website|site)\b)\S+(?: [\w./$()-]+)??)*(?: +[A-Z_]+=\S+)*(?: *$| *[|&;>\\]| +(?:all|build(?!\S*(?:image|docs?))|compile|binar|dist\b|bin\b|world\b)))\b)[^\n]*)/;
+  var BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make(?=(?: +-(?!C (?:docs?|website|site)\b)\S+(?: [\w./$()][\w./$()-]*)??)*(?: +[A-Z_]+=\S+)*(?: *$| *[|&;>\\]| +(?:all|build(?!\S*(?:image|docs?))|compile|binar|dist\b|bin\b|world\b)))\b)[^\n]*)/;
   var COMPILED = /^(?:Go|Rust|C|C\+\+|Java|Kotlin|C#|Swift|Zig|Haskell|OCaml)$/;
   function commandOf(p, what) {
     const is = what === "test" ? TESTS : BUILDS, found = [];
@@ -570,25 +643,25 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   var NOT = /\b(?:do not|don't|never|must not|should not|shouldn't|no|not allowed|not accept(?:ed|ing)?)\b/i;
   function sentences(f, rank, onlyAbout) {
     const out = [], rows = f.text.split("\n");
-    let heading = "", lead = "", code = false, held = [];
+    let heading = "", lead = "", code = false, held2 = [];
     const flush = () => {
-      if (!held.length) return;
+      if (!held2.length) return;
       let all = "";
       const at = [];
-      for (const h of held) {
+      for (const h of held2) {
         const t = (all ? " " : "") + h.t;
         for (let i = 0; i < t.length; i++) at.push(h.n);
         all += t;
       }
       let from = 0;
-      const item = held[0].item;
+      const item = held2[0].item;
       if (!item) lead = /:[*_\s]*$/.test(all) && NOT.test(all) ? all : "";
       for (const m of [...all.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|no|St|Dr))[.!?:](?:["'`*)\]]{0,3})(?=\s+(?:["'`*([_]{0,3}[A-Z0-9]))/g)].map((x) => x.index + x[0].length).concat(all.length)) {
         const t = all.slice(from, m).trim();
-        if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held[0].n, path: f.path, heading, rank, code: false, ...item && lead ? { lead } : {} });
+        if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held2[0].n, path: f.path, heading, rank, code: false, ...item && lead ? { lead } : {} });
         from = m;
       }
-      held = [];
+      held2 = [];
     };
     const about = () => !onlyAbout || ABOUT_US.test(heading);
     rows.forEach((raw, i) => {
@@ -618,7 +691,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       if (!about()) return;
       const item = /^\s*(?:[-*+]|\d+[.)]|#\.)\s+(?:\[[ xX]\]\s*)?(.*)$/.exec(l) ?? /^\s*>\s?(?:\[!\w+\]\s*)?(.*)$/.exec(l);
       if (/^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l)) flush();
-      held.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held.length ? held[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
+      held2.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held2.length ? held2[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
     });
     flush();
     return out;
@@ -637,7 +710,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       if (/\b(?:do(?:n't| not) need|no need|not necessary|needn't|not required|without)\b.{0,40}\b(?:ask\w*|permission|assign\w*|claim\w*|wait\w*)\b/i.test(t)) return 7;
       if (/\bI(?:'m| am| was| have been) assigned to\b.{0,20}\bissue\b/i.test(t)) return 6;
       if (/\b(?:claim|assign(?:ed)?|comment on)\b.{0,50}\b(?:issue|it|yourself|you|before)\b/i.test(t) && /\b(?:before|please|should|must|only|need)\b/i.test(t)) return 5;
-      if (/\b(?:before|first|prior to)\b/i.test(t) && /\b(?:open(?:ing)?|creat(?:e|ing)|fil(?:e|ing)|rais(?:e|ing)|start(?:ing)?)\s+(?:(?:an?|the|new|github|a new)\s+)*(?:issue|discussion|ticket)\b|\bdiscuss(?:ed)?\b(?! board)|\bask\b(?! you)/i.test(t) && !/\bquestion\b|\bautomatically\b|\bbefore (?:you )?(?:creat|open|submit|fil)\w* (?:an? |the )?(?:new )?issue\b/i.test(t)) return 4;
+      if (/\b(?:before|first|prior to)\b/i.test(t) && /\b(?:open(?:ing)?|creat(?:e|ing)|fil(?:e|ing)|rais(?:e|ing)|start(?:ing)?)\s+(?:(?:an?|the|new|github)\s+)*(?:issue|discussion|ticket)\b|\bdiscuss(?:ed)?\b(?! board)|\bask\b(?! you)/i.test(t) && !/\bquestion\b|\bautomatically\b|\bbefore (?:you )?(?:creat|open|submit|fil)\w* (?:an? |the )?(?:new )?issue\b/i.test(t)) return 4;
       return 0;
     },
     changelog: (t) => /\b(?:change ?logs?|changes\.(?:md|rst|txt)|news ?fragments?|towncrier|changesets?|news (?:entry|file)|news\.(?:rst|md))\b/i.test(t) && /\b(?:add|write|creat\w*|updat\w*|includ\w*|entry|run|new|note)\b/i.test(t) && !/\b(?:release|generates?|generated|automatic\w*|tag)\b/i.test(t) ? 3 + (/\b(?:must|should|please|need|required|for (?:every|any|each)|don't|do not)\b/i.test(t) ? 1 : 0) + (/\bentry|fragment|changeset\b/i.test(t) ? 1 : 0) : 0,
@@ -655,7 +728,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   };
   var LINTS = /(?:^|[\s;&|(])((?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|just|make|\.\/)\s*)?(?:(?:npm|pnpm|yarn|bun) (?:run )?(?:lint|format|fmt|check:?\w*)[\w:-]*|(?<=(?:make|just) )(?:lint|format|fmt|style|check-style)[\w-]*|(?:\.\/)?(?:tools|scripts|bin|script)\/lint[\w.-]*|ruff (?:check|format)|flake8|black |eslint|prettier|biome|pre-commit run|lefthook run|tox -e (?:lint|pre-commit|style|flake8)\w*|nox -s lint\w*|cargo (?:fmt|clippy)|golangci-lint run|gofmt|go vet|(?:rake )?rubocop|gradlew? (?:spotless\w*|ktlint\w*|detekt|checkstyle\w*)|mvnw? \w*spotless[\w:]*|clang-format|dotnet format|mix format|swiftlint|phpcs|composer (?:run )?(?:lint|cs)[\w:-]*)[^`\n]*)/;
   var ONE = /(?:::\w|(?:^|\s)-k\s|\s-run[= ]\S|\s--?t(?:ests?|estNamePattern)?[= ]\S|--filter|-E ['"]|\btest\s+[\w/.-]+[/.]\w|pytest\s+\S*\.\w|go test \.?\/?\w+\/|cargo test (?!-)\w|<\S*(?:test|file|name|path)\S*>|\/<\w+>\/|\/\.\.\.(?:\s|$)|TEST=|test[_-]?(?:name|file)\b|\w+_test\.\w+|\.test\.\w+|\.spec\.\w+|\[\w+\])/i;
-  var RUNS = /^(?:[A-Z_]+=(?:"[^"]*"|\S+)\s+)*(?:cd \S+ && )?(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|sudo|\.\/(?:\w+\/)*|tools\/|vendor\/bin\/)\s*)?(?:pytest|tox|nox|unittest|jest|vitest|mocha|(?:npm|pnpm|yarn|bun) (?:run )?test\w*|go test|cargo (?:nextest run|test)|gradlew? \S*test|mvnw? \S*test|dotnet test|rspec|rake (?:test|spec)|ctest|phpunit|mix test|swift test|make \S*test(?:[-_](?:units?|all|python|py)[\w-]*)?|runtests|test-(?:backend|js))(?![-:]|\w*\.dev)(?=[\s\w]|$)/i;
+  var RUNS = /^(?:[A-Z_]+=(?:"[^"]*"|(?!")\S+)\s+)*(?:cd \S+ && )?(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|sudo|\.\/(?:\w+\/)*|tools\/|vendor\/bin\/)\s*)?(?:pytest|tox|nox|unittest|jest|vitest|mocha|(?:npm|pnpm|yarn|bun) (?:run )?test\w*|go test|cargo (?:nextest run|test)|gradlew? \S*test|mvnw? \S*test|dotnet test|rspec|rake (?:test|spec)|ctest|phpunit|mix test|swift test|make \S*test(?:[-_](?:units?|all|python|py)[\w-]*)?|runtests|test-(?:backend|js))(?![-:]|\w*\.dev)(?=[\s\w]|$)/i;
   var ONE_BY_TOOL = [
     [/\bpytest\b/, "pytest path/to/test_file.py::test_name", "pytest"],
     [/\bcargo\b/, "cargo test part_of_the_test_name", "Cargo"],
@@ -736,7 +809,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   }
   var LINK = /<[\w./]*:|<https?:/;
   var ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?!(?:py|test|unit)[\w.-]*\s*$)\S+\s*$/;
-  var WHOLE = (c) => c.replace(/^((?:\S+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
+  var WHOLE = (c) => c.replace(/^((?:[^\s=]+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
   var BARE = /^(?:vitest|jest|mocha)\b/;
   function testCommandIn(docs, guess = null) {
     const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !THEIRS.test(s.heading));
@@ -1117,7 +1190,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   var FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|refs?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
   function issuesFixedBy(pr) {
     const found = /* @__PURE__ */ new Set();
-    const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+    const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
     for (const m of `${pr.title}
 ${body}`.matchAll(FIXES)) for (const n of m[1].matchAll(/(?:\/|#)(\d+)/g)) found.add(Number(n[1]));
     for (const n of pr.title.matchAll(/#(\d+)/g)) found.add(Number(n[1]));
@@ -1125,7 +1198,7 @@ ${body}`.matchAll(FIXES)) for (const n of m[1].matchAll(/(?:\/|#)(\d+)/g)) found
   }
   function issuesNamedBy(pr, repo) {
     const fixes = new Set(issuesFixedBy(pr)), named = /* @__PURE__ */ new Set();
-    const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+    const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
     for (const m of body.matchAll(/(?:^|[\s([])#(\d+)\b|https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/(\d+)/g)) {
       if (m[2] && m[2].toLowerCase() !== repo.toLowerCase()) continue;
       const n = Number(m[1] ?? m[3]);
@@ -1139,7 +1212,7 @@ ${body}`.matchAll(FIXES)) for (const n of m[1].matchAll(/(?:\/|#)(\d+)/g)) found
     for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
       if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
       const said = `${pr.title}
-${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
       const here = pr.html_url.split("/pull/")[0].toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
       for (const m of said.matchAll(TRIES)) for (const n of m[1].matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
       for (const n of numbers) {
@@ -1256,7 +1329,7 @@ ${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")
     String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
     String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`
   ].join("|"), "i");
-  var ASKED = /^#+[^\n]*\b(?:you|willing)\b[^\n]*\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
+  var ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
   var offersFix = (body) => {
     const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'");
     return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l));
@@ -1944,7 +2017,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   async function readOpen(owner, repo, token, notes) {
     const base2 = `/repos/${owner}/${repo}`, found = /* @__PURE__ */ new Map();
     const add = (list) => {
-      for (const i of list) if (!found.has(i.number)) found.set(i.number, i);
+      for (const i of list) if (!found.has(i.number)) found.set(i.number, { ...i, body: calmPost(i.body) });
     };
     for (let page = 1; page <= PAGES; page += 1) {
       const list = await githubApi(`${base2}/issues?state=open&per_page=100&sort=updated&page=${page}`, token).catch((e) => {
@@ -1974,8 +2047,30 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     ]);
     return recordOf(pages.flatMap((p) => p.items.map((i) => ({ ...i, merged_at: i.pull_request?.merged_at ?? null }))), new Set(team.map((t) => t.login.toLowerCase())), pages.some((p) => p.total_count > p.items.length));
   }
+  async function readThread(owner, repo, issue2, token) {
+    const last = Math.max(1, Math.ceil(issue2.comments / 100));
+    const read2 = (page) => githubApi(`/repos/${owner}/${repo}/issues/${issue2.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
+    return (await Promise.all(last > 1 ? [read2(last - 1), read2(last)] : [read2(1)])).flat();
+  }
+  async function readTogether(owner, repo, issues, threads, small, token) {
+    const need = issues.filter((i) => i.comments <= 100 && !threads.has(i.number));
+    if (need.length < 3 || !(token || small)) return;
+    const got = /* @__PURE__ */ new Map();
+    if (token) for (const [n, c] of await githubThreads(owner, repo, need.map((i) => i.number), token).catch(() => [])) got.set(n, c);
+    else {
+      const latest = await githubApi(`/repos/${owner}/${repo}/issues/comments?sort=updated&direction=desc&per_page=100`, token).catch(() => []);
+      if (Array.isArray(latest)) for (const c of latest) {
+        const n = Number(/\/(\d+)$/.exec(c.issue_url ?? "")?.[1]);
+        if (n) got.set(n, [...got.get(n) ?? [], c]);
+      }
+    }
+    for (const i of need) {
+      const all = got.get(i.number);
+      if (all && all.length >= i.comments) threads.set(i.number, Promise.resolve(all.sort((x, y) => (x.created_at ?? "").localeCompare(y.created_at ?? ""))));
+    }
+  }
   var SHELF_MS = 10 * 6e4;
-  var SHELF_SIZE = 6;
+  var SHELF_SIZE = 24;
   async function readProject(owner, repo, token, prepare) {
     const notes = [];
     const visibility = await githubApi(
@@ -2011,7 +2106,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
     if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
     const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
-    const readText = (path) => githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+    const readText = async (path) => calm(await fileText(owner, repo, branch, path) ?? await githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => ""));
     const readme = shut2 ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
     const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
     const guides = read2.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
@@ -2025,14 +2120,17 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     }
     let packageJson = null;
     if (files.includes("package.json")) {
-      packageJson = await githubApi(`/repos/${owner}/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}`, token).then((r) => r.content ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) : null).catch(() => null);
+      try {
+        packageJson = JSON.parse(await readText("package.json"));
+      } catch {
+      }
     }
     const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
     const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
     const listed2 = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
     const testCommand2 = said ?? listed2 ?? guess;
     const tracker = shut2 ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
-    return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
+    return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: /* @__PURE__ */ new Map() };
   }
   function fromShelf(shelf2, owner, repo, token, prepare) {
     const key = `${owner}/${repo}`.toLowerCase(), was = shelf2?.get(key);
@@ -2061,11 +2159,12 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const token = input.token;
     const wanted = Math.max(1, Math.min(10, input.limit ?? 5));
     const limit = input.jev ? Math.min(10, wanted + 4) : wanted;
+    const readAt = (/* @__PURE__ */ new Date()).toISOString();
     const project = await fromShelf(help.shelf, owner, repo, token, help.prepare);
-    const { tracker, branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried } = project, rawIssues = [...project.rawIssues], notes = [...project.notes];
+    const { tracker, branch, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, tried, threads } = project, small = project.rawIssues.length < 100, rawIssues = [...project.rawIssues], notes = [...project.notes];
     let one = null;
     if (asked2) {
-      one = rawIssues.find((i) => i.number === asked2) ?? await githubApi(`/repos/${owner}/${repo}/issues/${asked2}`, token).catch(() => null);
+      one = rawIssues.find((i) => i.number === asked2) ?? await githubApi(`/repos/${owner}/${repo}/issues/${asked2}`, token).then((i) => ({ ...i, body: calmPost(i.body) }), () => null);
       if (!one) notes.push(`Couldn't read issue #${asked2}, so here are the project's best open issues instead.`);
       else if (one.pull_request) {
         notes.push(`#${asked2} is a pull request, so here are the project's open issues instead.`);
@@ -2101,14 +2200,18 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const unreadable = /* @__PURE__ */ new Set();
     let spent = null;
     const readComments = async (s) => {
-      const last = Math.max(1, Math.ceil(s.issue.comments / 100));
-      const read2 = (page) => githubApi(`/repos/${owner}/${repo}/issues/${s.issue.number}/comments?per_page=100${page > 1 ? `&page=${page}` : ""}`, token);
-      const comments = await Promise.all(last > 1 ? [read2(last - 1), read2(last)] : [read2(1)]).then((pages) => pages.flat(), (e) => {
+      let read2 = threads.get(s.issue.number);
+      if (!read2) {
+        read2 = readThread(owner, repo, s.issue, token);
+        threads.set(s.issue.number, read2);
+        read2.catch(() => threads.delete(s.issue.number));
+      }
+      const comments = await read2.catch((e) => {
         if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e;
         return null;
       });
       if (comments) {
-        s.issue.commentBodies = comments.map((c) => c.body ?? "");
+        s.issue.commentBodies = comments.map((c) => calmPost(c.body));
         s.issue.commentAuthors = comments.map((c) => c.user?.login ?? "ghost");
         s.issue.commentDates = comments.map((c) => c.created_at ?? s.issue.updatedAt);
         s.issue.byMaintainer = comments.map((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association ?? ""));
@@ -2116,7 +2219,11 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     };
     const isUnread = (s) => s.issue.comments > 0 && s.issue.commentBodies === void 0;
     const front = first.slice(0, one ? 0 : COMMENT_FETCH).filter((s) => s.issue.comments > 0);
-    await Promise.all(front.map(readComments));
+    const readAll = async (list) => {
+      await readTogether(owner, repo, list.map((s) => s.issue), threads, small, token);
+      await Promise.all(list.map(readComments));
+    };
+    await readAll(front);
     const rank = () => {
       const all2 = rankIssues(issues, profile, repoLanguages, void 0, input.first, input.likes ?? "");
       return one ? all2.filter((s) => s.issue.number === one.number) : all2;
@@ -2125,7 +2232,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     while (!spent) {
       const unchecked = ranked.filter((s) => !unreadable.has(s.issue.number)).slice(0, limit).filter(isUnread);
       if (!unchecked.length) break;
-      await Promise.all(unchecked.map((s) => readComments(s)));
+      await readAll(unchecked);
       ranked = rank();
     }
     if (spent && (!help.last || !ranked.some((s) => s.issue.comments > 0 && !isUnread(s)))) throw spent;
@@ -2219,7 +2326,8 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       picks,
       all,
       welcome,
-      notes
+      notes,
+      readAt
     };
   }
 

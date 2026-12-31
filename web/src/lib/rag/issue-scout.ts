@@ -21,6 +21,7 @@
  * file carries the evidence that produced it, and what the issue does not say
  * is listed as missing rather than invented.
  */
+import { calmPost } from "../calm";
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
@@ -72,7 +73,7 @@ const FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|
  */
 export function issuesFixedBy(pr: { title: string; body: string | null }): number[] {
   const found = new Set<number>();
-  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
   for (const m of `${pr.title}\n${body}`.matchAll(FIXES)) for (const n of m[1]!.matchAll(/(?:\/|#)(\d+)/g)) found.add(Number(n[1]));
   for (const n of pr.title.matchAll(/#(\d+)/g)) found.add(Number(n[1]));
   return [...found];
@@ -81,7 +82,7 @@ export function issuesFixedBy(pr: { title: string; body: string | null }): numbe
 /** The issues a pull request names in any other way: "found while testing #123", or a link to it. */
 export function issuesNamedBy(pr: { title: string; body: string | null }, repo: string): number[] {
   const fixes = new Set(issuesFixedBy(pr)), named = new Set<number>();
-  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
   for (const m of body.matchAll(/(?:^|[\s([])#(\d+)\b|https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/(\d+)/g)) {
     if (m[2] && m[2].toLowerCase() !== repo.toLowerCase()) continue;
     const n = Number(m[1] ?? m[3]);
@@ -102,7 +103,7 @@ export function triedOn(pulls: Array<{ number: number; title?: string; body?: st
   const out = new Map<number, Attempt[]>();
   for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
     if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
-    const said = `${pr.title}\n${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    const said = `${pr.title}\n${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
     const here = pr.html_url.split("/pull/")[0]!.toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
     for (const m of said.matchAll(TRIES)) for (const n of m[1]!.matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
     for (const n of numbers) {
@@ -312,7 +313,7 @@ const OFFERS = new RegExp([
   String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
 ].join("|"), "i");
 /** An issue form's own question about it, answered yes: "Would you like to implement a fix?" then "Yes". */
-const ASKED = /^#+[^\n]*\b(?:you|willing)\b[^\n]*\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
+const ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
 const offersFix = (body: string | null) => { const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'"); return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l)); };
 
 /**
