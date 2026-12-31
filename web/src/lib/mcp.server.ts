@@ -16,6 +16,7 @@ import { readQueue, YOURS, type Pile } from "./queue";
 import { GithubApiError, githubApi } from "./rag/github";
 import { jevHeader, scoutRepository, sharedJev } from "./rag/issue-scout.server";
 import type { Shelf } from "./rag/issue-scout-run";
+import { MOST_PROJECTS, outsiders } from "./rag/outsiders";
 import { scoutText } from "./rag/scout-text";
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26"], VERSION = "0.2.0", MOST = 64_000;
@@ -27,6 +28,9 @@ const TOOLS = [
   { name: "find_issue", title: "Find an issue to fix", annotations: SAFE,
     description: "Use this when somebody wants to contribute to open source, or asks what to work on. Open issues in a public GitHub project that nobody is already fixing: whether each is really free, why it matters, how often the project merges newcomers, and which file to open first. Pass one issue's link to ask only about that one.",
     inputSchema: { type: "object", required: ["repo"], properties: { repo: text("owner/name, a GitHub link, or one issue's link."), likes: text("What they'd like to work on, in a few words: typing, docs, windows."), user: text("Their GitHub username, to rank by what they've done before."), first: { type: "boolean", description: "True if it's their first contribution." } } } },
+  { name: "will_it_land", title: "See how a project treats newcomers", annotations: SAFE,
+    description: "Use this when somebody asks whether a project takes work from strangers, which of up to three projects is worth their time, or what to do when they commented on an issue or sent a pull request and nobody answered. Counts what happened to every pull request from outside one to four months ago: merged, closed or still waiting. Nobody knows these from memory, so don't guess them.",
+    inputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", minItems: 1, maxItems: MOST_PROJECTS, items: { type: "string" }, description: "One to three projects, each as owner/name or a GitHub link." } } } },
   { name: "ask_repo", title: "Ask a repo a question", annotations: SAFE,
     description: "Use this for a question a project's own docs should answer: how to run its tests, set it up, or send a change. Quotes the line that answers and links to it, or says plainly that the docs don't cover it. Don't go past what it quotes.",
     inputSchema: { type: "object", required: ["repo", "question"], properties: { repo: text("owner/name or a GitHub link."), question: text("One question, in plain words.") } } },
@@ -67,6 +71,12 @@ async function run(name: unknown, a: Record<string, unknown>, request: Request):
     project();
     const r = await scoutRepository({ repo: str("repo", 300), likes: str("likes", 80) || null, user: str("user", 40) || null, first: a.first === true, limit: 5, token: token(), shelf, jev: jevHeader(request) ?? sharedJev(process.env) });
     return { text: scoutText(r), data: { repo: r.repo, welcome: r.welcome?.say ?? null, testCommand: r.testCommand, picks: r.picks.map(({ guide: _g, seenElsewhere: _s, ...p }) => p), notes: r.notes } };
+  }
+  if (name === "will_it_land") {
+    const asked = (Array.isArray(a.repos) ? a.repos : [a.repos ?? a.repo]).filter((r): r is string => typeof r === "string").map((r) => r.trim().slice(0, 300)).filter((r) => repoFrom(r));
+    if (!asked.length) throw new Said("Give one to three projects as owner/name, or their GitHub links.");
+    if (asked.length > MOST_PROJECTS) throw new Said("Up to three projects per question. Ask again for the rest.");
+    return outsiders(asked, token());
   }
   if (name === "ask_repo") {
     const repo = project(), q = str("question", 500);

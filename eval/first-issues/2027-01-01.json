@@ -1,0 +1,15 @@
+[
+  {"repo": "rust-lang/rust", "unassigned": 14, "linked": 3, "taken": [159686]},
+  {"repo": "python/cpython", "unassigned": 26, "linked": 14, "taken": [160904, 156098, 140328, 90149, 87209, 77371]},
+  {"repo": "kubernetes/minikube", "unassigned": 1, "linked": 1, "taken": [11645]},
+  {"repo": "kserve/kserve", "unassigned": 3, "linked": 1, "taken": [6531]},
+  {"repo": "vllm-project/vllm", "unassigned": 3, "linked": 2, "taken": [28498]},
+  {"repo": "pytorch/pytorch", "unassigned": 27, "linked": 22, "taken": [153669, 153410, 135859, 121587, 114403, 113040, 108744, 92141, 91692, 74809, 74602]},
+  {"repo": "vercel/next.js", "unassigned": 8, "linked": 8, "taken": [53473, 42846, 41281, 38863, 20924, 13653, 10900]},
+  {"repo": "apache/airflow", "unassigned": 87, "linked": 68, "taken": [79263, 78572, 76711, 76325, 74590, 72592, 71948, 71945, 66619, 63374, 61667, 60172, 59626, 59093, 58968, 55693, 55432, 54829, 53410, 52893, 51102, 46563, 46402, 46057, 44735, 41328, 41312, 39693, 39546, 39184, 38144, 34554, 34158, 34048, 32246, 28086, 27285, 27026, 17158, 17089, 16728, 10883, 10260]},
+  {"repo": "grafana/grafana", "unassigned": 13, "linked": 11, "taken": [116074, 110677, 84250, 68092, 56387, 22287]},
+  {"repo": "prometheus/prometheus", "unassigned": 1, "linked": 1, "taken": [18805]},
+  {"repo": "microsoft/TypeScript", "unassigned": 1, "linked": 1, "taken": [65433]},
+  {"repo": "sympy/sympy", "unassigned": 2, "linked": 2, "taken": []},
+  {"repo": "jupyterlab/jupyterlab", "unassigned": 8, "linked": 4, "taken": [12178, 7569, 6443, 4919]}
+]

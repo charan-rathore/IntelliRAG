@@ -879,8 +879,8 @@ function fairShare(paths, limit) {
     seen2.set(folderOf(p), n + 1);
     return [p, n];
   }));
-  const kept = new Set([...paths].sort((a, b) => turn2.get(a) - turn2.get(b)).slice(0, limit));
-  return paths.filter((p) => kept.has(p));
+  const kept2 = new Set([...paths].sort((a, b) => turn2.get(a) - turn2.get(b)).slice(0, limit));
+  return paths.filter((p) => kept2.has(p));
 }
 function mostlyIn(unread) {
   const count2 = /* @__PURE__ */ new Map();
@@ -959,12 +959,12 @@ async function githubCorpus(repo, opts = {}) {
   const list2 = (ref, deep2) => get(`${GH}/repos/${repo}/git/trees/${ref === "HEAD" ? sha : ref}${deep2 ? "?recursive=1" : ""}`);
   const tree = await wholeTree(await list2(sha, true), repo, (ref, deep2) => list2(ref, deep2).catch(() => null));
   const include = opts.include ?? "docs";
-  const kept = tree.tree.filter((n) => {
+  const kept2 = tree.tree.filter((n) => {
     if (n.type !== "blob" || n.path.split("/").some((p) => SKIP_DIRS.has(p))) return false;
     const k = kindOf(n.path);
     return !!k && (include === "all" || k.kind === "prose");
   });
-  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
+  const small = kept2.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
   const { now, older } = currentDocs(small.filter(prose)), current2 = new Set(now);
   const fits = readFirst(small.filter((p) => !prose(p) || current2.has(p)));
   const wanted = fairShare(fits, include === "all" ? 800 : 300);
@@ -981,7 +981,7 @@ async function githubCorpus(repo, opts = {}) {
     for (const f of batch) if (f) files.push(f);
   }
   if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
-  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept2.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
@@ -2605,11 +2605,11 @@ ${r.chunk.text}` })));
   const made = { index, idf, vocab: new Set(idf.keys()), chars: rows.reduce((n, r) => n + r.title.length + r.chunk.text.length, 0) };
   if (made.chars > WORDS_CACHE_CHARS) return made;
   WORDS.set(key, made);
-  let kept = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
+  let kept2 = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
   for (const [old, w] of WORDS) {
-    if (kept <= WORDS_CACHE_CHARS) break;
+    if (kept2 <= WORDS_CACHE_CHARS) break;
     WORDS.delete(old);
-    kept -= w.chars;
+    kept2 -= w.chars;
     indexStats.evictions++;
   }
   return made;
@@ -3122,9 +3122,9 @@ var oldFileFor = (c) => join2(HOME, `experience-${readable(c)}.json`);
 function experienceOf(c) {
   let log = experiences.get(c.id);
   if (!log) {
-    const kept = [fileFor(c), oldFileFor(c)].find(existsSync);
+    const kept2 = [fileFor(c), oldFileFor(c)].find(existsSync);
     try {
-      log = kept ? JSON.parse(readFileSync2(kept, "utf8")) : emptyExperience();
+      log = kept2 ? JSON.parse(readFileSync2(kept2, "utf8")) : emptyExperience();
     } catch {
       log = emptyExperience();
     }
@@ -5364,8 +5364,8 @@ function welcomeOf(closed, waiting) {
   if (!closed.length) return null;
   const merged = outside.filter((p) => p.merged_at);
   const took = merged.map((p) => (Date.parse(p.merged_at) - Date.parse(p.created_at)) / 36e5).sort((a, b) => a - b);
-  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share = outside.length ? merged.length / outside.length : 0;
-  const mood = outside.length < ENOUGH ? "few" : !merged.length ? "shut" : share >= 0.5 && hours <= 24 * 7 ? "good" : "slow";
+  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share2 = outside.length ? merged.length / outside.length : 0;
+  const mood = outside.length < ENOUGH ? "few" : !merged.length ? "shut" : share2 >= 0.5 && hours <= 24 * 7 ? "good" : "slow";
   const people = new Set(merged.map((p) => p.user?.login)).size;
   const queue = waiting >= CROWDED ? ` ${waiting >= 100 ? "Over 100" : waiting} are waiting now, so yours may too.` : "";
   const say = mood === "few" ? `${outside.length ? `Only ${outside.length}` : "None"} of the last ${closed.length} pull requests closed here came from outside, so ask in the issue before you put in much work.` : mood === "shut" ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.` : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours)}.${queue}`;
@@ -5381,7 +5381,7 @@ function recordOf(opened, team, sampled) {
   for (const p of judged) by.set(p.user.login, (by.get(p.user.login) ?? 0) + 1);
   const once = judged.filter((p) => by.get(p.user.login) < 3);
   const took = merged.map((p) => (Date.parse(p.merged_at) - Date.parse(p.created_at)) / 36e5).sort((a, b) => a - b);
-  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share = merged.length / judged.length;
+  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share2 = merged.length / judged.length;
   const rest = [waiting && `${waiting} ${waiting === 1 ? "is" : "are"} still waiting`, closed && `${closed} ${closed === 1 ? "was" : "were"} closed`].filter(Boolean).join(" and ");
   const say = merged.length ? `${merged.length} of ${judged.length} pull requests from outside, opened one to four months ago, were merged${took.length >= 5 ? `, half of them within ${wait(hours)}` : ""}.${rest ? ` ${rest[0].toUpperCase()}${rest.slice(1)}.` : ""}` : `None of the ${judged.length} pull requests from outside opened one to four months ago was merged.${rest ? ` ${rest}.` : ""} Ask first if they take them.`;
   return {
@@ -5390,7 +5390,7 @@ function recordOf(opened, team, sampled) {
     people: new Set(merged.map((p) => p.user.login)).size,
     hours: hours === null ? null : Math.round(hours * 10) / 10,
     waiting,
-    mood: !merged.length ? "shut" : share >= 0.5 && hours <= 24 * 7 ? "good" : "slow",
+    mood: !merged.length ? "shut" : share2 >= 0.5 && hours <= 24 * 7 ? "good" : "slow",
     say,
     record: { judged: judged.length, merged: merged.length, waiting, closed, newcomers: { judged: once.length, merged: once.filter((p) => p.merged_at).length }, sampled }
   };
@@ -5400,6 +5400,15 @@ function landedByHand(w, messages) {
   const n = messages.filter((m) => BY_HAND.test(m)).length;
   if (n < 5) return w;
   return { ...w, mood: "slow", byHand: n, record: null, say: `It takes changes without GitHub's merge button, so its pull requests look closed even when they went in. ${n} of its last ${messages.length} changes came from one. Read how in its contributing guide first.` };
+}
+function answerOf(w) {
+  const r = w?.record;
+  if (!w || !r && w.mood === "few") return "Too early to say.";
+  if (w?.byHand) return "Yes, in its own way.";
+  if (!w.merged) return "Not lately.";
+  if (r && r.waiting > r.judged / 2) return "Most are still waiting.";
+  const share2 = w.merged / w.outside;
+  return share2 > 0.56 ? "Mostly, yes." : share2 >= 0.44 ? "About half the time." : share2 > 0.26 ? "Sometimes." : share2 >= 0.14 ? "About one in five." : "Rarely.";
 }
 
 // web/src/lib/rag/issue-scout-run.ts
@@ -5815,6 +5824,70 @@ async function findIssue(input) {
   return { text, data: { repo: r.repo, welcome: r.welcome, testCommand: r.testCommand, picks: r.picks.map(({ guide: _g, ...p }) => p), notes: r.notes } };
 }
 
+// web/src/lib/rag/outsiders.ts
+var MOST_PROJECTS = 3;
+var GUIDES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md", "CONTRIBUTING.rst"];
+var kept = /* @__PURE__ */ new Map();
+var KEEP_MS = 6 * 36e5;
+var KEEP = 200;
+function treatmentOf(repo, token) {
+  const key = repo.toLowerCase(), was = kept.get(key);
+  if (was && Date.now() - was.at < KEEP_MS) return was.read;
+  const read2 = readTreatment(repo, token);
+  kept.delete(key);
+  kept.set(key, { at: Date.now(), read: read2 });
+  read2.catch(() => {
+    if (kept.get(key)?.read === read2) kept.delete(key);
+  });
+  for (const old of kept.keys()) {
+    if (kept.size <= KEEP) break;
+    kept.delete(old);
+  }
+  return read2;
+}
+async function readTreatment(repo, token) {
+  const [owner, name] = repo.split("/");
+  const about = await githubApi(`/repos/${owner}/${name}`, token);
+  if (about.private !== false || about.visibility && about.visibility !== "public") throw new GithubApiError(404, repo);
+  const [record, ...texts] = await Promise.all([about.archived ? null : readRecord(owner, name, token), ...GUIDES.map((p) => fileText(owner, name, "HEAD", p))]);
+  let welcome = record;
+  if (welcome && welcome.merged / welcome.outside < 0.1) {
+    const commits = await githubApi(`/repos/${owner}/${name}/commits?per_page=100`, token).catch(() => []);
+    welcome = landedByHand(welcome, commits.map((c) => c.commit.message));
+  }
+  const docs = GUIDES.flatMap((path, i) => texts[i] ? [{ path, text: calm(texts[i]) }] : []);
+  return { repo: about.full_name ?? repo, archived: about.archived === true, welcome, gate: gateOf(docs), claiming: claimingOf(docs), guide: docs[0]?.path ?? null };
+}
+function ifNobodyAnswers(t) {
+  const rule = t.gate ?? t.claiming.rules[0], from = (path) => `${path} says: "${rule.text.replace(/[*`]/g, "")}"`, r = t.welcome?.record;
+  if (t.archived) return "Nobody can merge a change here any more. Look for the project that replaced it.";
+  if (t.gate?.kind === "shut") return `Don't send one. ${from(t.gate.path)}`;
+  if (rule) return `Read its rule before going ahead without an answer. ${from(rule.path)}`;
+  const mostly = r && r.waiting > r.judged / 2, silent = !r ? "" : mostly ? `Silence is the usual thing here, not a no: ${r.waiting} of ${r.judged} are still waiting. ` : r.waiting >= r.judged / 5 ? `Silence here isn't a no: ${r.waiting} of ${r.judged} are still waiting. ` : `Few are left waiting here (${r.waiting} of ${r.judged}), so one more short comment is worth it. `;
+  const allowed = t.claiming.free ? "Its guide says you don't need permission." : t.guide ? `We found no rule in ${t.guide} that you have to be assigned first.` : "We found no contributing guide, so no rule that you have to be assigned first.";
+  return `${silent}${allowed} If nobody else has a pull request open for the issue, a small one that names it is fair.${mostly ? " Expect it to wait too." : ""}`;
+}
+var share = (t) => {
+  const r = t.welcome?.record;
+  if (!r) return -1;
+  const n = r.newcomers;
+  return n.judged >= 10 ? n.merged / n.judged : r.merged / r.judged;
+};
+async function outsiders(asked2, token) {
+  const repos = [...new Map(asked2.map((a) => repoFrom(a)).filter((r) => r !== null).map((r) => [r.toLowerCase(), r])).values()].slice(0, MOST_PROJECTS);
+  const read2 = await Promise.all(repos.map((r) => treatmentOf(r, token).catch((e) => {
+    if (repos.length === 1) throw e;
+    return { repo: r, failed: e instanceof GithubApiError && e.status === 404 ? "GitHub has nothing public at that address." : "GitHub didn't answer for this one. Try it again in a minute." };
+  })));
+  const good = read2.filter((t) => !("failed" in t)).sort((a, b) => share(b) - share(a)), bad = read2.filter((t) => "failed" in t);
+  const one = (t) => {
+    const w = t.welcome, n = w?.record?.newcomers;
+    return [`${t.repo}: ${t.archived ? "Archived." : answerOf(w)}`, w ? `  - ${w.say}` : t.archived ? "" : "  - Too few pull requests from outside in the last four months to count.", n && n.judged >= 5 && n.judged < w.record.judged ? `  - From people who sent only one or two: ${n.merged} of ${n.judged} merged.` : "", `  - If they asked and nobody answered: ${ifNobodyAnswers(t)}`, `  - https://tryintellirag.vercel.app/${t.repo}`].filter(Boolean).join("\n");
+  };
+  const text = [good.length > 1 ? "The one that merges most from people new to it comes first." : "", ...good.map(one), ...bad.map((b) => `${b.repo}: ${b.failed}`), good.some((t) => t.welcome?.record) ? "Counted from what was opened, so the ones nobody answered are in it. These shares moved 10 points on average in four months across 28 projects, so a small gap between two projects means nothing." : "", "It says how a project has treated others. It doesn't promise anything about theirs."].filter(Boolean).join("\n\n");
+  return { text, data: { projects: good.map((t) => ({ repo: t.repo, archived: t.archived, answer: answerOf(t.welcome), record: t.welcome?.record ?? null, medianHours: t.welcome?.hours ?? null, ifNobodyAnswers: ifNobodyAnswers(t) })), failed: bad.map((b) => b.repo) } };
+}
+
 // mcp/src/server.ts
 var VERSION2 = "0.1.0";
 var PROTOCOL = "2025-06-18";
@@ -5872,6 +5945,11 @@ var TOOLS = [
     name: "find_issue",
     description: "Open issues in a public GitHub project that nobody is working on, for somebody who wants to contribute: who already tried, how much each one matters and why, which files to open and how the project treats outsiders. Pass one issue's link to ask about that one.",
     inputSchema: { type: "object", required: ["repo"], properties: { repo: { type: "string", description: "owner/name, or an issue's link." }, likes: { type: "string", description: "What they'd like to work on, in a few words: typing, docs, windows." }, user: { type: "string", description: "Their GitHub username, to rank by what they've done before." }, first: { type: "boolean", description: "True for a first contribution." } } }
+  },
+  {
+    name: "will_it_land",
+    description: "Whether a public GitHub project merges work from strangers, for one to three projects side by side, counted from every pull request sent one to four months ago. Also says what to do when somebody commented on an issue or sent a pull request and nobody answered. Don't guess these from memory.",
+    inputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", minItems: 1, maxItems: MOST_PROJECTS, items: { type: "string" }, description: "Each as owner/name or a GitHub link." } } }
   },
   {
     name: "check_pull_request",
@@ -5954,6 +6032,12 @@ async function call(name, a) {
     case "find_issue": {
       if (typeof a.repo !== "string") throw new Error("Missing or invalid required argument: repo (owner/name, or an issue's link).");
       const r = await findIssue({ repo: a.repo, likes: typeof a.likes === "string" ? a.likes : void 0, user: typeof a.user === "string" ? a.user : void 0, first: a.first === true });
+      return { text: r.text, data: r.data };
+    }
+    case "will_it_land": {
+      const asked2 = (Array.isArray(a.repos) ? a.repos : [a.repos]).filter((r2) => typeof r2 === "string" && repoFrom(r2) !== null);
+      if (!asked2.length || asked2.length > MOST_PROJECTS) throw new Error("Missing or invalid required argument: repos (one to three projects, each as owner/name).");
+      const r = await outsiders(asked2, process.env.GITHUB_TOKEN);
       return { text: r.text, data: r.data };
     }
     case "check_pull_request": {
