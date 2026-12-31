@@ -762,11 +762,13 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   var LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
   var CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
   var MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
+  var LINKED_TO = /\b(?:linked to|link(?:s|ing)? to|reference[sd]?|referencing|without|against)\s+(?:an? |the )(?:(?:linked|existing|open) )?(?!(?:linked|existing|open|related|corresponding|associated|github)\b)([\w:.-]+) issues?\b/i;
   var labelNames = (m) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
   function labelRule(gate) {
     if (gate?.kind !== "step") return { closes: [], needs: [] };
-    const text = gate.text.replace(/["'“”`]/g, ""), needs2 = labelNames(MUST_HAVE.exec(text));
-    const closing = text.split(/(?<=\.)\s+/).find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
+    const text = gate.text.replace(/["'“”`]/g, ""), sentences2 = text.split(/(?<=\.)\s+/);
+    const unlinked = sentences2.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs2 = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+    const closing = sentences2.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
     return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs: needs2 };
   }
   var hasLabel = (labels, name) => labels.some((l) => /[:*]$/.test(name) ? l.toLowerCase().startsWith(name.replace(/\*$/, "")) : l.toLowerCase() === name);

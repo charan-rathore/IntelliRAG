@@ -142,11 +142,14 @@ export type LabelRule = { closes: string[]; needs: string[] };
 const LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
 const CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
 const MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
+/** "PRs that aren't linked to an accepted issue are closed": the word before "issue" is the label, if the project has one by that name. */
+const LINKED_TO = /\b(?:linked to|link(?:s|ing)? to|reference[sd]?|referencing|without|against)\s+(?:an? |the )(?:(?:linked|existing|open) )?(?!(?:linked|existing|open|related|corresponding|associated|github)\b)([\w:.-]+) issues?\b/i;
 const labelNames = (m: RegExpExecArray | null) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
 export function labelRule(gate: Gate | null): LabelRule {
   if (gate?.kind !== "step") return { closes: [], needs: [] };
-  const text = gate.text.replace(/["'“”`]/g, ""), needs = labelNames(MUST_HAVE.exec(text));
-  const closing = text.split(/(?<=\.)\s+/).find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
+  const text = gate.text.replace(/["'“”`]/g, ""), sentences = text.split(/(?<=\.)\s+/);
+  const unlinked = sentences.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+  const closing = sentences.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
   return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs };
 }
 const hasLabel = (labels: string[], name: string) => labels.some((l) => (/[:*]$/.test(name) ? l.toLowerCase().startsWith(name.replace(/\*$/, "")) : l.toLowerCase() === name));
