@@ -17,3 +17,10 @@ export function currentPosture(databaseReachable?: boolean): DeploymentPosture {
     forceDemo: operatorForcedDemo(),
   });
 }
+
+/**
+ * May this process keep what a visitor typed? On the shared demo everybody is served by the same few workers, and
+ * a kept question used to come back as a suggestion, a recent trace or a cached answer for the next person. There,
+ * nothing is kept. On your own machine, or with your own database, it's yours.
+ */
+export const keepsWhatVisitorsType = (): boolean => currentPosture().mode === "product";

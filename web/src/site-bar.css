@@ -37,7 +37,7 @@
 /* Going from page to page, the bar stays put and its brackets slide across to the new one. Before the script runs they are already in place. */
 @view-transition { navigation: auto; }
 .bar-wrap { view-transition-name: bar; } .sw-brk { view-transition-name: brackets; }
-@supports (anchor-name: --a) { .sw a[aria-current] { anchor-name: --here; } .sw-brk:not([data-ready]) { left: calc(anchor(--here left) + 6px); right: calc(anchor(--here right) + 6px); position-anchor: --here; opacity: 1; } }
+@supports (anchor-name: --a) { .sw a[aria-current] { anchor-name: --here; } .sw:has(a[aria-current]) .sw-brk:not([data-ready]) { left: calc(anchor(--here left) + 6px); right: calc(anchor(--here right) + 6px); position-anchor: --here; opacity: 1; } }
 ::view-transition-group(brackets) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); z-index: 2; } ::view-transition-old(brackets), ::view-transition-new(brackets) { height: 100%; width: 100%; }
 ::view-transition-old(root) { animation: page-out 110ms ease-out both; } ::view-transition-new(root) { animation: page-in 300ms 40ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes page-out { to { opacity: 0; } } @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }

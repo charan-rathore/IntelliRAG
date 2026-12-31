@@ -4311,6 +4311,7 @@ function normalise(weights) {
   return Object.fromEntries(Object.entries(weights).map(([k, v]) => [k.toLowerCase(), Math.max(0, v) / total]));
 }
 var REPORTING = /\b(?:security|vulnerabilit(?:y|ies))\b.*\b(?:reports?|reported|disclosures?|submitted|contact|policy)\b|\breport(?:ing)? (?:a |of )?(?:security|vulnerabilit)/i;
+var SAME2 = [["docs", "doc", "documentation"], ["perf", "performance", "slow", "speed"], ["tests", "test", "testing"], ["types", "typing", "typed"], ["a11y", "accessibility"], ["i18n", "translation", "localization"], ["ci", "build"], ["windows", "win32"], ["macos", "mac", "osx"]];
 function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Date(), first = false, likes = "") {
   const personLang = normalise(profile?.languages ?? {});
   const repoLang = normalise(repoLanguages);
@@ -4320,7 +4321,7 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
   const historyIndex = history.length ? new BM25Index(history.map((t, i) => ({ id: String(i), text: t }))) : null;
   const newcomer = first || profile !== null && profile.mergedPrCount < 3;
   const experience = Math.min(1, (profile?.mergedPrCount ?? 0) / 20);
-  const liked = [...new Set(contentTokens(likes))].slice(0, 12);
+  const liked = [...new Set(contentTokens(likes))].slice(0, 12), means = (w) => SAME2.find((s) => s.some((x) => contentTokens(x).includes(w)))?.flatMap((x) => contentTokens(x)) ?? [w];
   const scored = issues.map((issue) => {
     const f = issueFeatures(issue, now);
     const reasons = [];
@@ -4354,8 +4355,8 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
     else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
     if (liked.length) {
       const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4e3)));
-      const strong = liked.filter((w) => named.has(w)), weak = liked.filter((w) => !named.has(w) && spoken.has(w));
-      score += Math.min(3, 2 * strong.length + 0.7 * weak.length);
+      const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
+      score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
       const own2 = (w) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
       if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `\u201C${own2(w)}\u201D`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
     }

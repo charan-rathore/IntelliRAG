@@ -24,6 +24,7 @@ import { jevSecondOpinion } from "./jev-decision";
 import type { RetrieveResult } from "./retrieve-core";
 import { getStorageStatus } from "./storage";
 import { listDocuments, pendingEmbeddingCount, recordTrace } from "./store.server";
+import { keepsWhatVisitorsType } from "./deployment-posture.server";
 import { recordAskedQuestion } from "./suggested-questions.server";
 import { generatedCoverage, readCitationMarkers } from "./trace";
 import type { CoverageReport } from "./coverage-pack";
@@ -153,7 +154,7 @@ async function recordQueryTrace(
   signal?: AbortSignal,
 ): Promise<void> {
   try {
-    await recordTrace(trace);
+    if (keepsWhatVisitorsType()) await recordTrace(trace);
   } catch {
     // A database error can carry the query parameters, including source text.
     console.warn("IntelliRAG could not persist a query trace.");
@@ -202,7 +203,8 @@ export async function runQueryStream(
     corpusScope.kind === "all" ? documents : documents.filter((d) => d.corpusId === corpusScope.corpusId);
   const storage = getStorageStatus();
 
-  if (intent !== "greeting" && intent !== "capability" && corpusScope.kind === "corpus") {
+  const keeps = keepsWhatVisitorsType();
+  if (keeps && intent !== "greeting" && intent !== "capability" && corpusScope.kind === "corpus") {
     void recordAskedQuestion({
       corpusId: corpusScope.corpusId,
       question,
@@ -526,7 +528,7 @@ export async function runQueryStream(
       totalLatencyMs: performance.now() - started,
     }, signal);
     // A fallback is never cached: the next ask should try the model again.
-    if (!input.skipCache && !failure) {
+    if (keeps && !input.skipCache && !failure) {
       const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
       // Keyed by what was searched (the resolved follow-up), the same text the
       // lookup above asks about, so an identical follow-up can hit it again.
@@ -631,7 +633,7 @@ export async function runQueryStream(
   }, signal);
   const sourceSlugs = citedSourceSlugs(retrieved.chunks, citations);
   const sourceNodes = sourceSlugs.map((s) => `doc:${s}`);
-  if (!input.skipCache) await bestEffort("cache an answer", () => saveQueryResult({
+  if (keeps && !input.skipCache) await bestEffort("cache an answer", () => saveQueryResult({
     question: searchQuery,
     policy,
     answer,
