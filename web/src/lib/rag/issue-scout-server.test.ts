@@ -76,6 +76,12 @@ describe("issues other people already tried", () => {
     project([], { items: [pull(5, "Refs #11", "ann"), pull(6, "<!-- Fixes #11 -->", "bob"), pull(7, "Fixes https://github.com/x/y/issues/11", "cy")] });
     assert.doesNotMatch(said(await scoutRepository({ repo: "o/r", env: {} }), 11), /tried this/);
   });
+  it("finds an open pull request that is older than the hundred it read", async () => {
+    project([], { items: [pull(5, "Fixes #11", "ann", { state: "open", closed_at: null }), pull(6, "see 11", "bob", { state: "open", closed_at: null })] });
+    const all = await scoutRepository({ repo: "o/r", env: {} }), one = await scoutRepository({ repo: "https://github.com/o/r/issues/11", env: {} });
+    assert.equal(all.picks.some((p) => p.number === 11 && p.pickable), false, "somebody is on it");
+    assert.match(said(one, 11), /Pull request #5 is already open for it/);
+  });
   it("says nothing when nobody tried", async () => {
     project([], { items: [] });
     assert.doesNotMatch(said(await scoutRepository({ repo: "o/r", env: {} }), 11), /tried this/);
