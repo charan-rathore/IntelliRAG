@@ -787,7 +787,7 @@ export function leadsFromCode(issue: Pick<ScoutIssue, "title" | "body">, leads: 
 
 /** Files a fix is written in. Layouts, icons, fixtures and lock files share words with a title but are never where the bug is. */
 export function isCodePath(path: string): boolean {
-  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
+  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path) && !/\.min\.|(?:^|\/)(?:jquery|bootstrap)[\w.-]*\.(?:js|css)$|\/(?:test|main)\/resources\/(?!.*\.(?:java|kt|sql|html)$)/i.test(path);
 }
 
 export function isDocPath(path: string): boolean {

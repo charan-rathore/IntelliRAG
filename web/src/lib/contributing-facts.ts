@@ -205,12 +205,16 @@ export function askFirstFor(c: Claiming, labels: string[], all: string[]): strin
 }
 
 /** reStructuredText writes a link in backticks too: `tox <https://tox.readthedocs.io>`_ */
-const LINK = /<[\w./]*:|<https?:/, ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?:docs?|lint(?:ing)?|style|typing)\s*$/;
+const LINK = /<[\w./]*:|<https?:/, ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?!(?:py|test|unit)[\w.-]*\s*$)\S+\s*$/;
+/** "make test WHAT=./pkg/kubelet" is the guide's example of one part. Without the example it's the whole suite. */
+const WHOLE = (c: string) => c.replace(/^((?:\S+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
+/** A runner that lives in node_modules isn't a command until something calls it. */
+const BARE = /^(?:vitest|jest|mocha)\b/;
 /** The test command the guide gives, which beats a guess from the build files. A guide for two languages gives two, so the guess picks between them. */
 export function testCommandIn(docs: File[], guess: string | null = null): string | null {
   const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !THEIRS.test(s.heading));
   const cmds = says.flatMap((s) => (s.code ? [s.text.replace(/^[$>]\s*/, "")] : [...s.text.matchAll(/`([^`]+)`/g)].map((m) => m[1]!))).map((c) => c.replace(/\s+#.*$/, "").trim());
-  const runs = cmds.filter((c) => c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
+  const runs = cmds.map(WHOLE).filter((c) => !(BARE.test(c) && guess) && c.length < 110 && RUNS.test(c) && !ONE.test(c) && !LINK.test(c) && !ONLY_DOCS.test(c)), tool = guess?.split(" ")[0];
   return (/^(?:make|just|tox|nox)\b/.test(runs[0] ?? "") ? runs[0] : runs.find((c) => tool && c.split(/\s+/).includes(tool)) ?? runs[0]) ?? null;
 }
 

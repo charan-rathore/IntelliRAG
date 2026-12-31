@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as FirstContributionRouteImport } from './routes/first-contribution'
 import { Route as GitRouteImport } from './routes/git'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SafetyRouteImport } from './routes/safety'
@@ -51,6 +53,11 @@ const CheckRoute = CheckRouteImport.update({
   path: '/check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FirstContributionRoute = FirstContributionRouteImport.update({
   id: '/first-contribution',
   path: '/first-contribution',
@@ -69,6 +76,11 @@ const IssuesRoute = IssuesRouteImport.update({
 const LabRoute = LabRouteImport.update({
   id: '/lab',
   path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PracticeRoute = PracticeRouteImport.update({
@@ -171,10 +183,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
+  '/connect': typeof ConnectRoute
   '/first-contribution': typeof FirstContributionRoute
   '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/mcp': typeof McpRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
   '/safety': typeof SafetyRoute
@@ -199,10 +213,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
+  '/connect': typeof ConnectRoute
   '/first-contribution': typeof FirstContributionRoute
   '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/mcp': typeof McpRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
   '/safety': typeof SafetyRoute
@@ -228,10 +244,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/check': typeof CheckRoute
+  '/connect': typeof ConnectRoute
   '/first-contribution': typeof FirstContributionRoute
   '/git': typeof GitRoute
   '/issues': typeof IssuesRoute
   '/lab': typeof LabRoute
+  '/mcp': typeof McpRoute
   '/practice': typeof PracticeRoute
   '/review': typeof ReviewRoute
   '/safety': typeof SafetyRoute
@@ -258,10 +276,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/check'
+    | '/connect'
     | '/first-contribution'
     | '/git'
     | '/issues'
     | '/lab'
+    | '/mcp'
     | '/practice'
     | '/review'
     | '/safety'
@@ -286,10 +306,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/check'
+    | '/connect'
     | '/first-contribution'
     | '/git'
     | '/issues'
     | '/lab'
+    | '/mcp'
     | '/practice'
     | '/review'
     | '/safety'
@@ -314,10 +336,12 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/check'
+    | '/connect'
     | '/first-contribution'
     | '/git'
     | '/issues'
     | '/lab'
+    | '/mcp'
     | '/practice'
     | '/review'
     | '/safety'
@@ -343,10 +367,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AskRoute: typeof AskRoute
   CheckRoute: typeof CheckRoute
+  ConnectRoute: typeof ConnectRoute
   FirstContributionRoute: typeof FirstContributionRoute
   GitRoute: typeof GitRoute
   IssuesRoute: typeof IssuesRoute
   LabRoute: typeof LabRoute
+  McpRoute: typeof McpRoute
   PracticeRoute: typeof PracticeRoute
   ReviewRoute: typeof ReviewRoute
   SafetyRoute: typeof SafetyRoute
@@ -391,6 +417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/first-contribution': {
       id: '/first-contribution'
       path: '/first-contribution'
@@ -417,6 +450,13 @@ declare module '@tanstack/react-router' {
       path: '/lab'
       fullPath: '/lab'
       preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/practice': {
@@ -559,10 +599,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AskRoute: AskRoute,
   CheckRoute: CheckRoute,
+  ConnectRoute: ConnectRoute,
   FirstContributionRoute: FirstContributionRoute,
   GitRoute: GitRoute,
   IssuesRoute: IssuesRoute,
   LabRoute: LabRoute,
+  McpRoute: McpRoute,
   PracticeRoute: PracticeRoute,
   ReviewRoute: ReviewRoute,
   SafetyRoute: SafetyRoute,

@@ -2,6 +2,7 @@
  * The server's side of Issue Scout: the `/api/issues` route, the project's own
  * code, web search for error messages, and a short memory of recent answers.
  */
+import type { Jev } from "../jev";
 import { GithubApiError } from "./github";
 import { leadsFromCode, type FileLead } from "./issue-scout";
 import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult, type Shelf } from "./issue-scout-run";
@@ -31,6 +32,12 @@ const FRESH_MS = 10 * 60_000, STALE_MS = 24 * 3_600_000, KEEP = 60;
 const kept = new Map<string, { at: number; result: ScoutResult }>(), shelf: Shelf = new Map();
 /** For the tests, which reuse the names of projects. */
 export const forget = () => { kept.clear(); shelf.clear(); };
+
+/** A key somebody sent with their own question. Only ever Jev's own address: a visitor can't make this server call one of theirs. */
+export function jevHeader(request: Request): Jev | null {
+  const key = request.headers.get("x-jev-key")?.trim() ?? "";
+  return /^[\x21-\x7e]{8,300}$/.test(key) ? { key, timeMs: 9_000 } : null;
+}
 
 const none = { "Cache-Control": "no-store" };
 /** A lead as the browser sends it back, or nothing. */
@@ -81,11 +88,13 @@ export async function handleIssuesRequest(
   const likes = params.get("likes")?.trim().slice(0, 80) || null;
   const limit = Math.max(1, Math.min(10, Number(params.get("limit")) || 5));
   const first = params.get("first") === "1", target = parseRepoInput(repo);
-  const key = target && !user && !likes ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
+  // The visitor's own key, in a header so that no address or log holds it. It's used for this one search and forgotten.
+  const jev = jevHeader(request);
+  const key = target && !user && !likes && !jev ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
   const was = key ? kept.get(key) : undefined;
   if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: none });
   try {
-    const result = await scoutRepository({ repo, user, likes, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf });
+    const result = await scoutRepository({ repo, user, likes, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf, jev });
     if (key) { kept.delete(key); kept.set(key, { at: Date.now(), result }); for (const old of kept.keys()) { if (kept.size <= KEEP) break; kept.delete(old); } }
     return Response.json(result, { headers: none });
   } catch (error) {

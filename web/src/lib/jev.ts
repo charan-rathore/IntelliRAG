@@ -2,8 +2,8 @@
  * Asks a decision model: a model that writes nothing, and only gives each allowed answer a probability.
  * Jev (typesafe.ai) made the shape and several open models speak it too, so `url` can be one on your own machine.
  *
- * It's optional, it uses the person's own key, and it runs only where that key already lives: their terminal, or
- * the extension in their browser. Our site has no way to send one. Nothing here decides: code finds what to ask
+ * It's optional and it uses the person's own key. In their terminal or the extension it goes straight there. On the site
+ * it comes with one search, in a header, and is forgotten when that search is answered. Nothing here decides: code finds what to ask
  * about, the model says how likely, and what comes back is always shown with the line it's about.
  */
 export type Question =
