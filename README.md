@@ -107,7 +107,7 @@ IntelliRAG tells you no instead of guessing. With an [Exa](https://exa.ai) key i
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG
 ```
 
-Seven tools answer questions the way the site does, with the line or a plain no: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. Two check changes: `check_changes` before you open a pull request, `check_pull_request` when you review one. Neither uses a model. Start it with `EXA_API_KEY` or `TAVILY_API_KEY` set and there's `search_web` too, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+Seven tools answer questions the way the site does, with the line or a plain no: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. Two help somebody contribute: `find_issue` says which issues are free and why each one matters, and `explain_change` asks the person, not the agent, what a maintainer would ask. Two check changes: `check_changes` before you open a pull request, `check_pull_request` when you review one. Neither uses a model, unless you give it a [decision-model key](skills/intellirag/SKILL.md#the-second-look) of your own. It stays on your machine. Start it with `EXA_API_KEY` or `TAVILY_API_KEY` set and there's `search_web` too, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
 
 ## Help out
 

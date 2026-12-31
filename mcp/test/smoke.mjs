@@ -27,7 +27,7 @@ const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabiliti
 assert.equal(init.result.serverInfo.name, "intellirag");
 server.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 const tools = (await rpc("tools/list", {})).result.tools.map((t) => t.name);
-assert.deepEqual(tools, ["index_folder", "index_github", "ask", "search", "feedback", "new_topic", "sources", "check_changes", "check_pull_request"]);
+assert.deepEqual(tools, ["index_folder", "index_github", "ask", "search", "feedback", "new_topic", "sources", "check_changes", "explain_change", "find_issue", "check_pull_request"]);
 
 const fixture = fileURLToPath(new URL("../../eval/repo-support/fixtures", import.meta.url));
 const indexed = await tool("index_folder", { path: fixture, include: "docs" });

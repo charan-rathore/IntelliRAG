@@ -19,6 +19,7 @@ import {
   rankIssues,
   triedOn,
   type ContributorProfile,
+  type Reason,
   type GuideStep,
   type FileLead,
   type ScoutIssue,
@@ -26,6 +27,7 @@ import {
 } from "./issue-scout";
 import { type ClosedPull, type Opened, recordOf, stretches, type Welcome, welcomeOf } from "./welcome";
 import { issueMap, type MapIssue } from "./issue-map";
+import { worthOf } from "./issue-worth";
 
 /** What needs a server: the project's code, and the web. */
 export type ScoutHelp = {
@@ -61,6 +63,7 @@ type RawIssue = {
   user?: { login: string };
   pull_request?: unknown;
   state?: string;
+  milestone?: { title?: string; state?: string } | null;
 };
 
 const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98})$/;
@@ -73,6 +76,8 @@ export function parseRepoInput(input: string): { owner: string; repo: string; is
   return { owner, repo, ...(issue ? { issue: Number(issue) } : {}) };
 }
 
+/** "Backlog" and "Future" are where issues go so that nobody has to plan them. */
+const LATER = /^\W*(?:backlog|future|some ?day|later|icebox|unplanned|untriaged|triage|parking lot|wish ?list|long[- ]term|needs? .*|no milestone|x|next(?: major)?)\W*$/i;
 export function toScoutIssue(raw: RawIssue): ScoutIssue {
   return {
     number: raw.number,
@@ -86,6 +91,7 @@ export function toScoutIssue(raw: RawIssue): ScoutIssue {
     updatedAt: raw.updated_at,
     assignees: (raw.assignees ?? []).map((a) => a.login),
     author: raw.user?.login ?? "",
+    ...(raw.milestone?.title && raw.milestone.state !== "closed" && !LATER.test(raw.milestone.title) ? { milestone: raw.milestone.title.slice(0, 60) } : {}),
   };
 }
 
@@ -182,7 +188,11 @@ export type ScoutResult = {
     labels: string[];
     score: number;
     pickable: boolean;
-    reasons: Array<{ sign: "+" | "-"; text: string }>;
+    reasons: Reason[];
+    /** Why somebody would be glad it's fixed, the strongest first. */
+    matters: string[];
+    /** The strongest of those in a few words. Null when only the reporter has asked. */
+    wanted: string | null;
     leads: FileLead[];
     guide: GuideStep[];
     missing: string[];
@@ -287,6 +297,8 @@ function fromShelf(shelf: Shelf | undefined, owner: string, repo: string, token:
 export async function scoutRepository(input: {
   repo: string;
   user?: string | null;
+  /** What they'd like to work on, in their words. */
+  likes?: string | null;
   first?: boolean;
   limit?: number;
   token?: string;
@@ -335,7 +347,7 @@ export async function scoutRepository(input: {
   const spoken = issues.filter((i) => i.openFix).length;
   // First pass without comments, then read the threads of the front-runners to
   // catch "I'm working on this" and "fixed by #123", and rank again.
-  const first = rankIssues(issues, profile, repoLanguages, undefined, input.first);
+  const first = rankIssues(issues, profile, repoLanguages, undefined, input.first, input.likes ?? "");
   // A thread that could not be fetched stays unread (undefined), never "read and empty", so a claimed or already-fixed
   // issue can't pass as open because GitHub hiccuped.
   const unreadable = new Set<number>();
@@ -362,7 +374,7 @@ export async function scoutRepository(input: {
   // Whatever a pick is ranked on has to have been read: a second ranking can promote an issue whose thread was never
   // fetched, so read the threads of the picks it selects and rank again until the returned picks are all checked.
   // Every pass reads at least one new thread or stops, so this ends within issues.length passes.
-  const rank = () => { const all = rankIssues(issues, profile, repoLanguages, undefined, input.first); return one ? all.filter((s) => s.issue.number === one.number) : all; };
+  const rank = () => { const all = rankIssues(issues, profile, repoLanguages, undefined, input.first, input.likes ?? ""); return one ? all.filter((s) => s.issue.number === one.number) : all; };
   let ranked = rank();
   while (!spent) {
     const unchecked = ranked
@@ -431,6 +443,8 @@ export async function scoutRepository(input: {
         score: s.score,
         pickable: s.pickable,
         reasons: s.reasons,
+        matters: worthOf(s.issue, s.features.kind).matters,
+        wanted: worthOf(s.issue, s.features.kind).short,
         leads,
         guide: buildGuide(s, leads, files, testCommand),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,

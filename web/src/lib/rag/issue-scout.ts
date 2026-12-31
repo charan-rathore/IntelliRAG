@@ -41,6 +41,8 @@ export type ScoutIssue = {
   updatedAt: string;
   assignees: string[];
   author: string;
+  /** The release or batch of work the maintainers put it in, while that's still open. */
+  milestone?: string;
   /** Comment bodies, when fetched; used to spot claims and linked fixes. */
   commentBodies?: string[];
   /** Which of those were written by someone who can merge here. Same length as `commentBodies`. */
@@ -446,9 +448,11 @@ export type ScoredIssue = {
   features: IssueFeatures;
   score: number;
   /** Plain-language reasons, each tied to a signal. Positive and negative. */
-  reasons: Array<{ sign: "+" | "-"; text: string }>;
+  reasons: Reason[];
   pickable: boolean;
 };
+/** `about` is the question it answers: can I take it, does it suit me, or what is the work like. */
+export type Reason = { sign: "+" | "-"; text: string; about: "free" | "fit" | "work" };
 
 /**
  * Rank issues for one contributor. `repoLanguages` is the repository's own
@@ -465,6 +469,8 @@ export function rankIssues(
   now = new Date(),
   /** Someone's first contribution: issues set aside for newcomers come first. */
   first = false,
+  /** What they said they'd like to work on: "typing, windows". */
+  likes = "",
 ): ScoredIssue[] {
   const personLang = normalise(profile?.languages ?? {});
   const repoLang = normalise(repoLanguages);
@@ -477,6 +483,7 @@ export function rankIssues(
   const newcomer = first || (profile !== null && profile.mergedPrCount < 3);
   const experience = Math.min(1, (profile?.mergedPrCount ?? 0) / 20);
 
+  const liked = [...new Set(contentTokens(likes))].slice(0, 12);
   const scored = issues.map((issue): ScoredIssue => {
     const f = issueFeatures(issue, now);
     const reasons: ScoredIssue["reasons"] = [];
@@ -484,48 +491,55 @@ export function rankIssues(
 
     if (f.isBug) {
       score += 1.0;
-      reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix." });
+      reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix.", about: "work" });
     }
     if (f.kind === "feature") {
       score -= newcomer ? 1 : 0.4;
-      reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it." });
+      reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it.", about: "work" });
     } else if (f.kind === "try") {
       // Good to do, but it isn't the pull request most people come here for, and only some can do it.
       score -= 1;
-      reasons.push({ sign: "-", text: "It asks you to try something and report what happens, not to change code. Read what it needs first: a certain machine, account or app." });
+      reasons.push({ sign: "-", text: "It asks you to try something and report what happens, not to change code. Read what it needs first: a certain machine, account or app.", about: "work" });
     } else if (f.kind === "docs") {
       score += newcomer ? 0.8 : 0.3;
-      reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase." });
+      reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase.", about: "work" });
     }
     if (f.friendlyLabel) {
       // Someone new gains most from an issue the maintainers set aside for them.
       const beginner = issue.labels.some((l) => BEGINNER_LABEL.test(l));
       score += (newcomer && beginner ? 1.6 : 0.8) * (1 - experience);
-      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => BEGINNER_LABEL.test(l)) ?? issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.` });
+      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => BEGINNER_LABEL.test(l)) ?? issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.`, about: "work" });
     }
     if (newcomer && issue.labels.some((l) => HARD_LABEL.test(l))) {
       score -= 2;
-      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.` });
+      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.`, about: "work" });
     }
     // Steps and versions are what a bug report needs; a request or a docs fix isn't worse for lacking them.
     const reproduces = f.kind === "bug" || f.kind === "unclear";
     score += 1.2 * (reproduces ? f.reproQuality : 0.5);
-    if (reproduces && f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it." });
-    else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.` });
+    if (reproduces && f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it.", about: "work" });
+    else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
 
+    if (liked.length) {
+      const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4000)));
+      const strong = liked.filter((w) => named.has(w)), weak = liked.filter((w) => !named.has(w) && spoken.has(w));
+      score += Math.min(3, 2 * strong.length + 0.7 * weak.length);
+      const own = (w: string) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
+      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `“${own(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+    }
     if (profile) {
       score += 1.5 * languageFit;
       if (topRepoLang && (personLang[topRepoLang] ?? 0) > 0.05) {
-        reasons.push({ sign: "+", text: `Most of this repo is ${topRepoLang}, which you write regularly.` });
+        reasons.push({ sign: "+", text: `Most of this repo is ${topRepoLang}, which you write regularly.`, about: "fit" });
       } else if (topRepoLang) {
-        reasons.push({ sign: "-", text: `Most of this repo is ${topRepoLang}, which isn't in your recent work.` });
+        reasons.push({ sign: "-", text: `Most of this repo is ${topRepoLang}, which isn't in your recent work.`, about: "fit" });
       }
       if (historyIndex) {
         const hits = historyIndex.search(`${issue.title} ${issue.labels.join(" ")}`, 1);
         const top = hits[0];
         if (top && top.score > 2) {
           score += Math.min(1.2, top.score / 6);
-          reasons.push({ sign: "+", text: `Close to work you've merged before: "${history[Number(top.id)]}".` });
+          reasons.push({ sign: "+", text: `Close to work you've merged before: "${history[Number(top.id)]}".`, about: "fit" });
         }
       }
     }
@@ -535,18 +549,18 @@ export function rankIssues(
     else if (f.idleDays > 365) {
       // A report nobody has touched in years is often fixed or no longer wanted, which someone new can't tell.
       score -= newcomer ? 1.8 : 0.6;
-      reasons.push({ sign: "-", text: `No activity for ${f.idleDays} days; check it still reproduces on main.` });
+      reasons.push({ sign: "-", text: `No activity for ${f.idleDays} days; check it still reproduces on main.`, about: "work" });
     }
     // Some discussion means maintainers care; a long thread means it's contested.
     if (issue.comments >= 1 && issue.comments <= 8) score += 0.3;
     if (issue.comments > 20) {
       score -= 0.5;
-      reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.` });
+      reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.`, about: "work" });
     }
 
     if (f.reporterOffers && !f.reporterHas && !issue.openFix) {
       score -= 0.8;
-      reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start." });
+      reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start.", about: "free" });
     }
 
     let pickable = true;
@@ -554,65 +568,65 @@ export function rankIssues(
     const blockers: ScoredIssue["reasons"] = [];
     if (f.claimed) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
+      blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker!, about: "free" });
     } else if (f.taker) {
       // Five people asking and nobody finishing says it's harder than it looks, or that somebody still is on it.
       score -= 0.3 * Math.min(4, f.askers) + (f.askers > 2 ? 0.8 : 0);
-      reasons.push({ sign: "-", text: f.taker });
+      reasons.push({ sign: "-", text: f.taker, about: "free" });
     }
     if (REPORTING.test(issue.title)) {
       score -= 2;
-      reasons.push({ sign: "-", text: "It's about how a security report is handled, which only the maintainers can change." });
+      reasons.push({ sign: "-", text: "It's about how a security report is handled, which only the maintainers can change.", about: "work" });
     }
     if (issue.openFix) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
+      blockers.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.`, about: "free" });
     } else if (f.shipped) {
       pickable = false;
-      blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.` });
+      blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.`, about: "free" });
     } else if (f.likelyHasFix) {
       pickable = false;
-      blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+      blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
     }
     if (f.reporterHas && !issue.openFix && !f.shipped) {
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8; else pickable = false;
-      blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
+      blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.`, about: "free" });
     }
     if (issue.tried?.length && !issue.openFix) {
       const people = new Set(issue.tried.map((a) => a.by)).size, last = issue.tried.slice(0, 3).map((a) => `#${a.number}`);
       score -= people > 1 ? 1 : 0.5;
       // Said among what holds it up: where maintainers label slop, much of it is one more try at an issue like this.
-      blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.` });
+      blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
-      reasons.push({ sign: "-", text: `Pull request #${issue.mentionedBy.number} names this issue without saying it fixes it. Read that one first.` });
+      reasons.push({ sign: "-", text: `Pull request #${issue.mentionedBy.number} names this issue without saying it fixes it. Read that one first.`, about: "free" });
     }
     if (issue.askFirst) {
       score -= 1;
-      reasons.push({ sign: "-", text: issue.askFirst });
+      reasons.push({ sign: "-", text: issue.askFirst, about: "free" });
     }
     const many = notOneTask(issue);
     if (many) {
       pickable = false;
-      blockers.push({ sign: "-", text: many });
+      blockers.push({ sign: "-", text: many, about: "free" });
     }
     if (issue.waits) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.waits });
+      blockers.push({ sign: "-", text: issue.waits, about: "free" });
     }
     if (issue.barred) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.barred });
+      blockers.push({ sign: "-", text: issue.barred, about: "free" });
     }
     if (f.kind === "question") {
       pickable = false;
-      blockers.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet." });
+      blockers.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet.", about: "free" });
     }
     if (f.blocked) {
       pickable = false;
-      blockers.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.` });
+      blockers.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.`, about: "free" });
     }
     return { issue, features: f, score: Math.round(score * 100) / 100, reasons: [...blockers, ...reasons], pickable };
   });

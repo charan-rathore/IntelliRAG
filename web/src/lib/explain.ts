@@ -4,6 +4,8 @@
  * is right: a maintainer does that. It only notices when an answer could have
  * been written without reading the change.
  */
+import { decide, type Jev, type Question } from "./jev";
+import type { PullFile } from "./pr-review";
 import type { Review } from "./pr-review-run";
 
 export type Said = { broke: string; why: string; know: string; again: string };
@@ -53,4 +55,30 @@ export function describe(said: Said, r: Pick<Review, "issues" | "earlier">): str
     said.know.trim() && `**How I checked it**\n\n${said.know.trim()}`,
     tried && said.again.trim() && `**Different from ${tried}**\n\n${said.again.trim()}`,
   ].filter(Boolean).join("\n\n");
+}
+
+const DEEPER: Record<keyof Said, { fits: string; hollow: string; say: string }> = {
+  broke: { fits: "It gives a concrete case: what somebody did and what they got.", hollow: "It only says something was broken, wrong or could be better.", say: "It doesn't say what somebody would see. Give one case they could try." },
+  why: { fits: "It explains how the old code led to the problem.", hollow: "It says what was changed, not why the old code went wrong.", say: "That says what you changed. What did the old code do that caused it?" },
+  know: { fits: "It says what was run or tried and what happened.", hollow: "It claims it works without saying what was run or seen.", say: "Say what you ran and what it said, before and after." },
+  again: { fits: "It names a difference from the earlier attempt.", hollow: "It doesn't mention the earlier attempt or what's different.", say: "Say what the earlier attempt did, and what you do instead." },
+};
+/**
+ * The same check, and with a decision model behind it, a deeper one: does the answer fit this diff, or would it fit
+ * any? The model never sees an answer the simple check already sent back, and it can only ask again.
+ */
+export async function understood(all: Ask[], said: Partial<Said>, r: Pick<Review, "asked" | "touched">, files: PullFile[], jev: Jev | null): Promise<Array<Ask & { still: string | null }>> {
+  const first = all.map((q) => ({ ...q, still: said[q.id]?.trim() ? stillAsks(q.id, said[q.id]!, r) : q.hint })), left = first.filter((q) => q.still === null);
+  if (!jev || !left.length) return first;
+  const change = files.map((f) => `${f.filename}\n${f.patch ?? ""}`).join("\n").slice(0, 24_000);
+  const got = await decide(jev, { change }, Object.fromEntries(left.map((q): [string, Question] => [q.id, {
+    type: "choice", instructions: { question: "Which describes this answer, given by the person who made the change?", asked: q.ask, answer: said[q.id]!.slice(0, 2000) },
+    criteria: { fits: DEEPER[q.id].fits, hollow: DEEPER[q.id].hollow, elsewhere: "It describes something the change doesn't do." },
+  }]))).catch((): Record<string, undefined> => ({}));
+  return first.map((q) => {
+    const a = got[q.id];
+    // Being sent back wrongly costs a learner more than a maintainer's extra question, so it has to be fairly sure.
+    if (q.still !== null || a?.type !== "choice" || a.choice === "fits" || (a.probabilities[a.choice] ?? 0) < 0.75) return q;
+    return { ...q, still: a.choice === "hollow" ? DEEPER[q.id].say : "That doesn't seem to match the change. Read the diff again, then say it in your words." };
+  });
 }

@@ -1,0 +1,55 @@
+name: Second look, every day
+# Is the decision model right about what a maintainer would stop at? See eval/second-look/README.md.
+# Does nothing until the repository has a JEV_API_KEY secret.
+on:
+  schedule:
+    - cron: '11 13 * * *' # 18:41 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: second-look
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # one line a day on the eval-history branch, never on main
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Ask it what we already know
+        env:
+          JEV_API_KEY: ${{ secrets.JEV_API_KEY }}
+        run: |
+          set -o pipefail
+          if [ -z "$JEV_API_KEY" ]; then echo "No JEV_API_KEY secret yet, so nothing was measured." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          npx tsx ../eval/second-look/measure.ts | tee "$RUNNER_TEMP/out.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          tail -1 "$RUNNER_TEMP/out.txt" > "$RUNNER_TEMP/second-look.json"
+      - name: Keep the day's result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s "$RUNNER_TEMP/second-look.json" ] || exit 0
+          cd "$RUNNER_TEMP" && git init -q history && cd history
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin eval-history; then git checkout -q -b eval-history FETCH_HEAD; else git checkout -q --orphan eval-history; fi
+          cat ../second-look.json >> second-look.jsonl
+          git add second-look.jsonl && git commit -qm "Second look, $(date -u +%F)" && git push -q origin eval-history
