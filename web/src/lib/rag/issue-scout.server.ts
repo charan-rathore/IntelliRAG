@@ -27,6 +27,8 @@ export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Recor
   });
 }
 
+/** Read only in part, so the next try may get more. */
+const HALF_READ = /limit ran out|stopped answering|couldn't be read|Couldn't read the comments/;
 /** Answers for public repositories, kept a few minutes, and longer for when GitHub won't answer. Never one made for a person. */
 const FRESH_MS = 10 * 60_000, STALE_MS = 24 * 3_600_000, KEEP = 60;
 const kept = new Map<string, { at: number; result: ScoutResult }>(), shelf: Shelf = new Map();
@@ -40,6 +42,11 @@ export function jevHeader(request: Request): Jev | null {
 }
 
 const none = { "Cache-Control": "no-store" };
+/**
+ * An answer that isn't about anybody can be shared for ten minutes, by Vercel and never by a browser. Each instance of
+ * this server kept its own before, so the same popular project was read again and again until GitHub had enough of us.
+ */
+const shared = { ...none, "Vercel-CDN-Cache-Control": "max-age=600", Vary: "X-Jev-Key" };
 /** A lead as the browser sends it back, or nothing. */
 function asLead(v: unknown): FileLead | null {
   const l = v as Partial<FileLead> | null;
@@ -92,11 +99,11 @@ export async function handleIssuesRequest(
   const jev = jevHeader(request);
   const key = target && !user && !likes && !jev ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
   const was = key ? kept.get(key) : undefined;
-  if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: none });
+  if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: shared });
   try {
     const result = await scoutRepository({ repo, user, likes, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf, jev });
     if (key) { kept.delete(key); kept.set(key, { at: Date.now(), result }); for (const old of kept.keys()) { if (kept.size <= KEEP) break; kept.delete(old); } }
-    return Response.json(result, { headers: none });
+    return Response.json(result, { headers: key && !HALF_READ.test(result.notes.join(" ")) ? shared : none });
   } catch (error) {
     if (error instanceof GithubApiError) {
       const limited = error.status === 403 || error.status === 429;

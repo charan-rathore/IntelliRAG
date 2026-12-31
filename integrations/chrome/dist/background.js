@@ -394,6 +394,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       });
     }
   }
+  var shut = { core: 0, search: 0 };
   var AT_ONCE = 24;
   var going = 0;
   var line = [];
@@ -409,6 +410,8 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     }
   }
   async function askNow(path, token, waitMs) {
+    const which = path.startsWith("/search/") ? "search" : "core";
+    if (Date.now() < shut[which]) throw new GithubApiError(403, path);
     const headers = {
       Accept: "application/vnd.github+json",
       "User-Agent": "IntelliRAG"
@@ -419,6 +422,11 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       return askNow(path, void 0, waitMs);
     }
     if (!res.ok) {
+      if (res.status === 403 || res.status === 429) {
+        const after = Number(res.headers.get("retry-after")), reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) * 1e3 : 0;
+        const until = Math.max(after > 0 ? Date.now() + after * 1e3 : 0, reset);
+        if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 6e4);
+      }
       throw new GithubApiError(res.status, path);
     }
     return await res.json();
@@ -1980,12 +1988,12 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     if (!isPublic) throw new GithubApiError(404, `/repos/${owner}/${repo}`);
     const branch = visibility.default_branch ?? "main";
     prepare?.(owner, repo, branch);
-    const shut = visibility.has_issues === false;
+    const shut2 = visibility.has_issues === false;
     if (visibility.archived) notes.push("This project is archived: nobody can merge a change there any more. Look for the project that replaced it.");
-    else if (shut) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
+    else if (shut2) notes.push("This project doesn't take issues on GitHub. Its README or contributing guide says where they go.");
     const [rawIssues, repoLanguages, tree, closed, record] = await Promise.all([
       // Nothing to list, so nothing to page through.
-      shut ? Promise.resolve([]) : readOpen(owner, repo, token, notes),
+      shut2 ? Promise.resolve([]) : readOpen(owner, repo, token, notes),
       githubApi(`/repos/${owner}/${repo}/languages`, token).catch(() => ({})),
       githubApi(
         `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -2003,7 +2011,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
     const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
     const readText = (path) => githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
-    const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
+    const readme = shut2 ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
     const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
     const guides = read2.filter((f) => f !== null), gate = gateOf(guides), claiming = claimingOf(guides);
     if (claiming.rules.length) notes.unshift(`How this project wants it done. ${claiming.rules[0].path} says: ${claiming.rules.slice(0, 3).filter((r) => r.text !== gate?.text).map((r) => `"${r.text}"`).join(" ")}`);
@@ -2022,7 +2030,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
     const listed2 = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
     const testCommand2 = said ?? listed2 ?? guess;
-    const tracker = shut ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
+    const tracker = shut2 ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
     return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []) };
   }
   function fromShelf(shelf2, owner, repo, token, prepare) {
