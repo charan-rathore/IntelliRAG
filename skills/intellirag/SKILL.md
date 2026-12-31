@@ -1,6 +1,6 @@
 ---
 name: intellirag
-description: Use to find an open source issue nobody is working on, to answer how a repo works from its own files with the lines that say so (or a plain no), and to check a change or pull request before a maintainer does.
+description: Use to find an open source issue nobody is working on, to see if a project merges work from strangers or why nobody answered, to answer how a repo works from its own files with the lines that say so (or a plain no), and to check a change or pull request before a maintainer does.
 version: 0.2.0
 author: Charan Rathore (charan-rathore), Hermes Agent
 license: MIT
@@ -62,10 +62,11 @@ Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", 
 
 They're here to learn, and a maintainer will ask them, not you. So:
 
-1. `find_issue` with what they like. Show the choices and let them pick.
-2. Get them to reproduce it and read the file it's in before anybody writes a fix. Ask what they think happens. Say so when it's right, and point at a line when it isn't.
-3. `explain_change` with no answers gives the questions. Put them to the person, wait, and send back exactly what they wrote. If an answer isn't there yet, open the code with them. Never write it for them.
-4. Their words are the description.
+1. If they haven't settled on a project, `will_it_land` with up to three. It counts what happened to other people's pull requests there. Use it too when they asked on an issue, or sent a fix, and nobody answered. Don't guess either from memory.
+2. `find_issue` with what they like. Show the choices and let them pick. A label and an empty assignee don't mean free: [83 of 194](https://github.com/charan-rathore/IntelliRAG/blob/main/eval/first-issues/README.md) such "good first issues" already had a fix open.
+3. Get them to reproduce it and read the file it's in before anybody writes a fix. Ask what they think happens. Say so when it's right, and point at a line when it isn't.
+4. `explain_change` with no answers gives the questions. Put them to the person, wait, and send back exactly what they wrote. If an answer isn't there yet, open the code with them. Never write it for them.
+5. Their words are the description.
 
 ## The Second Look
 

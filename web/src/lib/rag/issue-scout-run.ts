@@ -182,7 +182,7 @@ async function readOpen(owner: string, repo: string, token: string | undefined, 
 }
 
 /** Two searches and the team list. Any one missing would skew the count, so then it isn't given. */
-async function readRecord(owner: string, repo: string, token: string | undefined): Promise<Welcome | null> {
+export async function readRecord(owner: string, repo: string, token: string | undefined): Promise<Welcome | null> {
   type Found = { total_count: number; items: Array<Omit<Opened, "merged_at"> & { pull_request?: { merged_at?: string | null } }> };
   const [team, ...pages] = await Promise.all([
     githubApi<Array<{ login: string }>>(`/repos/${owner}/${repo}/assignees?per_page=100`, token),
