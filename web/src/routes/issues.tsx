@@ -13,6 +13,8 @@ import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
 import { scout } from "@/lib/scout-client";
 import { page, sharedIssues } from "@/lib/seo";
+import { freeOf } from "@/lib/rag/issue-worth";
+import { answerOf } from "@/lib/rag/welcome";
 import type { MapIssue } from "@/lib/rag/issue-map";
 import type { ScoutResult } from "@/lib/rag/issue-scout-run";
 
@@ -53,7 +55,7 @@ function brief(r: ScoutResult, p: Pick): string {
 }
 
 function Issues() {
-  const [repo, setRepo] = useState(""), [user, setUser] = useState(""), [first, setFirst] = useState(true), [language, setLanguage] = useState("All");
+  const [repo, setRepo] = useState(""), [user, setUser] = useState(""), [likes, setLikes] = useState(""), [first, setFirst] = useState(true), [language, setLanguage] = useState("All");
   const [state, setState] = useState<State>({ status: "idle" });
   const board = useKept(), ticket = useRef(0), answer = useRef<HTMLDivElement>(null);
 
@@ -61,9 +63,9 @@ function Issues() {
   // /issues?repo=owner/name also comes from the landing's box.
   useEffect(() => {
     const read = () => {
-      const p = new URL(window.location.href).searchParams, asked = p.get("repo")?.trim().slice(0, 200) ?? "", who = p.get("user")?.trim().slice(0, 60) ?? "", beginner = p.get("new") !== "0";
-      setUser(who); setFirst(beginner);
-      if (asked) return void look(asked, who, beginner, false);
+      const p = new URL(window.location.href).searchParams, asked = p.get("repo")?.trim().slice(0, 200) ?? "", who = p.get("user")?.trim().slice(0, 60) ?? "", want = p.get("likes")?.trim().slice(0, 80) ?? "", beginner = p.get("new") !== "0";
+      setUser(who); setLikes(want); setFirst(beginner);
+      if (asked) return void look(asked, who, beginner, false, want);
       ticket.current += 1; setRepo(""); setState({ status: "idle" });
     };
     if (new URL(window.location.href).searchParams.has("repo")) read();
@@ -71,12 +73,12 @@ function Issues() {
     return () => window.removeEventListener("popstate", read);
   }, []);
 
-  async function look(ask = repo, who = user, beginner = first, push = true) {
+  async function look(ask = repo, who = user, beginner = first, push = true, want = likes) {
     const text = ask.trim();
     if (!text) return;
     const mine = ++ticket.current, done = (s: State) => { if (ticket.current === mine) setState(s); };
     if (push) {
-      const to = `/issues?${new URLSearchParams({ repo: text, ...(who.trim() ? { user: who.trim() } : {}), ...(beginner ? {} : { new: "0" }) })}`;
+      const to = `/issues?${new URLSearchParams({ repo: text, ...(who.trim() ? { user: who.trim() } : {}), ...(want.trim() ? { likes: want.trim() } : {}), ...(beginner ? {} : { new: "0" }) })}`;
       try { if (to !== window.location.pathname + window.location.search) window.history.pushState(window.history.state, "", to); } catch { /* the search still runs without its own link */ }
     }
     setRepo(text); setState({ status: "loading", what: repoFrom(text) ?? text });
@@ -86,7 +88,7 @@ function Issues() {
         const { projectsNamed } = await import("@/lib/rag/issue-scout.browser"), found = await projectsNamed(text);
         return done(found.length ? { status: "names", asked: text, found } : { status: "error", message: "Give the project as owner/name, or paste its GitHub link." });
       }
-      const result = await scout(text, who.trim(), beginner);
+      const result = await scout(text, who.trim(), beginner, 6, want.trim());
       if (ticket.current === mine) happen("pull");
       done({ status: "done", result });
     } catch (e) { if (ticket.current === mine) happen("error"); done({ status: "error", message: e instanceof Error ? e.message : "Something went wrong." }); }
@@ -111,6 +113,7 @@ function Issues() {
               <div className="find-fields">
                 <label>Project or issue<input value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/name, a link, or react" autoComplete="off" spellCheck={false} /></label>
                 <label><span>Your GitHub username <em>optional, ranks by what you know</em></span><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="octocat" autoComplete="off" spellCheck={false} /></label>
+                <label><span>What you'd like to work on <em>optional</em></span><input value={likes} onChange={(e) => setLikes(e.target.value)} placeholder="typing, windows, docs" autoComplete="off" maxLength={80} /></label>
                 <button type="submit" className="pg-go" disabled={state.status === "loading"}>{state.status === "loading" ? "Reading issues…" : "Find my issue"}</button>
                 <label className="find-check"><input type="checkbox" checked={first} onChange={(e) => setFirst(e.target.checked)} />I'm new, show beginner issues first</label>
               </div>
@@ -137,7 +140,7 @@ function Issues() {
             {state.status === "loading" ? <ReadingIssues what={state.what} /> : null}
             {state.status === "error" ? <p role="alert" className="find-bad">{state.message}{repoFrom(repo) && !/doesn't exist/.test(state.message) && <> You can also <a href={`https://github.com/${repoFrom(repo)}/issues?${new URLSearchParams({ q: "is:issue is:open no:assignee -linked:pr sort:created-desc" })}`} target="_blank" rel="noreferrer">see its unclaimed issues on GitHub</a>. Read the last comments on each before you start.</>}</p> : null}
             {state.status === "names" ? <Names asked={state.asked} found={state.found} go={(r) => void look(r)} /> : null}
-            {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} who={user.trim()} first={first} /> : null}
+            {state.status === "done" ? <Found key={`${state.result.repo}${state.result.picks[0]?.number}`} result={state.result} kept={board} go={(r) => void look(r)} who={user.trim()} likes={likes.trim()} first={first} /> : null}
             {state.status === "idle" || state.status === "error" ? (
               <section className="start" aria-labelledby="start-h">
                 <div className="start-top"><h2 id="start-h">Or start from one of these</h2><div role="group" aria-label="Language">{LANGUAGES.map((l) => <button key={l} type="button" aria-pressed={l === language} onClick={() => setLanguage(l)}>{l}</button>)}</div></div>
@@ -189,11 +192,11 @@ const TABS: Array<[Tab, string, (i: MapIssue) => boolean]> = [
 ];
 /** Rows shown before "Show more": enough to fill the window beside a plan. */
 const ROWS = 12;
-type Row = { number: number; title: string; free: boolean; under: string; why?: string };
+type Row = { number: number; title: string; free: boolean; under: string; why?: string; /** Why somebody wants it. */ good?: string };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const said = (i: MapIssue) => [`#${i.number}`, i.held ? "not free right now" : null, i.reactions ? plural(i.reactions, "reaction") : null, i.comments ? plural(i.comments, "comment") : null].filter(Boolean).join(", ");
 
-function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: ReturnType<typeof useKept>; go: (r: string) => void; who: string; first: boolean }) {
+function Found({ result, kept, go, who, likes, first }: { result: ScoutResult; kept: ReturnType<typeof useKept>; go: (r: string) => void; who: string; likes: string; first: boolean }) {
   const [tab, setTab] = useState<Tab>("best"), [open, setOpen] = useState(result.picks[0]?.number ?? 0), [more, setMore] = useState(false);
   // Plans opened from the list, read when asked for. A string is why one couldn't be read.
   const [read, setRead] = useState<Record<number, Pick | string>>({});
@@ -202,8 +205,8 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
   const tabs = TABS.map(([id, name, has]) => ({ id, name, n: id === "best" ? result.picks.length : all.filter(has).length, has })).filter((t) => t.n > 0);
   const now = tabs.find((t) => t.id === tab) ?? tabs[0];
   const rows: Row[] = tab === "best"
-    ? result.picks.map((p) => ({ number: p.number, title: p.title, free: p.pickable, under: `#${p.number}${p.pickable ? "" : ", not free right now"}${p.labels.length ? `, ${p.labels.slice(0, 2).join(", ")}` : ""}` }))
-    : all.filter(now?.has ?? (() => false)).map((i) => ({ number: i.number, title: i.title, free: !i.held, under: said(i), why: tab === "critical" ? i.critical?.short : undefined }));
+    ? result.picks.map((p) => ({ number: p.number, title: p.title, free: p.pickable, good: p.wanted ?? undefined, under: `#${p.number}${p.pickable ? "" : ", not free right now"}${p.labels.length ? `, ${p.labels.slice(0, 2).join(", ")}` : ""}` }))
+    : all.filter(now?.has ?? (() => false)).map((i) => ({ number: i.number, title: i.title, free: !i.held, under: said(i), why: tab === "critical" ? i.critical?.short : undefined, good: tab === "critical" ? undefined : (i.wanted ?? undefined) }));
 
   // With nothing to list, the plan has the window to itself.
   const listed = result.picks.length > 1 || (result.picks.length > 0 && all.length > 0);
@@ -212,7 +215,7 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
     if (window.innerWidth < 1000) plan.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     if (result.picks.some((p) => p.number === n) || (read[n] && typeof read[n] !== "string")) return;
     setRead((r) => { const { [n]: _, ...rest } = r; return rest; });
-    scout(`${result.repo}/issues/${n}`, who, first)
+    scout(`${result.repo}/issues/${n}`, who, first, 6, likes)
       .then((r) => r.picks.find((p) => p.number === n) ?? "Its comments couldn't be read just now, so we can't say if it's free. Try again in a minute.", (e: unknown) => (e instanceof Error ? e.message : "Something went wrong."))
       .then((p) => setRead((r) => ({ ...r, [n]: p })));
   };
@@ -239,13 +242,13 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
               <ol>{rows.slice(0, more ? undefined : ROWS).map((r) => (
                 <li key={r.number}><button type="button" aria-current={r.number === open || undefined} onClick={() => show(r.number)}>
                   <svg viewBox="0 0 16 16" aria-hidden="true" data-free={r.free || undefined}><path d="M8 9.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3" /><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0M1.500 8a6.500 6.500 0 1 0 13 0 6.500 6.500 0 0 0-13 0" /></svg>
-                  <span><b>{ticks(r.title)}</b>{r.why && <strong>{r.why}</strong>}<em>{r.under}</em></span>
+                  <span><b>{ticks(r.title)}</b>{r.why ? <strong>{r.why}</strong> : r.good && <small>{r.good}</small>}<em>{r.under}</em></span>
                 </button></li>))}</ol>
               {!more && rows.length > ROWS && <button type="button" className="found-more" onClick={() => setMore(true)}>Show {rows.length - ROWS} more</button>}
               <Treatment result={result} />
             </div>}
             <div className="plan" ref={plan} key={open} aria-live="polite">
-              {typeof pick === "object" ? <Plan result={result} pick={pick} why={from?.critical?.because ?? null} kept={kept} /> : (
+              {typeof pick === "object" ? <Plan result={result} pick={pick} kept={kept} known={Boolean(who || likes)} /> : (
                 <>
                   <h2><a href={from?.url} target="_blank" rel="noreferrer">{ticks(from?.title ?? "")} <span>#{open}</span></a></h2>
                   {from?.critical && <p className="plan-crit">{from.critical.because}</p>}
@@ -262,8 +265,21 @@ function Found({ result, kept, go, who, first }: { result: ScoutResult; kept: Re
   );
 }
 
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+/** The four things to know before you spend a weekend on it. Each answer has what it rests on under it. */
+function Worth({ result, pick, known }: { result: ScoutResult; pick: Pick; known: boolean }) {
+  const free = freeOf(pick), fit = pick.reasons.filter((r) => r.about === "fit"), w = result.welcome;
+  const rows: Array<{ ask: string; answer: string; why: string[]; is: "yes" | "no" | "so" }> = [
+    { ask: "Can I take it?", ...free, is: free.answer === "Yes" ? "yes" : pick.pickable ? "so" : "no" },
+    { ask: "Does it matter?", answer: pick.wanted ? cap(pick.wanted) : "To one person so far", why: pick.matters, is: pick.wanted ? "yes" : "so" },
+    { ask: "Will they merge it?", answer: answerOf(w), why: [w?.say ?? "We couldn't read how this project treats pull requests from outside."], is: w?.mood === "good" ? "yes" : w?.mood === "shut" ? "no" : "so" },
+    { ask: "Does it suit me?", answer: fit.length ? (fit.some((r) => r.sign === "+") ? "Looks like it" : "It'd be new to you") : known ? "Nothing says so" : "Tell us above", why: fit.length ? fit.map((r) => r.text) : [known ? "It isn't close to what you've done or asked for. That can still be a good reason to pick it." : "Add your GitHub name, or what you'd like to work on, and this fills in."], is: fit.some((r) => r.sign === "+") ? "yes" : "so" },
+  ];
+  return <dl className="worth">{rows.map((r) => <div key={r.ask} data-is={r.is}><dt>{r.ask}</dt><dd><b>{r.answer}</b>{r.why.slice(0, 3).map((t) => <p key={t}>{linked(t)}</p>)}</dd></div>)}</dl>;
+}
+
 /** One issue, from "is it free" to the last step. */
-function Plan({ result, pick, why, kept }: { result: ScoutResult; pick: Pick; why: string | null; kept: ReturnType<typeof useKept> }) {
+function Plan({ result, pick, kept, known }: { result: ScoutResult; pick: Pick; kept: ReturnType<typeof useKept>; known: boolean }) {
   const [copied, setCopied] = useState(false);
   // Two at a time. More than that and maintainers end up waiting on you.
   const mine = kept.has({ repo: result.repo, number: pick.number }), busy = kept.kept.filter((k) => k.stage < 3).length >= 2;
@@ -271,12 +287,12 @@ function Plan({ result, pick, why, kept }: { result: ScoutResult; pick: Pick; wh
   return (
     <>
       <h2><a href={pick.url} target="_blank" rel="noreferrer">{ticks(pick.title)} <span>#{pick.number}</span></a></h2>
-      {why && <p className="plan-crit">{why}</p>}
+      <Worth result={result} pick={pick} known={known} />
       <div className="plan-do">
         {mine ? <span className="plan-kept">On your list</span> : busy && pick.pickable ? <a className="pg-line plan-busy" href="#kept-h">You have two going. Finish one first</a> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
         <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
       </div>
-      <ul className="plan-why">{pick.reasons.map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
+      <ul className="plan-why" aria-label="What the work is like">{pick.reasons.filter((r) => r.about === "work").map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}
       <h3>Then</h3>
       <ol className="plan-steps">{pick.guide.filter((g) => !pick.leads.length || !LISTED.has(g.title)).map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em>{steps(g.detail)}</li>)}</ol>

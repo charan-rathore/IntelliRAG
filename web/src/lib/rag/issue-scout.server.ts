@@ -78,13 +78,14 @@ export async function handleIssuesRequest(
     );
   }
   const user = params.get("user")?.slice(0, 40) || null;
+  const likes = params.get("likes")?.trim().slice(0, 80) || null;
   const limit = Math.max(1, Math.min(10, Number(params.get("limit")) || 5));
   const first = params.get("first") === "1", target = parseRepoInput(repo);
-  const key = target && !user ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
+  const key = target && !user && !likes ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
   const was = key ? kept.get(key) : undefined;
   if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: none });
   try {
-    const result = await scoutRepository({ repo, user, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf });
+    const result = await scoutRepository({ repo, user, likes, first, limit, token: env.GITHUB_TOKEN?.trim() || undefined, env, shelf });
     if (key) { kept.delete(key); kept.set(key, { at: Date.now(), result }); for (const old of kept.keys()) { if (kept.size <= KEEP) break; kept.delete(old); } }
     return Response.json(result, { headers: none });
   } catch (error) {
