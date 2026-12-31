@@ -394,7 +394,21 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       });
     }
   }
+  var AT_ONCE = 24;
+  var going = 0;
+  var line = [];
   async function askGithub(path, token, waitMs) {
+    if (going >= AT_ONCE) await new Promise((go) => line.push(go));
+    else going++;
+    try {
+      return await askNow(path, token, waitMs);
+    } finally {
+      const next = line.shift();
+      if (next) next();
+      else going--;
+    }
+  }
+  async function askNow(path, token, waitMs) {
     const headers = {
       Accept: "application/vnd.github+json",
       "User-Agent": "IntelliRAG"
@@ -402,7 +416,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
     if (res.status === 401 && token) {
-      return askGithub(path, void 0, waitMs);
+      return askNow(path, void 0, waitMs);
     }
     if (!res.ok) {
       throw new GithubApiError(res.status, path);
@@ -1132,7 +1146,7 @@ ${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")
     const text = m?.[1]?.trim();
     return text ? text : null;
   }
-  var stripRunner = (line) => line.trim().replace(/^E\s{2,}/, "");
+  var stripRunner = (line2) => line2.trim().replace(/^E\s{2,}/, "");
   var ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\s]/;
   function isProgramOutput(block) {
     return /^(?:\w+\s+)?Traceback \(most recent call last\)/m.test(block) || // IPython puts the error's name first
@@ -1166,8 +1180,8 @@ ${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")
     const words = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
     const told = !steps.length && !stepsText?.includes("```") && words.length >= 20 && !/^_?no response_?$/i.test(words) ? words : null;
     const errorLines = /* @__PURE__ */ new Set();
-    for (const line of body.split("\n")) {
-      const t = stripRunner(line);
+    for (const line2 of body.split("\n")) {
+      const t = stripRunner(line2);
       if (ERROR_LINE.test(t) || /^Traceback \(most recent call last\)/.test(t) || /\bthread '.*' panicked at\b/.test(t)) {
         errorLines.add(t.slice(0, 300));
       }
@@ -1364,10 +1378,13 @@ ${issue2.body ?? ""}`;
       else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
       if (liked.length) {
         const named = new Set(contentTokens(`${issue2.title} ${issue2.labels.join(" ")}`)), spoken = new Set(contentTokens((issue2.body ?? "").slice(0, 4e3)));
+        if (!/\b(?:types|typing|typed)\b|\btype[- ](?:hint|annotation|check|stub)|mypy|pyright/i.test(`${issue2.title} ${issue2.labels.join(" ")}`)) {
+          named.delete("type");
+        }
         const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
         score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
         const own2 = (w) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
-        if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `“${own2(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+        if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${(strong.length ? strong : weak).slice(0, 3).map((w) => `“${own2(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
       }
       if (profile) {
         score += 1.5 * languageFit;
@@ -1525,12 +1542,12 @@ ${(issue2.body ?? "").replace(TICKED, "")}`;
       if (hit && !isTestPath(hit)) add({ path: hit, why: `the issue names it (\`${m[1]}\`)`, strength: "named" });
     }
     const spoken = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Map();
-    for (const line of text.split("\n")) for (const m of line.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
+    for (const line2 of text.split("\n")) for (const m of line2.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
       const parts = m[1].split(".");
       for (let take = parts.length; take >= 2; take -= 1) {
         const hit = moduleFile(parts.slice(0, take).join("/"), files);
         if (!hit) continue;
-        const into = /^\W*(?:from|import)\s/.test(line) || hit.endsWith("__init__.py") ? used : spoken;
+        const into = /^\W*(?:from|import)\s/.test(line2) || hit.endsWith("__init__.py") ? used : spoken;
         if (!into.has(hit)) into.set(hit, m[1]);
         break;
       }
@@ -2203,7 +2220,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
   var kept = async () => await chrome.storage.local.get(["github", "jev", "jevUrl"]);
   var jevOf = (k) => k.jev || k.jevUrl ? { key: k.jev || void 0, url: k.jevUrl || void 0 } : null;
   var cap = (t) => t[0].toUpperCase() + t.slice(1);
-  var gh = (repo, path, line, at = "HEAD") => `https://github.com/${repo}/blob/${at}/${path.split("/").map(encodeURIComponent).join("/")}${line ? `#L${line}` : ""}`;
+  var gh = (repo, path, line2, at = "HEAD") => `https://github.com/${repo}/blob/${at}/${path.split("/").map(encodeURIComponent).join("/")}${line2 ? `#L${line2}` : ""}`;
   var shelf = /* @__PURE__ */ new Map();
   async function scout(repo, k) {
     const res = await fetch(`${SITE}/api/issues?${new URLSearchParams({ repo, limit: "1" })}`, { signal: AbortSignal.timeout(45e3) }).catch(() => null);
@@ -2235,7 +2252,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const files = [...said].filter(([path]) => path.startsWith(`/repos/${repo}/pulls/${number}/files`)).flatMap(([, r2]) => r2);
     const near = await fetch(`${SITE}/api/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: p.head, asked: p.asked, touched: p.touched.slice(0, 300) }), signal: AbortSignal.timeout(45e3) }).then(async (r2) => r2.ok ? await r2.json() : null).catch(() => null);
     const r = { ...p, around: near }, left = near?.left ?? [], twins = near?.twins ?? [], sure = certain(files), tried = (p.earlier ?? []).filter((e) => e.state !== "merged"), done = (p.earlier ?? []).filter((e) => e.state === "merged");
-    const at = (path, line) => gh(repo, path, line, p.head);
+    const at = (path, line2) => gh(repo, path, line2, p.head);
     const missed = [
       ...left.flatMap((l) => l.places.slice(0, 2).map((x) => ({ text: `${x.path}:${x.line} still calls ${l.name}(), which ${l.how === "gone" ? "is gone" : `now takes ${l.now.slice(l.name.length)}`}`, href: at(x.path, x.line) }))),
       ...twins.map((t) => ({ text: `${t.path} adds ${t.name}(), and ${t.place.path}:${t.place.line} already has one`, href: at(t.place.path, t.place.line) }))

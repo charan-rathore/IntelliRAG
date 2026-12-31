@@ -52,7 +52,8 @@ const shelf: Shelf = new Map(), libraries = new Map<string, { at: number; lib: P
 function library(repo: string): Promise<Library> {
   const key = repo.toLowerCase(), was = libraries.get(key);
   if (was && Date.now() - was.at < 10 * 60_000) return was.lib;
-  const lib = readRepo(repo); libraries.delete(key); libraries.set(key, { at: Date.now(), lib });
+  // Public first, since the token could open more.
+  const lib = publicOnly(repo).then(() => readRepo(repo, undefined, token())); libraries.delete(key); libraries.set(key, { at: Date.now(), lib });
   lib.catch(() => { if (libraries.get(key)?.lib === lib) libraries.delete(key); });
   for (const old of libraries.keys()) { if (libraries.size <= 6) break; libraries.delete(old); }
   return lib;
@@ -73,7 +74,7 @@ async function run(name: unknown, a: Record<string, unknown>, request: Request):
     const lib = await library(repo), r = askRepo(lib, q), at = r.path ? `https://github.com/${repo}/blob/HEAD/${r.path.split("/").map(encodeURIComponent).join("/")}?plain=1#L${r.lines[0] ?? 1}` : r.link?.url;
     const quote = r.quotes.map((x) => `> ${x.text.replace(/\n/g, "\n> ")}`).join("\n");
     return {
-      text: r.outcome === "refused" ? `${repo}'s docs don't answer that${lib.left ? ` (${lib.docs.length} of ${lib.docs.length + lib.left} pages were read)` : ""}. Say so, rather than guessing.${at ? ` This may help: ${at}` : ""}`
+      text: r.outcome === "refused" ? `${repo}'s docs don't answer that${lib.limited ? " (GitHub wouldn't list its files just now, so only the usual ones were read)" : lib.left ? ` (${lib.docs.length} of ${lib.docs.length + lib.left} pages were read)` : ""}. Say so, rather than guessing.${at ? ` This may help: ${at}` : ""}`
         : [r.outcome === "close" ? "The docs don't answer this directly. The closest line they have:" : "", quote, r.example ? `\`\`\`\n${r.example.code}\n\`\`\`` : "", at ? `From ${r.path ?? "GitHub"}: ${at}` : "", r.note ?? "", r.matched ? "Found by matching words, so check that it fits." : ""].filter(Boolean).join("\n\n"),
       data: { repo, outcome: r.outcome, quotes: r.quotes.map((x) => x.text), path: r.path, lines: r.lines, url: at ?? null },
     };
@@ -92,7 +93,7 @@ async function run(name: unknown, a: Record<string, unknown>, request: Request):
     const repo = project(); await publicOnly(repo);
     const q = await readQueue(repo, (p) => githubApi(p, token())), of = (p: Pile) => q.rows.filter((r) => r.pile === p), yours = q.rows.filter((r) => YOURS.includes(r.pile)).length;
     return {
-      text: [`${repo} has ${q.total} open pull requests. ${yours} wait on a maintainer. The rest wait on their author or haven't moved.`, ...YOURS.filter((p) => of(p).length).map((p) => `${PILES[p]} (${of(p).length})\n${of(p).slice(0, 10).map((r) => `  - #${r.number} ${r.title}. ${r.why} ${r.url}`).join("\n")}${of(p).length > 10 ? `\n  and ${of(p).length - 10} more` : ""}`), `The whole list: https://tryintellirag.vercel.app/review?project=${repo}`].join("\n\n"),
+      text: [`${repo} has ${q.total} open pull requests. ${yours} ${yours === 1 ? "waits" : "wait"} on a maintainer. The rest wait on their author or haven't moved.`, ...YOURS.filter((p) => of(p).length).map((p) => `${PILES[p]} (${of(p).length})\n${of(p).slice(0, 10).map((r) => `  - #${r.number} ${r.title}. ${r.why} ${r.url}`).join("\n")}${of(p).length > 10 ? `\n  and ${of(p).length - 10} more` : ""}`), `The whole list: https://tryintellirag.vercel.app/review?project=${repo}`].join("\n\n"),
       data: { repo, total: q.total, yours, rows: q.rows.filter((r) => YOURS.includes(r.pile)).slice(0, 100) },
     };
   }

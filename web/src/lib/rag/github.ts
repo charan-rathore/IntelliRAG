@@ -202,7 +202,14 @@ export async function githubApi<T>(path: string, token?: string, waitMs = 8_000)
   }
 }
 
+/** GitHub turns everybody away for a minute when one address asks too much at once, so the rest wait their turn. */
+const AT_ONCE = 24; let going = 0; const line: Array<() => void> = [];
 async function askGithub<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
+  if (going >= AT_ONCE) await new Promise<void>((go) => line.push(go)); else going++;
+  // Whoever is done hands its place on, so the count only drops when nobody waits.
+  try { return await askNow<T>(path, token, waitMs); } finally { const next = line.shift(); if (next) next(); else going--; }
+}
+async function askNow<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG",
@@ -210,7 +217,7 @@ async function askGithub<T>(path: string, token: string | undefined, waitMs: num
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
-    return askGithub<T>(path, undefined, waitMs);
+    return askNow<T>(path, undefined, waitMs);
   }
   if (!res.ok) {
     throw new GithubApiError(res.status, path);

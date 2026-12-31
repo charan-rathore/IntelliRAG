@@ -365,10 +365,10 @@ function extractHeader(text) {
   const header = [];
   let i = 0;
   for (; i < lines.length; i += 1) {
-    const line = lines[i] ?? "";
-    const trimmed = line.trim();
+    const line2 = lines[i] ?? "";
+    const trimmed = line2.trim();
     if (/^(import|from|package|using|#include|export \* from|export \{)/.test(trimmed) || /^\/\/|^#\s|^\/\*/.test(trimmed) || trimmed === "") {
-      header.push(line);
+      header.push(line2);
       continue;
     }
     break;
@@ -391,11 +391,11 @@ function splitCodeUnits(body, language, targetChars) {
     bufChars = 0;
     hasContent = false;
   };
-  for (const line of lines) {
-    if (re.test(line) && hasContent) flush();
-    bufChars += line.length + (buf.length ? 1 : 0);
-    hasContent ||= line.trim().length > 0;
-    buf.push(line);
+  for (const line2 of lines) {
+    if (re.test(line2) && hasContent) flush();
+    bufChars += line2.length + (buf.length ? 1 : 0);
+    hasContent ||= line2.trim().length > 0;
+    buf.push(line2);
     if (bufChars > targetChars * 1.6) {
       const joined = buf.join("\n");
       const parts = recursiveSplit(joined, ["\n\n", "\n"], targetChars);
@@ -452,24 +452,24 @@ function chunkProse(body, chunkSize, overlap2, extra) {
     }
   }
   for (let i = 0; i < lines.length - 2; i += 1) {
-    const line = lines[i] ?? "";
-    const indentWidth = line.charCodeAt(0) === 32 ? /^ */.exec(line)[0].length : 0;
-    if (fenceRun === null && indentWidth < line.length) {
+    const line2 = lines[i] ?? "";
+    const indentWidth = line2.charCodeAt(0) === 32 ? /^ */.exec(line2)[0].length : 0;
+    if (fenceRun === null && indentWidth < line2.length) {
       while (listIndents.length && indentWidth < listIndents[listIndents.length - 1]) listIndents.pop();
-      const fc = line.charAt(indentWidth);
+      const fc = line2.charAt(indentWidth);
       if (fc === "-" || fc === "*" || fc === "+" || fc >= "0" && fc <= "9") {
-        const listMarker = /^( *)([-*+]|\d{1,9}[.)])( {1,4}|\t)/.exec(line);
+        const listMarker = /^( *)([-*+]|\d{1,9}[.)])( {1,4}|\t)/.exec(line2);
         if (listMarker) {
           const padding = listMarker[3] === "	" ? 4 : listMarker[3].length;
           listIndents.push(indentWidth + listMarker[2].length + padding);
         }
       }
     }
-    const firstNonWs = line.charAt(indentWidth);
-    const fenceMatch = firstNonWs === "`" || firstNonWs === "~" ? /^(`{3,}|~{3,})/.exec(line.trim()) : null;
+    const firstNonWs = line2.charAt(indentWidth);
+    const fenceMatch = firstNonWs === "`" || firstNonWs === "~" ? /^(`{3,}|~{3,})/.exec(line2.trim()) : null;
     if (fenceMatch) {
       const run2 = fenceMatch[1];
-      const rest = line.trim().slice(run2.length);
+      const rest = line2.trim().slice(run2.length);
       if (fenceRun === null) {
         if (run2[0] !== "`" || !rest.includes(run2)) {
           fenceRun = run2;
@@ -481,10 +481,10 @@ function chunkProse(body, chunkSize, overlap2, extra) {
       }
     }
     if (fenceRun !== null) continue;
-    const header = line;
+    const header = line2;
     const separator = lines[i + 1] ?? "";
     const activeListIndent = listIndents[listIndents.length - 1];
-    if (/^\t/.test(line) || indentWidth >= 4 && (activeListIndent === void 0 || indentWidth > activeListIndent)) continue;
+    if (/^\t/.test(line2) || indentWidth >= 4 && (activeListIndent === void 0 || indentWidth > activeListIndent)) continue;
     if (!header.includes("|") || !separatorRow.test(separator.trim())) continue;
     const tableHeader = `${header}
 ${separator}`;
@@ -512,7 +512,7 @@ ${separator}`;
     i = row - 1;
   }
   const longRows = [...tableHeadersByRow.keys()].filter((row) => row.length > targetChars);
-  const rowMatchesFragment = (row, line) => line.length >= 20 ? row.includes(line) : line.length >= 6 && (row.includes(` ${line} `) || row.startsWith(`${line} `) || row.endsWith(` ${line}`));
+  const rowMatchesFragment = (row, line2) => line2.length >= 20 ? row.includes(line2) : line2.length >= 6 && (row.includes(` ${line2} `) || row.startsWith(`${line2} `) || row.endsWith(` ${line2}`));
   const standaloneLines = new Set(body.split("\n"));
   const raw = recursiveSplit(body, SEPARATORS, targetChars);
   const merged = [];
@@ -527,17 +527,17 @@ ${separator}`;
   const sourceHeadings = [];
   let headingFence = null;
   let lineOffset = 0;
-  for (const line of lines) {
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  for (const line2 of lines) {
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line2);
     if (headingFence) {
       if (fence && fence[1][0] === headingFence[0] && fence[1].length >= headingFence.length && !fence[2].trim()) headingFence = null;
     } else if (fence && (fence[1][0] !== "`" || !fence[2].includes("`"))) {
       headingFence = fence[1];
     } else {
-      const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+      const heading = /^(#{1,4})\s+(.+)$/.exec(line2);
       if (heading) sourceHeadings.push({ offset: lineOffset, level: heading[1].length, title: heading[2].trim() });
     }
-    lineOffset += line.length + 1;
+    lineOffset += line2.length + 1;
   }
   const stack = [];
   let headingIndex = 0;
@@ -584,9 +584,9 @@ ${merged[i]}` : merged[i]).trim();
       const textStartAbs = pieceStart - (overlapText ? overlapText.length + 1 : 0);
       let cursor = 0;
       for (let li = 0; li < lines2.length; li += 1) {
-        const line = lines2[li];
-        const at = text.indexOf(line, cursor);
-        if (at !== -1) cursor = at + line.length;
+        const line2 = lines2[li];
+        const at = text.indexOf(line2, cursor);
+        if (at !== -1) cursor = at + line2.length;
         const absStart = textStartAbs + (at === -1 ? 0 : at);
         const idx = tableSpans.findIndex(([s, e]) => absStart >= s && absStart < e);
         lineSpanIdx[li] = idx === -1 ? null : idx;
@@ -594,14 +594,14 @@ ${merged[i]}` : merged[i]).trim();
     }
     const missingHeaders = Array.from(
       new Set(
-        lines2.map((line, li) => {
-          const rowKey = line.charCodeAt(0) <= 32 && line.length ? line.trimStart() : line;
+        lines2.map((line2, li) => {
+          const rowKey = line2.charCodeAt(0) <= 32 && line2.length ? line2.trimStart() : line2;
           const exact = tableHeadersByRow.get(rowKey);
           if (exact !== void 0) return exact;
           const spanIdx = lineSpanIdx ? lineSpanIdx[li] : null;
-          if (standaloneLines.has(line) && spanIdx === null) return void 0;
+          if (standaloneLines.has(line2) && spanIdx === null) return void 0;
           const candidates = spanIdx === null ? longRows : longRows.filter((row) => rowSpanIdx.get(row) === spanIdx);
-          return candidates.find((row) => rowMatchesFragment(row, line)) ? tableHeadersByRow.get(candidates.find((row) => rowMatchesFragment(row, line))) ?? void 0 : void 0;
+          return candidates.find((row) => rowMatchesFragment(row, line2)) ? tableHeadersByRow.get(candidates.find((row) => rowMatchesFragment(row, line2))) ?? void 0 : void 0;
         }).filter((header) => Boolean(header && !text.includes(header)))
       )
     );
@@ -655,19 +655,19 @@ function sectionsOf(body, chunkSize) {
   const parts = [{ level: 0, title: "", path: "", lines: [] }];
   const stack = [];
   let fence = null;
-  for (const line of body.split("\n")) {
-    const run2 = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+  for (const line2 of body.split("\n")) {
+    const run2 = /^ {0,3}(`{3,}|~{3,})/.exec(line2)?.[1];
     if (run2) {
       if (!fence) fence = run2;
-      else if (run2[0] === fence[0] && run2.length >= fence.length && line.trim() === run2) fence = null;
+      else if (run2[0] === fence[0] && run2.length >= fence.length && line2.trim() === run2) fence = null;
     }
-    const h = fence || run2 ? null : /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+    const h = fence || run2 ? null : /^ {0,3}(#{1,6})\s+(.+?)\s*#*$/.exec(line2);
     if (h) {
       const level = h[1].length;
       while (stack.length && stack.at(-1).level >= level) stack.pop();
       stack.push({ level, title: h[2].trim() });
-      parts.push({ level, title: h[2].trim(), path: stack.map((x) => x.title).join(" > "), lines: [line] });
-    } else parts.at(-1).lines.push(line);
+      parts.push({ level, title: h[2].trim(), path: stack.map((x) => x.title).join(" > "), lines: [line2] });
+    } else parts.at(-1).lines.push(line2);
   }
   if (parts.length < 13) return null;
   const out = [];
@@ -3438,9 +3438,9 @@ var RepoReader = class {
     for (const m of text.matchAll(this.find)) {
       const n = this.by.get(`${family}:${m[1]}`);
       if (!n) continue;
-      const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line = text.slice(from, end < 0 ? void 0 : end);
-      if (COMMENT.test(line)) continue;
-      const place2 = { path, line: lineOf(text, m.index), text: line.trim().slice(0, 160) }, def = HEAD[family].exec(line), add = (to, v) => {
+      const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line2 = text.slice(from, end < 0 ? void 0 : end);
+      if (COMMENT.test(line2)) continue;
+      const place2 = { path, line: lineOf(text, m.index), text: line2.trim().slice(0, 160) }, def = HEAD[family].exec(line2), add = (to, v) => {
         const have = to.get(n);
         if (have) have.push(v);
         else to.set(n, [v]);
@@ -3678,7 +3678,21 @@ async function githubApi(path, token, waitMs = 8e3) {
     });
   }
 }
+var AT_ONCE = 24;
+var going = 0;
+var line = [];
 async function askGithub(path, token, waitMs) {
+  if (going >= AT_ONCE) await new Promise((go) => line.push(go));
+  else going++;
+  try {
+    return await askNow(path, token, waitMs);
+  } finally {
+    const next = line.shift();
+    if (next) next();
+    else going--;
+  }
+}
+async function askNow(path, token, waitMs) {
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG"
@@ -3686,7 +3700,7 @@ async function askGithub(path, token, waitMs) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
-    return askGithub(path, void 0, waitMs);
+    return askNow(path, void 0, waitMs);
   }
   if (!res.ok) {
     throw new GithubApiError(res.status, path);
@@ -4130,7 +4144,7 @@ function section(body, names) {
   const text = m?.[1]?.trim();
   return text ? text : null;
 }
-var stripRunner = (line) => line.trim().replace(/^E\s{2,}/, "");
+var stripRunner = (line2) => line2.trim().replace(/^E\s{2,}/, "");
 var ERROR_LINE = /^(?:[\w.]*(?:Error|Exception|Panic)|panic|fatal|FAILED)\b[:\s]/;
 function isProgramOutput(block) {
   return /^(?:\w+\s+)?Traceback \(most recent call last\)/m.test(block) || // IPython puts the error's name first
@@ -4164,8 +4178,8 @@ function extractRepro(rawBody) {
   const words3 = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
   const told = !steps.length && !stepsText?.includes("```") && words3.length >= 20 && !/^_?no response_?$/i.test(words3) ? words3 : null;
   const errorLines = /* @__PURE__ */ new Set();
-  for (const line of body.split("\n")) {
-    const t = stripRunner(line);
+  for (const line2 of body.split("\n")) {
+    const t = stripRunner(line2);
     if (ERROR_LINE.test(t) || /^Traceback \(most recent call last\)/.test(t) || /\bthread '.*' panicked at\b/.test(t)) {
       errorLines.add(t.slice(0, 300));
     }
@@ -4362,10 +4376,13 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
     else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
     if (liked.length) {
       const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4e3)));
+      if (!/\b(?:types|typing|typed)\b|\btype[- ](?:hint|annotation|check|stub)|mypy|pyright/i.test(`${issue.title} ${issue.labels.join(" ")}`)) {
+        named.delete("type");
+      }
       const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
       score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
       const own2 = (w) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
-      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${[...strong, ...weak].slice(0, 3).map((w) => `\u201C${own2(w)}\u201D`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${(strong.length ? strong : weak).slice(0, 3).map((w) => `\u201C${own2(w)}\u201D`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
     }
     if (profile) {
       score += 1.5 * languageFit;
@@ -4523,12 +4540,12 @@ ${(issue.body ?? "").replace(TICKED, "")}`;
     if (hit && !isTestPath(hit)) add({ path: hit, why: `the issue names it (\`${m[1]}\`)`, strength: "named" });
   }
   const spoken = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Map();
-  for (const line of text.split("\n")) for (const m of line.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
+  for (const line2 of text.split("\n")) for (const m of line2.matchAll(/(?<![\w/@.-])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){1,7})(?![\w/-])/g)) {
     const parts = m[1].split(".");
     for (let take = parts.length; take >= 2; take -= 1) {
       const hit = moduleFile(parts.slice(0, take).join("/"), files);
       if (!hit) continue;
-      const into = /^\W*(?:from|import)\s/.test(line) || hit.endsWith("__init__.py") ? used : spoken;
+      const into = /^\W*(?:from|import)\s/.test(line2) || hit.endsWith("__init__.py") ? used : spoken;
       if (!into.has(hit)) into.set(hit, m[1]);
       break;
     }
@@ -5757,11 +5774,11 @@ async function handle(msg) {
 }
 var chain = Promise.resolve();
 var rl = createInterface({ input: process.stdin });
-rl.on("line", (line) => {
-  if (!line.trim()) return;
+rl.on("line", (line2) => {
+  if (!line2.trim()) return;
   let msg;
   try {
-    msg = JSON.parse(line);
+    msg = JSON.parse(line2);
   } catch {
     return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   }

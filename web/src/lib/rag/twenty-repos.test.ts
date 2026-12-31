@@ -53,3 +53,17 @@ it("a library kept in the repo isn't where the bug is", () => {
   assert.equal(isCodePath("smoke-test/web/src/main/resources/static/js/jquery-1.7.2.js"), false);
   assert.equal(isCodePath("core/src/main/java/a/B.java"), true);
 });
+
+it("only says what somebody asked for is in the title when it is", async () => {
+  const { rankIssues } = await import("./issue-scout.ts");
+  const issue = (title: string, labels: string[] = [], body = "") => ({ number: 1, title, body, url: "u", labels, comments: 0, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-10T00:00:00Z", assignees: [], author: "a" });
+  const said = (i: ReturnType<typeof issue>, likes: string) => rankIssues([i], null, {}, undefined, false, likes)[0]!.reasons.filter((r) => r.about === "fit").map((r) => r.text).join(" ");
+  assert.equal(said(issue('ArrowKeyError "A type extension with name pandas.period already defined"', ["Bug"]), "typing"), "");
+  assert.match(said(issue("Series.map has the wrong type hint"), "typing"), /“typing”, and its title/);
+  const both = said(issue("Wrong docs for clip", [], "I was testing it"), "docs, testing"); assert.match(both, /“docs”, and its title/); assert.doesNotMatch(both, /“testing”/);
+});
+it("asks GitHub a few things at a time, and every one gets its turn", async () => {
+  const { githubApi } = await import("./github.ts"), real = globalThis.fetch; let now = 0, most = 0;
+  globalThis.fetch = (async () => { most = Math.max(most, ++now); await new Promise((r) => setTimeout(r, 2)); now--; return now % 3 ? Response.json(1) : new Response("", { status: 404 }); }) as typeof fetch;
+  try { const all = await Promise.allSettled(Array.from({ length: 90 }, (_, i) => githubApi(`/x/${i}`))); assert.equal(all.length, 90); assert.ok(most <= 24, String(most)); await githubApi("/last").catch(() => 0); } finally { globalThis.fetch = real; }
+});

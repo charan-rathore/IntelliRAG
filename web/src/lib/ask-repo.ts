@@ -45,7 +45,7 @@ const LIST_MS = 4_500;
 export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] { return docsOf(files).now; }
 function docsOf(files: Array<{ path: string; size?: number }>): { now: string[]; older: Older[] } {
   const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && !LOCALE.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
-  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
+  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)(?:contributing|submitting[-_]?patches)(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
   return { now: now.sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || a.localeCompare(b)), older };
 }
 
@@ -140,11 +140,11 @@ async function listElsewhere(repo: string): Promise<Listing | null> {
   return null;
 }
 
-export async function readRepo(repo: string, onRead?: (files: string[], got?: string) => void): Promise<Library> {
+export async function readRepo(repo: string, onRead?: (files: string[], got?: string) => void, /** Only our own server has one, for the list of files. */ token?: string): Promise<Library> {
   let status = 0, slow = false;
   const list = (ref: string, deep: boolean, most = 60_000) => {
     const url = `https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`;
-    return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(most) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch((e: unknown) => { slow ||= most < 60_000 && e instanceof Error && e.name === "TimeoutError"; return null; }));
+    return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(most), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch((e: unknown) => { slow ||= most < 60_000 && e instanceof Error && e.name === "TimeoutError"; return null; }));
   };
   // Linux is a list of 90,000 files and 21 MB. Nobody waits for that to read a page of docs, so then only the folders that hold docs are listed.
   const own = await list("HEAD", true, LIST_MS), top = own ?? (slow ? { tree: [], truncated: true } : status === 403 || status === 429 ? await listElsewhere(repo) : null), listed = top && (await wholeTree(top, repo, list, slow));
