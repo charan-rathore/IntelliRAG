@@ -40,18 +40,21 @@ function Group({ pile, rows, q }: { pile: Pile; rows: Waiting[]; q: Queue }) {
     <section className="tn qu" id={`q-${pile}`}>
       <h3><i data-p={pile} aria-hidden="true" /><b>{NAMES[pile][0]}<small>{NAMES[pile][1]}</small></b><span>{rows.length}</span></h3>
       <div>
-        <ul>{(all ? rows : rows.slice(0, FEW)).map((r) => <Line key={r.number} r={r} q={q} />)}</ul>
+        <ul>{(all ? rows : rows.slice(0, FEW)).map((r, i) => <Line key={r.number} r={r} q={q} race={pile === "same" ? raceOf(q, r) : 0} first={raceOf(q, rows[i - 1]) !== raceOf(q, r)} />)}</ul>
         {!all && rows.length > FEW && <button type="button" className="found-more" onClick={() => setAll(true)}>Show {rows.length - FEW} more</button>}
       </div>
     </section>
   );
 }
 
-function Line({ r, q }: { r: Waiting; q: Queue }) {
+const raceOf = (q: Queue, r?: Waiting) => (r && q.same.find((s) => s.numbers.includes(r.number))?.issue) || 0;
+
+function Line({ r, q, race, first }: { r: Waiting; q: Queue; race: number; first: boolean }) {
   const [copied, setCopied] = useState(false), note = noteFor(r, q);
   const copy = async () => { try { await navigator.clipboard.writeText(note!); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   return (
-    <li>
+    <li data-race={race && !first ? "" : undefined}>
+      {race > 0 && first && <p className="qu-race">Fixing <a href={`https://github.com/${q.repo}/issues/${race}`} target="_blank" rel="noreferrer">#{race}</a></p>}
       <div><a href={r.url} target="_blank" rel="noreferrer"><strong>{r.title}</strong></a><p>#{r.number} by {r.author}. {r.why}</p></div>
       <div className="qu-do"><a className="pg-line" href={`/review?pr=${q.repo}/pull/${r.number}`}>Check it</a>{note && <button type="button" className="pg-line" onClick={() => void copy()}>{copied ? "Copied" : "Copy a kind note"}</button>}</div>
     </li>
