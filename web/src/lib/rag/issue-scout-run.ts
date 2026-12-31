@@ -469,16 +469,23 @@ export async function scoutRepository(input: {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
-  // The closed pull requests read above only go back a few weeks in a busy project, so the picks get a search of their own.
-  // Six is as many as one search takes. Without an answer the picks stand as they are.
+  // The pull requests read above are the newest hundred, open or closed. In a busy project an older one already fixes the issue,
+  // so the picks get a search of their own. Six is as many as one search takes. Without an answer the picks stand as they are.
   const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
   if (chosen.length) {
-    const older = await githubApi<{ items?: Parameters<typeof triedOn>[0] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
-    if (older?.size) {
-      for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
-      // The same picks in the same order, now saying it.
+    type Found = Parameters<typeof triedOn>[0][number] & { number: number; html_url: string; title: string; body: string | null; state?: string };
+    const items = await githubApi<{ items?: Found[] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr -is:merged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => found.items ?? [], () => []);
+    const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
+    let taken = false;
+    for (const i of chosen) {
+      i.tried = older.get(i.number) ?? i.tried;
+      const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
+      if (prs[0]) { i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length }; taken = true; }
+    }
+    if (older.size || taken) {
       const again = rank();
-      ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+      // Somebody is on one of them: the next free issue takes its place. Otherwise the same picks in the same order, now saying it.
+      ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
     }
   }
 

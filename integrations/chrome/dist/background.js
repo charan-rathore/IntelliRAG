@@ -2273,11 +2273,20 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     }
     const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
     if (chosen.length) {
-      const older = await githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
-      if (older?.size) {
-        for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
+      const items = await githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr -is:merged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => found.items ?? [], () => []);
+      const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
+      let taken = false;
+      for (const i of chosen) {
+        i.tried = older.get(i.number) ?? i.tried;
+        const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
+        if (prs[0]) {
+          i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length };
+          taken = true;
+        }
+      }
+      if (older.size || taken) {
         const again = rank();
-        ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+        ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
       }
     }
     const fits = /* @__PURE__ */ new Map();
