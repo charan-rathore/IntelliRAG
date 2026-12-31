@@ -3171,6 +3171,13 @@ function run(corpus, query, topK) {
     experience: experienceOf(corpus)
   });
 }
+var TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|e2e_test|testdata|fixtures)\/|(?:^|\/)test_[^/]*$|(?:[._-](?:test|spec)|_tests?)\.\w+$/i;
+var withoutTests = /* @__PURE__ */ new WeakMap();
+function codeOf(c) {
+  let v = withoutTests.get(c);
+  if (!v) withoutTests.set(c, v = { ...c, rows: c.rows.filter((r) => !TEST.test(r.chunk.filepath ?? r.title)) });
+  return v;
+}
 var toPassage = (c) => ({
   ref: c.chunkId,
   file: c.filepath ?? c.slug,
@@ -3191,7 +3198,9 @@ function ask(corpus, question, sessionId) {
   const history = sessionOf(sessionId);
   const plan = history.length ? planTurn(question, history, idfOf2(corpus)) : null;
   const searched = plan?.usedContext ? plan.resolved : question;
-  const r = run(corpus, searched, 5);
+  const read2 = /\b(?:tests?|tested|testing|specs?)\b/i.test(question) ? corpus : codeOf(corpus);
+  const alone = run(read2, searched, 5), enough = alone.evidence !== "insufficient" && alone.chunks.length > 0;
+  const r = enough || read2.rows.length === corpus.rows.length ? alone : run(corpus, searched, 5);
   let passages = r.chunks.map(toPassage);
   let refused = r.evidence === "insufficient" || passages.length === 0;
   let reason = refused ? r.absentTerms.length ? `${r.evidenceNote} If the source may use another word, ask with that one.` : "Nothing in this corpus passed the support gate for this question." : r.evidenceNote || "Supported passages, strongest first.";
@@ -3341,10 +3350,10 @@ var HEAD = {
   go: /^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\s*\(/,
   rs: /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:(?:async|unsafe|const|extern "C")\s+)*fn\s+(\w+)\s*(?:<[^(]*>)?\s*\(/
 };
-var TEST = /(?:^|\/)(?:tests?|testing|__tests__|spec|e2e|fixtures?|testdata)\/|(?:^|\/)(?:test_|conftest)|[._-](?:test|spec)\.|_test\.\w+$/i;
+var TEST2 = /(?:^|\/)(?:tests?|testing|__tests__|spec|e2e|fixtures?|testdata)\/|(?:^|\/)(?:test_|conftest)|[._-](?:test|spec)\.|_test\.\w+$/i;
 var ASIDE = /(?:^|\/)(?:examples?|samples?|vendor|third_party|node_modules|dist|build|benchmarks?|scripts|docs?|_vendor|gen|generated)\/|zz_generated|_pb2|\.pb\./i;
 var isAside = (path) => ASIDE.test(path);
-var isTest = (path) => TEST.test(path);
+var isTest = (path) => TEST2.test(path);
 var shaped = (n) => n.length > 5 && !/^__/.test(n) && (/[a-z\d]_[a-z\d]/i.test(n) || /[a-z][A-Z]/.test(n));
 function params(text) {
   const out = [];
@@ -3398,7 +3407,7 @@ function asked(files) {
   const before = /* @__PURE__ */ new Map(), after = /* @__PURE__ */ new Map(), key = (d) => `${d.family}:${d.name}`, twice = /* @__PURE__ */ new Set();
   for (const f of files) {
     const family = familyOf(f.filename);
-    if (!family || !f.patch || TEST.test(f.filename) || ASIDE.test(f.filename)) continue;
+    if (!family || !f.patch || TEST2.test(f.filename) || ASIDE.test(f.filename)) continue;
     for (const hunk of f.patch.split(/^@@.*$/m).slice(1)) {
       const lines = hunk.split("\n").slice(1).filter((l) => !l.startsWith("\\")).map((l) => ({ mark: l[0] === "+" || l[0] === "-" ? l[0] : " ", text: l.slice(1) }));
       for (const d of definitions(lines.filter((l) => l.mark !== "+"), family, f.filename)) {
@@ -3475,11 +3484,11 @@ var RepoReader = class {
     for (const n of this.by.values()) {
       const homes = this.homes.get(n) ?? [], away = (this.uses.get(n) ?? []).filter((p) => !this.mine.has(p.path) && !ASIDE.test(p.path));
       if (n.how === "added") {
-        const twin = homes.find((h) => h.top && !this.mine.has(h.path) && !TEST.test(h.path) && !ASIDE.test(h.path) && Boolean(n.takes && h.takes && alike(n.takes, h.takes)));
-        if (twin && !TEST.test(n.path)) twins.push({ ...n, place: { path: twin.path, line: twin.line, text: twin.text } });
+        const twin = homes.find((h) => h.top && !this.mine.has(h.path) && !TEST2.test(h.path) && !ASIDE.test(h.path) && Boolean(n.takes && h.takes && alike(n.takes, h.takes)));
+        if (twin && !TEST2.test(n.path)) twins.push({ ...n, place: { path: twin.path, line: twin.line, text: twin.text } });
       } else if (away.length && homes.length === (n.how === "gone" ? 0 : 1)) {
         for (const p of away) users.add(p.path);
-        left.push({ ...n, count: away.length, files: new Set(away.map((p) => p.path)).size, places: [...away].sort((a, b) => Number(TEST.test(a.path)) - Number(TEST.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line)).slice(0, 5) });
+        left.push({ ...n, count: away.length, files: new Set(away.map((p) => p.path)).size, places: [...away].sort((a, b) => Number(TEST2.test(a.path)) - Number(TEST2.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line)).slice(0, 5) });
       }
     }
     return { commit, files: this.paths.length, left: left.sort((a, b) => b.count - a.count), twins, map: this.paths.sort().map((p) => users.has(p) ? 2 : this.mine.has(p) ? 1 : 0) };

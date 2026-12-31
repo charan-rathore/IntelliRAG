@@ -90,6 +90,20 @@ function run(corpus: Corpus, query: string, topK: number) {
   });
 }
 
+/** Test files by the names projects give them: tests/, foo_test.go, test_foo.py, foo.spec.ts. */
+const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|e2e_test|testdata|fixtures)\/|(?:^|\/)test_[^/]*$|(?:[._-](?:test|spec)|_tests?)\.\w+$/i;
+const withoutTests = new WeakMap<Corpus, Corpus>();
+/**
+ * The corpus without its tests. A test repeats the words of a question about
+ * the code ("does it retry on a 410?") more often than the code that does it,
+ * so it wins on words while showing only what somebody expects to happen.
+ */
+function codeOf(c: Corpus): Corpus {
+  let v = withoutTests.get(c);
+  if (!v) withoutTests.set(c, (v = { ...c, rows: c.rows.filter((r) => !TEST.test(r.chunk.filepath ?? r.title)) }));
+  return v;
+}
+
 const toPassage = (c: { chunkId: string; filepath?: string | null; slug: string; heading: string | null; symbol?: string | null; score: number; text: string }): Passage => ({
   ref: c.chunkId, file: c.filepath ?? c.slug, heading: c.heading, symbol: c.symbol ?? null, score: Number(c.score.toFixed(3)), text: c.text,
 });
@@ -109,7 +123,9 @@ export function ask(corpus: Corpus, question: string, sessionId?: string): Answe
   const history = sessionOf(sessionId);
   const plan = history.length ? planTurn(question, history, idfOf(corpus)) : null;
   const searched = plan?.usedContext ? plan.resolved : question;
-  const r = run(corpus, searched, 5);
+  const read = /\b(?:tests?|tested|testing|specs?)\b/i.test(question) ? corpus : codeOf(corpus);
+  const alone = run(read, searched, 5), enough = alone.evidence !== "insufficient" && alone.chunks.length > 0;
+  const r = enough || read.rows.length === corpus.rows.length ? alone : run(corpus, searched, 5);
   let passages = r.chunks.map(toPassage);
   let refused = r.evidence === "insufficient" || passages.length === 0;
   let reason = refused ? (r.absentTerms.length ? `${r.evidenceNote} If the source may use another word, ask with that one.` : "Nothing in this corpus passed the support gate for this question.") : r.evidenceNote || "Supported passages, strongest first.";
