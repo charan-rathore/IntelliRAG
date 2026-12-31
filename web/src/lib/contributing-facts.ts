@@ -148,7 +148,7 @@ const labelNames = (m: RegExpExecArray | null) => (m?.[1] ?? "").split(/\s*(?:,|
 export function labelRule(gate: Gate | null): LabelRule {
   if (gate?.kind !== "step") return { closes: [], needs: [] };
   const text = gate.text.replace(/["'“”`]/g, ""), sentences = text.split(/(?<=\.)\s+/);
-  const unlinked = sentences.find((s) => CLOSES.test(s) && /\b(?:not|\w+n't|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+  const unlinked = sentences.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
   const closing = sentences.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
   return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs };
 }

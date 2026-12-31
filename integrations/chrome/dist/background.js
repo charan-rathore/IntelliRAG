@@ -767,7 +767,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   function labelRule(gate) {
     if (gate?.kind !== "step") return { closes: [], needs: [] };
     const text = gate.text.replace(/["'“”`]/g, ""), sentences2 = text.split(/(?<=\.)\s+/);
-    const unlinked = sentences2.find((s) => CLOSES.test(s) && /\b(?:not|\w+n't|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs2 = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+    const unlinked = sentences2.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs2 = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
     const closing = sentences2.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
     return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs: needs2 };
   }
