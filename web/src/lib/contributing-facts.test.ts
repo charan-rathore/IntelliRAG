@@ -97,11 +97,6 @@ describe("rules that get a pull request closed", () => {
     assert.match(gate("Other people's issues aren't open for PRs unless a maintainer has said so. PRs that link an issue you can't work on will be closed.")!.text, /^Other people's/);
   });
   it("knows being vouched for, and a label that means wait (Ghostty, Kyverno, TypeScript)", () => {
-    // inspect_ai: every issue there looked free, and a pull request for most of them would have been closed.
-    const linked = ruleIn("PRs that aren't linked to an accepted issue are closed automatically, with a comment explaining the available paths; if a linked issue is later accepted, reopen the PR and it will pass.");
-    assert.match(barredBy(linked, ["bug", "deferred"], ["bug", "deferred", "accepted"])!, /doesn't have the accepted label yet/);
-    assert.equal(barredBy(linked, ["bug", "accepted"], ["bug", "deferred", "accepted"]), undefined);
-    assert.equal(barredBy(ruleIn("Pull requests that are not linked to an existing issue will be closed."), ["bug"], ["bug", "existing"]), undefined);
     for (const t of ["If you aren't vouched, any pull requests you open will be\nautomatically closed.", "A PR that links an issue with a `triage` or `triage:*` label is closed automatically.", "Issues without assigned Milestones are not accepting PRs; these PRs will be automatically closed."]) assert.equal(gate(t)?.kind, "step", t);
   });
   it("reads the box you have to tick (pydantic)", () => {
@@ -148,6 +143,11 @@ describe("a rule about labels", () => {
     assert.equal(barredBy(rule, ["bug"], ["bug"]), undefined);
   });
   it("bars nothing when the rule isn't about a label", () => {
+    // inspect_ai: every issue there looked free, and a pull request for most of them would have been closed.
+    const linked = ruleIn("PRs that aren't linked to an accepted issue are closed automatically, with a comment explaining the available paths; if a linked issue is later accepted, reopen the PR and it will pass.");
+    assert.match(barredBy(linked, ["bug", "deferred"], ["bug", "deferred", "accepted"])!, /doesn't have the accepted label yet/);
+    assert.equal(barredBy(linked, ["bug", "accepted"], ["bug", "deferred", "accepted"]), undefined);
+    assert.equal(barredBy(ruleIn("Pull requests that are not linked to an existing issue will be closed."), ["bug"], ["bug", "existing"]), undefined);
     for (const t of ["If you aren't vouched, any pull requests you open will be automatically closed.", "Pull requests without a linked issue will be closed.", "PRs for issues without the right label will be closed."]) assert.equal(barredBy(ruleIn(t), ["bug"], ["bug", "right", "linked"]), undefined);
   });
 });
