@@ -2,12 +2,14 @@
  * The server's side of Issue Scout: the `/api/issues` route, the project's own
  * code, web search for error messages, and a short memory of recent answers.
  */
+import { calmPost } from "../calm";
 import { jevFrom, type Jev } from "../jev";
 import { GithubApiError } from "./github";
 import { leadsFromCode, type FileLead } from "./issue-scout";
 import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult, type Shelf } from "./issue-scout-run";
 import { repoDefinitions } from "./repo-definitions.server";
 import { callsPerRun, webSearch } from "../web-search";
+import { allowance } from "../web-search/allowance";
 import { errorSeenBefore } from "../web-search/objectives";
 
 export { guessTestCommand, parseRepoInput } from "./issue-scout-run";
@@ -17,13 +19,16 @@ const fromCode: ScoutHelp["fromCode"] = async (owner, repo, branch, asks) => {
   return code && asks.map((a) => leadsFromCode(a, a.named, code));
 };
 
+/** Searching the web costs money, and anybody can ask for any project. Past this, a day's answers come without it. */
+const maySearch = allowance({ perVisitorHour: Number.POSITIVE_INFINITY, perDay: 150 });
+
 export function scoutRepository(input: Parameters<typeof run>[0] & { env?: Record<string, string | undefined>; shelf?: Shelf }): Promise<ScoutResult> {
   const { env = process.env, shelf, ...rest } = input, web = webSearch(env), target = parseRepoInput(rest.repo);
   return run(rest, {
     fromCode,
     shelf,
     prepare: (owner, repo, branch) => void repoDefinitions(owner, repo, branch),
-    ...(web && target ? { search: { calls: callsPerRun(env), run: (error: string) => web.search(errorSeenBefore(`${target.owner}/${target.repo}`, error)) } } : {}),
+    ...(web && target ? { search: { calls: callsPerRun(env), run: (error: string) => !maySearch("") ? Promise.reject(new Error("That's all the web searches for today.")) : web.search(errorSeenBefore(`${target.owner}/${target.repo}`, error)) } } : {}),
   });
 }
 
@@ -73,7 +78,7 @@ export async function handleLeadsRequest(request: Request): Promise<Response> {
   const branch = typeof body.branch === "string" && body.branch.length < 200 ? body.branch : null;
   if (!target || !branch || !Array.isArray(body.asks) || body.asks.length > 10) return Response.json({ error: "Send a repo, a branch and up to ten issues." }, { status: 400, headers: none });
   const asks = (body.asks as Array<Partial<CodeAsk> | null>).map((a): CodeAsk => ({
-    title: String(a?.title ?? "").slice(0, 500), body: typeof a?.body === "string" ? a.body.slice(0, 60_000) : null,
+    title: String(a?.title ?? "").slice(0, 500), body: typeof a?.body === "string" ? calmPost(a.body.slice(0, 60_000)) : null,
     named: (Array.isArray(a?.named) ? a.named : []).slice(0, 10).map(asLead).filter((l): l is FileLead => !!l),
   }));
   return Response.json({ leads: await fromCode(target.owner, target.repo, branch, asks) }, { headers: none });

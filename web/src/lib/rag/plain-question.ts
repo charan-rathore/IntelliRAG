@@ -26,7 +26,7 @@ const FRONT: RegExp[] = [
   new RegExp(`^(?:does (?:anyone|anybody|someone) know|do you know|(?:i|we)(?: am|['\u2019]?m| was| were|['\u2019]?re)? (?:just )?(?:want(?:ed)? to know|would like to know|need to know|wondering|wonder|trying to (?:figure|find) out)|i['\u2019]?d like to know|any (?:idea|clue)s?)(?: about)?,?\\s+(?=${ASKS})`, "i"),
 ];
 // Thanks needs something before it ("..., thanks"): "How do I say thanks?" is about the word.
-const BACK = /(?:(?:\s*[,.!?;\n-]+\s*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
+export const BACK = /(?:(?:[ \t]*[,.!?;\n-][,.!?;\s-]*(?:many )?(?:thanks|thank you|thx|cheers|ty|please|pls|plz)|\s+(?<!say )(?:please|pls|plz)|\s+(?:thanks|thank you|thx)(?= in advance| a lot| so much))(?: (?:in advance|a lot|so much|very much|everyone|all))?)+[\s.!?]*$/i;
 /** Quotation marks or emphasis round the whole of it, not round one word in it. Read from each end: one pattern for both took minutes on a long line of asterisks. */
 const OPENS = /^["'\u201c\u201d\u2018\u2019*_`~]{1,3}/, CLOSES = /["'\u201c\u201d\u2018\u2019*_`~]{1,3}([?.!]*)$/;
 function unwrapped(q: string): string {

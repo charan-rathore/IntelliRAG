@@ -91,7 +91,7 @@ const FITS: Record<Exclude<Rule, "lint" | "oneTest">, (t: string, s: Said) => nu
     if (/\b(?:do(?:n't| not) need|no need|not necessary|needn't|not required|without)\b.{0,40}\b(?:ask\w*|permission|assign\w*|claim\w*|wait\w*)\b/i.test(t)) return 7;
     if (/\bI(?:'m| am| was| have been) assigned to\b.{0,20}\bissue\b/i.test(t)) return 6;
     if (/\b(?:claim|assign(?:ed)?|comment on)\b.{0,50}\b(?:issue|it|yourself|you|before)\b/i.test(t) && /\b(?:before|please|should|must|only|need)\b/i.test(t)) return 5;
-    if (/\b(?:before|first|prior to)\b/i.test(t) && /\b(?:open(?:ing)?|creat(?:e|ing)|fil(?:e|ing)|rais(?:e|ing)|start(?:ing)?)\s+(?:(?:an?|the|new|github|a new)\s+)*(?:issue|discussion|ticket)\b|\bdiscuss(?:ed)?\b(?! board)|\bask\b(?! you)/i.test(t) && !/\bquestion\b|\bautomatically\b|\bbefore (?:you )?(?:creat|open|submit|fil)\w* (?:an? |the )?(?:new )?issue\b/i.test(t)) return 4;
+    if (/\b(?:before|first|prior to)\b/i.test(t) && /\b(?:open(?:ing)?|creat(?:e|ing)|fil(?:e|ing)|rais(?:e|ing)|start(?:ing)?)\s+(?:(?:an?|the|new|github)\s+)*(?:issue|discussion|ticket)\b|\bdiscuss(?:ed)?\b(?! board)|\bask\b(?! you)/i.test(t) && !/\bquestion\b|\bautomatically\b|\bbefore (?:you )?(?:creat|open|submit|fil)\w* (?:an? |the )?(?:new )?issue\b/i.test(t)) return 4;
     return 0;
   },
   changelog: (t) => (/\b(?:change ?logs?|changes\.(?:md|rst|txt)|news ?fragments?|towncrier|changesets?|news (?:entry|file)|news\.(?:rst|md))\b/i.test(t) && /\b(?:add|write|creat\w*|updat\w*|includ\w*|entry|run|new|note)\b/i.test(t) && !/\b(?:release|generates?|generated|automatic\w*|tag)\b/i.test(t) ? 3 + (/\b(?:must|should|please|need|required|for (?:every|any|each)|don't|do not)\b/i.test(t) ? 1 : 0) + (/\bentry|fragment|changeset\b/i.test(t) ? 1 : 0) : 0),
@@ -110,7 +110,7 @@ const SILENT: Record<Rule, string> = {
 
 const LINTS = /(?:^|[\s;&|(])((?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|just|make|\.\/)\s*)?(?:(?:npm|pnpm|yarn|bun) (?:run )?(?:lint|format|fmt|check:?\w*)[\w:-]*|(?<=(?:make|just) )(?:lint|format|fmt|style|check-style)[\w-]*|(?:\.\/)?(?:tools|scripts|bin|script)\/lint[\w.-]*|ruff (?:check|format)|flake8|black |eslint|prettier|biome|pre-commit run|lefthook run|tox -e (?:lint|pre-commit|style|flake8)\w*|nox -s lint\w*|cargo (?:fmt|clippy)|golangci-lint run|gofmt|go vet|(?:rake )?rubocop|gradlew? (?:spotless\w*|ktlint\w*|detekt|checkstyle\w*)|mvnw? \w*spotless[\w:]*|clang-format|dotnet format|mix format|swiftlint|phpcs|composer (?:run )?(?:lint|cs)[\w:-]*)[^`\n]*)/;
 const ONE = /(?:::\w|(?:^|\s)-k\s|\s-run[= ]\S|\s--?t(?:ests?|estNamePattern)?[= ]\S|--filter|-E ['"]|\btest\s+[\w/.-]+[/.]\w|pytest\s+\S*\.\w|go test \.?\/?\w+\/|cargo test (?!-)\w|<\S*(?:test|file|name|path)\S*>|\/<\w+>\/|\/\.\.\.(?:\s|$)|TEST=|test[_-]?(?:name|file)\b|\w+_test\.\w+|\.test\.\w+|\.spec\.\w+|\[\w+\])/i;
-const RUNS = /^(?:[A-Z_]+=(?:"[^"]*"|\S+)\s+)*(?:cd \S+ && )?(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|sudo|\.\/(?:\w+\/)*|tools\/|vendor\/bin\/)\s*)?(?:pytest|tox|nox|unittest|jest|vitest|mocha|(?:npm|pnpm|yarn|bun) (?:run )?test\w*|go test|cargo (?:nextest run|test)|gradlew? \S*test|mvnw? \S*test|dotnet test|rspec|rake (?:test|spec)|ctest|phpunit|mix test|swift test|make \S*test(?:[-_](?:units?|all|python|py)[\w-]*)?|runtests|test-(?:backend|js))(?![-:]|\w*\.dev)(?=[\s\w]|$)/i;
+export const RUNS = /^(?:[A-Z_]+=(?:"[^"]*"|(?!")\S+)\s+)*(?:cd \S+ && )?(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|sudo|\.\/(?:\w+\/)*|tools\/|vendor\/bin\/)\s*)?(?:pytest|tox|nox|unittest|jest|vitest|mocha|(?:npm|pnpm|yarn|bun) (?:run )?test\w*|go test|cargo (?:nextest run|test)|gradlew? \S*test|mvnw? \S*test|dotnet test|rspec|rake (?:test|spec)|ctest|phpunit|mix test|swift test|make \S*test(?:[-_](?:units?|all|python|py)[\w-]*)?|runtests|test-(?:backend|js))(?![-:]|\w*\.dev)(?=[\s\w]|$)/i;
 /** One test, the way each tool does it. */
 const ONE_BY_TOOL: Array<[RegExp, string, string]> = [
   [/\bpytest\b/, "pytest path/to/test_file.py::test_name", "pytest"], [/\bcargo\b/, "cargo test part_of_the_test_name", "Cargo"], [/\bgo test\b/, "go test ./path/to/package -run TestName", "Go"], [/\bdotnet test\b/, "dotnet test --filter TestName", "dotnet"],
@@ -207,7 +207,7 @@ export function askFirstFor(c: Claiming, labels: string[], all: string[]): strin
 /** reStructuredText writes a link in backticks too: `tox <https://tox.readthedocs.io>`_ */
 const LINK = /<[\w./]*:|<https?:/, ONLY_DOCS = /\b(?:tox|nox)\b.*\s-[es]\s*(?!(?:py|test|unit)[\w.-]*\s*$)\S+\s*$/;
 /** "make test WHAT=./pkg/kubelet" is the guide's example of one part. Without the example it's the whole suite. */
-const WHOLE = (c: string) => c.replace(/^((?:\S+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
+export const WHOLE = (c: string) => c.replace(/^((?:[^\s=]+=\S+\s+)*make\s[\w-]*test[\w-]*)(?:\s+[A-Z_]+=\S*)+$/, "$1");
 /** A runner that lives in node_modules isn't a command until something calls it. */
 const BARE = /^(?:vitest|jest|mocha)\b/;
 /** The test command the guide gives, which beats a guess from the build files. A guide for two languages gives two, so the guess picks between them. */

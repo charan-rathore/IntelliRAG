@@ -40,7 +40,7 @@ const NOT_ABOUT = /^(?:documentation|english|translations?|sponsor|supported by|
 const ITSELF = /^(?:it|this|that|(?:this|the) (?:repo|repository|project|library|package|tool|app|thing|code|module|framework)|this (?:for|about))$/i;
 /** A README says what it is in its first sentence, under a title that search has nothing to match against. */
 function introLine(source: string, question: string, name = ""): Quote | null {
-  const subject = ABOUT.exec(question)?.[1]?.replace(/^(?:a|an|the)\s+/i, (m) => (ITSELF.test(question) ? m : "")) ?? "";
+  const subject = ABOUT.exec(question.slice(0, 500).replace(/\s+/g, " "))?.[1]?.replace(/^(?:a|an|the)\s+/i, (m) => (ITSELF.test(question) ? m : "")) ?? "";
   if (!subject) return null;
   let title: string | null = null, code = false, skip = false, para: string[] = [];
   const said = (): string | null => {
@@ -74,7 +74,7 @@ function introLine(source: string, question: string, name = ""): Quote | null {
       if (h) {
         if (/sponsor|thank you|supporters/i.test(h[2]!)) { skip = true; continue; }
         if (!title && h[1]!.length <= 2) title = h[2]!.replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1");
-        else skip = !/^\W*\[.*\]\(.*\)\W*$/.test(h[2]!) && /install|usage|get(?:ting)? started|quick|contents|sponsor|licen[sc]e|example|features|api|note|breaking|upgrad|migrat|require/i.test(h[2]!);
+        else skip = !(h[2]!.length < 500 && /^\W*\[.*\]\(.*\)\W*$/.test(h[2]!)) && /install|usage|get(?:ting)? started|quick|contents|sponsor|licen[sc]e|example|features|api|note|breaking|upgrad|migrat|require/i.test(h[2]!);
         if (++seen > 4) return null;
       }
       continue;

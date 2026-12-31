@@ -5,6 +5,7 @@
  * server has used up GitHub's allowance (issue-scout.browser.ts), so nothing
  * here may need Node.
  */
+import { calm, calmPost } from "../calm";
 import type { Jev } from "../jev";
 import { JevError } from "../jev";
 import { type Fit, fitOf, worthOfFit } from "./jev-fit";
@@ -163,7 +164,7 @@ export async function fetchProfile(login: string, token?: string): Promise<Contr
  */
 async function readOpen(owner: string, repo: string, token: string | undefined, notes: string[]): Promise<RawIssue[]> {
   const base = `/repos/${owner}/${repo}`, found = new Map<number, RawIssue>();
-  const add = (list: RawIssue[]) => { for (const i of list) if (!found.has(i.number)) found.set(i.number, i); };
+  const add = (list: RawIssue[]) => { for (const i of list) if (!found.has(i.number)) found.set(i.number, { ...i, body: calmPost(i.body) }); };
   for (let page = 1; page <= PAGES; page += 1) {
     const list = await githubApi<RawIssue[]>(`${base}/issues?state=open&per_page=100&sort=updated&page=${page}`, token).catch((e) => { if (page === 1) throw e; return null; });
     if (!list) { notes.push(HALF); break; }
@@ -312,8 +313,8 @@ async function readProject(owner: string, repo: string, token: string | undefine
   // That matters more than which issue is easiest, so it's the first thing said.
   const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   // The files themselves come from where GitHub doesn't count, so a search leaves more of the hour for the next one.
-  const readText = async (path: string) => await fileText(owner, repo, branch, path) ?? githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
-    .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => "");
+  const readText = async (path: string) => calm((await fileText(owner, repo, branch, path)) ?? await githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
+    .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => ""));
   // Where the issues are kept, when it isn't here.
   const readme = shut ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : undefined;
   const read = await Promise.all(rules.map((path) => readText(path).then((text) => (text ? { path, text } : null))));
@@ -384,7 +385,7 @@ export async function scoutRepository(input: {
   // One issue was asked about: it may be too quiet, or closed, to be in what was read.
   let one: RawIssue | null = null;
   if (asked) {
-    one = rawIssues.find((i) => i.number === asked) ?? (await githubApi<RawIssue>(`/repos/${owner}/${repo}/issues/${asked}`, token).catch(() => null));
+    one = rawIssues.find((i) => i.number === asked) ?? (await githubApi<RawIssue>(`/repos/${owner}/${repo}/issues/${asked}`, token).then((i) => ({ ...i, body: calmPost(i.body) }), () => null));
     if (!one) notes.push(`Couldn't read issue #${asked}, so here are the project's best open issues instead.`);
     else if (one.pull_request) { notes.push(`#${asked} is a pull request, so here are the project's open issues instead.`); one = null; }
     else {
@@ -431,7 +432,7 @@ export async function scoutRepository(input: {
     }
     const comments = await read.catch((e: unknown) => { if (e instanceof GithubApiError && (e.status === 403 || e.status === 429)) spent = e; return null; });
     if (comments) {
-      s.issue.commentBodies = comments.map((c) => c.body ?? "");
+      s.issue.commentBodies = comments.map((c) => calmPost(c.body));
       s.issue.commentAuthors = comments.map((c) => c.user?.login ?? "ghost");
       s.issue.commentDates = comments.map((c) => c.created_at ?? s.issue.updatedAt);
       s.issue.byMaintainer = comments.map((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.author_association ?? ""));

@@ -81,5 +81,5 @@ test("twenty threads take one request", async (t) => {
 });
 test("suggested questions sort when the database hands over dates", () => {
   const q = (id: string, day: number) => ({ id, question: id, score: 1, createdAt: new Date(Date.UTC(2026, 0, day)) }) as unknown as Parameters<typeof rankSuggestions>[0][number];
-  assert.doesNotThrow(() => rankSuggestions([q("a", 1), q("b", 2)]));
+  assert.doesNotThrow(() => rankSuggestions([q("a", 1), q("b", 2)], 5));
 });
