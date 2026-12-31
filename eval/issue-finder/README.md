@@ -14,6 +14,8 @@ On 1 January 2027 a real reader's issue came back as free while somebody in its 
 
 The same issue had a merged pull request that did part of it. The finder now says so, because it's the best sign that a small piece is welcome.
 
+The same night the finder called [fsspec #775](https://github.com/fsspec/filesystem_spec/issues/775) free. It's fixed, and somebody who isn't a maintainer had shown it in the thread. Only maintainers were believed. Now anybody who says it's gone in a named version, commit or main is quoted, with the advice to run it first. It moves the issue down and doesn't rule it out. This is rare: in 224 fresh comments on 8 projects, one said it that way.
+
 ## Bug, request or question
 
 The finder used to call an issue a bug if a word like "regression" was anywhere in its title, and gave every issue the same plan: reproduce it, then write a failing test. On urwid, it told people to reproduce a feature request. It now reads the title's own tag first (`[Feature]`, `DOC:`), then the labels, then the words. On 779 open issues from the projects above, that changed the answer for 8, and going by their titles, all 8 are now right: 3 requests or docs issues were no longer bugs, one was labelled an enhancement, and 4 crashes were bugs it had missed. Requests now say to ask first, and docs issues get a docs plan.

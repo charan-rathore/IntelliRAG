@@ -117,3 +117,19 @@ test("a merged pull request that did part of it is a good sign, one that only me
   const [s] = rankIssues([{ number: 5, title: "Package is 500 MB", body: "Install it and look", url: "", labels: [], comments: 0, reactions: 0, createdAt: on("2026-12-01"), updatedAt: on("2026-12-20"), assignees: [], author: "z", landed: landed.get(5) } as ScoutIssue], null, {});
   assert.ok(s!.reasons.some((r) => r.sign === "+" && /#9 by ana did part of this and was merged/.test(r.text)));
 });
+
+test("somebody who ran it and says it's gone is worth hearing, maintainer or not", async () => {
+  const { saidGone } = await import("./issue-scout");
+  const gone = (...commentBodies: string[]) => saidGone({ commentBodies });
+  // fsspec #775: called free on 1 January 2027, a week after this comment.
+  const real = "I reproduced KeyError: 'commit' with the GitHub backend from 3cc5b48. Since 8722684 the listing filters out gitlinks, and on fb4acc3 I verified that both calls return all 23 ordinary entries.";
+  assert.match(gone(real)!, /^Since 8722684/); for (const t of ["This no longer happens on main for me.", "This is a duplicate of #2479, and it no longer happens in Recharts 3.", "I cannot reproduce this on the latest release"]) assert.ok(gone(t), t);
+  for (const t of ["It broke since 3cc5b48 and returns nothing", "Does this no longer happen on main?", "After abc1234 it still fails", "It no longer happens in 3 of the cases", "It may already be fixed in 2.15, but I haven't tested that version", "It would be great if this no longer happened on main"]) assert.equal(gone(t), null, t);
+  assert.equal(gone(real, "I can reproduce this on the latest version."), null);
+  const [s] = rankIssues([{ number: 775, title: "ls raises for submodules", body: "KeyError", url: "", labels: [], comments: 1, reactions: 0, createdAt: on("2021-10-01"), updatedAt: on("2026-12-20"), assignees: [], author: "z", commentBodies: [real], commentAuthors: ["archit"], commentDates: [on("2026-12-20")] } as ScoutIssue], null, {});
+  assert.ok(s!.reasons.some((r) => r.sign === "-" && /says it's gone/.test(r.text)));
+});
+test("an offer to fix all of it counts as the reporter offering", () => {
+  const [s] = rankIssues([{ number: 1, title: "Examples fail", body: "I'd like to fix all of the above in one PR, but I can split it.", url: "", labels: [], comments: 0, reactions: 0, createdAt: on("2026-12-20"), updatedAt: on("2026-12-20"), assignees: [], author: "z" } as ScoutIssue], null, {});
+  assert.ok(s!.reasons.some((r) => /ask in the thread/i.test(r.text)));
+});
