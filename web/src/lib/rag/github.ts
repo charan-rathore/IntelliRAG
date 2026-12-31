@@ -202,6 +202,9 @@ export async function githubApi<T>(path: string, token?: string, waitMs = 8_000)
   }
 }
 
+/** When GitHub said to come back. Asking before then gets everybody on this address turned away for longer. */
+const shut = { core: 0, search: 0 };
+export const reopen = () => { shut.core = 0; shut.search = 0; };
 /** GitHub turns everybody away for a minute when one address asks too much at once, so the rest wait their turn. */
 const AT_ONCE = 24; let going = 0; const line: Array<() => void> = [];
 async function askGithub<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
@@ -210,6 +213,8 @@ async function askGithub<T>(path: string, token: string | undefined, waitMs: num
   try { return await askNow<T>(path, token, waitMs); } finally { const next = line.shift(); if (next) next(); else going--; }
 }
 async function askNow<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
+  const which = path.startsWith("/search/") ? "search" : "core";
+  if (Date.now() < shut[which]) throw new GithubApiError(403, path);
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG",
@@ -220,6 +225,12 @@ async function askNow<T>(path: string, token: string | undefined, waitMs: number
     return askNow<T>(path, undefined, waitMs);
   }
   if (!res.ok) {
+    if (res.status === 403 || res.status === 429) {
+      const after = Number(res.headers.get("retry-after")), reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) * 1000 : 0;
+      // Never longer than a few minutes on its word: an hourly limit can also come back when a new token does.
+      const until = Math.max(after > 0 ? Date.now() + after * 1000 : 0, reset);
+      if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 60_000);
+    }
     throw new GithubApiError(res.status, path);
   }
   return (await res.json()) as T;
