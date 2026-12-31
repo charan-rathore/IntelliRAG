@@ -328,7 +328,7 @@ const CHECKED = new RegExp([
 export function saidGone(issue: Pick<ScoutIssue, "commentBodies">): string | null {
   const bodies = issue.commentBodies ?? [];
   for (let i = bodies.length - 1; i >= 0; i--) {
-    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/[\u2018\u2019]/g, "'");
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
     if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
     const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
     if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 240 ? `${quote.slice(0, 239).trimEnd()}…` : quote; }
