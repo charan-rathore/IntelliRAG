@@ -13,6 +13,7 @@ import { GithubApiError, githubApi } from "@/lib/rag/github";
 import { REVIEW_EXAMPLE } from "@/lib/review-example";
 import { page } from "@/lib/seo";
 import { AT_ONCE, inOrder, openBy, personFrom, piles, turnOf, type Mine } from "@/lib/whose-turn";
+import { TellUs } from "@/components/tell-us";
 
 export const Route = createFileRoute("/review")({
   head: () => page({
@@ -181,6 +182,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
         {r.unread > 0 && <small>GitHub didn't show the changes in {r.unread} {r.unread === 1 ? "file" : "files"}, so {r.unread === 1 ? "it wasn't" : "they weren't"} checked.</small>}
       </footer>
       {(example || r.state === "open" || !r.number) && <SayFirst r={r} />}
+      {!example && <TellUs repo={r.repo} said={ask.length ? `It would ask: ${ask.join(" ")}` : "It had nothing to ask."} />}
     </article>
   );
 }

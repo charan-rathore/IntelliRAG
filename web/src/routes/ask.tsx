@@ -1,4 +1,5 @@
 import { Held } from "@/components/held";
+import { TellUs } from "@/components/tell-us";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { liftLine } from "@/components/landing/lift";
@@ -238,6 +239,7 @@ function Said({ answer, lib, threads, choose, next, ask }: { next: string[]; ask
         </div>}
       {next.length > 0 && <div className="said-next"><h3>Ask next</h3><ul>{next.map((q) => <li key={q}><button type="button" onClick={() => ask(q)}>{q}</button></li>)}</ul></div>}
       <p className="said-src">Want to help with {lib.repo.split("/")[1]}? <a href={`/issues?repo=${encodeURIComponent(lib.repo)}`}>Find an issue nobody is working on</a></p>
+      {!(answer.live && !answer.link) && <TellUs repo={lib.repo} said={`Asked "${answer.question}". ${answer.outcome === "found" ? "It answered" : "It said the docs don't cover it"}.`} />}
     </article>
   );
 }

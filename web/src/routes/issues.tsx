@@ -7,6 +7,7 @@ import { Cells } from "@/components/landing/squares/cells";
 import { free, LOOKED, TAKEN } from "@/components/landing/squares/scenes";
 import { Branch, happen } from "@/components/landing/squares/branch";
 import { ReadingIssues, Treatment } from "@/components/reading";
+import { TellUs } from "@/components/tell-us";
 import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { repoFrom } from "@/lib/landing-repo";
@@ -282,6 +283,7 @@ function Plan({ result, pick, why, kept }: { result: ScoutResult; pick: Pick; wh
       <p className="plan-test">First time? <a href={`/first-contribution?repo=${encodeURIComponent(result.repo)}`}>Every step from here to the pull request</a>, with the commands filled in for {result.repo.split("/")[1]}.</p>
       {result.testCommand && pick.guide.some((g) => /tests running/.test(g.title)) && <p className="plan-test">Run the tests with <code>{result.testCommand}</code></p>}
       {pick.seenElsewhere.length > 0 && <><h3>The same error elsewhere on the web</h3><ul className="plan-files">{pick.seenElsewhere.map((h) => <li key={h.url}><a href={h.url} target="_blank" rel="noreferrer nofollow">{h.title}</a></li>)}</ul></>}
+      <TellUs className="plan-test" repo={result.repo} said={`Suggested #${pick.number}, "${pick.title}". ${pick.reasons.map((r) => r.text).join(" ")} Files: ${pick.leads.map((l) => l.path).join(", ") || "none"}. Tests: ${result.testCommand ?? "none"}.`} />
     </>
   );
 }
