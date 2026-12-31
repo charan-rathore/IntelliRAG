@@ -1,3 +1,4 @@
+import { CLAIM_DAYS } from "@/lib/rag/issue-claims";
 import { Names } from "@/components/names";
 import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
@@ -163,7 +164,7 @@ function Issues() {
         <section className="how" aria-labelledby="how-h">
           <h2 id="how-h">How it decides</h2>
           <div>
-            <p><b>Free means free.</b> An issue drops out if a pull request for it is open, someone is assigned, someone claimed it in the comments, or a maintainer says the fix has already shipped.</p>
+            <p><b>Free means free.</b> An issue drops out if a pull request for it is open, someone is assigned, someone claimed it in the comments, or a maintainer says it's already fixed or no longer wanted. A claim counts until that person has been quiet for {CLAIM_DAYS} days. After that the issue comes back, with a note to ask first.</p>
             <p><b>Good means doable.</b> Bugs you can reproduce from the report, recent ones, and ones close to your past work come first. The method follows PFIRec (ASE 2023).</p>
             <p><b>Files are leads.</b> On 170 real bugs the right file came first for 40% and in the top five for 56%. Read before you trust.</p>
           </div>
