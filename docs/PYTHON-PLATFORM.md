@@ -1,6 +1,6 @@
 # Python platform reference
 
-This is the separate `rag-platform/` implementation and its historical phase documentation. Mock benchmark results below do not measure the live TypeScript application. Start at [the main README](README.md) for the current product and measured repository-support diagnostic.
+This is the separate `rag-platform/` implementation and its historical phase documentation. Mock benchmark results below do not measure the live TypeScript application. Start at [the main README](../README.md) for the current product and measured repository-support diagnostic.
 
 ---
 
@@ -367,7 +367,7 @@ export RAW_PAYLOAD_DIR="./data/raw"
 
 ## Query Console (UI)
 
-The current live lab (hybrid retrieval, corpus isolation, evidence gating, RAGAS + A–N bars) is the Vite console in [`web/`](web/):
+The current live lab (hybrid retrieval, corpus isolation, evidence gating, RAGAS + A–N bars) is the Vite console in [`web/`](../web/):
 
 ```bash
 cd web

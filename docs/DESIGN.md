@@ -6,7 +6,7 @@ This was the project README until December 2026. The short version is now [READM
 
 Ask a question about a pinned source. IntelliRAG finds the passages, checks whether they actually support an answer, packs them into a fixed token budget, and tells you which parts of your question the context never mentions. If the evidence isn't there, it refuses instead of improvising.
 
-[**Try the live console**](https://intellirag-live-own-track.vercel.app/) · [Interactive architecture](https://intellirag-live-own-track.vercel.app/architecture.html) · [Browser walkthrough](https://intellirag-live-own-track.vercel.app/walkthrough) · [Measured evaluation](../eval/repo-support/README.md) · [Code graph](../docs/codegraph/README.md)
+[**Try the live console**](https://tryintellirag.vercel.app/) · [Interactive architecture](https://tryintellirag.vercel.app/architecture.html) · [Browser walkthrough](https://tryintellirag.vercel.app/walkthrough) · [Measured evaluation](../eval/repo-support/README.md) · [Code graph](../docs/codegraph/README.md)
 
 ![How IntelliRAG works. Before any question (offline): bring sources, cut into passages, index every word, optionally add meaning vectors, store; a sleep cycle replays rated questions. On every question (online): ask, read the code it names, search two ways, rank with memory, evidence gate, answer or refuse. After the answer: your rating is filed and improves the next answer.](../docs/images/how-it-works.svg)
 
@@ -15,7 +15,7 @@ Ask a question about a pinned source. IntelliRAG finds the passages, checks whet
 - **Online, per question:** it finds the passages that match, ranks them, and lets only the ones that clear an evidence gate be cited. That's about 5 ms of search before any model runs. With no passage strong enough, it says the source doesn't cover it.
 - **Afterwards:** marking an answer useful or wrong, or picking the passage that answered you, makes the next similar question better. A background "sleep" builds on those ratings, and keeps a change only if no answer that already works breaks.
 
-[![Watch the 57-second walkthrough: a question, its sources, and the proof](../web/public/demo/intellirag-walkthrough-poster.jpg)](https://intellirag-live-own-track.vercel.app/walkthrough)
+[![Watch the 57-second walkthrough: a question, its sources, and the proof](../web/public/demo/intellirag-walkthrough-poster.jpg)](https://tryintellirag.vercel.app/walkthrough)
 
 ## The problem
 

@@ -73,6 +73,8 @@ It is also built for the day many people arrive at once. Pages come from cache, 
 | Wrong names caught by the checker, planted on purpose | | **287 of 287** |
 | Calls left behind when a function is taken away, planted in 10 projects | | **1,771 of 1,868** |
 
+The first row is the full search with a pasted bug report. The quicker version on the [Find an issue](https://tryintellirag.vercel.app/issues) page gets the right file first for [40%](eval/issue-finder/README.md).
+
 Being careful costs it some finds, and the [full comparison](eval/plain-search/README.md) shows how many. That trade is the point: a plain no beats a polite guess. [Every result, including the ones we lost](eval/README.md), can be rerun, and the main ones run on every push.
 
 ## How it fits together
@@ -134,6 +136,7 @@ Broken answer? [Open an issue](https://github.com/charan-rathore/IntelliRAG/issu
 
 - [What we measure](eval/README.md): methods, every run, and the limits
 - [Design](docs/DESIGN.md): each stage, and the research behind it
+- [What's next](docs/ROADMAP.md), and [the numbers we're trying to move](docs/GOALS.md)
 - [Put it on Vercel](docs/WEB.md) with a database and a model key
 
 MIT licence.

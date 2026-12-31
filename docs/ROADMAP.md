@@ -1,34 +1,27 @@
-# IntelliRAG next milestones
+# What's next
 
-The [public browser lab](https://intellirag-live-own-track.vercel.app/) lives in `web/`, deployed from the canonical `charan-rathore/IntelliRAG` repository. The Python platform remains in `rag-platform/`.
+[docs/GOALS.md](GOALS.md) has the numbers we're trying to move. This page is the work behind them, most useful first. Want one? Comment on the issue, or open one if there isn't any yet.
 
-## Production milestone
+## Answers
 
-1. Connect Neon/Postgres and provider credentials privately in Vercel.
-2. Apply migrations and index the frozen corpus with actual `gemini-embedding-2` vectors.
-3. Verify dense/BM25 hybrid execution, generated answers and citation quality on the public host.
-4. Re-run after a changed worker with an unchanged persisted index and an imported sentinel document.
-5. Publish the frozen acceptance artifacts and real custom-judge results, including failures, latency and human disagreement.
+- **Stop refusing when the right passage already came first** ([#288](https://github.com/charan-rathore/IntelliRAG/issues/288)). It has to win on questions it was not tuned on, without refusing less when the docs really don't cover something.
+- **Find the safe way to pause a queue when it's asked in plain words** ([#188](https://github.com/charan-rathore/IntelliRAG/issues/188)). The words in the question and the words in the docs don't match.
+- **Record which model really answered** ([#273](https://github.com/charan-rathore/IntelliRAG/issues/273)). We store the one we asked for.
 
-[WEB.md](WEB.md) contains executable acceptance commands. [audit/REPORT.md](audit/REPORT.md) tracks concrete findings; no unconfigured provider stage is marked complete.
+## Speed and scale
 
-## Implemented foundations
+- **Search meaning vectors inside the database** ([#271](https://github.com/charan-rathore/IntelliRAG/issues/271)). They're stored as text today, so the app has to do the comparing.
 
-- Atomic document/chunk replacement, same-slug transaction locks, migration tracking.
-- Request-local browser keys, corpus-scoped exact answer caching and correction invalidation.
-- Lexical graph rebuilds when documents change, bounded adjacency traversal, orphan pruning and keyboard/touch inspection.
-- Persistent evaluation run records with dataset/index hashes; explicit failure on unavailable judge.
-- Production health endpoint and a frozen pipeline acceptance runner.
-- Document question prediction (at least three suggestions per ingest) plus most-asked community questions stored per corpus.
-- Chat-first console: Sources/Evidence stay optional; Reading mode hides the graph and retrieval chrome by default.
+## Finding issues
 
-## Engineering still required
+- **Put the right file first more often.** The issue page gets it first for 40% of 170 real bugs, the full search for 45%. [How it's measured](../eval/issue-finder/README.md).
 
-- Ownership and shared abuse limits for mutation/evaluation endpoints; stronger URL ingestion controls.
-- Concurrent graph persistence without whole-state overwrites; incremental extraction, subgraph APIs and retention.
-- Benchmark JSON-vector scans, then introduce pgvector/ANN when corpus size warrants it.
-- Typed semantic entities/relations with cited spans and alias deduplication if semantic GraphRAG is intended. The current shared-token links are lexical associations.
-- Graph-on/off ablations, multi-hop and contradiction fixtures, relation precision/recall and retrieval/answer metrics measured separately.
-- Isolate or restore inherited app-builder test fixtures so the legacy aggregate test command is useful again.
+## Reach
 
-Preserve frozen evaluation cases when tuning ranking. Expand with versioned real issue discussions and imported source-injection/negation/number tests; report regressions as well as averages.
+- **Put the Chrome extension in the store.** For now you load it from a folder.
+
+## Rules that don't change
+
+- Keep every test case when tuning, and write down what lost as well as what won.
+- When the evidence isn't there, say no.
+- Nothing a visitor types is kept.
