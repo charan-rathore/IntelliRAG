@@ -14,7 +14,7 @@ import { pullFrom, readPull } from "./pr-review-run";
 import { reviewText } from "./pr-review-text";
 import { readQueue, YOURS, type Pile } from "./queue";
 import { GithubApiError, githubApi } from "./rag/github";
-import { jevHeader, scoutRepository } from "./rag/issue-scout.server";
+import { jevHeader, scoutRepository, sharedJev } from "./rag/issue-scout.server";
 import type { Shelf } from "./rag/issue-scout-run";
 import { scoutText } from "./rag/scout-text";
 
@@ -65,7 +65,7 @@ async function run(name: unknown, a: Record<string, unknown>, request: Request):
   const project = () => { const r = repoFrom(str("repo", 300)); if (!r) throw new Said("Give the project as owner/name, or its GitHub link."); return r; };
   if (name === "find_issue") {
     project();
-    const r = await scoutRepository({ repo: str("repo", 300), likes: str("likes", 80) || null, user: str("user", 40) || null, first: a.first === true, limit: 5, token: token(), shelf, jev: jevHeader(request) });
+    const r = await scoutRepository({ repo: str("repo", 300), likes: str("likes", 80) || null, user: str("user", 40) || null, first: a.first === true, limit: 5, token: token(), shelf, jev: jevHeader(request) ?? sharedJev(process.env) });
     return { text: scoutText(r), data: { repo: r.repo, welcome: r.welcome?.say ?? null, testCommand: r.testCommand, picks: r.picks.map(({ guide: _g, seenElsewhere: _s, ...p }) => p), notes: r.notes } };
   }
   if (name === "ask_repo") {

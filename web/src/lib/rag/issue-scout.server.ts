@@ -2,7 +2,7 @@
  * The server's side of Issue Scout: the `/api/issues` route, the project's own
  * code, web search for error messages, and a short memory of recent answers.
  */
-import type { Jev } from "../jev";
+import { jevFrom, type Jev } from "../jev";
 import { GithubApiError } from "./github";
 import { leadsFromCode, type FileLead } from "./issue-scout";
 import { type CodeAsk, parseRepoInput, scoutRepository as run, type ScoutHelp, type ScoutResult, type Shelf } from "./issue-scout-run";
@@ -35,6 +35,11 @@ const kept = new Map<string, { at: number; result: ScoutResult }>(), shelf: Shel
 /** For the tests, which reuse the names of projects. */
 export const forget = () => { kept.clear(); shelf.clear(); };
 
+/** The owner's own key, for everybody, when the owner says so. A preview only opens for the owner, so it's always on there. */
+export const sharedJev = (env: Record<string, string | undefined>): Jev | null => {
+  const j = env.JEV_FOR_EVERYONE === "1" || env.VERCEL_ENV === "preview" ? jevFrom(env) : null;
+  return j && { ...j, timeMs: 9_000 };
+};
 /** A key somebody sent with their own question. Only ever Jev's own address: a visitor can't make this server call one of theirs. */
 export function jevHeader(request: Request): Jev | null {
   const key = request.headers.get("x-jev-key")?.trim() ?? "";
@@ -96,8 +101,8 @@ export async function handleIssuesRequest(
   const limit = Math.max(1, Math.min(10, Number(params.get("limit")) || 5));
   const first = params.get("first") === "1", target = parseRepoInput(repo);
   // The visitor's own key, in a header so that no address or log holds it. It's used for this one search and forgotten.
-  const jev = jevHeader(request);
-  const key = target && !user && !likes && !jev ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
+  const own = jevHeader(request), jev = own ?? sharedJev(env);
+  const key = target && !user && !likes && !own ? `${target.owner}/${target.repo}#${target.issue ?? ""}|${first}|${limit}`.toLowerCase() : null;
   const was = key ? kept.get(key) : undefined;
   if (was && Date.now() - was.at < FRESH_MS) return Response.json(was.result, { headers: shared });
   try {
