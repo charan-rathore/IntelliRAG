@@ -389,6 +389,8 @@ export type IssueFeatures = {
   claimed: boolean;
   /** What the thread says about who has it, live or long quiet. */
   taker: string | null;
+  /** How many people asked for it and never finished. */
+  askers: number;
   likelyHasFix: boolean;
   /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
   shipped: string | null;
@@ -411,7 +413,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
   const day = 86_400_000;
   const kind = asksToTry(issue) ? "try" : issueKind(issue);
   const thread = (issue.commentBodies ?? []).map((body, i) => ({ body, author: issue.commentAuthors?.[i], at: issue.commentDates?.[i], maintainer: issue.byMaintainer?.[i] }));
-  const taker = whoHasIt(claimsOn(thread, now));
+  const claims = claimsOn(thread, now), taker = whoHasIt(claims);
   return {
     kind,
     isBug: kind === "bug",
@@ -419,6 +421,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     blocked: BLOCKED_LABEL.test(labels),
     claimed: issue.assignees.length > 0 || Boolean(taker?.held),
     taker: taker?.say ?? null,
+    askers: claims.length,
     reporterHas: reporterHasIt(issue.body),
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
@@ -550,7 +553,8 @@ export function rankIssues(
       pickable = false;
       blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
     } else if (f.taker) {
-      score -= 0.3;
+      // Five people asking and nobody finishing says it's harder than it looks, or that somebody still is on it.
+      score -= 0.3 * Math.min(4, f.askers);
       reasons.push({ sign: "-", text: f.taker });
     }
     if (issue.openFix) {

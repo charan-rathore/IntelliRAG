@@ -7,7 +7,8 @@ import { DefinitionIndex } from "./dev-entities";
 import { isCodePath, isTestPath } from "./issue-scout";
 import { archiveFiles } from "./repo-archive.server";
 
-const MAX_FILE = 600_000, MAX_TEXT = 80_000_000;
+/** Ray, the biggest we measured, took 13 seconds to arrive. */
+const TIME = 25_000, MAX_FILE = 600_000, MAX_TEXT = 80_000_000;
 const KEEP_MS = 10 * 60_000, KEEP = 4;
 const kept = new Map<string, { at: number; index: DefinitionIndex }>();
 
@@ -27,7 +28,7 @@ async function readDefinitions(owner: string, repo: string, branch: string, key:
   try {
     let text = 0;
     const docs: Array<{ path: string; text: string }> = [];
-    for await (const f of archiveFiles(`${owner}/${repo}`, branch, (path, size) => size <= MAX_FILE && isCodePath(path) && !isTestPath(path))) {
+    for await (const f of archiveFiles(`${owner}/${repo}`, branch, (path, size) => size <= MAX_FILE && isCodePath(path) && !isTestPath(path), TIME)) {
       text += f.text.length;
       if (text > MAX_TEXT) return null;
       docs.push(f);
