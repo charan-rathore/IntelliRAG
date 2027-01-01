@@ -8,9 +8,19 @@ The finder now reads open pull requests and drops those issues. On the same data
 
 Limits: up to 100 open pull requests per project were read, and a pull request that never names its issue can't be seen. The 30 were matched by text; each was checked one by one, and two are related work rather than a direct fix.
 
+## Who is already on it, from the comments
+
+On 1 January 2027 a real reader's issue came back as free while somebody in its thread had offered to do the work. They wrote "I'd be willing to investigate and prototype a solution", and the finder only knew "work on", "take" and the like. We read the newest comments on 12 projects, 591 of them on issues: the old wording found 119 people asking for the work, and the new one finds 33 more. We read all 33 to see they were real; a few only offer a follow-up. How many it still misses isn't known. An offer in the report itself still counts as a hint only, since forms ask everyone.
+
+The same issue had a merged pull request that did part of it. The finder now says so, because it's the best sign that a small piece is welcome.
+
+The same night the finder called [fsspec #775](https://github.com/fsspec/filesystem_spec/issues/775) free. It's fixed, and somebody who isn't a maintainer had shown it in the thread. Only maintainers were believed. Now anybody who says it's gone in a named version, commit or main is quoted, with the advice to run it first. It moves the issue down and doesn't rule it out. This is rare: in 224 fresh comments on 8 projects, one said it that way.
+
 ## Bug, request or question
 
 The finder used to call an issue a bug if a word like "regression" was anywhere in its title, and gave every issue the same plan: reproduce it, then write a failing test. On urwid, it told people to reproduce a feature request. It now reads the title's own tag first (`[Feature]`, `DOC:`), then the labels, then the words. On 779 open issues from the projects above, that changed the answer for 8, and going by their titles, all 8 are now right: 3 requests or docs issues were no longer bugs, one was labelled an enhancement, and 4 crashes were bugs it had missed. Requests now say to ask first, and docs issues get a docs plan.
+
+**Rules that turn a pull request away.** On 1 January 2027 the finder found no such rule in Jaeger or Vitess, and both have one. Jaeger wants the linked issue to carry `help wanted`, and says so in `CONTRIBUTING_GUIDELINES.md`, which wasn't read. That day GitHub's search found 76 open Jaeger pull requests labelled `unapproved-issue`, and 85 closed without a merge. Vitess closes pull requests from anyone a maintainer hasn't vouched for. Both are now read, quoted with the line, and Jaeger's issues without the label are no longer offered as free. On 37 other contributing guides, nothing changed.
 
 ## The right file
 

@@ -50,7 +50,7 @@ test("ephemeral storage forgets imports honestly across a simulated cold start",
     syncBuiltinESMExports();
   });
   // Allowlist env: VERCEL forces the ephemeral memory path, no providers.
-  process.env = { VERCEL: "1" };
+  process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1" };
   globals.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   globals.__intelliragSuggestions = { rows: [] };
   delete globals.__intelliragGraph;

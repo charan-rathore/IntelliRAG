@@ -196,7 +196,7 @@ export function Hero() {
           <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
           <div className="lp-hero-cta">
             <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
-            <a className="lp-btn lp-btn-ghost" href="/first-contribution">New to open source?</a>
+            <a className="lp-btn lp-btn-ghost" href="/issues">Find an issue to fix</a>
           </div>
         </div>
       </div>

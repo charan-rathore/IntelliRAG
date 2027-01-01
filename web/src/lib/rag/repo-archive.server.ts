@@ -4,9 +4,12 @@
  */
 import { createGunzip } from "node:zlib";
 import { Readable } from "node:stream";
+import { gate } from "../limits.server";
 
 /** Airflow is 84 MB packed, Feast 136, Superset 164 and Ray 203. It streams, so size costs seconds, not memory. */
 const MAX_PACKED = 300 << 20;
+/** Unpacking is the heaviest thing this server does. Past six at once every one of them gets slower, so the rest wait a little. */
+const turn = gate(6);
 
 /** The regular files in a tar stream, one at a time. `want` decides whose contents are read. Returns the commit it was made from, or false when it was cut short. */
 export async function* tarFiles(stream: AsyncIterable<Uint8Array>, want: (path: string, size: number) => boolean): AsyncGenerator<{ path: string; text: string }, { commit: string | null } | false> {
@@ -61,6 +64,8 @@ export async function* tarFiles(stream: AsyncIterable<Uint8Array>, want: (path: 
  * a caller say "nowhere" about something it never reached.
  */
 export async function* archiveFiles(repo: string, ref: string, want: (path: string, size: number) => boolean, timeMs = 12_000, most = MAX_PACKED): AsyncGenerator<{ path: string; text: string }, { commit: string | null }> {
+  const leave = await turn(Math.min(8_000, timeMs));
+  if (!leave) throw new ArchiveError("busy");
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), timeMs);
   try {
     // No token: only public repositories can be reached this way.
@@ -77,8 +82,8 @@ export async function* archiveFiles(repo: string, ref: string, want: (path: stri
   } catch (e) {
     throw e instanceof ArchiveError ? e : new ArchiveError(abort.signal.aborted ? "slow" : "failed");
   } finally {
-    clearTimeout(timer); abort.abort();
+    clearTimeout(timer); abort.abort(); leave();
   }
 }
 
-export class ArchiveError extends Error { constructor(readonly why: "missing" | "big" | "slow" | "failed") { super(why); } }
+export class ArchiveError extends Error { constructor(readonly why: "missing" | "big" | "slow" | "busy" | "failed") { super(why); } }

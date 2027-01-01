@@ -73,7 +73,7 @@ const withTimeout = (p, ms, label) => Promise.race([
 ]);
 
 const home = mkdtempSync(join(tmpdir(), "intellirag-"));
-const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_HOME: home } });
+const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, INTELLIRAG_DATA: "1", INTELLIRAG_HOME: home } });
 const client = attachClient(server);
 const tool = async (name, args) => (await client.rpc("tools/call", { name, arguments: args })).result;
 const text = (r) => r.content?.[0]?.text ?? "";

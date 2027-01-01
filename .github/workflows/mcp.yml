@@ -2,9 +2,9 @@ name: MCP server
 on:
   push:
     branches: [main]
-    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
+    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'web/src/lib/{jev,second-look,explain}.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
   pull_request:
-    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
+    paths: ['mcp/**', 'web/src/lib/rag/**', 'web/src/lib/web-search/**', 'web/src/lib/pr-review*.ts', 'web/src/lib/{jev,second-look,explain}.ts', 'skills/**', 'package.json', '.github/workflows/mcp.yml']
   workflow_dispatch:
   workflow_call:
 jobs:

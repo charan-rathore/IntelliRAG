@@ -15,6 +15,7 @@
 | [`conversations`](conversations/README.md) | Does a follow-up question keep its meaning? |
 | [`repo-support`](repo-support/README.md) | Does the evidence an answer needs reach the answer? |
 | [`code-search`](code-search/README.md) | Can it find a function from a plain question? |
+| [`first-issues`](first-issues/README.md) | How many "good first issues" that look free already have a fix open? |
 
 ## Measured question by question
 

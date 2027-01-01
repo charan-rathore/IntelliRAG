@@ -99,6 +99,25 @@ describe("rules that get a pull request closed", () => {
   it("knows being vouched for, and a label that means wait (Ghostty, Kyverno, TypeScript)", () => {
     for (const t of ["If you aren't vouched, any pull requests you open will be\nautomatically closed.", "A PR that links an issue with a `triage` or `triage:*` label is closed automatically.", "Issues without assigned Milestones are not accepting PRs; these PRs will be automatically closed."]) assert.equal(gate(t)?.kind, "step", t);
   });
+  // Vitess and Jaeger, read on 1 January 2027. Both used to come back as "no rule found".
+  const jaeger = "Every pull request must be linked to the issue it addresses.\n\nThe linked issue must be open and carry the `help wanted` label, which a\nmaintainer applies when the project is ready to accept a contribution for that\nissue.";
+  it("says who may send one, when everyone else is turned away (Vitess)", () => {
+    const g = gate("So we now only accept pull requests from people that a maintainer has vouched for. They are listed in\n[.github/VOUCHED.td](.github/VOUCHED.td). Pull requests from anyone else are closed automatically. Anyone can open issues.")!;
+    assert.equal(g.kind, "step"); assert.match(g.text, /vouched for\. Pull requests from anyone else are closed/);
+  });
+  it("finds the label an issue has to carry, in a guide of another name (Jaeger)", () => {
+    const g = gate(jaeger, "CONTRIBUTING_GUIDELINES.md")!; assert.match(g.text, /must be open and carry the `help wanted` label/); assert.deepEqual(g.lines, [3]);
+    const rule = labelRule(g), why = barredBy(rule, ["bug"], ["bug", "help wanted"])!;
+    assert.match(why, /doesn't have the help wanted label yet, and this project only takes/); assert.doesNotMatch(why, /closes/);
+    assert.equal(barredBy(rule, ["help wanted"], ["help wanted"]), undefined);
+  });
+  it("quotes the sentence that says it's closed, not the link to what to do instead (Microsoft's agent-framework)", () => {
+    const g = gate("> [!IMPORTANT]\n> Opening pull requests is temporarily disabled in this repository for\n> contributors without write access. Issues are open, and you can still\n> contribute by filing issues. See [Contributing While Pull Requests Are Disabled](#x)\n> for the current workflow, and the repository update for background.")!;
+    assert.equal(g.kind, "shut"); assert.match(g.text, /^Opening pull requests is temporarily disabled/);
+  });
+  it("isn't alarmed by labels a maintainer has to keep tidy", () => {
+    for (const t of ["Every issue must have a label.", "An issue must have the `area/docs` label to show up on the board."]) assert.equal(gate(t), null, t);
+  });
   it("reads the box you have to tick (pydantic)", () => {
     assert.match(says("permission", "* [ ] I have read the [contributing guide](https://x.org) and I am assigned to the issue I am closing.", ".github/PULL_REQUEST_TEMPLATE.md")!, /assigned to the issue/);
   });
@@ -143,6 +162,11 @@ describe("a rule about labels", () => {
     assert.equal(barredBy(rule, ["bug"], ["bug"]), undefined);
   });
   it("bars nothing when the rule isn't about a label", () => {
+    // inspect_ai: every issue there looked free, and a pull request for most of them would have been closed.
+    const linked = ruleIn("PRs that aren't linked to an accepted issue are closed automatically, with a comment explaining the available paths; if a linked issue is later accepted, reopen the PR and it will pass.");
+    assert.match(barredBy(linked, ["bug", "deferred"], ["bug", "deferred", "accepted"])!, /doesn't have the accepted label yet/);
+    assert.equal(barredBy(linked, ["bug", "accepted"], ["bug", "deferred", "accepted"]), undefined);
+    assert.equal(barredBy(ruleIn("Pull requests that are not linked to an existing issue will be closed."), ["bug"], ["bug", "existing"]), undefined);
     for (const t of ["If you aren't vouched, any pull requests you open will be automatically closed.", "Pull requests without a linked issue will be closed.", "PRs for issues without the right label will be closed."]) assert.equal(barredBy(ruleIn(t), ["bug"], ["bug", "right", "linked"]), undefined);
   });
 });

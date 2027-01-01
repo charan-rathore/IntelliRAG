@@ -28,9 +28,12 @@ export async function readmeOf(repo: string): Promise<{ file: string; text: stri
   const kept = got.get(repo.toLowerCase());
   if (kept) return kept;
   const pinned = PINNED[repo.toLowerCase()];
-  for (const file of pinned ? ["readme.md"] : ["README.md", "readme.md", "Readme.md", "README.rst", "README"]) {
-    const r = await fetch(pinned ? `/sources/${pinned}.md` : `https://raw.githubusercontent.com/${repo}/HEAD/${file}`, { signal: AbortSignal.timeout(20_000) });
-    if (!r.ok) continue;
+  const at = (file: string) => fetch(pinned ? `/sources/${pinned}.md` : `https://raw.githubusercontent.com/${repo}/HEAD/${file}`, { signal: AbortSignal.timeout(20_000) });
+  // Nearly everybody's is README.md. For the rest, one after the other took six seconds on Linux, so they're asked for together.
+  let r = await at(pinned ? "readme.md" : "README.md"), file = pinned ? "readme.md" : "README.md";
+  const rest = r.ok || pinned ? [] : ["readme.md", "Readme.md", "README.rst", "README", "README.adoc", "README.txt"], others = await Promise.all(rest.map((f) => at(f).catch(() => null))), i = others.findIndex((x) => x?.ok);
+  if (i >= 0) { r = others[i]!; file = rest[i]!; }
+  if (r.ok) {
     const doc = { file, text: (await r.text()).replace(/\r\n?/g, "\n") };
     got.set(repo.toLowerCase(), doc);
     return doc;

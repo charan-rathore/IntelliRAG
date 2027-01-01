@@ -47,7 +47,7 @@ export function ReadingIssues({ what }: { what: string }) {
           {peek && peek.pairs.length > 0 ? <>
             <h3>Leave these out, someone has a fix waiting</h3>
             <ul className="rd-pairs">{peek.pairs.slice(0, 6).map((p) => <li key={p.number}><span>{plain(p.title)} <em>#{p.number}</em></span><i aria-hidden="true" /><a href={p.url} target="_blank" rel="noreferrer">#{p.pull} by {p.by}</a></li>)}</ul>
-          </> : peek ? <p className="rd-say">None of the newest ones has a pull request that names it. Next, the comments: people often claim an issue there and nowhere else.</p>
+          </> : peek && !peek.issues.length ? <p className="rd-say">No open issues on GitHub. Looking for where this project keeps them.</p> : peek ? <p className="rd-say">None of the newest ones has a pull request that names it. Next, the comments: people often claim an issue there and nowhere else.</p>
             : peek === null ? <p className="rd-say">Open issues first, then open pull requests, then the comments and the code. Usually under ten seconds.</p>
             : <ul className="rd-pairs"><Bones n={4} /></ul>}
         </div>

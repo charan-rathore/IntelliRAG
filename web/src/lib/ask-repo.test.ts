@@ -155,6 +155,24 @@ test("when GitHub's hourly limit is up, the list comes from jsDelivr and the fil
   globalThis.fetch = (async (u: string) => { const url = String(u); asked.push(url); if (url.startsWith("https://api.github.com/")) return new Response("", { status: 403 }); if (url.includes("jsdelivr") && url.includes("@main")) return Response.json({ files: [{ name: "/README.md", hash: "x", size: 90 }, { name: "/docs/timeouts.md", hash: "y", size: 90 }] }); if (/README\.md$/i.test(url)) return new Response("# Clock\n\nClock tells the time."); if (url.endsWith("timeouts.md")) return new Response("# Timeouts\n\nSet `ttl` to choose how long a call waits."); return new Response("", { status: 404 }); }) as typeof fetch;
   try { const got = await readRepo("a/clock"); assert.deepEqual(got.docs.map((d) => d.path), ["README.md", "docs/timeouts.md"]); assert.equal(got.limited, undefined); assert.ok(asked.some((u) => u.startsWith("https://raw.githubusercontent.com/") && u.endsWith("timeouts.md"))); } finally { globalThis.fetch = real; }
 });
+test("a list too long to wait for gives way to the folders that hold docs", async () => {
+  const real = globalThis.fetch, asked: string[] = [];
+  globalThis.fetch = (async (u: string) => {
+    const url = String(u); asked.push(url);
+    if (url.endsWith("/HEAD?recursive=1")) throw Object.assign(new Error("slow"), { name: "TimeoutError" });
+    if (url.endsWith("/trees/HEAD")) return Response.json({ tree: [{ path: "README.md", type: "blob", size: 90 }, { path: "Documentation", type: "tree", sha: "d" }, { path: "kernel", type: "tree", sha: "k" }] });
+    if (url.includes("/trees/d")) return Response.json({ tree: [{ path: "patches.md", type: "blob", size: 90 }] });
+    if (/README\.md$/i.test(url)) return new Response("# Clock\n\nClock tells the time."); if (url.endsWith("patches.md")) return new Response("# Patches\n\nSend a patch to `list@clock.org`.");
+    return new Response("", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const got = await readRepo("a/clock");
+    assert.deepEqual(got.docs.map((d) => d.path), ["README.md", "Documentation/patches.md"]); assert.deepEqual(got.unlisted, ["kernel"]);
+    assert.ok(!asked.some((u) => u.includes("/trees/k")), "the code isn't listed"); assert.equal(got.project!.partial, true);
+    assert.equal(askRepo(got, "what language is it written in?").quotes.some((q) => /% of the code/.test(q.text)), false);
+  } finally { globalThis.fetch = real; }
+});
+test("notes for releases long gone aren't read as docs", () => assert.deepEqual(docsWorthReading(["guides/source/2_2_release_notes.md", "guides/source/testing.md"].map((path) => ({ path, size: 900 }))), ["guides/source/testing.md"]));
 test("the page a question is about is listed even when another page is quoted", () => {
   const filler = Array.from({ length: 40 }, (_, i) => ({ path: `docs/topic-${i}.md`, text: `# Topic ${i}\n\nShop is a tool. This page describes number ${i}. If a task has failed you may retry it here, see the guide.\n` }));
   const page = { path: "docs/userguide/tasks.md", text: "# Tasks\n\nA task is a unit of work.\n\n## Retrying a failed task\n\nCall `self.retry()` inside the task to retry it when it has failed.\n\nA task can retry three times. Every retry of a task waits longer.\n" };

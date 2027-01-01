@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '24'
       # Installing took 67 s of a 170 s run. The lockfile decides what is in here, so it is the key.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: installed
         with:
           path: web/node_modules
@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: '24'
       # Installing took 67 s of a 170 s run. The lockfile decides what is in here, so it is the key.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: installed
         with:
           path: web/node_modules

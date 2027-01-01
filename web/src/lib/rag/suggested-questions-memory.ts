@@ -79,7 +79,8 @@ export function rankSuggestions(rows: SuggestedQuestion[], limit: number): Sugge
   const sorted = [...rows].sort((a, b) => {
     if (b.askCount !== a.askCount) return b.askCount - a.askCount;
     if (a.source !== b.source) return a.source === "asked" ? -1 : 1;
-    return b.createdAt.localeCompare(a.createdAt);
+    // The database gives a Date here, whatever the type says.
+    return Date.parse(String(b.createdAt)) - Date.parse(String(a.createdAt));
   });
   const out: SuggestedQuestion[] = [];
   const seen = new Set<string>();

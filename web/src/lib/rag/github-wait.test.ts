@@ -56,3 +56,14 @@ test("the issue finder still answers when a part it can do without is stuck, and
   assert.equal(slow.status, 502);
   assert.match(((await slow.json()) as { error: string }).error, /took too long/);
 });
+
+test("told when to come back, it doesn't ask again before then", async () => {
+  const { reopen } = await import("./github"); let calls = 0; reopen();
+  globalThis.fetch = (() => { calls++; return Promise.resolve(new Response("{}", { status: 403, headers: { "retry-after": "60" } })); }) as typeof fetch;
+  try {
+    for (let i = 0; i < 3; i++) await assert.rejects(githubApi("/search/issues?q=a"), (e) => e instanceof GithubApiError && e.status === 403);
+    assert.equal(calls, 1, "search is shut"); await assert.rejects(githubApi("/repos/a/b")); assert.equal(calls, 2, "the rest has a limit of its own");
+    reopen(); globalThis.fetch = (() => { calls++; return Promise.resolve(new Response("{}", { status: 403 })); }) as typeof fetch;
+    for (let i = 0; i < 2; i++) await assert.rejects(githubApi("/repos/a/b")); assert.equal(calls, 4, "a no without a time isn't a limit");
+  } finally { reopen(); }
+});

@@ -118,10 +118,13 @@ export class RepoReader {
   wants(path: string, size: number) { this.paths.push(path); return Boolean(this.find && familyOf(path)) && size <= 2 << 20; }
   look(path: string, text: string) {
     const family = familyOf(path); if (!family || !this.find) return;
+    let seen = 0;
     for (const m of text.matchAll(this.find)) {
+      // A bundle can say a name a hundred thousand times. Past this it's not somebody's code to fix.
+      if (++seen > 2_000) break;
       const n = this.by.get(`${family}:${m[1]}`); if (!n) continue;
       const from = text.lastIndexOf("\n", m.index - 1) + 1, end = text.indexOf("\n", m.index), line = text.slice(from, end < 0 ? undefined : end);
-      if (COMMENT.test(line)) continue;
+      if (line.length > 2_000 || /\S\s{80,}\S/.test(line) || COMMENT.test(line)) continue;
       const place = { path, line: lineOf(text, m.index), text: line.trim().slice(0, 160) }, def = HEAD[family].exec(line), add = <T,>(to: Map<Asked, T[]>, v: T) => { const have = to.get(n); if (have) have.push(v); else to.set(n, [v]); };
       if (def && (def[2] ?? def[3]) === n.name) add(this.homes, { ...place, top: !def[1], takes: params(text.slice(from + def[0].length, from + def[0].length + 4000)) });
       // A call, not a mention: `parse(` or `parse::<T>(`.

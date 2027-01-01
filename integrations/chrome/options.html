@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>IntelliRAG settings</title><meta name="viewport" content="width=device-width">
+<style>
+:root { color-scheme: dark; --line: #26302a; --mute: #a3ada6; } * { box-sizing: border-box; }
+body { margin: 0; background: #000; color: #f3f6f4; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 72px 24px; } h1 { margin: 0 0 12px; font-size: 34px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; } main > p { margin: 0 0 40px; color: var(--mute); }
+.field { padding: 26px 0; border-top: 1px solid var(--line); } label { display: block; font-size: 18px; font-weight: 500; } .field p { margin: 4px 0 14px; font-size: 15px; color: var(--mute); }
+input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #0a0d0b; color: inherit; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; } input:focus { outline: 2px solid #2ea043; border-color: transparent; }
+a { color: #7ee787; } button { height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: #238636; color: #fff; font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; } button.line { margin-left: 8px; background: none; border: 1px solid var(--line); color: inherit; } #said { margin: 16px 0 0; min-height: 26px; color: #7ee787; }
+</style>
+</head>
+<body><main>
+<h1>It works without any of this</h1>
+<p>Both are optional. They stay in this browser and go only where each one says. The GitHub page you're on can't read them, and our site never gets them.</p>
+<form>
+<div class="field"><label for="github">GitHub token</label><p>Raises GitHub's limit from 60 lookups an hour to 5,000. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Make one</a> with public repositories only and no permissions. Sent only to api.github.com.</p><input id="github" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+<div class="field"><label for="jev">Jev key</label><p>Adds a second look to your own pull requests: comments that repeat the code, errors that get swallowed, edits your description doesn't cover. The change is sent to typesafe.ai, with anything that looks like a key taken out.</p><input id="jev" type="password" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="jevUrl">Or your own model</label><p>An open decision model on this machine that speaks the same shape. Then nothing leaves it.</p><input id="jevUrl" type="url" spellcheck="false" placeholder="http://localhost:8000/v1/systemone"></div>
+<button type="submit">Save</button><button type="button" class="line" id="clear">Forget them</button><p id="said" role="status"></p>
+</form></main><script src="options.js"></script></body></html>

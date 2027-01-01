@@ -81,7 +81,7 @@ export function Land({ repo, issue }: { repo: string; issue?: number }) {
         </>}
         <section className="land-swap" aria-labelledby="swap-h">
           <h2 id="swap-h">Works on any GitHub page.</h2>
-          <p><s>github.com</s><b>branchling.vercel.app</b>/{repo}{issue ? `/issues/${issue}` : ""}</p>
+          <p><s>github.com</s><b>tryintellirag.vercel.app</b>/{repo}{issue ? `/issues/${issue}` : ""}</p>
           <span>Change the first part of the address and press Enter. A project, an issue, no sign-in and nothing to install.</span>
         </section>
       </main>

@@ -3,6 +3,7 @@
  * Runs in the visitor's own browser on the site and in Node for the MCP
  * server, so `ask` is whoever can reach the GitHub API. No AI is involved.
  */
+import { calmPost } from "./calm";
 import { asked, familyOf, isTest, type Asked, type Neighbours, type PullFile } from "./pr-review";
 
 export type Earlier = { number: number; issue: number; url: string; state: "open" | "closed" | "merged" };
@@ -37,7 +38,7 @@ export function pushedFrom(text: string): Pushed | null {
 
 /** The issues a pull request says it closes, read the way GitHub reads them. The same as integrations/prove/attempts.mjs. */
 export function closes(text: string | null, repo: string): number[] {
-  const said = (text ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = new Set<number>();
+  const said = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = new Set<number>();
   for (const m of said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
     const where = m[1] ?? m[2];
     if (!where || where.toLowerCase() === repo.toLowerCase()) out.add(Number(m[3]));

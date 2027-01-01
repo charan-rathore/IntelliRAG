@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The issues someone is working on, and how far along each is. Kept in their browser and nowhere else. */
 export const STAGES = ["Picked", "Reproduced", "Fixed", "PR open", "Merged"] as const;
 export type Kept = { repo: string; number: number; title: string; stage: number };
-const KEY = "intellirag.kept-issues";
+const KEY = "intellirag.kept-issues", TOLD = "intellirag:kept";
 const same = (a: Pick<Kept, "repo" | "number">, b: Pick<Kept, "repo" | "number">) => a.repo === b.repo && a.number === b.number;
 
 function load(): Kept[] {
@@ -15,12 +15,13 @@ function load(): Kept[] {
 
 export function useKept() {
   const [kept, set] = useState<Kept[]>([]);
-  useEffect(() => set(load()), []);
-  const save = useCallback((change: (all: Kept[]) => Kept[]) => set((all) => {
-    const next = change(all);
-    try { window.localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private window: it lasts as long as the page */ }
-    return next;
-  }), []);
+  useEffect(() => { const read = () => set(load()); read(); window.addEventListener(TOLD, read); window.addEventListener("storage", read); return () => { window.removeEventListener(TOLD, read); window.removeEventListener("storage", read); }; }, []);
+  const now = useRef(kept); now.current = kept;
+  const save = useCallback((change: (all: Kept[]) => Kept[]) => {
+    const next = change(now.current); now.current = next; set(next);
+    // Everything else on the page that shows the list hears about it. In a private window it lasts as long as the page.
+    try { window.localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new Event(TOLD)); } catch { /* not kept */ }
+  }, []);
   return {
     kept,
     has: (k: Pick<Kept, "repo" | "number">) => kept.some((x) => same(x, k)),
