@@ -83,3 +83,9 @@ export function saysPast(p: Past): { head: string; notes: string | null } {
   return { head: `${some(p.tested, p.read)} to this file came with a test.`, notes: notesOf(p) };
 }
 const notesOf = (p: Past) => (p.notes && p.notes.times * 3 >= p.read ? `${some(p.notes.times, p.read)} also added a line for the release notes, last in` : null);
+
+/** The plan with its guessed test swapped for the one history found. Where it named none, its advice still stands. */
+export function withTest<P extends { namedTest: string | null; guide: Array<{ detail: string }> }>(pick: P, test: string): P {
+  const was = pick.namedTest; if (!was || was === test) return pick;
+  return { ...pick, namedTest: test, guide: pick.guide.map((g) => ({ ...g, detail: g.detail.replaceAll(`\`${was}\``, `\`${test}\``) })) };
+}
