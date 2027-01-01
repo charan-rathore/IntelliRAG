@@ -111,6 +111,10 @@ describe("rules that get a pull request closed", () => {
     assert.match(why, /doesn't have the help wanted label yet, and this project only takes/); assert.doesNotMatch(why, /closes/);
     assert.equal(barredBy(rule, ["help wanted"], ["help wanted"]), undefined);
   });
+  it("quotes the sentence that says it's closed, not the link to what to do instead (Microsoft's agent-framework)", () => {
+    const g = gate("> [!IMPORTANT]\n> Opening pull requests is temporarily disabled in this repository for\n> contributors without write access. Issues are open, and you can still\n> contribute by filing issues. See [Contributing While Pull Requests Are Disabled](#x)\n> for the current workflow, and the repository update for background.")!;
+    assert.equal(g.kind, "shut"); assert.match(g.text, /^Opening pull requests is temporarily disabled/);
+  });
   it("isn't alarmed by labels a maintainer has to keep tidy", () => {
     for (const t of ["Every issue must have a label.", "An issue must have the `area/docs` label to show up on the board."]) assert.equal(gate(t), null, t);
   });
