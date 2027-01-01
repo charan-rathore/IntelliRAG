@@ -17,6 +17,16 @@ A README for a queue never mentions retries. "How many times does p-queue retry 
 
 **What still gets through.** 9 of 24. Either the action is in the source for another reason (`console.log` for "log to a file") or what's missing is a noun ("maximum memory per task"). Word matching won't fix those.
 
+**Tried on 1 January 2027, and not used: does the quote do what was asked?** Ask how to close a connection, cut that answer out, and we offer the line about opening one. So we checked the quoted line itself for the action, or a word for the same action. [Swapping in an opposite](https://arxiv.org/abs/2310.19403) is a known way to write questions a text can't answer. The bet was 12 to 14 of 26 correct noes on [strangers' questions](../real-questions/README.md), losing no right line.
+
+| On the 63 strangers' questions | New correct noes | Right lines lost |
+| --- | ---: | ---: |
+| The quote says the opposite | 0 | 0 |
+| The quote and its heading never name the action | 2 | **5 of 21** |
+| The whole section never names it | 1 | **4 of 21** |
+
+On the questions of this page the second rule refuses 6 more that it should, and 11 more that it shouldn't. Titles name an action the answer words differently: "handle exceptions" is answered by a line about `.add()`. The opposites rule lost no right line on real questions, but all it did across the other 82 was remove one wrong quote.
+
 **A mistake worth recording.** The first version read "Does time *spent* waiting count?" as asking whether something can "spent", and cost the [conversation eval](../conversations/README.md) three follow-up answers (86.4% to 72.7%). That eval's CI check passed anyway, because both of its arms got worse together. It now has a fixed floor too.
 
 The questions and the rule have the same author, so this shows that a known leak got smaller, not how the gate does on questions strangers ask. The questions were committed before the rule.
