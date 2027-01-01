@@ -43,27 +43,38 @@ export function projectFiles(tree: Entry[]): string[] {
 }
 
 const LANGS: Record<string, string> = { py: "Python", pyx: "Cython", ts: "TypeScript", tsx: "TypeScript", mts: "TypeScript", js: "JavaScript", jsx: "JavaScript", mjs: "JavaScript", cjs: "JavaScript", go: "Go", rs: "Rust", c: "C", cc: "C++", cpp: "C++", cxx: "C++", hpp: "C++", hh: "C++", java: "Java", kt: "Kotlin", kts: "Kotlin", rb: "Ruby", php: "PHP", cs: "C#", fs: "F#", swift: "Swift", m: "Objective-C", mm: "Objective-C++", ex: "Elixir", exs: "Elixir", erl: "Erlang", hs: "Haskell", ml: "OCaml", scala: "Scala", clj: "Clojure", lua: "Lua", sh: "Shell", bash: "Shell", zsh: "Shell", fish: "Shell", pl: "Perl", r: "R", jl: "Julia", dart: "Dart", zig: "Zig", nim: "Nim", vue: "Vue", svelte: "Svelte", sc: "SuperCollider", scd: "SuperCollider", css: "CSS", scss: "CSS", html: "HTML", ps1: "PowerShell", cu: "CUDA", metal: "Metal", sol: "Solidity" };
-/** Share of the code by language, from file sizes. Bundled libraries, generated files and markup don't count. */
+/** What a repo is written in when it holds hardly any code: a website, or a set of notebooks. */
+const PAGES = new Set(["HTML", "CSS"]), NOTEBOOK = "Jupyter Notebook";
+/** Share of the code by language, from file sizes. Bundled libraries and generated files don't count, and markup only when there is little else. */
 export function languages(tree: Entry[]): { shares: Array<{ name: string; share: number }>; files: number } {
   // Qt keeps its translations in ".ts" files, which aren't TypeScript.
   const qt = tree.some((f) => /\.(?:qrc|ui|qml|pro)$/.test(f.path)), words = /(?:^|\/)(?:translations?|ts|i18n|lang(?:uages?)?|locales?)\/(?:.*\/)?[^/]*\.ts$|[_-][a-z]{2,3}(?:[_-][A-Z]{2})?\.ts$/;
   const count = (skip: RegExp) => {
-    const by = new Map<string, number>(); let headers = 0, files = 0;
+    const by = new Map<string, number>(), pages = new Map<string, number>(), notebooks: number[] = []; let headers = 0, files = 0, marked = 0;
     for (const f of tree) {
       const ext = /\.(\w+)$/.exec(f.path)?.[1]?.toLowerCase() ?? "";
-      if ((qt && words.test(f.path)) || skip.test(f.path) || /\.min\.|\.d\.ts$|\bgenerated\b|lock\./i.test(f.path) || (f.size ?? 0) > 1_000_000) continue;
+      if ((qt && words.test(f.path)) || skip.test(f.path) || /\.min\.|\.d\.ts$|\bgenerated\b|lock\./i.test(f.path)) continue;
+      // A notebook keeps its pictures inside, so its size says little about how much was written.
+      if (ext === "ipynb") { notebooks.push(f.size ?? 0); continue; }
+      if ((f.size ?? 0) > 1_000_000) continue;
       if (ext === "h") { headers += f.size ?? 0; files++; continue; }
-      const name = LANGS[ext]; if (!name || name === "CSS" || name === "HTML") continue;
+      const name = LANGS[ext]; if (!name) continue;
+      if (PAGES.has(name)) { marked++; pages.set(name, (pages.get(name) ?? 0) + (f.size ?? 0)); continue; }
       files++; by.set(name, (by.get(name) ?? 0) + (f.size ?? 0));
     }
     // ".h" is whichever of its family the repo is written in.
     if (headers) { const family = ["C++", "C", "Objective-C", "Objective-C++"].sort((a, b) => (by.get(b) ?? 0) - (by.get(a) ?? 0))[0]!; by.set(by.get(family) ? family : "C", (by.get(family) ?? 0) + headers); }
-    const all = [...by.values()].reduce((a, b) => a + b, 0);
-    return { shares: all ? [...by].map(([name, n]) => ({ name, share: n / all })).sort((a, b) => b.share - a.share) : [], files };
+    const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0), code = sum(by), written = files;
+    // A website with a small script is a website. A program with a report page is a program.
+    if (marked && code < (code + sum(pages)) * 0.2 && !notebooks.length) { files += marked; for (const [name, n] of pages) by.set(name, n); }
+    else if (!files && notebooks.length) { files = notebooks.length; by.set(NOTEBOOK, notebooks.reduce((a, b) => a + b, 0)); }
+    const all = sum(by);
+    return { shares: all ? [...by].map(([name, n]) => ({ name, share: n / all })).sort((a, b) => b.share - a.share) : [], files, written };
   };
   // Tests carry other people's code and data. They only speak for a repo that is nothing else.
   const own = count(NOT_ITS_OWN);
-  return own.files ? own : count(/(?:^|\/)(?:node_modules|vendor(?:ed)?)\//i);
+  const { shares, files } = own.written ? own : count(/(?:^|\/)(?:node_modules|vendor(?:ed)?)\//i);
+  return { shares, files };
 }
 
 const HOME: Record<string, RegExp> = { Python: /^(?:pyproject\.toml|setup\.(?:py|cfg)|requirements\.txt)$/i, TypeScript: /^package\.json$/i, JavaScript: /^package\.json$/i, Vue: /^package\.json$/i, Svelte: /^package\.json$/i, Go: /^go\.mod$/i, Rust: /^cargo\.toml$/i, "C++": /^(?:cmakelists\.txt|meson\.build|configure\.\w+|conanfile.*|vcpkg\.json)$/i, C: /^(?:cmakelists\.txt|meson\.build|configure\.\w+)$/i, Java: /^(?:pom\.xml|build\.gradle(?:\.kts)?|gradle\.properties)$/i, Kotlin: /^(?:build\.gradle(?:\.kts)?|gradle\.properties|pom\.xml)$/i, Ruby: /\.gemspec$/i, PHP: /^composer\.json$/i, "C#": /\.csproj$|^directory\.build\.props$/i, "F#": /\.fsproj$/i, Swift: /\.podspec$|^package\.swift$/i, Elixir: /^mix\.exs$/i };
@@ -285,7 +296,10 @@ export function factOf(p: Project, kind: Asks, question: string, readme?: File):
     const { shares, files } = languages(p.tree), pc = (n: number) => `${Math.round(n * 100)}%`, rest = shares.slice(1, 3).filter((s) => s.share >= 0.05);
     // A repo that only gathers others with submodules says nothing about them.
     if (!shares.length || (files < 6 && p.tree.some((f) => f.path === ".gitmodules"))) return null;
-    return { quotes: [quote(`${shares[0]!.share > 0.95 ? "" : "Mostly "}${shares[0]!.name}, ${pc(shares[0]!.share)} of the code${rest.length ? `, then ${rest.map((s) => `${s.name} ${pc(s.share)}`).join(" and ")}` : ""}.`)], path: null, lines: [], note: `Counted from the size of its ${files.toLocaleString("en-US")} code files, without bundled libraries` };
+    // "Mostly" is for a lead. At 51% and 49% the honest answer is both.
+    const [one, two, ...others] = shares, tail = others.slice(0, 1).filter((s) => s.share >= 0.05).map((s) => `, then ${s.name} ${pc(s.share)}`).join(""), note = `Counted from the size of its ${files.toLocaleString("en-US")} code files, without bundled libraries`;
+    if (two && one!.share - two.share < 0.1) return { quotes: [quote(`${one!.name} and ${two.name}, ${pc(one!.share)} and ${pc(two.share)} of the code${tail}.`)], path: null, lines: [], note };
+    return { quotes: [quote(`${shares[0]!.share > 0.95 ? "" : "Mostly "}${shares[0]!.name}, ${pc(shares[0]!.share)} of the code${rest.length ? `, then ${rest.map((s) => `${s.name} ${pc(s.share)}`).join(" and ")}` : ""}.`)], path: null, lines: [], note };
   }
   if (kind === "needs") return dependenciesOf(p);
   if (kind === "runtime") return runtimeOf(p, question);

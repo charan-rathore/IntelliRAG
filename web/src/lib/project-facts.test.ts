@@ -143,3 +143,16 @@ test("Qt's translations aren't TypeScript, and TypeScript still is", () => {
   const cpp = [{ path: "src/main.cpp", size: 900 }, { path: "app.qrc", size: 9 }, { path: "translations/app_pt_BR.ts", size: 9000 }, { path: "share/ts/app_de.ts", size: 9000 }];
   assert.equal(languages(cpp).shares[0]!.name, "C++"); assert.equal(languages([{ path: "src/i18n/index.ts", size: 900 }]).shares[0]!.name, "TypeScript");
 });
+test("a repo of pages or notebooks is not a repo without a language", () => {
+  const says = (tree: Array<{ path: string; size: number }>) => askRepo(lib({}, undefined, tree), "What language is it written in?").quotes[0]?.text;
+  assert.equal(says([{ path: "analysis.ipynb", size: 1_900_000 }]), "Jupyter Notebook, 100% of the code.");
+  assert.match(says([{ path: "index.html", size: 7000 }, { path: "style.css", size: 2500 }, { path: "menu.js", size: 400 }])!, /^Mostly HTML, 71% of the code, then CSS 25%/);
+  assert.match(says([{ path: "index.html", size: 900 }, { path: "tools/run.py", size: 3000 }])!, /^Python/);
+  // A report page or a notebook beside real code doesn't speak for it, however heavy its pictures are.
+  assert.match(says([{ path: "app.py", size: 3000 }, { path: "report.html", size: 9000 }, { path: "try.ipynb", size: 900_000 }])!, /^Python, 100%/);
+});
+test("two languages that share a repo about evenly are both named", () => {
+  const says = (a: number, b: number) => askRepo(lib({}, undefined, [{ path: "web/a.ts", size: a }, { path: "api/b.py", size: b }]), "What language is it written in?").quotes[0]!.text;
+  assert.equal(says(51, 49), "TypeScript and Python, 51% and 49% of the code.");
+  assert.equal(says(60, 40), "Mostly TypeScript, 60% of the code, then Python 40%.");
+});
