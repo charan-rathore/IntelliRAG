@@ -8,6 +8,7 @@
 | [`real-questions`](real-questions/README.md) | Can it answer what strangers asked on GitHub, or say no? |
 | [`plain-search`](plain-search/README.md) | How does it compare with plain full-text search on two other libraries? |
 | [`which-test`](which-test/README.md) | Which test goes with the file you're about to change? |
+| [`like-this`](like-this/README.md) | Do past changes that sound like an issue point at the file to fix? |
 | [`github-issues`](github-issues/README.md) | Does it find the file a real bug report is about? |
 | [`reworded`](reworded/README.md) | Does "hey, can someone tell me...? thanks!" get the same answer as the plain question? |
 | [`fresh`](fresh/README.md) | Does it hold on 24 repos nobody has seen, new ones every day? |

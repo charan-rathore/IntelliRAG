@@ -1,6 +1,8 @@
 import { CLAIM_DAYS } from "@/lib/rag/issue-claims";
 import { Names } from "@/components/names";
+import { LikeThis } from "@/components/like-this";
 import { PastFixes } from "@/components/past-fixes";
+import { withLeads, type Alike, type LikeThis as PastFix } from "@/lib/like-this";
 import { withTest } from "@/lib/past-fixes";
 import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
@@ -49,10 +51,11 @@ const LISTED = new Set(["Where to look", "Find the page"]);
 const FROM: Record<Pick["guide"][number]["evidence"], string> = { issue: "from the issue", repo: "from the repo", missing: "not in the issue" };
 
 /** Everything a coding agent (or you, next week) needs to pick this up cold. */
-function brief(r: ScoutResult, p: Pick): string {
+function brief(r: ScoutResult, p: Pick, past: PastFix[] = []): string {
   return [
     `# ${r.repo} #${p.number}: ${p.title}`, p.url, "",
     p.leads.length ? `## Files to read first\n${p.leads.map((l) => `- ${l.path} (${l.why})`).join("\n")}\n` : "",
+    past.length ? `## Past changes that sound like it, to see how fixes look here\n${past.map((f) => `- ${f.title} (${f.files.join(", ")}) ${f.url}`).join("\n")}\n` : "",
     `## Plan\n${p.guide.map((g, i) => `${i + 1}. ${g.title} [${FROM[g.evidence]}]\n   ${g.detail.replace(/\n/g, "\n   ")}`).join("\n")}\n`,
     p.missing.length ? `## Not in the report, so ask or find out\n${p.missing.map((m) => `- ${m}`).join("\n")}\n` : "",
     r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
@@ -310,7 +313,8 @@ function Worth({ result, pick, known }: { result: ScoutResult; pick: Pick; known
 function Plan({ result, pick: asRead, kept, known }: { result: ScoutResult; pick: Pick; kept: ReturnType<typeof useKept>; known: boolean }) {
   // Once the file's history names a test, the steps and the copied plan name that one too.
   const [test, setTest] = useState<{ of: string; path: string } | null>(null), of = `${result.repo}#${asRead.number}`;
-  const pick = useMemo(() => (test?.of === of ? withTest(asRead, test.path) : asRead), [asRead, test, of]);
+  const [past, setPast] = useState<{ of: string; is: Alike } | null>(null), like = past?.of === of ? past.is : null;
+  const pick = useMemo(() => { const led = like?.leads.length ? withLeads(asRead, like.leads) : asRead; return test?.of === of ? withTest(led, test.path) : led; }, [asRead, test, of, like]);
   const [copied, setCopied] = useState(false);
   // Two at a time. More than that and maintainers end up waiting on you.
   const mine = kept.has({ repo: result.repo, number: pick.number }), busy = kept.kept.filter((k) => k.stage < 3).length >= 2;
@@ -321,11 +325,12 @@ function Plan({ result, pick: asRead, kept, known }: { result: ScoutResult; pick
       <h2><a href={pick.url} target="_blank" rel="noreferrer">{ticks(pick.title)} <span>#{pick.number}</span></a></h2>
       <div className="plan-do">
         {going ? <><a className="pg-go" href={nextFor(going).href}>{nextFor(going).go}</a><span className="plan-kept">Yours now. Next: {nextFor(going).say[0]!.toLowerCase() + nextFor(going).say.slice(1)}.</span></> : mine ? <span className="plan-kept">On your list</span> : busy && pick.pickable ? <a className="pg-line plan-busy" href="/issues#kept-h">You have two going. Finish one first</a> : <button type="button" className={pick.pickable ? "pg-go" : "pg-line"} onClick={() => kept.keep({ repo: result.repo, number: pick.number, title: pick.title })}>{pick.pickable ? "I'll take this one" : "Keep an eye on it"}</button>}
-        <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
+        <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick, like?.fixes))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
       </div>
       <Worth result={result} pick={pick} known={known} />
       <ul className="plan-why" aria-label="What the work is like">{pick.reasons.filter((r) => r.about === "work").map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul>{/\.\w+$/.test(pick.leads[0]!.path) && <PastFixes repo={result.repo} branch={result.defaultBranch} path={pick.leads[0]!.path} named={pick.namedTest} ask="Which test goes with it?" found={(path) => setTest({ of, path })} />}</>}
+      {!pick.guide.some((g) => g.title === "Find the page") && <LikeThis repo={result.repo} branch={result.defaultBranch} number={asRead.number} leads={asRead.leads} found={(is) => setPast({ of, is })} />}
       <h3>Then</h3>
       <ol className="plan-steps">{pick.guide.filter((g) => !pick.leads.length || !LISTED.has(g.title)).map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em>{steps(g.detail)}</li>)}</ol>
       <p className="plan-test">First time? <a href={`/first-contribution?repo=${encodeURIComponent(result.repo)}`}>Every step from here to the pull request</a>, with the commands filled in for {result.repo.split("/")[1]}.</p>
