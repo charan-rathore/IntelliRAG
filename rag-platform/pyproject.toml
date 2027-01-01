@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 eval = [
-	"ragas>=0.4.0",
+	"ragas>=0.4.4",
 	"datasets>=5.2.0",
 	"langchain-ollama>=1.2.0",
 	"sentence-transformers>=3.0.0",
@@ -26,13 +26,13 @@ test = [
 	"pgserver>=0.1.4",
 ]
 eval-openai = [
-	"ragas>=0.4.0",
+	"ragas>=0.4.4",
 	"datasets>=5.2.0",
 	"langchain-openai>=1.7.4",
 	"sentence-transformers>=3.0.0",
 ]
 eval-all = [
-	"ragas>=0.4.0",
+	"ragas>=0.4.4",
 	"datasets>=5.2.0",
 	"langchain-ollama>=1.2.0",
 	"langchain-openai>=1.7.4",
