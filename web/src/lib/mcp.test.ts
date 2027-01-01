@@ -16,7 +16,7 @@ test("it opens the way the protocol says", async () => {
 });
 test("every tool says that it only reads, and what it needs", async () => {
   const { result } = (await (await post({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json()) as any;
-  assert.deepEqual(result.tools.map((t: any) => t.name), ["find_issue", "will_it_land", "ask_repo", "check_pull_request", "sort_pull_requests"]);
+  assert.deepEqual(result.tools.map((t: any) => t.name), ["find_issue", "will_it_land", "ask_repo", "which_test", "check_pull_request", "sort_pull_requests"]);
   for (const t of result.tools) { assert.equal(t.annotations.readOnlyHint, true); assert.match(t.description, /^Use this /); for (const r of t.inputSchema.required) assert.ok(t.inputSchema.properties[r]); }
 });
 test("nonsense gets an answer, never a crash", async () => {
@@ -25,16 +25,16 @@ test("nonsense gets an answer, never a crash", async () => {
   assert.equal((await handleMcp(new Request("https://x.dev/mcp"))).status, 405);
   assert.equal((await handleMcp(new Request("https://x.dev/mcp", { method: "OPTIONS" }))).status, 204);
   assert.equal(((await (await post({ jsonrpc: "2.0", id: 1, method: "rm" })).json()) as any).error.code, -32601);
-  for (const [name, args] of [["find_issue", {}], ["find_issue", { repo: 7 }], ["will_it_land", {}], ["will_it_land", { repos: [7] }], ["will_it_land", { repos: ["a/b", "c/d", "e/f", "g/h"] }], ["ask_repo", { repo: "a/b", question: "?" }], ["check_pull_request", { pull: "x" }], ["sort_pull_requests", null], ["nope", {}]] as const) {
+  for (const [name, args] of [["find_issue", {}], ["find_issue", { repo: 7 }], ["will_it_land", {}], ["will_it_land", { repos: [7] }], ["will_it_land", { repos: ["a/b", "c/d", "e/f", "g/h"] }], ["ask_repo", { repo: "a/b", question: "?" }], ["which_test", { repo: "a/b" }], ["which_test", { repo: "a/b", path: "src" }], ["check_pull_request", { pull: "x" }], ["sort_pull_requests", null], ["nope", {}]] as const) {
     const r = await call(name, args); assert.equal(r.isError, true, name); assert.doesNotMatch(r.content[0].text, /undefined|TypeError|at /);
   }
 });
 test("a private project reads as one that isn't there", async () => {
   const real = globalThis.fetch, seen: string[] = [];
   globalThis.fetch = (async (u: any) => { seen.push(String(u)); return Response.json({ private: true, visibility: "private" }); }) as typeof fetch;
-  try { for (const [n, a] of [["check_pull_request", { pull: "o/r#1" }], ["sort_pull_requests", { repo: "o/r" }], ["will_it_land", { repos: ["o/r"] }]] as const) assert.match((await call(n, a)).content[0].text, /nothing public/); }
+  try { for (const [n, a] of [["check_pull_request", { pull: "o/r#1" }], ["sort_pull_requests", { repo: "o/r" }], ["will_it_land", { repos: ["o/r"] }], ["which_test", { repo: "o/r", path: "a/b.py" }]] as const) assert.match((await call(n, a)).content[0].text, /nothing public/); }
   finally { globalThis.fetch = real; }
-  assert.equal(seen.length, 3, "it stopped at the first look");
+  assert.equal(seen.length, 4, "it stopped at the first look");
 });
 
 const issue = { number: 1, title: "Crash on empty input", body: "Call f('')", labels: ["bug"] }, person = { likes: "typing", languages: ["Python"], merged: [] };

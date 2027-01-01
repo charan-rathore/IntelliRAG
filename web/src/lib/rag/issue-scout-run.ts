@@ -29,6 +29,7 @@ import {
   type FileLead,
   type ScoutIssue,
   waitsFor,
+  suggestTestFile,
 } from "./issue-scout";
 import { type ClosedPull, type Opened, recordOf, stretches, type Welcome, landedByHand, welcomeOf } from "./welcome";
 import { issueMap, type MapIssue } from "./issue-map";
@@ -217,6 +218,8 @@ export type ScoutResult = {
     /** What the person's own decision model made of it. A guess. */
     fit?: Fit;
     leads: FileLead[];
+    /** The test the first file's name points at. History knows better (lib/past-fixes), but this costs nothing. */
+    namedTest: string | null;
     guide: GuideStep[];
     missing: string[];
     /** Web results for the issue's error message. Not evidence; leads to read. */
@@ -544,6 +547,7 @@ export async function scoutRepository(input: {
         wanted: worthOf(s.issue, s.features.kind).short,
         ...(fits.has(s.issue.number) ? { fit: fits.get(s.issue.number)! } : {}),
         leads,
+        namedTest: leads[0] ? suggestTestFile(leads[0].path, files) : null,
         guide: buildGuide(s, leads, files, testCommand),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
         seenElsewhere,

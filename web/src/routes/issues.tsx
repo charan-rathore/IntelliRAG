@@ -1,5 +1,6 @@
 import { CLAIM_DAYS } from "@/lib/rag/issue-claims";
 import { Names } from "@/components/names";
+import { PastFixes } from "@/components/past-fixes";
 import { Held } from "@/components/held";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -320,7 +321,7 @@ function Plan({ result, pick, kept, known }: { result: ScoutResult; pick: Pick; 
       </div>
       <Worth result={result} pick={pick} known={known} />
       <ul className="plan-why" aria-label="What the work is like">{pick.reasons.filter((r) => r.about === "work").map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
-      {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul></>}
+      {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul>{/\.\w+$/.test(pick.leads[0]!.path) && <PastFixes repo={result.repo} branch={result.defaultBranch} path={pick.leads[0]!.path} named={pick.namedTest} ask="Which test goes with it?" />}</>}
       <h3>Then</h3>
       <ol className="plan-steps">{pick.guide.filter((g) => !pick.leads.length || !LISTED.has(g.title)).map((g) => <li key={g.title}><b>{g.title}</b><em data-gap={g.evidence === "missing" || undefined}>{FROM[g.evidence]}</em>{steps(g.detail)}</li>)}</ol>
       <p className="plan-test">First time? <a href={`/first-contribution?repo=${encodeURIComponent(result.repo)}`}>Every step from here to the pull request</a>, with the commands filled in for {result.repo.split("/")[1]}.</p>

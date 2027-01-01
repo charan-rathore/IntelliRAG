@@ -33,7 +33,7 @@
 | | Undo any attempt, and show how you got to the fix | [**git trail**](https://tryintellirag.vercel.app/trail): one file you add to git. It keeps your files at every test run, and [prints an account](integrations/trail/) a mentor can ask about |
 | 1 | Get good at reading other people's code | [**Practice**](https://tryintellirag.vercel.app/practice): find the broken line in 12 real bugs from pytest, Vite, ripgrep, Click and more |
 | 2 | Understand one project | [**Ask a repo**](https://tryintellirag.vercel.app/ask): plain words in, the exact line of its docs out |
-| 3 | Find something to fix | [**Find an issue**](https://tryintellirag.vercel.app/issues): only ones without an open pull request, untried issues before ones many people gave up on, why each one matters, and the files to open first |
+| 3 | Find something to fix | [**Find an issue**](https://tryintellirag.vercel.app/issues): only ones without an open pull request, untried issues before ones many people gave up on, why each one matters, the files to open first, and the test that goes with them |
 | 4 | Get it merged, then do it again | [**First pull request**](https://tryintellirag.vercel.app/first-contribution): every command filled in for your project, and what to do after |
 | | Know if a project merges work from strangers | Change `github.com` to [`tryintellirag.vercel.app`](https://tryintellirag.vercel.app/pandas-dev/pandas) in any address: what happened to every pull request sent there, and whether that issue is taken |
 | | Know if an AI made something up | [**Check an answer**](https://tryintellirag.vercel.app/check): every file, function and command it named, looked up in the code |
@@ -67,6 +67,7 @@ It is also built for the day many people arrive at once. Pages come from cache, 
 | On real questions and bug reports | Without it | With it |
 | --- | --- | --- |
 | Right file first, 170 bug reports from pytest, sphinx, scikit-learn and django | 35% (text match) | **45%** |
+| Right test first, for a file about to change, 2,830 changes in six projects | 33% (its name) | [**54%**](eval/which-test/README.md) |
 | Follow-up questions that kept everything they needed | 64% (no memory) | **86%** |
 | Says no when the docs don't cover it, 48 real questions | 1 of 48 (plain search) | **25 of 48** |
 | Same answer however the question is worded, 1,980 rewordings | 88% (before we fixed it) | **100%** |

@@ -5841,6 +5841,7 @@ async function scoutRepository(input, help) {
         wanted: worthOf(s.issue, s.features.kind).short,
         ...fits.has(s.issue.number) ? { fit: fits.get(s.issue.number) } : {},
         leads,
+        namedTest: leads[0] ? suggestTestFile(leads[0].path, files) : null,
         guide: buildGuide(s, leads, files, testCommand2),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
         seenElsewhere

@@ -42,3 +42,17 @@ export async function listOf<T>(url: string, get: () => Promise<T | null>, now =
   if (got && shelf) await shelf.put(url, new Response(JSON.stringify(got), { headers: { "x-at": String(now) } })).catch(() => undefined);
   return got;
 }
+
+const DONE = "ir-done-1", MOST_DONE = 600;
+/** For what can't change any more, like a commit: asked for once, then always from here. */
+export async function forever<T>(key: string, get: () => Promise<T>): Promise<T> {
+  const shelf = await open(DONE), at = `https://kept.invalid/${encodeURIComponent(key)}`, had = await shelf?.match(at).catch(() => undefined);
+  if (had) return had.json() as Promise<T>;
+  const got = await get();
+  if (shelf) {
+    await shelf.put(at, new Response(JSON.stringify(got))).catch(() => undefined);
+    const keys = await shelf.keys().catch(() => []);
+    if (keys.length > MOST_DONE) await Promise.all(keys.slice(0, keys.length - MOST_DONE).map((k) => shelf.delete(k).catch(() => false)));
+  }
+  return got;
+}
