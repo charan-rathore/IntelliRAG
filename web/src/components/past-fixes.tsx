@@ -4,7 +4,7 @@ import { pastFixes, saysPast, type Past } from "@/lib/past-fixes";
 import { GithubApiError, githubApi } from "@/lib/rag/github";
 
 type State = { is: "shut" } | { is: "reading" } | { is: "done"; past: Past } | { is: "failed"; say: string };
-const failed = (e: unknown) => (e instanceof GithubApiError && e.status === 404 ? "GitHub has no history at that address." : e instanceof GithubApiError && (e.status === 403 || e.status === 429) ? "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit." : "GitHub didn't answer. Try again in a minute.");
+export const failed = (e: unknown) => (e instanceof GithubApiError && e.status === 404 ? "GitHub has no history at that address." : e instanceof GithubApiError && (e.status === 403 || e.status === 429) ? "GitHub allows sixty lookups an hour from one address, and yours are used up. Try again in a bit." : "GitHub didn't answer. Try again in a minute.");
 
 /** Which test goes with this file, from what people changed together. Asked for, because it costs eleven of a visitor's sixty lookups. */
 export function PastFixes({ repo, branch, path, named, ask, found }: { repo: string; branch: string; path: string; named?: string | null; ask: string; /** Told the likeliest test, so the rest of the page can agree. */ found?: (test: string) => void }) {

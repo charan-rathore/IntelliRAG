@@ -1,0 +1,388 @@
+{
+ "SymPy, used to build it": {
+  "bugs": 77,
+  "before": {
+   "first": 35,
+   "top3": 45,
+   "top5": 51
+  },
+  "300/5": {
+   "first": 33,
+   "top3": 47,
+   "top5": 52,
+   "better": 5,
+   "worse": 4,
+   "shown": 10
+  },
+  "300/8": {
+   "first": 34,
+   "top3": 47,
+   "top5": 51,
+   "better": 4,
+   "worse": 5,
+   "shown": 10
+  },
+  "300/12": {
+   "first": 34,
+   "top3": 46,
+   "top5": 51,
+   "better": 5,
+   "worse": 5,
+   "shown": 10
+  },
+  "600/5": {
+   "first": 34,
+   "top3": 50,
+   "top5": 52,
+   "better": 5,
+   "worse": 2,
+   "shown": 12
+  },
+  "600/8": {
+   "first": 34,
+   "top3": 50,
+   "top5": 52,
+   "better": 5,
+   "worse": 2,
+   "shown": 13
+  },
+  "600/12": {
+   "first": 35,
+   "top3": 50,
+   "top5": 52,
+   "better": 5,
+   "worse": 1,
+   "shown": 13
+  },
+  "2000/5": {
+   "first": 35,
+   "top3": 48,
+   "top5": 54,
+   "better": 7,
+   "worse": 3,
+   "shown": 14
+  },
+  "2000/8": {
+   "first": 35,
+   "top3": 50,
+   "top5": 54,
+   "better": 7,
+   "worse": 2,
+   "shown": 14
+  },
+  "2000/12": {
+   "first": 35,
+   "top3": 51,
+   "top5": 54,
+   "better": 7,
+   "worse": 2,
+   "shown": 14
+  }
+ },
+ "four projects, looked at while choosing": {
+  "bugs": 170,
+  "before": {
+   "first": 68,
+   "top3": 93,
+   "top5": 96
+  },
+  "300/5": {
+   "first": 71,
+   "top3": 99,
+   "top5": 105,
+   "better": 16,
+   "worse": 8,
+   "shown": 43
+  },
+  "300/8": {
+   "first": 71,
+   "top3": 99,
+   "top5": 104,
+   "better": 16,
+   "worse": 8,
+   "shown": 44
+  },
+  "300/12": {
+   "first": 70,
+   "top3": 99,
+   "top5": 102,
+   "better": 14,
+   "worse": 8,
+   "shown": 44
+  },
+  "600/5": {
+   "first": 72,
+   "top3": 103,
+   "top5": 108,
+   "better": 17,
+   "worse": 7,
+   "shown": 52
+  },
+  "600/8": {
+   "first": 71,
+   "top3": 103,
+   "top5": 107,
+   "better": 19,
+   "worse": 7,
+   "shown": 52
+  },
+  "600/12": {
+   "first": 71,
+   "top3": 102,
+   "top5": 106,
+   "better": 18,
+   "worse": 7,
+   "shown": 52
+  },
+  "2000/5": {
+   "first": 72,
+   "top3": 104,
+   "top5": 110,
+   "better": 19,
+   "worse": 6,
+   "shown": 78
+  },
+  "2000/8": {
+   "first": 73,
+   "top3": 106,
+   "top5": 109,
+   "better": 19,
+   "worse": 5,
+   "shown": 81
+  },
+  "2000/12": {
+   "first": 74,
+   "top3": 106,
+   "top5": 113,
+   "better": 24,
+   "worse": 6,
+   "shown": 81
+  }
+ },
+ "seven projects, run once at the end": {
+  "bugs": 53,
+  "before": {
+   "first": 23,
+   "top3": 34,
+   "top5": 35
+  },
+  "300/5": {
+   "first": 22,
+   "top3": 35,
+   "top5": 37,
+   "better": 3,
+   "worse": 2,
+   "shown": 19
+  },
+  "300/8": {
+   "first": 22,
+   "top3": 35,
+   "top5": 37,
+   "better": 3,
+   "worse": 2,
+   "shown": 19
+  },
+  "300/12": {
+   "first": 22,
+   "top3": 35,
+   "top5": 37,
+   "better": 3,
+   "worse": 2,
+   "shown": 19
+  },
+  "600/5": {
+   "first": 22,
+   "top3": 35,
+   "top5": 39,
+   "better": 4,
+   "worse": 2,
+   "shown": 21
+  },
+  "600/8": {
+   "first": 22,
+   "top3": 35,
+   "top5": 38,
+   "better": 4,
+   "worse": 2,
+   "shown": 21
+  },
+  "600/12": {
+   "first": 22,
+   "top3": 35,
+   "top5": 38,
+   "better": 4,
+   "worse": 2,
+   "shown": 21
+  },
+  "2000/5": {
+   "first": 23,
+   "top3": 37,
+   "top5": 38,
+   "better": 4,
+   "worse": 2,
+   "shown": 24
+  },
+  "2000/8": {
+   "first": 23,
+   "top3": 37,
+   "top5": 40,
+   "better": 6,
+   "worse": 2,
+   "shown": 25
+  },
+  "2000/12": {
+   "first": 22,
+   "top3": 37,
+   "top5": 40,
+   "better": 6,
+   "worse": 2,
+   "shown": 25
+  }
+ },
+ "per project, before and shipped": {
+  "sympy": {
+   "before": {
+    "first": 35,
+    "top3": 45,
+    "top5": 51
+   },
+   "shipped": {
+    "first": 34,
+    "top3": 50,
+    "top5": 52
+   }
+  },
+  "django": {
+   "before": {
+    "first": 48,
+    "top3": 68,
+    "top5": 71
+   },
+   "shipped": {
+    "first": 50,
+    "top3": 71,
+    "top5": 74
+   }
+  },
+  "pytest": {
+   "before": {
+    "first": 5,
+    "top3": 7,
+    "top5": 7
+   },
+   "shipped": {
+    "first": 6,
+    "top3": 11,
+    "top5": 12
+   }
+  },
+  "scikit-learn": {
+   "before": {
+    "first": 9,
+    "top3": 11,
+    "top5": 11
+   },
+   "shipped": {
+    "first": 9,
+    "top3": 11,
+    "top5": 11
+   }
+  },
+  "sphinx": {
+   "before": {
+    "first": 6,
+    "top3": 7,
+    "top5": 7
+   },
+   "shipped": {
+    "first": 6,
+    "top3": 10,
+    "top5": 10
+   }
+  },
+  "requests": {
+   "before": {
+    "first": 3,
+    "top3": 4,
+    "top5": 4
+   },
+   "shipped": {
+    "first": 3,
+    "top3": 5,
+    "top5": 5
+   }
+  },
+  "astropy": {
+   "before": {
+    "first": 2,
+    "top3": 2,
+    "top5": 2
+   },
+   "shipped": {
+    "first": 2,
+    "top3": 2,
+    "top5": 3
+   }
+  },
+  "xarray": {
+   "before": {
+    "first": 2,
+    "top3": 3,
+    "top5": 3
+   },
+   "shipped": {
+    "first": 2,
+    "top3": 4,
+    "top5": 4
+   }
+  },
+  "matplotlib": {
+   "before": {
+    "first": 11,
+    "top3": 17,
+    "top5": 18
+   },
+   "shipped": {
+    "first": 11,
+    "top3": 16,
+    "top5": 17
+   }
+  },
+  "flask": {
+   "before": {
+    "first": 2,
+    "top3": 2,
+    "top5": 2
+   },
+   "shipped": {
+    "first": 1,
+    "top3": 2,
+    "top5": 3
+   }
+  },
+  "pylint": {
+   "before": {
+    "first": 2,
+    "top3": 2,
+    "top5": 2
+   },
+   "shipped": {
+    "first": 2,
+    "top3": 2,
+    "top5": 2
+   }
+  },
+  "seaborn": {
+   "before": {
+    "first": 1,
+    "top3": 4,
+    "top5": 4
+   },
+   "shipped": {
+    "first": 1,
+    "top3": 4,
+    "top5": 4
+   }
+  }
+ }
+}

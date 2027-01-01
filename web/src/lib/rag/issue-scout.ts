@@ -720,7 +720,7 @@ export function rankIssues(
 
 // ---------- where to look ----------
 
-export type FileLead = { path: string; why: string; strength: "named" | "trace" | "symbol" | "lexical" };
+export type FileLead = { path: string; why: string; strength: "named" | "trace" | "symbol" | "past" | "lexical" };
 
 const TRACE_PATH = [
   /File "([^"]+\.\w+)", line \d+/g, // Python
@@ -840,7 +840,7 @@ export function locateFiles(issue: Pick<ScoutIssue, "title" | "body"> & { labels
 /** "file", "basename": an ordinary word, so finding it in a traceback says little about where a bug is. */
 const isPlainWord = (name: string) => /^[a-z]+$/.test(name);
 
-const WEIGHT: Record<FileLead["strength"], number> = { trace: 3, named: 2.5, symbol: 1.5, lexical: 0.8 };
+const WEIGHT: Record<FileLead["strength"], number> = { trace: 3, named: 2.5, symbol: 1.5, past: 1, lexical: 0.8 };
 /**
  * The leads again, now that the code has been read: a file that defines a name
  * the report uses moves up, more so for a name in the title and for one few
