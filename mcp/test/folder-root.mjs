@@ -23,7 +23,7 @@ symlinkSync(join(outside, "secret.md"), join(root, "leak.md"));
 const server = spawn(process.execPath, [fileURLToPath(new URL("../dist/intellirag-mcp.mjs", import.meta.url))], {
   cwd: root,
   stdio: ["pipe", "pipe", "inherit"],
-  env: { ...process.env, INTELLIRAG_MCP_ROOT: root, INTELLIRAG_HOME: join(tmp, "home") },
+  env: { ...process.env, INTELLIRAG_DATA: "1", INTELLIRAG_MCP_ROOT: root, INTELLIRAG_HOME: join(tmp, "home") },
 });
 let buf = "";
 const waiting = new Map();

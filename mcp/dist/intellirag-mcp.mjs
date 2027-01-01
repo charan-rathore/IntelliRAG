@@ -870,10 +870,25 @@ function readFirst(paths) {
   const rank2 = (p) => /^readme(?:\.|$)/i.test(p) ? 0 : /^(?:\.github\/|docs?\/)?contributing(?:\.|$)/i.test(p) ? 1 : kindOf(p)?.kind === "prose" ? 2 : 3;
   return [...paths].sort((a, b) => rank2(a) - rank2(b) || a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0));
 }
+var folderOf = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+function fairShare(paths, limit) {
+  if (paths.length <= limit) return paths;
+  const seen2 = /* @__PURE__ */ new Map();
+  const turn2 = new Map(paths.map((p) => {
+    const n = seen2.get(folderOf(p)) ?? 0;
+    seen2.set(folderOf(p), n + 1);
+    return [p, n];
+  }));
+  const kept2 = new Set([...paths].sort((a, b) => turn2.get(a) - turn2.get(b)).slice(0, limit));
+  return paths.filter((p) => kept2.has(p));
+}
+function mostlyIn(unread) {
+  const count2 = /* @__PURE__ */ new Map();
+  for (const p of unread) count2.set(folderOf(p) || "the top folder", (count2.get(folderOf(p) || "the top folder") ?? 0) + 1);
+  return [...count2].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([folder]) => folder.replace(/\/$/, "")).join(", ");
+}
 function readFolder(root, include = "all", left = {}) {
-  const out = [];
-  let total = 0;
-  const tree = realpathSync(root);
+  const tree = realpathSync(root), found = /* @__PURE__ */ new Map();
   const walk = (dir) => {
     let names;
     try {
@@ -882,10 +897,6 @@ function readFolder(root, include = "all", left = {}) {
       return;
     }
     for (const name of names) {
-      if (out.length >= LIMITS.files || total >= LIMITS.totalBytes) {
-        left.stopped = `everything after the first ${out.length.toLocaleString("en")} files`;
-        return;
-      }
       if (name.startsWith(".") && name !== ".github") continue;
       const full = insideRoot(join(dir, name), tree);
       if (!full) continue;
@@ -905,13 +916,21 @@ function readFolder(root, include = "all", left = {}) {
         left.big = (left.big ?? 0) + 1;
         continue;
       }
-      const text = readFileSync(full, "utf8");
-      if (text.includes("\0")) continue;
-      total += text.length;
-      out.push({ path: relative(tree, full).split(sep).join("/"), text });
+      found.set(relative(tree, full).split(sep).join("/"), full);
     }
   };
   walk(root);
+  const all = [...found.keys()], wanted = fairShare(all, LIMITS.files);
+  const out = [];
+  let total = 0, at = 0;
+  for (; at < wanted.length && total < LIMITS.totalBytes; at++) {
+    const text = readFileSync(found.get(wanted[at]), "utf8");
+    if (text.includes("\0")) continue;
+    total += text.length;
+    out.push({ path: wanted[at], text });
+  }
+  const read2 = new Set(wanted.slice(0, at)), unread = all.filter((p) => !read2.has(p));
+  if (unread.length) left.stopped = `${many(unread.length, "file")} past the size of one index, mostly in ${mostlyIn(unread)}`;
   return out;
 }
 function folderCorpus(path, include = "all") {
@@ -940,15 +959,15 @@ async function githubCorpus(repo, opts = {}) {
   const list2 = (ref, deep2) => get(`${GH}/repos/${repo}/git/trees/${ref === "HEAD" ? sha : ref}${deep2 ? "?recursive=1" : ""}`);
   const tree = await wholeTree(await list2(sha, true), repo, (ref, deep2) => list2(ref, deep2).catch(() => null));
   const include = opts.include ?? "docs";
-  const kept = tree.tree.filter((n) => {
+  const kept2 = tree.tree.filter((n) => {
     if (n.type !== "blob" || n.path.split("/").some((p) => SKIP_DIRS.has(p))) return false;
     const k = kindOf(n.path);
     return !!k && (include === "all" || k.kind === "prose");
   });
-  const small = kept.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
+  const small = kept2.filter((n) => (n.size ?? 0) <= LIMITS.bytesPerFile).map((n) => n.path), prose = (p) => kindOf(p)?.kind === "prose";
   const { now, older } = currentDocs(small.filter(prose)), current2 = new Set(now);
   const fits = readFirst(small.filter((p) => !prose(p) || current2.has(p)));
-  const wanted = fits.slice(0, include === "all" ? 800 : 300);
+  const wanted = fairShare(fits, include === "all" ? 800 : 300);
   const files = [];
   for (let i = 0; i < wanted.length; i += 8) {
     const batch = await Promise.all(wanted.slice(i, i + 8).map(async (path) => {
@@ -962,7 +981,7 @@ async function githubCorpus(repo, opts = {}) {
     for (const f of batch) if (f) files.push(f);
   }
   if (wanted.length && !files.length) throw new Error(`GitHub listed ${many(wanted.length, "file")} in ${repo} but none could be read. Try again in a minute.`);
-  const unread = unreadNote({ over: fits.length - wanted.length, big: kept.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
+  const unread = unreadNote({ over: fits.length - wanted.length, big: kept2.length - small.length, older: older.map((o) => o.version), failed: wanted.length - files.length, unlisted: tree.missing });
   const id = `github:${repo}@${sha.slice(0, 12)}`;
   return { id, label: repo, origin: `${repo}@${sha}`, rows: rowsFor(id, files), files: files.length, unread, indexedAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
@@ -2586,11 +2605,11 @@ ${r.chunk.text}` })));
   const made = { index, idf, vocab: new Set(idf.keys()), chars: rows.reduce((n, r) => n + r.title.length + r.chunk.text.length, 0) };
   if (made.chars > WORDS_CACHE_CHARS) return made;
   WORDS.set(key, made);
-  let kept = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
+  let kept2 = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
   for (const [old, w] of WORDS) {
-    if (kept <= WORDS_CACHE_CHARS) break;
+    if (kept2 <= WORDS_CACHE_CHARS) break;
     WORDS.delete(old);
-    kept -= w.chars;
+    kept2 -= w.chars;
     indexStats.evictions++;
   }
   return made;
@@ -3103,9 +3122,9 @@ var oldFileFor = (c) => join2(HOME, `experience-${readable(c)}.json`);
 function experienceOf(c) {
   let log = experiences.get(c.id);
   if (!log) {
-    const kept = [fileFor(c), oldFileFor(c)].find(existsSync);
+    const kept2 = [fileFor(c), oldFileFor(c)].find(existsSync);
     try {
-      log = kept ? JSON.parse(readFileSync2(kept, "utf8")) : emptyExperience();
+      log = kept2 ? JSON.parse(readFileSync2(kept2, "utf8")) : emptyExperience();
     } catch {
       log = emptyExperience();
     }
@@ -3152,6 +3171,13 @@ function run(corpus, query, topK) {
     experience: experienceOf(corpus)
   });
 }
+var TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e|e2e_test|testdata|fixtures)\/|(?:^|\/)test_[^/]*$|(?:[._-](?:test|spec)|_tests?)\.\w+$/i;
+var withoutTests = /* @__PURE__ */ new WeakMap();
+function codeOf(c) {
+  let v = withoutTests.get(c);
+  if (!v) withoutTests.set(c, v = { ...c, rows: c.rows.filter((r) => !TEST.test(r.chunk.filepath ?? r.title)) });
+  return v;
+}
 var toPassage = (c) => ({
   ref: c.chunkId,
   file: c.filepath ?? c.slug,
@@ -3172,7 +3198,9 @@ function ask(corpus, question, sessionId) {
   const history = sessionOf(sessionId);
   const plan = history.length ? planTurn(question, history, idfOf2(corpus)) : null;
   const searched = plan?.usedContext ? plan.resolved : question;
-  const r = run(corpus, searched, 5);
+  const read2 = /\b(?:tests?|tested|testing|specs?)\b/i.test(question) ? corpus : codeOf(corpus);
+  const alone = run(read2, searched, 5), enough = alone.evidence !== "insufficient" && alone.chunks.length > 0;
+  const r = enough || read2.rows.length === corpus.rows.length ? alone : run(corpus, searched, 5);
   let passages = r.chunks.map(toPassage);
   let refused = r.evidence === "insufficient" || passages.length === 0;
   let reason = refused ? r.absentTerms.length ? `${r.evidenceNote} If the source may use another word, ask with that one.` : "Nothing in this corpus passed the support gate for this question." : r.evidenceNote || "Supported passages, strongest first.";
@@ -3322,10 +3350,10 @@ var HEAD = {
   go: /^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\s*\(/,
   rs: /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:(?:async|unsafe|const|extern "C")\s+)*fn\s+(\w+)\s*(?:<[^(]*>)?\s*\(/
 };
-var TEST = /(?:^|\/)(?:tests?|testing|__tests__|spec|e2e|fixtures?|testdata)\/|(?:^|\/)(?:test_|conftest)|[._-](?:test|spec)\.|_test\.\w+$/i;
+var TEST2 = /(?:^|\/)(?:tests?|testing|__tests__|spec|e2e|fixtures?|testdata)\/|(?:^|\/)(?:test_|conftest)|[._-](?:test|spec)\.|_test\.\w+$/i;
 var ASIDE = /(?:^|\/)(?:examples?|samples?|vendor|third_party|node_modules|dist|build|benchmarks?|scripts|docs?|_vendor|gen|generated)\/|zz_generated|_pb2|\.pb\./i;
 var isAside = (path) => ASIDE.test(path);
-var isTest = (path) => TEST.test(path);
+var isTest = (path) => TEST2.test(path);
 var shaped = (n) => n.length > 5 && !/^__/.test(n) && (/[a-z\d]_[a-z\d]/i.test(n) || /[a-z][A-Z]/.test(n));
 function params(text) {
   const out = [];
@@ -3379,7 +3407,7 @@ function asked(files) {
   const before = /* @__PURE__ */ new Map(), after = /* @__PURE__ */ new Map(), key = (d) => `${d.family}:${d.name}`, twice = /* @__PURE__ */ new Set();
   for (const f of files) {
     const family = familyOf(f.filename);
-    if (!family || !f.patch || TEST.test(f.filename) || ASIDE.test(f.filename)) continue;
+    if (!family || !f.patch || TEST2.test(f.filename) || ASIDE.test(f.filename)) continue;
     for (const hunk of f.patch.split(/^@@.*$/m).slice(1)) {
       const lines = hunk.split("\n").slice(1).filter((l) => !l.startsWith("\\")).map((l) => ({ mark: l[0] === "+" || l[0] === "-" ? l[0] : " ", text: l.slice(1) }));
       for (const d of definitions(lines.filter((l) => l.mark !== "+"), family, f.filename)) {
@@ -3456,11 +3484,11 @@ var RepoReader = class {
     for (const n of this.by.values()) {
       const homes = this.homes.get(n) ?? [], away = (this.uses.get(n) ?? []).filter((p) => !this.mine.has(p.path) && !ASIDE.test(p.path));
       if (n.how === "added") {
-        const twin = homes.find((h) => h.top && !this.mine.has(h.path) && !TEST.test(h.path) && !ASIDE.test(h.path) && Boolean(n.takes && h.takes && alike(n.takes, h.takes)));
-        if (twin && !TEST.test(n.path)) twins.push({ ...n, place: { path: twin.path, line: twin.line, text: twin.text } });
+        const twin = homes.find((h) => h.top && !this.mine.has(h.path) && !TEST2.test(h.path) && !ASIDE.test(h.path) && Boolean(n.takes && h.takes && alike(n.takes, h.takes)));
+        if (twin && !TEST2.test(n.path)) twins.push({ ...n, place: { path: twin.path, line: twin.line, text: twin.text } });
       } else if (away.length && homes.length === (n.how === "gone" ? 0 : 1)) {
         for (const p of away) users.add(p.path);
-        left.push({ ...n, count: away.length, files: new Set(away.map((p) => p.path)).size, places: [...away].sort((a, b) => Number(TEST.test(a.path)) - Number(TEST.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line)).slice(0, 5) });
+        left.push({ ...n, count: away.length, files: new Set(away.map((p) => p.path)).size, places: [...away].sort((a, b) => Number(TEST2.test(a.path)) - Number(TEST2.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line)).slice(0, 5) });
       }
     }
     return { commit, files: this.paths.length, left: left.sort((a, b) => b.count - a.count), twins, map: this.paths.sort().map((p) => users.has(p) ? 2 : this.mine.has(p) ? 1 : 0) };
@@ -3489,8 +3517,8 @@ function pullFrom(text) {
   return m ? { repo: m[1], number: Number(m[2]) } : null;
 }
 function closes(text, repo) {
-  const said = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
-  for (const m of said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
+  const said2 = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
+  for (const m of said2.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
     const where = m[1] ?? m[2];
     if (!where || where.toLowerCase() === repo.toLowerCase()) out.add(Number(m[3]));
   }
@@ -3503,7 +3531,7 @@ var FIX = /\b(?:fix(?:es|ed)?|bug|regression|crash|hotfix)\b|:bug:|🐛/i;
 var BOT = /\bbump\b|dependabot|renovate|translation|update dependency|release|version/i;
 var LOOKED_UP = 6;
 async function readChange(o, files, ask2) {
-  const { said, by, at, base: base3, ...pull } = o, { repo, number } = o, issues = closes(said, repo).slice(0, 3);
+  const { said: said2, by, at, base: base3, ...pull } = o, { repo, number } = o, issues = closes(said2, repo).slice(0, 3);
   const [read2, earlier] = await Promise.all([
     files,
     Promise.all(issues.map(async (issue) => {
@@ -3518,8 +3546,8 @@ ${p.body ?? ""}`, repo).includes(issue)).map((p) => ({ number: p.number, issue, 
   const since = new Date(Date.parse(at) - 5 * 365 * 864e5).toISOString();
   const first = code.length < 3 ? [] : (await Promise.all([...code].sort((a, b) => b.additions + b.deletions - a.additions - a.deletions).slice(0, LOOKED_UP).map(async (f) => {
     const log = await ask2(`/repos/${repo}/commits?${new URLSearchParams({ sha: base3, path: f.previous_filename ?? f.filename, since, per_page: "100" })}`).catch(() => []);
-    const said2 = log.map((c) => c.commit.message.split("\n")[0]);
-    return { path: f.filename, changes: said2.length, fixes: said2.filter((s) => FIX.test(s) && !BOT.test(s)).length };
+    const said3 = log.map((c) => c.commit.message.split("\n")[0]);
+    return { path: f.filename, changes: said3.length, fixes: said3.filter((s) => FIX.test(s) && !BOT.test(s)).length };
   }))).filter((f) => f.fixes > 0).sort((a, b) => b.changes + 2 * b.fixes - (a.changes + 2 * a.fixes) || (a.path < b.path ? -1 : 1));
   return { ...pull, unread: pull.files - read2.filter((f) => f.patch || !familyOf(f.filename)).length, lines, issues, earlier, first, asked: asked(read2), touched: read2.map((f) => f.filename) };
 }
@@ -3780,9 +3808,9 @@ async function githubThreads(owner, repo, numbers, token, waitMs = 8e3) {
     body: JSON.stringify({ query: `query($o:String!,$r:String!){repository(owner:$o,name:$r){${ask2.map((n) => `i${n}:issue(number:${n}){comments(last:100){nodes{body createdAt authorAssociation author{login}}}}`).join(" ")}}}`, variables: { o: owner, r: repo } })
   });
   if (!res.ok) throw new GithubApiError(res.status, "/graphql");
-  const said = await res.json();
+  const said2 = await res.json();
   return ask2.flatMap((n) => {
-    const t = said.data?.repository?.[`i${n}`];
+    const t = said2.data?.repository?.[`i${n}`];
     return t ? [[n, t.comments.nodes.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation, user: c.author }))]] : [];
   });
 }
@@ -3917,8 +3945,8 @@ var RAN = /`[^`]+`|\b(?:npm|pnpm|yarn|npx|bun|pytest|python3?|go test|cargo|make
 function stillAsks(id, text, r) {
   if (words2(text) < 6) return "Too short to help. A sentence or two is enough.";
   if (id === "why") {
-    const names = namesIn(r), said = text.toLowerCase();
-    if (names.length && !names.some((n) => said.includes(n.toLowerCase()) || said.includes(n.replace(/\.\w+$/, "").toLowerCase()))) return `It could be about any change. Name the code it's about, like ${list(names.slice(0, 2))}.`;
+    const names = namesIn(r), said2 = text.toLowerCase();
+    if (names.length && !names.some((n) => said2.includes(n.toLowerCase()) || said2.includes(n.replace(/\.\w+$/, "").toLowerCase()))) return `It could be about any change. Name the code it's about, like ${list(names.slice(0, 2))}.`;
   }
   if (id === "know" && !RAN.test(text)) return "Say what you ran and what it said.";
   return null;
@@ -3929,14 +3957,14 @@ var DEEPER = {
   know: { fits: "It says what was run or tried and what happened.", hollow: "It claims it works without saying what was run or seen.", say: "Say what you ran and what it said, before and after." },
   again: { fits: "It names a difference from the earlier attempt.", hollow: "It doesn't mention the earlier attempt or what's different.", say: "Say what the earlier attempt did, and what you do instead." }
 };
-async function understood(all, said, r, files, jev) {
-  const first = all.map((q) => ({ ...q, still: said[q.id]?.trim() ? stillAsks(q.id, said[q.id], r) : q.hint })), left = first.filter((q) => q.still === null);
+async function understood(all, said2, r, files, jev) {
+  const first = all.map((q) => ({ ...q, still: said2[q.id]?.trim() ? stillAsks(q.id, said2[q.id], r) : q.hint })), left = first.filter((q) => q.still === null);
   if (!jev || !left.length) return first;
   const change = files.map((f) => `${f.filename}
 ${f.patch ?? ""}`).join("\n").slice(0, 24e3);
   const got = await decide(jev, { change }, Object.fromEntries(left.map((q) => [q.id, {
     type: "choice",
-    instructions: { question: "Which describes this answer, given by the person who made the change?", asked: q.ask, answer: said[q.id].slice(0, 2e3) },
+    instructions: { question: "Which describes this answer, given by the person who made the change?", asked: q.ask, answer: said2[q.id].slice(0, 2e3) },
     criteria: { fits: DEEPER[q.id].fits, hollow: DEEPER[q.id].hollow, elsewhere: "It describes something the change doesn't do." }
   }]))).catch(() => ({}));
   return first.map((q) => {
@@ -3990,7 +4018,7 @@ var DIRECTIVE = /^(?:eslint|prettier|ts-|@ts|noqa|type:|pylint|mypy|pragma|nolin
 var CATCHES = /^\s*(?:\}?\s*catch\b.*\{?|except\b.*:)\s*(?:#.*|\/\/.*)?$/;
 var MOST2 = { comment: 14, hides: 8, unrelated: 10, rule: 8 };
 var YES = 0.7;
-function toAsk(files, said, rules = []) {
+function toAsk(files, said2, rules = []) {
   const code = files.filter((f) => familyOf(f.filename) && !isAside(f.filename)), { lines, hunks } = addedIn(code), out = [];
   const near = (i, n) => lines.slice(i, i + n).filter((l) => l.path === lines[i].path && l.hunk === lines[i].hunk).map((l) => l.text).join("\n");
   const put = (kind, at, text, say, q) => {
@@ -4012,7 +4040,7 @@ function toAsk(files, said, rules = []) {
         criteria: { true: "It catches broadly and does nothing, only logs, or returns an empty or default value without a reason.", false: "It catches an expected error, raises it again, reports it to the caller, or says why it's safe to ignore." }
       });
   });
-  const told = said.replace(/<!--[\s\S]*?-->/g, "").trim();
+  const told = said2.replace(/<!--[\s\S]*?-->/g, "").trim();
   if (told.length > 40 && hunks.length > 1) {
     for (const h of hunks) if (h.added && !isTest(h.path))
       put("unrelated", h, h.body.split("\n").find((r) => r[0] === "+")?.slice(1) ?? "", "Your description doesn't seem to cover this part. Say why it's here, or leave it for another pull request.", {
@@ -4031,8 +4059,8 @@ ${h.body}`).join("\n").slice(0, 24e3);
     });
   return out;
 }
-async function secondLook(jev, files, said, rules = []) {
-  const all = toAsk(files, said, rules);
+async function secondLook(jev, files, said2, rules = []) {
+  const all = toAsk(files, said2, rules);
   if (!all.length) return { asked: 0, remarks: [] };
   const got = await decide(jev, "Each question carries the piece of a pull request it is about.", Object.fromEntries(all.map((a, i) => [`q${i}`, a.q])));
   const remarks = all.flatMap(({ q: _, ...r }, i) => {
@@ -4133,14 +4161,14 @@ async function checkChanges(path, base3, about = "") {
     ...sure.map((r) => `${NAME[r.kind]}: ${remark(r)}`),
     ...around(a)
   ];
-  const jev = jevFrom(process.env), said = [about, git("log", "--format=%B", `${fork}..HEAD`)].join("\n").trim();
+  const jev = jevFrom(process.env), said2 = [about, git("log", "--format=%B", `${fork}..HEAD`)].join("\n").trim();
   let look = [], more = "";
   if (jev) try {
     const guides = list2("ls-files").filter((p) => /^(?:\.github\/|docs\/)?(?:contributing|styleguide|style_guide)\.(?:md|rst|txt)$/i.test(p)).slice(0, 2).flatMap((p) => {
       const text2 = read2(p);
       return text2 ? [{ path: p, text: text2 }] : [];
     });
-    const r = await secondLook(jev, files, said, codeRules(guides));
+    const r = await secondLook(jev, files, said2, codeRules(guides));
     look = r.remarks;
     more = look.length ? `A second look, by ${jev.model ?? JEV_MODEL}. These are guesses with a place to check, so read each one before you change anything:
 ${look.map((x) => `- ${remark(x)}`).join("\n")}` : `A second look by ${jev.model ?? JEV_MODEL} asked ${r.asked} ${r.asked === 1 ? "question" : "questions"} about comments, swallowed errors, unrelated edits and the project's own rules. Nothing stood out.`;
@@ -4152,16 +4180,16 @@ ${look.map((x) => `- ${remark(x)}`).join("\n")}` : `A second look by ${jev.model
 Fix or explain each before opening a pull request. ${LIMITS2}` : coded ? `Checked ${files.length} changed ${files.length === 1 ? "file" : "files"} against ${a.files} in the repository. Nothing outside the change calls a function it removed or changed, and no function it adds shares a name with one already here.${clash ? " It merges cleanly with the main branch as it is here." : ""} ${LIMITS2}` : "The change has no Python, JavaScript, TypeScript, Go or Rust, so there was nothing to check.", more].filter(Boolean).join("\n\n");
   return { text, data: { changed: files.length, files: a.files, left: a.left, twins: a.twins, conflicts: clash, sure, look } };
 }
-async function explainChange(path, base3, said) {
+async function explainChange(path, base3, said2) {
   const { files } = changeIn(path, base3);
   if (!files.length) return { text: "Nothing has changed since the base, so there's nothing to explain yet.", data: { ready: false } };
   const lines = { code: 0, tests: 0, docs: 0, made: 0 };
   for (const f of files) lines[kindOf2(f.filename)] += (f.patch ?? "").split("\n").filter((l) => /^[+-](?![+-]{2})/.test(l)).length;
   const r = { asked: asked(files), touched: files.map((f) => f.filename), lines, earlier: null }, all = asks(r);
-  const open = await understood(all, said, r, files, jevFrom(process.env)), ready = open.every((o) => o.still === null);
+  const open = await understood(all, said2, r, files, jevFrom(process.env)), ready = open.every((o) => o.still === null);
   const text = [
-    ...open.map((o) => `${o.still === null ? "OK" : said[o.id]?.trim() ? "NOT YET" : "ASK"}: ${o.ask}
-  ${o.still ?? said[o.id].trim()}`),
+    ...open.map((o) => `${o.still === null ? "OK" : said2[o.id]?.trim() ? "NOT YET" : "ASK"}: ${o.ask}
+  ${o.still ?? said2[o.id].trim()}`),
     ready ? "Every answer points at this change. Use their words as the pull request's description. Don't rewrite them." : "Put these to the person who will send it, in this order, and wait. Don't answer for them, and don't suggest an answer: a maintainer will ask them the same things. If they don't know, open the code with them at the line it's about and ask what they see."
   ].join("\n\n");
   return { text, data: { ready, questions: open } };
@@ -4183,15 +4211,18 @@ async function checkPull(link, token) {
 // web/src/lib/rag/issue-claims.ts
 var CLAIM_DAYS = 30;
 var DO = String.raw`(?:work(?:ing)?|continue working|start(?:ing)? work(?:ing)?) on|(?:take|taking|pick|picking)(?! (?:a (?:look|closer|step)|part|note|into|place|advantage|the (?:time|opportunity)|this opportunity))|tackl(?:e|ing)|handl(?:e|ing)|solv(?:e|ing)|(?:give|giving) (?:it|this|that) a (?:try|shot|go)|contribut(?:e|ing) to th(?:is|e) (?:issue|one)`;
-var CLAIMS = [
-  new RegExp(String.raw`\bi(?:'d| would)? (?:really |also |still |just )?(?:like|love|want|wanted|wish|be (?:happy|glad|interested|willing|keen)) (?:to |in )(?:\w+ (?:and|or) )?(?:${DO})\b`, "i"),
-  new RegExp(String.raw`(?:^|[.!,\n]\s*|\bi(?:'m| am)? (?:\w+ )?)(?:really |very )?(?:interested in|happy to|willing to|glad to|keen to|planning to|going to) (?:${DO})\b`, "i"),
-  new RegExp(String.raw`\bi(?:'ll| will) (?:${DO})\b`, "i"),
-  new RegExp(String.raw`\b(?:can|could|may|shall) i (?:please |still |also )?(?:${DO}|(?:be|get) (?:please )?assigned|have (?:this|it))\b`, "i"),
+var MAKE = String.raw`(?:(?:open|submit|send|rais|prepar|creat|mak)(?:e|ing)?|put(?:ting)? (?:up|together)) (?:(?:a|an|the|my|small|quick|draft|focused) )*(?:PR|pull request|patch|fix)\b|(?:fix|implement)(?:ing)? (?:this|it|that)\b|(?:investigat|prototyp)(?:e|ing)\b(?![^.!?\n]{0,60}\b(?:if|once|when) (?:you|someone|anyone)\b)`;
+var claims = (DO2) => [
+  new RegExp(String.raw`\bi(?:'d| would)? (?:really |also |still |just )?(?:like|love|want|wanted|wish|be (?:happy|glad|interested|willing|keen)) (?:to |in )(?:\w+ (?:and|or) )?(?:${DO2})\b`, "i"),
+  new RegExp(String.raw`(?:^|[.!,\n]\s*|\bi(?:'m| am)? (?:\w+ )?)(?:really |very )?(?:interested in|happy to|willing to|glad to|keen to|planning to|going to) (?:${DO2})\b`, "i"),
+  new RegExp(String.raw`\bi(?:'ll| will) (?:\w+ (?:and|or) )?(?:${DO2})\b`, "i"),
+  new RegExp(String.raw`\b(?:can|could|may|shall) i (?:please |still |also )?(?:${DO2}|(?:be|get) (?:please )?assigned|have (?:this|it))\b`, "i"),
   /\bi(?:'ve| have) (?:already |just )?(?:picked (?:this|it)|picked up this|started (?:working )?on (?:this|it))\b/i,
   /\bi(?:'m| am) (?:already |currently |actively |now )?(?:working on (?:this|it|that|the (?:issue|fix|bug))|on it)\b/i,
   /\bassign(?:ed)?\b[^.?!\n]{0,40}\b(?:to )?me\b(?! know)/i
 ];
+var ASKS_FOR = claims(DO);
+var CLAIMS = [...claims(`${DO}|${MAKE}`), new RegExp(String.raw`\bi can (?:also |probably )?(?:${MAKE})\b`, "i")];
 var COMMAND = /^\s*(?:\/assign(?:\s+@?(\S+))?|\/(?:take|claim)|\.?take|@rustbot claim)\s*$/im;
 var POINTS_TO = /@([A-Za-z0-9-]+)\b[^.!?\n]{0,20}\bis (?:already |currently |still )?(?:working on|on it|handling|taking)\b/i;
 var OFFERS_TO = /@([A-Za-z0-9-]+)\b(?:(?!@)[\s\S]){0,200}?(?:\b(?:it|this|this one)(?:'s| is) yours if you\b|\b(?:would|do) you (?:like|want) to (?:take|work on|pick up|have a go|try|send|open)\b|\b(?:are you|if you're) (?:still )?interested in (?:taking|working|sending|fixing)\b)/i;
@@ -4199,10 +4230,12 @@ var GIVES_UP = /^\s*\/unassign\b|\b(?:won't|will not|can't|cannot|not|no longer)
 var OPENS_UP = /\bunassign(?:ing|ed)?\b(?!\s+(?:issue|people|contributors))|\b(?:open(?:ing)? (?:it|this) (?:back )?up|up for grabs|available again)\b/i;
 var BOT2 = /\[bot\]$|^(?:stale|github-actions|k8s-ci-robot|codecov)$/i;
 var own = (body) => body.replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/^\s*>.*$/gm, " ").replace(/[’‘]/g, "'").trim();
-var claimsWork = (body) => {
+var said = (ways) => (body) => {
   const t = own(body);
-  return !GIVES_UP.test(t) && (COMMAND.test(t) || CLAIMS.some((re) => re.test(t)));
+  return !GIVES_UP.test(t) && (COMMAND.test(t) || ways.some((re) => re.test(t)));
 };
+var claimsWork = said(CLAIMS);
+var asksForIt = said(ASKS_FOR);
 var isLive = (c) => c.days === null || c.days <= CLAIM_DAYS;
 function claimsOn(thread, now) {
   const open = /* @__PURE__ */ new Map();
@@ -4221,10 +4254,10 @@ function claimsOn(thread, now) {
   return [...open.values()].map((c) => ({ by: c.by, days: days(c.at), ...c.given ? { given: true } : {}, ...c.offered ? { offered: true } : {} })).sort((a, b) => Number(isLive(b) && Boolean(b.given)) - Number(isLive(a) && Boolean(a.given)) || (a.days ?? 0) - (b.days ?? 0));
 }
 var ago = (days) => days === 0 ? "today" : days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : days < 730 ? `${Math.round(days / 30)} months ago` : `${Math.floor(days / 365)} years ago`;
-function whoHasIt(claims) {
-  const last = claims[0];
+function whoHasIt(claims2) {
+  const last = claims2[0];
   if (!last) return null;
-  const who = last.by ?? "Someone", more = claims.length > 1 ? ` ${claims.length} people have asked in all.` : "";
+  const who = last.by ?? "Someone", more = claims2.length > 1 ? ` ${claims2.length} people have asked in all.` : "";
   if (last.days === null) return { held: true, say: "Someone in the thread said they're working on it." };
   if (last.given && isLive(last)) return { held: true, say: last.offered ? `A maintainer offered this to ${who} ${ago(last.days)}. If they don't answer, ask in the thread if you can have it.` : `The project gave this to ${who} ${ago(last.days)}.` };
   return isLive(last) ? { held: true, say: `${who} asked to take this and last wrote here ${ago(last.days)}.${more}` } : { held: false, say: `${who} asked to take this and last wrote here ${ago(last.days)}.${more} Ask in the thread if it's free before you start.` };
@@ -4251,14 +4284,25 @@ function issuesNamedBy(pr, repo) {
   return [...named];
 }
 var TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+var PART = /\b(?:relat(?:es|ed) to|part of|partial(?:ly)?(?: (?:fix(?:es)?|address(?:es)?|for))?|towards?|(?:a |first |next |another )?step (?:for|in|of)|follow[- ]?up (?:to|for|on)|contributes to|progress on)(?:\s+issues?)?[\s:]*(?:https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi;
+function landedOn(pulls, repo) {
+  const out = /* @__PURE__ */ new Map();
+  for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+    if (!pr.html_url || !(pr.merged_at || pr.pull_request?.merged_at) || pr.user?.type === "Bot") continue;
+    const said2 = `${pr.title ?? ""}
+${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    for (const n of new Set([...said2.matchAll(PART)].filter((m) => !m[1] || m[1].toLowerCase() === repo.toLowerCase()).map((m) => Number(m[2])))) if (n !== pr.number) out.set(n, [...out.get(n) ?? [], { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+  }
+  return out;
+}
 function triedOn(pulls) {
   const out = /* @__PURE__ */ new Map();
   for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
     if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
-    const said = `${pr.title}
+    const said2 = `${pr.title}
 ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
     const here = pr.html_url.split("/pull/")[0].toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
-    for (const m of said.matchAll(TRIES)) for (const n of m[1].matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
+    for (const m of said2.matchAll(TRIES)) for (const n of m[1].matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
     for (const n of numbers) {
       const was = out.get(n) ?? [];
       if (n !== pr.number && !was.some((a) => a.number === pr.number)) out.set(n, [...was, { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
@@ -4358,10 +4402,29 @@ function shippedFix(issue) {
     const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
     if (STILL_BROKEN.test(body)) return null;
     if (!issue.byMaintainer?.[i]) continue;
-    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
-    if (said) {
-      const quote2 = said.trim().replace(/\s+/g, " ");
+    const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
+    if (said2) {
+      const quote2 = said2.trim().replace(/\s+/g, " ");
       return quote2.length > 280 ? `${quote2.slice(0, 279).trimEnd()}\u2026` : quote2;
+    }
+  }
+  return null;
+}
+var CHECKED = new RegExp([
+  String.raw`\b(?:no longer (?:reproduces?|happens?|occurs?|fails?)|(?:can't|cannot|can not|couldn't|could not|unable to|not able to|no longer able to) reproduce)\b[^\n]{0,60}\b(?:on|in|with) (?:(?:[A-Z]\w+ )?v?\d+(?:\.\d+)*(?! \w)|(?:the )?(?:latest|current|main|master)\b)`,
+  String.raw`\b(?:no longer|doesn't|does not) (?:reproduces?|happens?|occurs?|fails?|crash(?:es)?)(?: anymore| any more)?\b[^\n]{0,60}\b(?:on|in|with|since|after) (?:${VERSION}|(?:the )?(?:latest|current|main|master)\b|[0-9a-f]{7,40}\b)`,
+  String.raw`\b(?:since|as of|after) (?:commit )?[0-9a-f]{7,40}\b[^\n]{0,160}\b(?:works?|filters?|returns?|passes|handles?|fixed|resolved|verified)\b`,
+  String.raw`\b(?:seems?|appears?|looks?) (?:to (?:be|have been) )?(?:already )?(?:fixed|resolved)\b[^\n]{0,40}\b(?:on|in|by|since) (?:#\d+|${VERSION}|(?:the )?(?:latest|main|master)\b|[0-9a-f]{7,40}\b)`
+].join("|"), "i");
+function saidGone(issue) {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
+    if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
+    const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
+    if (said2) {
+      const quote2 = said2.trim().replace(/\s+/g, " ");
+      return quote2.length > 240 ? `${quote2.slice(0, 239).trimEnd()}\u2026` : quote2;
     }
   }
   return null;
@@ -4381,9 +4444,9 @@ function goingAway(issue) {
     if (!issue.byMaintainer?.[i]) continue;
     const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
     if (WANTED.test(body)) return null;
-    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
-    if (said) {
-      const quote2 = said.trim().replace(/\s+/g, " ");
+    const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
+    if (said2) {
+      const quote2 = said2.trim().replace(/\s+/g, " ");
       return quote2.length > 280 ? `${quote2.slice(0, 279).trimEnd()}\u2026` : quote2;
     }
   }
@@ -4394,12 +4457,14 @@ var OFFERS = new RegExp([
   String.raw`\bI(?:'ve| have)(?: already)?(?: got)? an? (?:(?:working|tested|small|local|simple|ready|potential|one-line|minimal|candidate) )*(?:fix|patch|PR)\b`,
   // "I can open a PR", "I'd be happy to submit a fix", "Happy to send a PR"
   String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
-  String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`
+  String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
+  // "I'd like to fix all of the above in one PR"
+  String.raw`\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to (?:fix|implement|address) (?:this|it|that|these|them|both|all)\b`
 ].join("|"), "i");
 var ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
 var offersFix = (body) => {
-  const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'");
-  return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l));
+  const said2 = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'");
+  return ASKED.test(said2) || said2.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l));
 };
 var HAS_IT = [
   /\bI(?:'ve| have) (?:already )?(?:got )?(?:a |the )?(?:(?:tested|working|local|small|complete) )*(?:fix|patch|branch|PR)\b[^.!?\n]{0,40}\b(?:ready|with (?:a )?(?:regression )?tests?|and tests?|tested)\b/i,
@@ -4410,19 +4475,19 @@ var HAS_IT = [
 ];
 function reporterHasIt(body) {
   const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
-  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
-  if (!said) return null;
-  const quote2 = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
+  const said2 = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || asksForIt(t));
+  if (!said2) return null;
+  const quote2 = said2.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
   return quote2.length > 200 ? `${quote2.slice(0, 199).trimEnd()}\u2026` : quote2;
 }
 var LATER = /\b(?:start|begin|do this|work on this|pick this up|land this)\b[^.\n]{0,30}\b(?:after|once|when)\b[^.\n]{0,50}\b(?:merges?|merged|lands?|landed)\b|\bwait (?:for|until) [^.\n]{0,40}\b(?:to )?(?:lands?|landed|merges?|merged)\b|\b(?:blocked|waiting) (?:by|on) (?:PR )?#\d+|\bwill be (?:fixed|resolved|solved|closed|done|gone) (?:when|once|after|by|in|with)\b[^.\n]{0,40}#\d+/i;
 function waitsFor(issue, open) {
   const text = (issue.body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ");
   for (const block of text.split(/\n\s*\n|\n(?=\s*[-*] )/)) {
-    const said = block.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z#])/).find((t) => LATER.test(t));
-    if (!said) continue;
-    const on = [...(/#\d/.test(said) ? said : block).matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => n !== issue.number && open.has(n));
-    if (on) return `It has to wait for #${on}, which is still open. The issue says: \u201C${said.replace(/^[\s*-]+/, "").trim().slice(0, 240)}\u201D`;
+    const said2 = block.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z#])/).find((t) => LATER.test(t));
+    if (!said2) continue;
+    const on = [...(/#\d/.test(said2) ? said2 : block).matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => n !== issue.number && open.has(n));
+    if (on) return `It has to wait for #${on}, which is still open. The issue says: \u201C${said2.replace(/^[\s*-]+/, "").trim().slice(0, 240)}\u201D`;
   }
   return null;
 }
@@ -4437,8 +4502,8 @@ function notOneTask(issue) {
   return /\[bot\]$/.test(issue.author) && ROBOT.test(issue.title) ? "A scanner filed this, not a person. Maintainers usually handle these themselves." : null;
 }
 function issueKind(issue) {
-  const said = TITLE_KIND.find(([re]) => re.test(issue.title))?.[1];
-  if (said) return said;
+  const said2 = TITLE_KIND.find(([re]) => re.test(issue.title))?.[1];
+  if (said2) return said2;
   if (issue.labels.some((l) => BUG_LABEL.test(l))) return "bug";
   if (issue.labels.some((l) => FEATURE_LABEL.test(l))) return "feature";
   if (/\b(bug|crash(?:es|ed)?|regression|throws|fails?|broken|incorrect|wrong)\b/i.test(issue.title)) return "bug";
@@ -4458,7 +4523,7 @@ ${issue.body ?? ""}`;
   const day2 = 864e5;
   const kind = asksToTry(issue) ? "try" : issueKind(issue);
   const thread = (issue.commentBodies ?? []).map((body, i) => ({ body, author: issue.commentAuthors?.[i], at: issue.commentDates?.[i], maintainer: issue.byMaintainer?.[i] }));
-  const claims = claimsOn(thread, now), taker = whoHasIt(claims);
+  const claims2 = claimsOn(thread, now), taker = whoHasIt(claims2);
   return {
     kind,
     isBug: kind === "bug",
@@ -4466,11 +4531,12 @@ ${issue.body ?? ""}`;
     blocked: BLOCKED_LABEL.test(labels),
     claimed: issue.assignees.length > 0 || Boolean(taker?.held),
     taker: taker?.say ?? null,
-    askers: claims.length,
+    askers: claims2.length,
     reporterHas: reporterHasIt(issue.body),
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
+    checked: saidGone(issue),
     going: goingAway(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day2)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day2)),
@@ -4592,6 +4658,10 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
       pickable = false;
       blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
     }
+    if (f.checked && !f.shipped && !issue.openFix) {
+      score -= 2;
+      blockers.push({ sign: "-", text: `Somebody in the thread checked and says it's gone: \u201C${f.checked}\u201D Run it yourself first. If they're right, saying so in the thread is the help it needs.`, about: "free" });
+    }
     if (f.reporterHas && !issue.openFix && !f.shipped) {
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8;
@@ -4602,6 +4672,10 @@ function rankIssues(issues, profile, repoLanguages, now = /* @__PURE__ */ new Da
       const people = new Set(issue.tried.map((a) => a.by)).size, last = issue.tried.slice(0, 3).map((a) => `#${a.number}`);
       score -= people > 1 ? 1 : 0.5;
       blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
+    }
+    if (issue.landed?.length && !issue.openFix) {
+      const [l] = issue.landed;
+      reasons.push({ sign: "+", text: `#${l.number} by ${l.by} did part of this and was merged${issue.landed.length > 1 ? `, and so were ${issue.landed.length - 1} more` : ""}. See what is left, and send one small piece like that one.`, about: "free" });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
@@ -4886,8 +4960,8 @@ function criticalBecause(issue, kind = issueKind(issue)) {
   const title = plain(issue.title);
   const at = harmIn(title);
   if (at >= 0) {
-    const [says, harm] = HARM[at], said = `the title says \u201C${says.exec(title)[0]}\u201D: it ${harm}.`;
-    return { short: harm, because: urgent ? `Labelled ${urgent}, and ${said}` : said.replace(/^t/, "T") };
+    const [says, harm] = HARM[at], said2 = `the title says \u201C${says.exec(title)[0]}\u201D: it ${harm}.`;
+    return { short: harm, because: urgent ? `Labelled ${urgent}, and ${said2}` : said2.replace(/^t/, "T") };
   }
   if (urgent) return { short: `labelled ${urgent}`, because: `Maintainers labelled it ${urgent}.` };
   const back = issue.labels.find((l) => REGRESSION_LABEL.test(l));
@@ -4942,9 +5016,9 @@ function worthOf(issue, kind, now = /* @__PURE__ */ new Date()) {
   return { matters, short };
 }
 function freeOf(p) {
-  const said = p.reasons.filter((r) => r.about === "free").map((r) => r.text);
-  if (!p.pickable) return { answer: "Not right now", why: said };
-  return said.length ? { answer: "Ask first", why: said } : { answer: "Yes", why: ["No open pull request, nobody assigned, and nobody in the thread has asked for it."] };
+  const said2 = p.reasons.filter((r) => r.about === "free").map((r) => r.text);
+  if (!p.pickable) return { answer: "Not right now", why: said2 };
+  return said2.length ? { answer: "Ask first", why: said2 } : { answer: "Yes", why: ["No open pull request, nobody assigned, and nobody in the thread has asked for it."] };
 }
 
 // web/src/lib/rag/jev-fit.ts
@@ -5098,7 +5172,7 @@ var ASKS3 = [
   ["help", /^where (?:can|do|should|could) (?:i|we) (?:ask|get help|get support|go for help|talk|chat|post)\b(?!.*\b(?:config|setting|option|file|key|token)\b)|^(?:how|where) (?:do|can) (?:i|we) (?:get help|contact|reach)\b|^is there (?:a|an) (?:discord|slack|forum|chat|community|mailing list|matrix|gitter|irc)\b/i]
 ];
 var PR_TEMPLATE = /(?:^|\/)pull_request_template(?:\.(?:md|txt))?$|(?:^|\/)pull_request_template\/[^/]+\.md$/i;
-var GUIDE = /(?:^|\/)(?:contributing|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i;
+var GUIDE = /(?:^|\/)(?:contributing(?:[_-]guid(?:e|elines))?|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i;
 var DEV = /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|building|testing)\.(?:md|rst|txt|adoc)$/i;
 var AI_PAGE = /(?:^|\/)(?:ai|llm|genai)[_-]?(?:usage|use|tool|contribution)?s?[_-]?(?:policy|guidelines|rules)\.(?:md|rst|txt)$/i;
 var AGENTS = /^(?:\.github\/)?AGENTS\.md$/i;
@@ -5207,31 +5281,39 @@ var ONE_BY_TOOL = [
   [/\bmix test\b/, "mix test test/path_test.exs:42", "Mix"],
   [/\bswift test\b/, "swift test --filter TestName", "Swift"]
 ];
-var SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests are (?:turned off|disabled|closed to)\b/i;
+var SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests (?:are|is) (?:temporarily |currently )?(?:turned off|disabled|closed to)\b/i;
 var CLOSES2 = /\b(?:(?:will|may|are|is|be|get|gets) (?:be )?(?:automatically |immediately )?(?:closed|rejected)\b|automatically closed|closed (?:automatically|without review|immediately))/i;
-var STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b/i;
+var STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b|\bfrom (?:anyone|anybody|everyone|everybody) else\b/i;
+var CARRIES = /\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:be open and )?(?:carry|have|bear) (?:an? |the )?[`"“]([^`"”]{2,40})[`"”] label\b/i;
 function gateOf(docs) {
   const files = docs.filter((f) => GUIDE.test(f.path) || PR_TEMPLATE.test(f.path) || /^readme/i.test(f.path) || AGENTS.test(f.path));
   const says = files.flatMap((f) => sentences(f, GUIDE.test(f.path) ? f.path.split("/").length : 9, /^readme/i.test(f.path))).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
   const pick2 = (kind, hits) => {
     const s = [...hits].sort((a, b) => a.rank - b.rank || a.line - b.line)[0];
     if (!s) return null;
-    const at = says.indexOf(s), why = kind === "step" ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : void 0;
+    const at = says.indexOf(s), why = kind === "step" && !CARRIES.test(tidy(s.text)) ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : void 0;
     return { kind, text: tidy(why ? `${why.text} ${s.text}` : s.text), path: s.path, lines: why && why.line !== s.line ? [why.line, s.line] : [s.line] };
   };
-  return pick2("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b/i.test(tidy(s.text)))) ?? pick2("step", says.filter((s) => {
+  return pick2("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b|^\W*see\b/i.test(tidy(s.text)))) ?? pick2("step", says.filter((s) => {
     const t = tidy(s.text);
     return CLOSES2.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t);
+  })) ?? pick2("step", says.filter((s) => {
+    const t = tidy(s.text);
+    return CARRIES.test(t) && /\b(?:linked issue|pull requests?|prs?|accept a contribution)\b/i.test(t);
   }));
 }
 var LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
 var CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
 var MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
+var LINKED_TO = /\b(?:linked to|link(?:s|ing)? to|reference[sd]?|referencing|without|against)\s+(?:an? |the )(?:(?:linked|existing|open) )?(?!(?:linked|existing|open|related|corresponding|associated|github)\b)([\w:.-]+) issues?\b/i;
 var labelNames = (m) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
 function labelRule(gate3) {
   if (gate3?.kind !== "step") return { closes: [], needs: [] };
-  const text = gate3.text.replace(/["'“”`]/g, ""), needs2 = labelNames(MUST_HAVE.exec(text));
-  const closing = text.split(/(?<=\.)\s+/).find((s) => CLOSES2.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
+  const carries = CARRIES.exec(gate3.text)?.[1]?.trim().toLowerCase();
+  if (carries) return { closes: [], needs: [carries], ...CLOSES2.test(gate3.text) ? {} : { asks: true } };
+  const text = gate3.text.replace(/["'“”`]/g, ""), sentences2 = text.split(/(?<=\.)\s+/);
+  const unlinked = sentences2.find((s) => CLOSES2.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs2 = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+  const closing = sentences2.find((s) => CLOSES2.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
   return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs: needs2 };
 }
 var hasLabel = (labels, name) => labels.some((l) => /[:*]$/.test(name) ? l.toLowerCase().startsWith(name.replace(/\*$/, "")) : l.toLowerCase() === name);
@@ -5239,12 +5321,12 @@ function barredBy(rule, labels, all) {
   const bad = labels.find((l) => rule.closes.some((n) => hasLabel([l], n)));
   if (bad) return `Labelled ${bad}, and this project closes pull requests for those. It can be fixed once a maintainer has sorted it.`;
   const need = rule.needs.filter((n) => hasLabel(all, n));
-  return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project closes pull requests for issues without it.` : void 0;
+  return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project ${rule.asks ? "only takes" : "closes"} pull requests for issues ${rule.asks ? "that have it. Ask for it in the issue first" : "without it"}.` : void 0;
 }
 var FORM_BARS = /\b(?:community|external|outside|third[- ]party) (?:PRs?|pull requests?|contributions?)\b[^.\n]{0,60}\b(?:closed|not accepted|rejected|not (?:be )?(?:merged|reviewed))\b/i;
 function barredByForm(body) {
-  const said = (body ?? "").split("\n").find((l) => FORM_BARS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
-  return said ? `The project's own issue form says so: \u201C${said.replace(/^\s*[-*]\s*(?:\[[xX]\]\s*)?/, "").trim()}\u201D` : void 0;
+  const said2 = (body ?? "").split("\n").find((l) => FORM_BARS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
+  return said2 ? `The project's own issue form says so: \u201C${said2.replace(/^\s*[-*]\s*(?:\[[xX]\]\s*)?/, "").trim()}\u201D` : void 0;
 }
 var WITHOUT = new RegExp(String.raw`\b(?:don't|do not|never|please avoid)\b[^.]{0,30}\b(?:PR|pull requests?|work|start\w*)\b[^.]{0,30}\bissues? (?:without|that (?:don't|do not|doesn't) have|not label\w* (?:with )?)\s*(?:an? |the )?([^.]{2,60}?)\s*labels?\b`, "i");
 var BEFORE = [
@@ -5334,8 +5416,8 @@ function welcomeOf(closed, waiting) {
   if (!closed.length) return null;
   const merged = outside.filter((p) => p.merged_at);
   const took = merged.map((p) => (Date.parse(p.merged_at) - Date.parse(p.created_at)) / 36e5).sort((a, b) => a - b);
-  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share = outside.length ? merged.length / outside.length : 0;
-  const mood = outside.length < ENOUGH ? "few" : !merged.length ? "shut" : share >= 0.5 && hours <= 24 * 7 ? "good" : "slow";
+  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share2 = outside.length ? merged.length / outside.length : 0;
+  const mood = outside.length < ENOUGH ? "few" : !merged.length ? "shut" : share2 >= 0.5 && hours <= 24 * 7 ? "good" : "slow";
   const people = new Set(merged.map((p) => p.user?.login)).size;
   const queue = waiting >= CROWDED ? ` ${waiting >= 100 ? "Over 100" : waiting} are waiting now, so yours may too.` : "";
   const say = mood === "few" ? `${outside.length ? `Only ${outside.length}` : "None"} of the last ${closed.length} pull requests closed here came from outside, so ask in the issue before you put in much work.` : mood === "shut" ? `None of the last ${outside.length} pull requests from outside was merged. Ask first if they take them.` : `${merged.length} of the last ${outside.length} pull requests from outside were merged${people > 1 ? `, from ${people} people` : ""}, half of them within ${wait(hours)}.${queue}`;
@@ -5351,7 +5433,7 @@ function recordOf(opened, team, sampled) {
   for (const p of judged) by.set(p.user.login, (by.get(p.user.login) ?? 0) + 1);
   const once = judged.filter((p) => by.get(p.user.login) < 3);
   const took = merged.map((p) => (Date.parse(p.merged_at) - Date.parse(p.created_at)) / 36e5).sort((a, b) => a - b);
-  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share = merged.length / judged.length;
+  const hours = took.length ? took[Math.floor((took.length - 1) / 2)] : null, share2 = merged.length / judged.length;
   const rest = [waiting && `${waiting} ${waiting === 1 ? "is" : "are"} still waiting`, closed && `${closed} ${closed === 1 ? "was" : "were"} closed`].filter(Boolean).join(" and ");
   const say = merged.length ? `${merged.length} of ${judged.length} pull requests from outside, opened one to four months ago, were merged${took.length >= 5 ? `, half of them within ${wait(hours)}` : ""}.${rest ? ` ${rest[0].toUpperCase()}${rest.slice(1)}.` : ""}` : `None of the ${judged.length} pull requests from outside opened one to four months ago was merged.${rest ? ` ${rest}.` : ""} Ask first if they take them.`;
   return {
@@ -5360,7 +5442,7 @@ function recordOf(opened, team, sampled) {
     people: new Set(merged.map((p) => p.user.login)).size,
     hours: hours === null ? null : Math.round(hours * 10) / 10,
     waiting,
-    mood: !merged.length ? "shut" : share >= 0.5 && hours <= 24 * 7 ? "good" : "slow",
+    mood: !merged.length ? "shut" : share2 >= 0.5 && hours <= 24 * 7 ? "good" : "slow",
     say,
     record: { judged: judged.length, merged: merged.length, waiting, closed, newcomers: { judged: once.length, merged: once.filter((p) => p.merged_at).length }, sampled }
   };
@@ -5370,6 +5452,15 @@ function landedByHand(w, messages) {
   const n = messages.filter((m) => BY_HAND.test(m)).length;
   if (n < 5) return w;
   return { ...w, mood: "slow", byHand: n, record: null, say: `It takes changes without GitHub's merge button, so its pull requests look closed even when they went in. ${n} of its last ${messages.length} changes came from one. Read how in its contributing guide first.` };
+}
+function answerOf(w) {
+  const r = w?.record;
+  if (!w || !r && w.mood === "few") return "Too early to say.";
+  if (w?.byHand) return "Yes, in its own way.";
+  if (!w.merged) return "Not lately.";
+  if (r && r.waiting > r.judged / 2) return "Most are still waiting.";
+  const share2 = w.merged / w.outside;
+  return share2 > 0.56 ? "Mostly, yes." : share2 >= 0.44 ? "About half the time." : share2 > 0.26 ? "Sometimes." : share2 >= 0.14 ? "About one in five." : "Rarely.";
 }
 
 // web/src/lib/rag/issue-scout-run.ts
@@ -5543,7 +5634,7 @@ async function readProject(owner, repo, token, prepare) {
   }
   const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
   if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
-  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
+  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing(?:[_-]guid(?:e|elines))?\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   const readText = async (path) => calm(await fileText(owner, repo, branch, path) ?? await githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => ""));
   const readme = shut2 ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
   const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
@@ -5553,8 +5644,8 @@ async function readProject(owner, repo, token, prepare) {
   if (gate3) notes.unshift(`${gate3.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate3.path} says: "${gate3.text.replace(/[*`]/g, "")}"`);
   const ai = ruleOf(guides, void 0, "ai");
   if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate3?.text) {
-    const said2 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
-    notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said2) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said2}"`);
+    const said3 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
+    notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said3) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said3}"`);
   }
   let packageJson = null;
   if (files.includes("package.json")) {
@@ -5563,10 +5654,10 @@ async function readProject(owner, repo, token, prepare) {
     } catch {
     }
   }
-  const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
-  const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
+  const guess = guessTestCommand(files, packageJson), said2 = testCommandIn(guides, guess);
+  const notesFile = said2 ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
   const listed = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
-  const testCommand2 = said ?? listed ?? guess;
+  const testCommand2 = said2 ?? listed ?? guess;
   const tracker = shut2 ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
   return { tracker, branch, rawIssues, repoLanguages, files, gate: gate3, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: /* @__PURE__ */ new Map() };
 }
@@ -5682,11 +5773,24 @@ async function scoutRepository(input, help) {
   }
   const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
   if (chosen.length) {
-    const older = await githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
-    if (older?.size) {
-      for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
+    const find = (more) => githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr${more} in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).catch(() => null);
+    let found = await find("");
+    if (found && (found.total_count ?? 0) > 100) found = await find(" -is:merged") ?? found;
+    const items = found?.items ?? [], landed = landedOn(items, `${owner}/${repo}`);
+    const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
+    let taken = false;
+    for (const i of chosen) {
+      i.tried = older.get(i.number) ?? i.tried;
+      i.landed = landed.get(i.number);
+      const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
+      if (prs[0]) {
+        i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length };
+        taken = true;
+      }
+    }
+    if (older.size || landed.size || taken) {
       const again = rank2();
-      ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+      ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
     }
   }
   const fits = /* @__PURE__ */ new Map();
@@ -5776,6 +5880,70 @@ async function findIssue(input) {
   return { text, data: { repo: r.repo, welcome: r.welcome, testCommand: r.testCommand, picks: r.picks.map(({ guide: _g, ...p }) => p), notes: r.notes } };
 }
 
+// web/src/lib/rag/outsiders.ts
+var MOST_PROJECTS = 3;
+var GUIDES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md", "CONTRIBUTING.rst", "CONTRIBUTING_GUIDELINES.md"];
+var kept = /* @__PURE__ */ new Map();
+var KEEP_MS = 6 * 36e5;
+var KEEP = 200;
+function treatmentOf(repo, token) {
+  const key = repo.toLowerCase(), was = kept.get(key);
+  if (was && Date.now() - was.at < KEEP_MS) return was.read;
+  const read2 = readTreatment(repo, token);
+  kept.delete(key);
+  kept.set(key, { at: Date.now(), read: read2 });
+  read2.catch(() => {
+    if (kept.get(key)?.read === read2) kept.delete(key);
+  });
+  for (const old of kept.keys()) {
+    if (kept.size <= KEEP) break;
+    kept.delete(old);
+  }
+  return read2;
+}
+async function readTreatment(repo, token) {
+  const [owner, name] = repo.split("/");
+  const about = await githubApi(`/repos/${owner}/${name}`, token);
+  if (about.private !== false || about.visibility && about.visibility !== "public") throw new GithubApiError(404, repo);
+  const [record, ...texts] = await Promise.all([about.archived ? null : readRecord(owner, name, token), ...GUIDES.map((p) => fileText(owner, name, "HEAD", p))]);
+  let welcome = record;
+  if (welcome && welcome.merged / welcome.outside < 0.1) {
+    const commits = await githubApi(`/repos/${owner}/${name}/commits?per_page=100`, token).catch(() => []);
+    welcome = landedByHand(welcome, commits.map((c) => c.commit.message));
+  }
+  const docs = GUIDES.flatMap((path, i) => texts[i] ? [{ path, text: calm(texts[i]) }] : []);
+  return { repo: about.full_name ?? repo, archived: about.archived === true, welcome, gate: gateOf(docs), claiming: claimingOf(docs), guide: docs[0]?.path ?? null };
+}
+function ifNobodyAnswers(t) {
+  const rule = t.gate ?? t.claiming.rules[0], from = (path) => `${path} says: "${rule.text.replace(/[*`]/g, "")}"`, r = t.welcome?.record;
+  if (t.archived) return "Nobody can merge a change here any more. Look for the project that replaced it.";
+  if (t.gate?.kind === "shut") return `Don't send one. ${from(t.gate.path)}`;
+  if (rule) return `Read its rule before going ahead without an answer. ${from(rule.path)}`;
+  const mostly = r && r.waiting > r.judged / 2, silent = !r ? "" : mostly ? `Silence is the usual thing here, not a no: ${r.waiting} of ${r.judged} are still waiting. ` : r.waiting >= r.judged / 5 ? `Silence here isn't a no: ${r.waiting} of ${r.judged} are still waiting. ` : `Few are left waiting here (${r.waiting} of ${r.judged}), so one more short comment is worth it. `;
+  const allowed = t.claiming.free ? "Its guide says you don't need permission." : t.guide ? `We found no rule in ${t.guide} that you have to be assigned first.` : "We found no contributing guide, so no rule that you have to be assigned first.";
+  return `${silent}${allowed} If nobody else has a pull request open for the issue, a small one that names it is fair.${mostly ? " Expect it to wait too." : ""}`;
+}
+var share = (t) => {
+  const r = t.welcome?.record;
+  if (!r) return -1;
+  const n = r.newcomers;
+  return n.judged >= 10 ? n.merged / n.judged : r.merged / r.judged;
+};
+async function outsiders(asked2, token) {
+  const repos = [...new Map(asked2.map((a) => repoFrom(a)).filter((r) => r !== null).map((r) => [r.toLowerCase(), r])).values()].slice(0, MOST_PROJECTS);
+  const read2 = await Promise.all(repos.map((r) => treatmentOf(r, token).catch((e) => {
+    if (repos.length === 1) throw e;
+    return { repo: r, failed: e instanceof GithubApiError && e.status === 404 ? "GitHub has nothing public at that address." : "GitHub didn't answer for this one. Try it again in a minute." };
+  })));
+  const good = read2.filter((t) => !("failed" in t)).sort((a, b) => share(b) - share(a)), bad = read2.filter((t) => "failed" in t);
+  const one = (t) => {
+    const w = t.welcome, n = w?.record?.newcomers;
+    return [`${t.repo}: ${t.archived ? "Archived." : answerOf(w)}`, w ? `  - ${w.say}` : t.archived ? "" : "  - Too few pull requests from outside in the last four months to count.", n && n.judged >= 5 && n.judged < w.record.judged ? `  - From people who sent only one or two: ${n.merged} of ${n.judged} merged.` : "", `  - If they asked and nobody answered: ${ifNobodyAnswers(t)}`, `  - https://tryintellirag.vercel.app/${t.repo}`].filter(Boolean).join("\n");
+  };
+  const text = [good.length > 1 ? "The one that merges most from people new to it comes first." : "", ...good.map(one), ...bad.map((b) => `${b.repo}: ${b.failed}`), good.some((t) => t.welcome?.record) ? "Counted from what was opened, so the ones nobody answered are in it. These shares moved 10 points on average in four months across 28 projects, so a small gap between two projects means nothing." : "", "It says how a project has treated others. It doesn't promise anything about theirs."].filter(Boolean).join("\n\n");
+  return { text, data: { projects: good.map((t) => ({ repo: t.repo, archived: t.archived, answer: answerOf(t.welcome), record: t.welcome?.record ?? null, medianHours: t.welcome?.hours ?? null, ifNobodyAnswers: ifNobodyAnswers(t) })), failed: bad.map((b) => b.repo) } };
+}
+
 // mcp/src/server.ts
 var VERSION2 = "0.1.0";
 var PROTOCOL = "2025-06-18";
@@ -5833,6 +6001,11 @@ var TOOLS = [
     name: "find_issue",
     description: "Open issues in a public GitHub project that nobody is working on, for somebody who wants to contribute: who already tried, how much each one matters and why, which files to open and how the project treats outsiders. Pass one issue's link to ask about that one.",
     inputSchema: { type: "object", required: ["repo"], properties: { repo: { type: "string", description: "owner/name, or an issue's link." }, likes: { type: "string", description: "What they'd like to work on, in a few words: typing, docs, windows." }, user: { type: "string", description: "Their GitHub username, to rank by what they've done before." }, first: { type: "boolean", description: "True for a first contribution." } } }
+  },
+  {
+    name: "will_it_land",
+    description: "Whether a public GitHub project merges work from strangers, for one to three projects side by side, counted from every pull request sent one to four months ago. Also says what to do when somebody commented on an issue or sent a pull request and nobody answered. Don't guess these from memory.",
+    inputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", minItems: 1, maxItems: MOST_PROJECTS, items: { type: "string" }, description: "Each as owner/name or a GitHub link." } } }
   },
   {
     name: "check_pull_request",
@@ -5917,6 +6090,12 @@ async function call(name, a) {
       const r = await findIssue({ repo: a.repo, likes: typeof a.likes === "string" ? a.likes : void 0, user: typeof a.user === "string" ? a.user : void 0, first: a.first === true });
       return { text: r.text, data: r.data };
     }
+    case "will_it_land": {
+      const asked2 = (Array.isArray(a.repos) ? a.repos : [a.repos]).filter((r2) => typeof r2 === "string" && repoFrom(r2) !== null);
+      if (!asked2.length || asked2.length > MOST_PROJECTS) throw new Error("Missing or invalid required argument: repos (one to three projects, each as owner/name).");
+      const r = await outsiders(asked2, process.env.GITHUB_TOKEN);
+      return { text: r.text, data: r.data };
+    }
     case "check_pull_request": {
       if (typeof a.pull !== "string") throw new Error("Missing or invalid required argument: pull (a pull request's link, or owner/name#12).");
       const r = await checkPull(a.pull, process.env.GITHUB_TOKEN);
@@ -5952,7 +6131,7 @@ async function handle(msg) {
     if (method === "tools/call") {
       try {
         const out = await call(params2?.name, params2?.arguments ?? {});
-        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
+        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], ...process.env.INTELLIRAG_DATA ? { structuredContent: { result: out.data } } : {} } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });
       }

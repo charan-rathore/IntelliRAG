@@ -12,6 +12,8 @@ import { ask, feedback, resetSession, search } from "./engine";
 import { webSearch } from "../../web/src/lib/web-search";
 import { checkChanges, checkPull, explainChange } from "./review";
 import { findIssue } from "./issues";
+import { repoFrom } from "../../web/src/lib/landing-repo";
+import { MOST_PROJECTS, outsiders } from "../../web/src/lib/rag/outsiders";
 
 const VERSION = "0.1.0";
 const PROTOCOL = "2025-06-18";
@@ -72,6 +74,11 @@ const TOOLS = [
     name: "find_issue",
     description: "Open issues in a public GitHub project that nobody is working on, for somebody who wants to contribute: who already tried, how much each one matters and why, which files to open and how the project treats outsiders. Pass one issue's link to ask about that one.",
     inputSchema: { type: "object", required: ["repo"], properties: { repo: { type: "string", description: "owner/name, or an issue's link." }, likes: { type: "string", description: "What they'd like to work on, in a few words: typing, docs, windows." }, user: { type: "string", description: "Their GitHub username, to rank by what they've done before." }, first: { type: "boolean", description: "True for a first contribution." } } },
+  },
+  {
+    name: "will_it_land",
+    description: "Whether a public GitHub project merges work from strangers, for one to three projects side by side, counted from every pull request sent one to four months ago. Also says what to do when somebody commented on an issue or sent a pull request and nobody answered. Don't guess these from memory.",
+    inputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", minItems: 1, maxItems: MOST_PROJECTS, items: { type: "string" }, description: "Each as owner/name or a GitHub link." } } },
   },
   {
     name: "check_pull_request",
@@ -140,6 +147,11 @@ async function call(name: string, a: any): Promise<{ text: string; data: unknown
       if (typeof a.repo !== "string") throw new Error("Missing or invalid required argument: repo (owner/name, or an issue's link).");
       const r = await findIssue({ repo: a.repo, likes: typeof a.likes === "string" ? a.likes : undefined, user: typeof a.user === "string" ? a.user : undefined, first: a.first === true }); return { text: r.text, data: r.data };
     }
+    case "will_it_land": {
+      const asked = (Array.isArray(a.repos) ? a.repos : [a.repos]).filter((r: unknown): r is string => typeof r === "string" && repoFrom(r) !== null);
+      if (!asked.length || asked.length > MOST_PROJECTS) throw new Error("Missing or invalid required argument: repos (one to three projects, each as owner/name).");
+      const r = await outsiders(asked, process.env.GITHUB_TOKEN); return { text: r.text, data: r.data };
+    }
     case "check_pull_request": {
       if (typeof a.pull !== "string") throw new Error("Missing or invalid required argument: pull (a pull request's link, or owner/name#12).");
       const r = await checkPull(a.pull, process.env.GITHUB_TOKEN); return { text: r.text, data: r.data };
@@ -174,7 +186,8 @@ async function handle(msg: any) {
     if (method === "tools/call") {
       try {
         const out = await call(params?.name, params?.arguments ?? {});
-        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
+        // The text says all of it. Sending the data as well made an agent read, and pay for, every answer twice.
+        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], ...(process.env.INTELLIRAG_DATA ? { structuredContent: { result: out.data } } : {}) } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });
       }

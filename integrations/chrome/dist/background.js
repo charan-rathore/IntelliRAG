@@ -108,8 +108,8 @@
 
   // web/src/lib/pr-review-run.ts
   function closes(text, repo) {
-    const said = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
-    for (const m of said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
+    const said2 = calmPost(text).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, ""), out = /* @__PURE__ */ new Set();
+    for (const m of said2.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+\/[\w.-]+)?#|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/)(\d+)\b/gi)) {
       const where = m[1] ?? m[2];
       if (!where || where.toLowerCase() === repo.toLowerCase()) out.add(Number(m[3]));
     }
@@ -122,7 +122,7 @@
   var BOT = /\bbump\b|dependabot|renovate|translation|update dependency|release|version/i;
   var LOOKED_UP = 6;
   async function readChange(o, files, ask) {
-    const { said, by, at, base: base2, ...pull2 } = o, { repo, number } = o, issues = closes(said, repo).slice(0, 3);
+    const { said: said2, by, at, base: base2, ...pull2 } = o, { repo, number } = o, issues = closes(said2, repo).slice(0, 3);
     const [read2, earlier] = await Promise.all([
       files,
       Promise.all(issues.map(async (issue2) => {
@@ -137,8 +137,8 @@ ${p.body ?? ""}`, repo).includes(issue2)).map((p) => ({ number: p.number, issue:
     const since = new Date(Date.parse(at) - 5 * 365 * 864e5).toISOString();
     const first = code.length < 3 ? [] : (await Promise.all([...code].sort((a, b) => b.additions + b.deletions - a.additions - a.deletions).slice(0, LOOKED_UP).map(async (f) => {
       const log = await ask(`/repos/${repo}/commits?${new URLSearchParams({ sha: base2, path: f.previous_filename ?? f.filename, since, per_page: "100" })}`).catch(() => []);
-      const said2 = log.map((c) => c.commit.message.split("\n")[0]);
-      return { path: f.filename, changes: said2.length, fixes: said2.filter((s) => FIX.test(s) && !BOT.test(s)).length };
+      const said3 = log.map((c) => c.commit.message.split("\n")[0]);
+      return { path: f.filename, changes: said3.length, fixes: said3.filter((s) => FIX.test(s) && !BOT.test(s)).length };
     }))).filter((f) => f.fixes > 0).sort((a, b) => b.changes + 2 * b.fixes - (a.changes + 2 * a.fixes) || (a.path < b.path ? -1 : 1));
     return { ...pull2, unread: pull2.files - read2.filter((f) => f.patch || !familyOf(f.filename)).length, lines, issues, earlier, first, asked: asked(read2), touched: read2.map((f) => f.filename) };
   }
@@ -259,7 +259,7 @@ ${pr.body ?? ""}`, by: pr.user?.login, at: pr.created_at, base: pr.base.sha }, f
   var CATCHES = /^\s*(?:\}?\s*catch\b.*\{?|except\b.*:)\s*(?:#.*|\/\/.*)?$/;
   var MOST = { comment: 14, hides: 8, unrelated: 10, rule: 8 };
   var YES = 0.7;
-  function toAsk(files, said, rules = []) {
+  function toAsk(files, said2, rules = []) {
     const code = files.filter((f) => familyOf(f.filename) && !isAside(f.filename)), { lines, hunks } = addedIn(code), out = [];
     const near = (i, n) => lines.slice(i, i + n).filter((l) => l.path === lines[i].path && l.hunk === lines[i].hunk).map((l) => l.text).join("\n");
     const put = (kind, at, text, say, q) => {
@@ -281,7 +281,7 @@ ${pr.body ?? ""}`, by: pr.user?.login, at: pr.created_at, base: pr.base.sha }, f
           criteria: { true: "It catches broadly and does nothing, only logs, or returns an empty or default value without a reason.", false: "It catches an expected error, raises it again, reports it to the caller, or says why it's safe to ignore." }
         });
     });
-    const told = said.replace(/<!--[\s\S]*?-->/g, "").trim();
+    const told = said2.replace(/<!--[\s\S]*?-->/g, "").trim();
     if (told.length > 40 && hunks.length > 1) {
       for (const h of hunks) if (h.added && !isTest(h.path))
         put("unrelated", h, h.body.split("\n").find((r) => r[0] === "+")?.slice(1) ?? "", "Your description doesn't seem to cover this part. Say why it's here, or leave it for another pull request.", {
@@ -300,8 +300,8 @@ ${h.body}`).join("\n").slice(0, 24e3);
       });
     return out;
   }
-  async function secondLook(jev, files, said, rules = []) {
-    const all = toAsk(files, said, rules);
+  async function secondLook(jev, files, said2, rules = []) {
+    const all = toAsk(files, said2, rules);
     if (!all.length) return { asked: 0, remarks: [] };
     const got = await decide(jev, "Each question carries the piece of a pull request it is about.", Object.fromEntries(all.map((a, i) => [`q${i}`, a.q])));
     const remarks = all.flatMap(({ q: _, ...r }, i) => {
@@ -330,7 +330,7 @@ ${i.body ?? ""}`, repo).filter((n) => n !== i.number)]));
     for (const i of people) for (const n of issuesOf.get(i.number)) named.set(n, [...named.get(n) ?? [], i]);
     const same = [...named].filter(([n, all]) => !closed.has(n) && new Set(all.map((i) => i.user.login)).size > 1).map(([issue2, all]) => ({ issue: issue2, numbers: all.sort((a, b) => a.created_at < b.created_at ? -1 : 1).map((i) => i.number) })).sort((a, b) => b.numbers.length - a.numbers.length || a.issue - b.issue);
     const rows = people.map((i) => {
-      const me = i.user.login.toLowerCase(), said = words.get(i.number) ?? [], last = said.at(-1), theirs = said.filter((w) => w.inside && w.by.toLowerCase() !== me).at(-1);
+      const me = i.user.login.toLowerCase(), said2 = words.get(i.number) ?? [], last = said2.at(-1), theirs = said2.filter((w) => w.inside && w.by.toLowerCase() !== me).at(-1);
       const at = Date.parse(i.updated_at), knows = (x) => at > x.since || x.has.has(i.number);
       const approved = l.approved.has.has(i.number), failing = l.failing.has.has(i.number), changes = l.changes.has.has(i.number);
       const issues = issuesOf.get(i.number), over = issues.length > 0 && issues.every((n) => closed.has(n)), race = same.find((s) => s.numbers.includes(i.number));
@@ -347,7 +347,7 @@ ${i.body ?? ""}`, repo).filter((n) => n !== i.number)]));
       if (failing) return row("theirs", approved ? "Approved, but a check fails." : "A check fails.");
       if (changes) return row("theirs", "Changes were asked for.");
       if (theirs) return row("theirs", `${theirs.by} had the last word, ${ago(Math.floor((now - theirs.at) / DAY))}.`);
-      if (!i.comments && !said.length && knows(l.approved) && knows(l.changes)) return row("unread", `Opened ${ago(Math.floor((now - Date.parse(i.created_at)) / DAY))}. Nobody has replied.`);
+      if (!i.comments && !said2.length && knows(l.approved) && knows(l.changes)) return row("unread", `Opened ${ago(Math.floor((now - Date.parse(i.created_at)) / DAY))}. Nobody has replied.`);
       return row("quiet", `Last changed ${ago(Math.floor((now - at) / DAY))}.`);
     });
     const first = new Map(same.flatMap((s, k) => s.numbers.map((n, j) => [n, k * 1e3 + j])));
@@ -374,7 +374,7 @@ ${i.body ?? ""}`, repo).filter((n) => n !== i.number)]));
     };
     const open = await find("is:pr is:open", 3, 1);
     if (!open.total) return { repo, total: 0, bots: 0, rows: [], same: [] };
-    const [approved, changes, failing, linked, ...said] = await Promise.all([
+    const [approved, changes, failing, linked, ...said2] = await Promise.all([
       find("is:pr is:open review:approved", 2),
       find("is:pr is:open review:changes_requested", 2),
       find("is:pr is:open status:failure", 1),
@@ -389,7 +389,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       if (i.state === "closed" && !i.pull_request) closed.set(n, i);
     }, () => {
     })));
-    return sortQueue(repo, open.total, open.all, { approved: listed(approved.all, approved.total), changes: listed(changes.all, changes.total), failing: listed(failing.all, failing.total) }, wordsIn(said.flat()), closed, now);
+    return sortQueue(repo, open.total, open.all, { approved: listed(approved.all, approved.total), changes: listed(changes.all, changes.total), failing: listed(failing.all, failing.total) }, wordsIn(said2.flat()), closed, now);
   }
 
   // web/src/lib/rag/github.ts
@@ -450,9 +450,9 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
       body: JSON.stringify({ query: `query($o:String!,$r:String!){repository(owner:$o,name:$r){${ask.map((n) => `i${n}:issue(number:${n}){comments(last:100){nodes{body createdAt authorAssociation author{login}}}}`).join(" ")}}}`, variables: { o: owner, r: repo } })
     });
     if (!res.ok) throw new GithubApiError(res.status, "/graphql");
-    const said = await res.json();
+    const said2 = await res.json();
     return ask.flatMap((n) => {
-      const t = said.data?.repository?.[`i${n}`];
+      const t = said2.data?.repository?.[`i${n}`];
       return t ? [[n, t.comments.nodes.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation, user: c.author }))]] : [];
     });
   }
@@ -633,7 +633,7 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     ["help", /^where (?:can|do|should|could) (?:i|we) (?:ask|get help|get support|go for help|talk|chat|post)\b(?!.*\b(?:config|setting|option|file|key|token)\b)|^(?:how|where) (?:do|can) (?:i|we) (?:get help|contact|reach)\b|^is there (?:a|an) (?:discord|slack|forum|chat|community|mailing list|matrix|gitter|irc)\b/i]
   ];
   var PR_TEMPLATE = /(?:^|\/)pull_request_template(?:\.(?:md|txt))?$|(?:^|\/)pull_request_template\/[^/]+\.md$/i;
-  var GUIDE = /(?:^|\/)(?:contributing|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i;
+  var GUIDE = /(?:^|\/)(?:contributing(?:[_-]guid(?:e|elines))?|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i;
   var DEV = /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|building|testing)\.(?:md|rst|txt|adoc)$/i;
   var AI_PAGE = /(?:^|\/)(?:ai|llm|genai)[_-]?(?:usage|use|tool|contribution)?s?[_-]?(?:policy|guidelines|rules)\.(?:md|rst|txt)$/i;
   var AGENTS = /^(?:\.github\/)?AGENTS\.md$/i;
@@ -742,31 +742,39 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     [/\bmix test\b/, "mix test test/path_test.exs:42", "Mix"],
     [/\bswift test\b/, "swift test --filter TestName", "Swift"]
   ];
-  var SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests are (?:turned off|disabled|closed to)\b/i;
+  var SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests (?:are|is) (?:temporarily |currently )?(?:turned off|disabled|closed to)\b/i;
   var CLOSES = /\b(?:(?:will|may|are|is|be|get|gets) (?:be )?(?:automatically |immediately )?(?:closed|rejected)\b|automatically closed|closed (?:automatically|without review|immediately))/i;
-  var STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b/i;
+  var STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b|\bfrom (?:anyone|anybody|everyone|everybody) else\b/i;
+  var CARRIES = /\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:be open and )?(?:carry|have|bear) (?:an? |the )?[`"“]([^`"”]{2,40})[`"”] label\b/i;
   function gateOf(docs) {
     const files = docs.filter((f) => GUIDE.test(f.path) || PR_TEMPLATE.test(f.path) || /^readme/i.test(f.path) || AGENTS.test(f.path));
     const says = files.flatMap((f) => sentences(f, GUIDE.test(f.path) ? f.path.split("/").length : 9, /^readme/i.test(f.path))).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
     const pick = (kind, hits) => {
       const s = [...hits].sort((a, b) => a.rank - b.rank || a.line - b.line)[0];
       if (!s) return null;
-      const at = says.indexOf(s), why2 = kind === "step" ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : void 0;
+      const at = says.indexOf(s), why2 = kind === "step" && !CARRIES.test(tidy(s.text)) ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : void 0;
       return { kind, text: tidy(why2 ? `${why2.text} ${s.text}` : s.text), path: s.path, lines: why2 && why2.line !== s.line ? [why2.line, s.line] : [s.line] };
     };
-    return pick("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b/i.test(tidy(s.text)))) ?? pick("step", says.filter((s) => {
+    return pick("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b|^\W*see\b/i.test(tidy(s.text)))) ?? pick("step", says.filter((s) => {
       const t = tidy(s.text);
       return CLOSES.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t);
+    })) ?? pick("step", says.filter((s) => {
+      const t = tidy(s.text);
+      return CARRIES.test(t) && /\b(?:linked issue|pull requests?|prs?|accept a contribution)\b/i.test(t);
     }));
   }
   var LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
   var CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
   var MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
+  var LINKED_TO = /\b(?:linked to|link(?:s|ing)? to|reference[sd]?|referencing|without|against)\s+(?:an? |the )(?:(?:linked|existing|open) )?(?!(?:linked|existing|open|related|corresponding|associated|github)\b)([\w:.-]+) issues?\b/i;
   var labelNames = (m) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
   function labelRule(gate) {
     if (gate?.kind !== "step") return { closes: [], needs: [] };
-    const text = gate.text.replace(/["'“”`]/g, ""), needs2 = labelNames(MUST_HAVE.exec(text));
-    const closing = text.split(/(?<=\.)\s+/).find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
+    const carries = CARRIES.exec(gate.text)?.[1]?.trim().toLowerCase();
+    if (carries) return { closes: [], needs: [carries], ...CLOSES.test(gate.text) ? {} : { asks: true } };
+    const text = gate.text.replace(/["'“”`]/g, ""), sentences2 = text.split(/(?<=\.)\s+/);
+    const unlinked = sentences2.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs2 = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
+    const closing = sentences2.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
     return { closes: closing ? labelNames(CLOSED_WITH.exec(closing)) : [], needs: needs2 };
   }
   var hasLabel = (labels, name) => labels.some((l) => /[:*]$/.test(name) ? l.toLowerCase().startsWith(name.replace(/\*$/, "")) : l.toLowerCase() === name);
@@ -774,12 +782,12 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     const bad = labels.find((l) => rule.closes.some((n) => hasLabel([l], n)));
     if (bad) return `Labelled ${bad}, and this project closes pull requests for those. It can be fixed once a maintainer has sorted it.`;
     const need = rule.needs.filter((n) => hasLabel(all, n));
-    return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project closes pull requests for issues without it.` : void 0;
+    return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project ${rule.asks ? "only takes" : "closes"} pull requests for issues ${rule.asks ? "that have it. Ask for it in the issue first" : "without it"}.` : void 0;
   }
   var FORM_BARS = /\b(?:community|external|outside|third[- ]party) (?:PRs?|pull requests?|contributions?)\b[^.\n]{0,60}\b(?:closed|not accepted|rejected|not (?:be )?(?:merged|reviewed))\b/i;
   function barredByForm(body) {
-    const said = (body ?? "").split("\n").find((l) => FORM_BARS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
-    return said ? `The project's own issue form says so: “${said.replace(/^\s*[-*]\s*(?:\[[xX]\]\s*)?/, "").trim()}”` : void 0;
+    const said2 = (body ?? "").split("\n").find((l) => FORM_BARS.test(l) && !/^\s*[-*]\s*\[ \]/.test(l));
+    return said2 ? `The project's own issue form says so: “${said2.replace(/^\s*[-*]\s*(?:\[[xX]\]\s*)?/, "").trim()}”` : void 0;
   }
   var WITHOUT = new RegExp(String.raw`\b(?:don't|do not|never|please avoid)\b[^.]{0,30}\b(?:PR|pull requests?|work|start\w*)\b[^.]{0,30}\bissues? (?:without|that (?:don't|do not|doesn't) have|not label\w* (?:with )?)\s*(?:an? |the )?([^.]{2,60}?)\s*labels?\b`, "i");
   var BEFORE = [
@@ -1139,15 +1147,18 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   // web/src/lib/rag/issue-claims.ts
   var CLAIM_DAYS = 30;
   var DO = String.raw`(?:work(?:ing)?|continue working|start(?:ing)? work(?:ing)?) on|(?:take|taking|pick|picking)(?! (?:a (?:look|closer|step)|part|note|into|place|advantage|the (?:time|opportunity)|this opportunity))|tackl(?:e|ing)|handl(?:e|ing)|solv(?:e|ing)|(?:give|giving) (?:it|this|that) a (?:try|shot|go)|contribut(?:e|ing) to th(?:is|e) (?:issue|one)`;
-  var CLAIMS = [
-    new RegExp(String.raw`\bi(?:'d| would)? (?:really |also |still |just )?(?:like|love|want|wanted|wish|be (?:happy|glad|interested|willing|keen)) (?:to |in )(?:\w+ (?:and|or) )?(?:${DO})\b`, "i"),
-    new RegExp(String.raw`(?:^|[.!,\n]\s*|\bi(?:'m| am)? (?:\w+ )?)(?:really |very )?(?:interested in|happy to|willing to|glad to|keen to|planning to|going to) (?:${DO})\b`, "i"),
-    new RegExp(String.raw`\bi(?:'ll| will) (?:${DO})\b`, "i"),
-    new RegExp(String.raw`\b(?:can|could|may|shall) i (?:please |still |also )?(?:${DO}|(?:be|get) (?:please )?assigned|have (?:this|it))\b`, "i"),
+  var MAKE = String.raw`(?:(?:open|submit|send|rais|prepar|creat|mak)(?:e|ing)?|put(?:ting)? (?:up|together)) (?:(?:a|an|the|my|small|quick|draft|focused) )*(?:PR|pull request|patch|fix)\b|(?:fix|implement)(?:ing)? (?:this|it|that)\b|(?:investigat|prototyp)(?:e|ing)\b(?![^.!?\n]{0,60}\b(?:if|once|when) (?:you|someone|anyone)\b)`;
+  var claims = (DO2) => [
+    new RegExp(String.raw`\bi(?:'d| would)? (?:really |also |still |just )?(?:like|love|want|wanted|wish|be (?:happy|glad|interested|willing|keen)) (?:to |in )(?:\w+ (?:and|or) )?(?:${DO2})\b`, "i"),
+    new RegExp(String.raw`(?:^|[.!,\n]\s*|\bi(?:'m| am)? (?:\w+ )?)(?:really |very )?(?:interested in|happy to|willing to|glad to|keen to|planning to|going to) (?:${DO2})\b`, "i"),
+    new RegExp(String.raw`\bi(?:'ll| will) (?:\w+ (?:and|or) )?(?:${DO2})\b`, "i"),
+    new RegExp(String.raw`\b(?:can|could|may|shall) i (?:please |still |also )?(?:${DO2}|(?:be|get) (?:please )?assigned|have (?:this|it))\b`, "i"),
     /\bi(?:'ve| have) (?:already |just )?(?:picked (?:this|it)|picked up this|started (?:working )?on (?:this|it))\b/i,
     /\bi(?:'m| am) (?:already |currently |actively |now )?(?:working on (?:this|it|that|the (?:issue|fix|bug))|on it)\b/i,
     /\bassign(?:ed)?\b[^.?!\n]{0,40}\b(?:to )?me\b(?! know)/i
   ];
+  var ASKS_FOR = claims(DO);
+  var CLAIMS = [...claims(`${DO}|${MAKE}`), new RegExp(String.raw`\bi can (?:also |probably )?(?:${MAKE})\b`, "i")];
   var COMMAND = /^\s*(?:\/assign(?:\s+@?(\S+))?|\/(?:take|claim)|\.?take|@rustbot claim)\s*$/im;
   var POINTS_TO = /@([A-Za-z0-9-]+)\b[^.!?\n]{0,20}\bis (?:already |currently |still )?(?:working on|on it|handling|taking)\b/i;
   var OFFERS_TO = /@([A-Za-z0-9-]+)\b(?:(?!@)[\s\S]){0,200}?(?:\b(?:it|this|this one)(?:'s| is) yours if you\b|\b(?:would|do) you (?:like|want) to (?:take|work on|pick up|have a go|try|send|open)\b|\b(?:are you|if you're) (?:still )?interested in (?:taking|working|sending|fixing)\b)/i;
@@ -1155,10 +1166,12 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
   var OPENS_UP = /\bunassign(?:ing|ed)?\b(?!\s+(?:issue|people|contributors))|\b(?:open(?:ing)? (?:it|this) (?:back )?up|up for grabs|available again)\b/i;
   var BOT2 = /\[bot\]$|^(?:stale|github-actions|k8s-ci-robot|codecov)$/i;
   var own = (body) => body.replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/^\s*>.*$/gm, " ").replace(/[’‘]/g, "'").trim();
-  var claimsWork = (body) => {
+  var said = (ways) => (body) => {
     const t = own(body);
-    return !GIVES_UP.test(t) && (COMMAND.test(t) || CLAIMS.some((re) => re.test(t)));
+    return !GIVES_UP.test(t) && (COMMAND.test(t) || ways.some((re) => re.test(t)));
   };
+  var claimsWork = said(CLAIMS);
+  var asksForIt = said(ASKS_FOR);
   var isLive = (c) => c.days === null || c.days <= CLAIM_DAYS;
   function claimsOn(thread, now) {
     const open = /* @__PURE__ */ new Map();
@@ -1177,10 +1190,10 @@ ${i.body ?? ""}`, repo)))].filter((n) => !alive.has(n)).slice(0, 20);
     return [...open.values()].map((c) => ({ by: c.by, days: days(c.at), ...c.given ? { given: true } : {}, ...c.offered ? { offered: true } : {} })).sort((a, b) => Number(isLive(b) && Boolean(b.given)) - Number(isLive(a) && Boolean(a.given)) || (a.days ?? 0) - (b.days ?? 0));
   }
   var ago2 = (days) => days === 0 ? "today" : days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : days < 730 ? `${Math.round(days / 30)} months ago` : `${Math.floor(days / 365)} years ago`;
-  function whoHasIt(claims) {
-    const last = claims[0];
+  function whoHasIt(claims2) {
+    const last = claims2[0];
     if (!last) return null;
-    const who = last.by ?? "Someone", more = claims.length > 1 ? ` ${claims.length} people have asked in all.` : "";
+    const who = last.by ?? "Someone", more = claims2.length > 1 ? ` ${claims2.length} people have asked in all.` : "";
     if (last.days === null) return { held: true, say: "Someone in the thread said they're working on it." };
     if (last.given && isLive(last)) return { held: true, say: last.offered ? `A maintainer offered this to ${who} ${ago2(last.days)}. If they don't answer, ask in the thread if you can have it.` : `The project gave this to ${who} ${ago2(last.days)}.` };
     return isLive(last) ? { held: true, say: `${who} asked to take this and last wrote here ${ago2(last.days)}.${more}` } : { held: false, say: `${who} asked to take this and last wrote here ${ago2(last.days)}.${more} Ask in the thread if it's free before you start.` };
@@ -1207,14 +1220,25 @@ ${body}`.matchAll(FIXES)) for (const n of m[1].matchAll(/(?:\/|#)(\d+)/g)) found
     return [...named];
   }
   var TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+  var PART = /\b(?:relat(?:es|ed) to|part of|partial(?:ly)?(?: (?:fix(?:es)?|address(?:es)?|for))?|towards?|(?:a |first |next |another )?step (?:for|in|of)|follow[- ]?up (?:to|for|on)|contributes to|progress on)(?:\s+issues?)?[\s:]*(?:https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi;
+  function landedOn(pulls, repo) {
+    const out = /* @__PURE__ */ new Map();
+    for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+      if (!pr.html_url || !(pr.merged_at || pr.pull_request?.merged_at) || pr.user?.type === "Bot") continue;
+      const said2 = `${pr.title ?? ""}
+${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+      for (const n of new Set([...said2.matchAll(PART)].filter((m) => !m[1] || m[1].toLowerCase() === repo.toLowerCase()).map((m) => Number(m[2])))) if (n !== pr.number) out.set(n, [...out.get(n) ?? [], { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+    }
+    return out;
+  }
   function triedOn(pulls) {
     const out = /* @__PURE__ */ new Map();
     for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
       if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
-      const said = `${pr.title}
+      const said2 = `${pr.title}
 ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
       const here = pr.html_url.split("/pull/")[0].toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
-      for (const m of said.matchAll(TRIES)) for (const n of m[1].matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
+      for (const m of said2.matchAll(TRIES)) for (const n of m[1].matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
       for (const n of numbers) {
         const was = out.get(n) ?? [];
         if (n !== pr.number && !was.some((a) => a.number === pr.number)) out.set(n, [...was, { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
@@ -1314,10 +1338,29 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
       const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
       if (STILL_BROKEN.test(body)) return null;
       if (!issue2.byMaintainer?.[i]) continue;
-      const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
-      if (said) {
-        const quote2 = said.trim().replace(/\s+/g, " ");
+      const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => SHIPPED.test(s) && !NOT_YET.test(s));
+      if (said2) {
+        const quote2 = said2.trim().replace(/\s+/g, " ");
         return quote2.length > 280 ? `${quote2.slice(0, 279).trimEnd()}…` : quote2;
+      }
+    }
+    return null;
+  }
+  var CHECKED = new RegExp([
+    String.raw`\b(?:no longer (?:reproduces?|happens?|occurs?|fails?)|(?:can't|cannot|can not|couldn't|could not|unable to|not able to|no longer able to) reproduce)\b[^\n]{0,60}\b(?:on|in|with) (?:(?:[A-Z]\w+ )?v?\d+(?:\.\d+)*(?! \w)|(?:the )?(?:latest|current|main|master)\b)`,
+    String.raw`\b(?:no longer|doesn't|does not) (?:reproduces?|happens?|occurs?|fails?|crash(?:es)?)(?: anymore| any more)?\b[^\n]{0,60}\b(?:on|in|with|since|after) (?:${VERSION}|(?:the )?(?:latest|current|main|master)\b|[0-9a-f]{7,40}\b)`,
+    String.raw`\b(?:since|as of|after) (?:commit )?[0-9a-f]{7,40}\b[^\n]{0,160}\b(?:works?|filters?|returns?|passes|handles?|fixed|resolved|verified)\b`,
+    String.raw`\b(?:seems?|appears?|looks?) (?:to (?:be|have been) )?(?:already )?(?:fixed|resolved)\b[^\n]{0,40}\b(?:on|in|by|since) (?:#\d+|${VERSION}|(?:the )?(?:latest|main|master)\b|[0-9a-f]{7,40}\b)`
+  ].join("|"), "i");
+  function saidGone(issue2) {
+    const bodies = issue2.commentBodies ?? [];
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
+      if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
+      const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
+      if (said2) {
+        const quote2 = said2.trim().replace(/\s+/g, " ");
+        return quote2.length > 240 ? `${quote2.slice(0, 239).trimEnd()}…` : quote2;
       }
     }
     return null;
@@ -1337,9 +1380,9 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
       if (!issue2.byMaintainer?.[i]) continue;
       const body = bodies[i].replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
       if (WANTED.test(body)) return null;
-      const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
-      if (said) {
-        const quote2 = said.trim().replace(/\s+/g, " ");
+      const said2 = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
+      if (said2) {
+        const quote2 = said2.trim().replace(/\s+/g, " ");
         return quote2.length > 280 ? `${quote2.slice(0, 279).trimEnd()}…` : quote2;
       }
     }
@@ -1350,12 +1393,14 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
     String.raw`\bI(?:'ve| have)(?: already)?(?: got)? an? (?:(?:working|tested|small|local|simple|ready|potential|one-line|minimal|candidate) )*(?:fix|patch|PR)\b`,
     // "I can open a PR", "I'd be happy to submit a fix", "Happy to send a PR"
     String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
-    String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`
+    String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
+    // "I'd like to fix all of the above in one PR"
+    String.raw`\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to (?:fix|implement|address) (?:this|it|that|these|them|both|all)\b`
   ].join("|"), "i");
   var ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
   var offersFix = (body) => {
-    const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'");
-    return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l));
+    const said2 = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'");
+    return ASKED.test(said2) || said2.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l));
   };
   var HAS_IT = [
     /\bI(?:'ve| have) (?:already )?(?:got )?(?:a |the )?(?:(?:tested|working|local|small|complete) )*(?:fix|patch|branch|PR)\b[^.!?\n]{0,40}\b(?:ready|with (?:a )?(?:regression )?tests?|and tests?|tested)\b/i,
@@ -1366,19 +1411,19 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
   ];
   function reporterHasIt(body) {
     const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
-    const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
-    if (!said) return null;
-    const quote2 = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
+    const said2 = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || asksForIt(t));
+    if (!said2) return null;
+    const quote2 = said2.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
     return quote2.length > 200 ? `${quote2.slice(0, 199).trimEnd()}…` : quote2;
   }
   var LATER = /\b(?:start|begin|do this|work on this|pick this up|land this)\b[^.\n]{0,30}\b(?:after|once|when)\b[^.\n]{0,50}\b(?:merges?|merged|lands?|landed)\b|\bwait (?:for|until) [^.\n]{0,40}\b(?:to )?(?:lands?|landed|merges?|merged)\b|\b(?:blocked|waiting) (?:by|on) (?:PR )?#\d+|\bwill be (?:fixed|resolved|solved|closed|done|gone) (?:when|once|after|by|in|with)\b[^.\n]{0,40}#\d+/i;
   function waitsFor(issue2, open) {
     const text = (issue2.body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ");
     for (const block of text.split(/\n\s*\n|\n(?=\s*[-*] )/)) {
-      const said = block.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z#])/).find((t) => LATER.test(t));
-      if (!said) continue;
-      const on = [...(/#\d/.test(said) ? said : block).matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => n !== issue2.number && open.has(n));
-      if (on) return `It has to wait for #${on}, which is still open. The issue says: “${said.replace(/^[\s*-]+/, "").trim().slice(0, 240)}”`;
+      const said2 = block.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z#])/).find((t) => LATER.test(t));
+      if (!said2) continue;
+      const on = [...(/#\d/.test(said2) ? said2 : block).matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => n !== issue2.number && open.has(n));
+      if (on) return `It has to wait for #${on}, which is still open. The issue says: “${said2.replace(/^[\s*-]+/, "").trim().slice(0, 240)}”`;
     }
     return null;
   }
@@ -1393,8 +1438,8 @@ ${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "
     return /\[bot\]$/.test(issue2.author) && ROBOT.test(issue2.title) ? "A scanner filed this, not a person. Maintainers usually handle these themselves." : null;
   }
   function issueKind(issue2) {
-    const said = TITLE_KIND.find(([re]) => re.test(issue2.title))?.[1];
-    if (said) return said;
+    const said2 = TITLE_KIND.find(([re]) => re.test(issue2.title))?.[1];
+    if (said2) return said2;
     if (issue2.labels.some((l) => BUG_LABEL.test(l))) return "bug";
     if (issue2.labels.some((l) => FEATURE_LABEL.test(l))) return "feature";
     if (/\b(bug|crash(?:es|ed)?|regression|throws|fails?|broken|incorrect|wrong)\b/i.test(issue2.title)) return "bug";
@@ -1414,7 +1459,7 @@ ${issue2.body ?? ""}`;
     const day2 = 864e5;
     const kind = asksToTry(issue2) ? "try" : issueKind(issue2);
     const thread = (issue2.commentBodies ?? []).map((body, i) => ({ body, author: issue2.commentAuthors?.[i], at: issue2.commentDates?.[i], maintainer: issue2.byMaintainer?.[i] }));
-    const claims = claimsOn(thread, now), taker = whoHasIt(claims);
+    const claims2 = claimsOn(thread, now), taker = whoHasIt(claims2);
     return {
       kind,
       isBug: kind === "bug",
@@ -1422,11 +1467,12 @@ ${issue2.body ?? ""}`;
       blocked: BLOCKED_LABEL.test(labels),
       claimed: issue2.assignees.length > 0 || Boolean(taker?.held),
       taker: taker?.say ?? null,
-      askers: claims.length,
+      askers: claims2.length,
       reporterHas: reporterHasIt(issue2.body),
       reporterOffers: offersFix(issue2.body) || thread.some((c) => c.author === issue2.author && offersFix(c.body)),
       likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
       shipped: shippedFix(issue2),
+      checked: saidGone(issue2),
       going: goingAway(issue2),
       ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue2.createdAt)) / day2)),
       idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue2.updatedAt)) / day2)),
@@ -1548,6 +1594,10 @@ ${issue2.body ?? ""}`;
         pickable = false;
         blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
       }
+      if (f.checked && !f.shipped && !issue2.openFix) {
+        score -= 2;
+        blockers.push({ sign: "-", text: `Somebody in the thread checked and says it's gone: “${f.checked}” Run it yourself first. If they're right, saying so in the thread is the help it needs.`, about: "free" });
+      }
       if (f.reporterHas && !issue2.openFix && !f.shipped) {
         const quiet = f.idleDays > CLAIM_DAYS;
         if (quiet) score -= 0.8;
@@ -1558,6 +1608,10 @@ ${issue2.body ?? ""}`;
         const people = new Set(issue2.tried.map((a) => a.by)).size, last = issue2.tried.slice(0, 3).map((a) => `#${a.number}`);
         score -= people > 1 ? 1 : 0.5;
         blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
+      }
+      if (issue2.landed?.length && !issue2.openFix) {
+        const [l] = issue2.landed;
+        reasons.push({ sign: "+", text: `#${l.number} by ${l.by} did part of this and was merged${issue2.landed.length > 1 ? `, and so were ${issue2.landed.length - 1} more` : ""}. See what is left, and send one small piece like that one.`, about: "free" });
       }
       if (issue2.mentionedBy && !issue2.openFix) {
         score -= 0.6;
@@ -1896,9 +1950,9 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     return { matters, short };
   }
   function freeOf(p) {
-    const said = p.reasons.filter((r) => r.about === "free").map((r) => r.text);
-    if (!p.pickable) return { answer: "Not right now", why: said };
-    return said.length ? { answer: "Ask first", why: said } : { answer: "Yes", why: ["No open pull request, nobody assigned, and nobody in the thread has asked for it."] };
+    const said2 = p.reasons.filter((r) => r.about === "free").map((r) => r.text);
+    if (!p.pickable) return { answer: "Not right now", why: said2 };
+    return said2.length ? { answer: "Ask first", why: said2 } : { answer: "Yes", why: ["No open pull request, nobody assigned, and nobody in the thread has asked for it."] };
   }
 
   // web/src/lib/rag/issue-map.ts
@@ -1928,8 +1982,8 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     const title = plain(issue2.title);
     const at = harmIn(title);
     if (at >= 0) {
-      const [says, harm] = HARM[at], said = `the title says “${says.exec(title)[0]}”: it ${harm}.`;
-      return { short: harm, because: urgent ? `Labelled ${urgent}, and ${said}` : said.replace(/^t/, "T") };
+      const [says, harm] = HARM[at], said2 = `the title says “${says.exec(title)[0]}”: it ${harm}.`;
+      return { short: harm, because: urgent ? `Labelled ${urgent}, and ${said2}` : said2.replace(/^t/, "T") };
     }
     if (urgent) return { short: `labelled ${urgent}`, because: `Maintainers labelled it ${urgent}.` };
     const back = issue2.labels.find((l) => REGRESSION_LABEL.test(l));
@@ -2132,7 +2186,7 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     }
     const files = tree.tree.filter((e) => e.type === "blob").map((e) => e.path).slice(0, MAX_TREE_FILES);
     if (tree.truncated) notes.push("GitHub truncated the file tree, so some file leads may be missing.");
-    const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
+    const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing(?:[_-]guid(?:e|elines))?\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
     const readText = async (path) => calm(await fileText(owner, repo, branch, path) ?? await githubApi(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token).then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => ""));
     const readme = shut2 ? files.find((f) => /^readme(?:\.\w+)?$/i.test(f)) : void 0;
     const read2 = await Promise.all(rules.map((path) => readText(path).then((text) => text ? { path, text } : null)));
@@ -2142,8 +2196,8 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     if (gate) notes.unshift(`${gate.kind === "shut" ? "This project isn't taking pull requests from outside" : "Read this before you pick one, or your pull request may be closed"}. ${gate.path} says: "${gate.text.replace(/[*`]/g, "")}"`);
     const ai = ruleOf(guides, void 0, "ai");
     if (ai.quotes.length && ai.path && ai.quotes[0].text !== gate?.text) {
-      const said2 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
-      notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said2) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said2}"`);
+      const said3 = ai.quotes[0].text.replace(/[*`]/g, "").trim();
+      notes.push(/[:,]$|^(?:if (?:yes|so)|edit the list)\b/i.test(said3) ? `If you use AI, this project has rules about it. Read them in ${ai.path} first.` : `If you use AI: ${ai.path} says "${said3}"`);
     }
     let packageJson = null;
     if (files.includes("package.json")) {
@@ -2152,10 +2206,10 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
       } catch {
       }
     }
-    const guess = guessTestCommand(files, packageJson), said = testCommandIn(guides, guess);
-    const notesFile = said ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
+    const guess = guessTestCommand(files, packageJson), said2 = testCommandIn(guides, guess);
+    const notesFile = said2 ? null : files.find((f) => f === "AGENTS.md") ?? files.find((f) => /^docs?\/.*(?:development|developing|dev)[-_]?guide\.(?:md|rst)$/i.test(f));
     const listed2 = notesFile ? testCommandIn([{ path: "CONTRIBUTING.md", text: await readText(notesFile) }], guess) : null;
-    const testCommand2 = said ?? listed2 ?? guess;
+    const testCommand2 = said2 ?? listed2 ?? guess;
     const tracker = shut2 ? trackerIn([...readme ? [await readText(readme)] : [], ...guides.map((g) => g.text)], `${owner}/${repo}`) : null;
     return { tracker, branch, rawIssues, repoLanguages, files, gate, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: /* @__PURE__ */ new Map() };
   }
@@ -2271,11 +2325,24 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     }
     const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
     if (chosen.length) {
-      const older = await githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
-      if (older?.size) {
-        for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
+      const find = (more) => githubApi(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr${more} in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).catch(() => null);
+      let found = await find("");
+      if (found && (found.total_count ?? 0) > 100) found = await find(" -is:merged") ?? found;
+      const items = found?.items ?? [], landed = landedOn(items, `${owner}/${repo}`);
+      const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
+      let taken = false;
+      for (const i of chosen) {
+        i.tried = older.get(i.number) ?? i.tried;
+        i.landed = landed.get(i.number);
+        const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
+        if (prs[0]) {
+          i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length };
+          taken = true;
+        }
+      }
+      if (older.size || landed.size || taken) {
         const again = rank();
-        ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+        ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
       }
     }
     const fits = /* @__PURE__ */ new Map();
@@ -2387,13 +2454,13 @@ You should see: ${see.slice(0, 200)}` : ""}${gone}`, evidence: "issue" });
     return { ok: true, card: { title: `#${number}`, rows, more: { text: "Open the full plan", href: `${SITE}/issues?${new URLSearchParams({ repo: `${repo}/issues/${number}` })}` } } };
   }
   async function pull(repo, number, mine, k) {
-    const said = /* @__PURE__ */ new Map(), ask = async (path) => {
+    const said2 = /* @__PURE__ */ new Map(), ask = async (path) => {
       const r2 = await githubApi(path, k.github);
-      said.set(path, r2);
+      said2.set(path, r2);
       return r2;
     };
-    const p = await readPull(repo, number, ask), raw = said.get(`/repos/${repo}/pulls/${number}`);
-    const files = [...said].filter(([path]) => path.startsWith(`/repos/${repo}/pulls/${number}/files`)).flatMap(([, r2]) => r2);
+    const p = await readPull(repo, number, ask), raw = said2.get(`/repos/${repo}/pulls/${number}`);
+    const files = [...said2].filter(([path]) => path.startsWith(`/repos/${repo}/pulls/${number}/files`)).flatMap(([, r2]) => r2);
     const near = await fetch(`${SITE}/api/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ repo, head: p.head, asked: p.asked, touched: p.touched.slice(0, 300) }), signal: AbortSignal.timeout(45e3) }).then(async (r2) => r2.ok ? await r2.json() : null).catch(() => null);
     const r = { ...p, around: near }, left = near?.left ?? [], twins = near?.twins ?? [], sure = certain(files), tried = (p.earlier ?? []).filter((e) => e.state !== "merged"), done = (p.earlier ?? []).filter((e) => e.state === "merged");
     const at = (path, line2) => gh(repo, path, line2, p.head);

@@ -120,13 +120,21 @@ https://tryintellirag.vercel.app/mcp
 
 It finds free issues, quotes a repo's docs, says what a pull request missed and sorts a maintainer's queue. [Where to paste it, and one-press buttons for Cursor and VS Code](https://tryintellirag.vercel.app/connect).
 
-**Claude Code and other agents in a terminal** get more, because this one can read your folder:
+**Claude Code** gets more, because this one can read your folder. One line inside Claude Code adds the tools and the skill that says when to use them:
+
+```
+/plugin install intellirag --marketplace charan-rathore/IntelliRAG
+```
+
+An answer is about 5,000 characters. The files it quotes are about 53,000, opened whole ([how that was measured, and what it still gets wrong](eval/code-answers/README.md)).
+
+**Other agents in a terminal** take the tools on their own:
 
 ```sh
 claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG
 ```
 
-Seven tools answer questions the way the site does, with the line or a plain no: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. Two help somebody contribute: `find_issue` says which issues are free and why each one matters, and `explain_change` asks the person, not the agent, what a maintainer would ask. Two check changes: `check_changes` before you open a pull request, `check_pull_request` when you review one. Neither uses a model, unless you give it a [decision-model key](skills/intellirag/SKILL.md#the-second-look) of your own. It stays on your machine. Start it with `EXA_API_KEY` or `TAVILY_API_KEY` set and there's `search_web` too, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
+Seven tools answer questions the way the site does, with the line or a plain no: `index_folder`, `index_github`, `ask`, `search`, `feedback`, `new_topic`, `sources`. Three help somebody contribute: `find_issue` says which issues are free and why each one matters, `will_it_land` counts what happened to everybody else who sent that project a fix and says what to do when nobody answers, and `explain_change` asks the person, not the agent, what a maintainer would ask. Two check changes: `check_changes` before you open a pull request, `check_pull_request` when you review one. Neither uses a model, unless you give it a [decision-model key](skills/intellirag/SKILL.md#the-second-look) of your own. It stays on your machine. Start it with `EXA_API_KEY` or `TAVILY_API_KEY` set and there's `search_web` too, for after a no. The agent instructions are in [`skills/intellirag/SKILL.md`](skills/intellirag/SKILL.md).
 
 ## Help out
 

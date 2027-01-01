@@ -1,0 +1,49 @@
+{
+  "sindresorhus/p-queue": [
+    ["Does onIdle wait for running tasks?", ["source/index.ts", "readme.md"]],
+    ["How do I cancel a task with an AbortSignal?", ["source/index.ts", "source/options.ts", "readme.md"]],
+    ["What happens to waiting tasks when I call clear?", ["source/index.ts", "readme.md"]],
+    ["How do I limit how many tasks start per interval?", ["source/index.ts", "source/options.ts", "readme.md"]],
+    ["How are tasks ordered by priority when they are added?", ["source/priority-queue.ts", "source/lower-bound.ts"]],
+    ["Can I change the priority of a task that is already queued?", ["source/priority-queue.ts", "source/index.ts", "readme.md"]]
+  ],
+  "kubernetes-client/python": [
+    ["How does leader election decide that a lease has expired?", ["kubernetes/leaderelection/leaderelection.py", "kubernetes/aio/leaderelection/leaderelection.py"]],
+    ["What does ConfigMapLock do when the annotation is missing?", ["kubernetes/leaderelection/resourcelock/configmaplock.py", "kubernetes/aio/leaderelection/resourcelock/configmaplock.py"]],
+    ["How do I load the kubeconfig from a dict?", ["kubernetes/config/kube_config.py", "kubernetes/aio/config/kube_config.py", "examples/apply_from_dict.py"]],
+    ["Does watch retry when it gets a 410 Gone?", ["kubernetes/watch/watch.py", "kubernetes/aio/watch/watch.py", "examples/watch/README.md"]],
+    ["How is a quantity string such as 100Mi parsed into a number?", ["kubernetes/utils/quantity.py"]],
+    ["How does the websocket client read stdout and stderr channels?", ["kubernetes/stream/ws_client.py", "kubernetes/aio/stream/ws_client.py"]],
+    ["How is a Go style duration string parsed?", ["kubernetes/utils/duration.py"]]
+  ],
+  "Project-HAMi/HAMi": [
+    ["What happens when a ResourceQuota limit is set to 0?", ["pkg/device/quota.go"]],
+    ["When is the node lock released?", ["pkg/util/nodelock/nodelock.go", "pkg/scheduler/scheduler.go", "pkg/scheduler/reservation_release.go"]],
+    ["How does a scoped quota decide which pods it matches?", ["pkg/device/quota_scope.go"]],
+    ["How is a released allocation cleared from the pod annotations?", ["pkg/scheduler/reservation_release.go"]],
+    ["How are the device scoring weights parsed from the pod annotation?", ["pkg/util/device_scoring_weights.go"]],
+    ["How does Vastai pick the best combination of dies?", ["pkg/device/vastai/device.go"]],
+    ["What does the hygon backend check before it says a card fits?", ["pkg/device/hygon/device.go"]]
+  ],
+  "pallets/click": [
+    ["How is the terminal width decided for help text?", ["src/click/formatting.py"]],
+    ["How does it suggest a similar option when I mistype one?", ["src/click/parser.py", "src/click/exceptions.py", "src/click/core.py"]],
+    ["What does CliRunner capture when it invokes a command?", ["src/click/testing.py"]],
+    ["How does a prompt hide what the user types?", ["src/click/termui.py"]],
+    ["How is an IntRange value clamped?", ["src/click/types.py"]]
+  ],
+  "encode/httpx": [
+    ["How does the client decide whether to follow a redirect?", ["httpx/_client.py"]],
+    ["What headers are removed when a redirect goes to another host?", ["httpx/_client.py"]],
+    ["How is digest auth built from the challenge?", ["httpx/_auth.py"]],
+    ["How is a gzip response decoded?", ["httpx/_decoders.py"]],
+    ["How are proxies read from environment variables?", ["httpx/_utils.py", "httpx/_client.py"]]
+  ],
+  "spf13/cobra": [
+    ["How are subcommand suggestions computed for a typo?", ["command.go", "cobra.go"]],
+    ["What does MarkFlagsMutuallyExclusive check?", ["flag_groups.go"]],
+    ["How does it write the bash completion script?", ["bash_completionsV2.go", "bash_completions.go"]],
+    ["What does ExactArgs do when the count is wrong?", ["args.go"]],
+    ["In which order do the PreRun and PostRun hooks run?", ["command.go"]]
+  ]
+}

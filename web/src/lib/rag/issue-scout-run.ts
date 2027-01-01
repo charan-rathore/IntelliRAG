@@ -21,6 +21,7 @@ import {
   issuesNamedBy,
   locateFiles,
   rankIssues,
+  landedOn,
   triedOn,
   type ContributorProfile,
   type Reason,
@@ -182,7 +183,7 @@ async function readOpen(owner: string, repo: string, token: string | undefined, 
 }
 
 /** Two searches and the team list. Any one missing would skew the count, so then it isn't given. */
-async function readRecord(owner: string, repo: string, token: string | undefined): Promise<Welcome | null> {
+export async function readRecord(owner: string, repo: string, token: string | undefined): Promise<Welcome | null> {
   type Found = { total_count: number; items: Array<Omit<Opened, "merged_at"> & { pull_request?: { merged_at?: string | null } }> };
   const [team, ...pages] = await Promise.all([
     githubApi<Array<{ login: string }>>(`/repos/${owner}/${repo}/assignees?per_page=100`, token),
@@ -311,7 +312,7 @@ async function readProject(owner: string, repo: string, token: string | undefine
 
   // Some projects close a stranger's pull request unless its issue has the right label, and a few take none at all.
   // That matters more than which issue is easiest, so it's the first thing said.
-  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
+  const rules = files.filter((f) => /^(?:\.github\/|docs\/)?contributing(?:[_-]guid(?:e|elines))?\.(?:md|rst|txt)$/i.test(f) || PR_TEMPLATE.test(f)).slice(0, 3).concat(files.filter((f) => /^(?:\.github\/|docs\/)?ai[_-]?(?:usage[_-]?)?policy\.md$/i.test(f)).slice(0, 1));
   // The files themselves come from where GitHub doesn't count, so a search leaves more of the hour for the next one.
   const readText = async (path: string) => calm((await fileText(owner, repo, branch, path)) ?? await githubApi<{ content?: string }>(`/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, token)
     .then((r) => new TextDecoder().decode(Uint8Array.from(atob((r.content ?? "").replace(/\s/g, "")), (c) => c.charCodeAt(0)))).catch(() => ""));
@@ -469,16 +470,28 @@ export async function scoutRepository(input: {
     notes.push(`Couldn't read the comments on ${unreadable.size} issue(s), so they were left out of the picks.`);
   }
 
-  // The closed pull requests read above only go back a few weeks in a busy project, so the picks get a search of their own.
-  // Six is as many as one search takes. Without an answer the picks stand as they are.
+  // The pull requests read above are the newest hundred, open or closed. In a busy project an older one already fixes the issue,
+  // so the picks get a search of their own. Six is as many as one search takes. Without an answer the picks stand as they are.
   const chosen = ranked.slice(0, 6).filter((s) => !s.issue.openFix).map((s) => s.issue);
   if (chosen.length) {
-    const older = await githubApi<{ items?: Parameters<typeof triedOn>[0] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr is:closed is:unmerged in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).then((found) => triedOn(found.items ?? []), () => null);
-    if (older?.size) {
-      for (const i of chosen) i.tried = older.get(i.number) ?? i.tried;
-      // The same picks in the same order, now saying it.
+    type Found = Parameters<typeof triedOn>[0][number] & { number: number; html_url: string; title: string; body: string | null; state?: string };
+    const find = (more: string) => githubApi<{ total_count?: number; items?: Found[] }>(`/search/issues?per_page=100&sort=created&q=${encodeURIComponent(`repo:${owner}/${repo} is:pr${more} in:title,body (${chosen.map((i) => i.number).join(" OR ")})`)}`, token).catch(() => null);
+    // One search finds them all. Where a short number matches more than a page of them, the open ones matter most, so they're asked for alone.
+    let found = await find("");
+    if (found && (found.total_count ?? 0) > 100) found = (await find(" -is:merged")) ?? found;
+    const items = found?.items ?? [], landed = landedOn(items, `${owner}/${repo}`);
+    const older = triedOn(items.filter((p) => p.state !== "open")), fixing = items.filter((p) => p.state === "open");
+    let taken = false;
+    for (const i of chosen) {
+      i.tried = older.get(i.number) ?? i.tried;
+      i.landed = landed.get(i.number);
+      const prs = fixing.filter((p) => p.number !== i.number && issuesFixedBy(p).includes(i.number)).sort((x, y) => y.number - x.number);
+      if (prs[0]) { i.openFix = { number: prs[0].number, url: prs[0].html_url, count: prs.length }; taken = true; }
+    }
+    if (older.size || landed.size || taken) {
       const again = rank();
-      ranked = ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
+      // Somebody is on one of them: the next free issue takes its place. Otherwise the same picks in the same order, now saying it.
+      ranked = taken && !one ? again.filter((s) => !isUnread(s) && !unreadable.has(s.issue.number)).slice(0, limit) : ranked.map((s) => again.find((a) => a.issue.number === s.issue.number) ?? s);
     }
   }
 

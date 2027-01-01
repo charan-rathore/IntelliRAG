@@ -25,7 +25,7 @@ import { calmPost } from "../calm";
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
-import { CLAIM_DAYS, claimsOn, claimsWork, whoHasIt } from "./issue-claims";
+import { CLAIM_DAYS, claimsOn, asksForIt, whoHasIt } from "./issue-claims";
 
 // ---------- inputs ----------
 
@@ -55,6 +55,8 @@ export type ScoutIssue = {
   openFix?: { number: number; url: string; count: number };
   /** Pull requests that said they'd fix it and were closed without being merged, newest first. */
   tried?: Attempt[];
+  /** Pull requests that did part of it and were merged, while the issue stayed open. Newest first. */
+  landed?: Attempt[];
   /** An open pull request that names this issue without saying it fixes it. */
   mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
@@ -94,6 +96,18 @@ export function issuesNamedBy(pr: { title: string; body: string | null }, repo: 
 export type Attempt = { number: number; url: string; by: string };
 
 const TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+const PART = /\b(?:relat(?:es|ed) to|part of|partial(?:ly)?(?: (?:fix(?:es)?|address(?:es)?|for))?|towards?|(?:a |first |next |another )?step (?:for|in|of)|follow[- ]?up (?:to|for|on)|contributes to|progress on)(?:\s+issues?)?[\s:]*(?:https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi;
+/** Merged pull requests that say they did part of an issue. It's the best sign that a small piece is welcome there. */
+export function landedOn(pulls: Parameters<typeof triedOn>[0], repo: string): Map<number, Attempt[]> {
+  const out = new Map<number, Attempt[]>();
+  for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+    if (!pr.html_url || !(pr.merged_at || pr.pull_request?.merged_at) || pr.user?.type === "Bot") continue;
+    const said = `${pr.title ?? ""}\n${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    for (const n of new Set([...said.matchAll(PART)].filter((m) => !m[1] || m[1].toLowerCase() === repo.toLowerCase()).map((m) => Number(m[2])))) if (n !== pr.number) out.set(n, [...(out.get(n) ?? []), { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+  }
+  return out;
+}
+
 /**
  * Who already tried each issue and didn't get it merged. Reading why is the
  * fastest way to not be the next one. "Refs #12" isn't a try, and neither is
@@ -304,6 +318,24 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
   return null;
 }
 
+const CHECKED = new RegExp([
+  String.raw`\b(?:no longer (?:reproduces?|happens?|occurs?|fails?)|(?:can't|cannot|can not|couldn't|could not|unable to|not able to|no longer able to) reproduce)\b[^\n]{0,60}\b(?:on|in|with) (?:(?:[A-Z]\w+ )?v?\d+(?:\.\d+)*(?! \w)|(?:the )?(?:latest|current|main|master)\b)`,
+  String.raw`\b(?:no longer|doesn't|does not) (?:reproduces?|happens?|occurs?|fails?|crash(?:es)?)(?: anymore| any more)?\b[^\n]{0,60}\b(?:on|in|with|since|after) (?:${VERSION}|(?:the )?(?:latest|current|main|master)\b|[0-9a-f]{7,40}\b)`,
+  String.raw`\b(?:since|as of|after) (?:commit )?[0-9a-f]{7,40}\b[^\n]{0,160}\b(?:works?|filters?|returns?|passes|handles?|fixed|resolved|verified)\b`,
+  String.raw`\b(?:seems?|appears?|looks?) (?:to (?:be|have been) )?(?:already )?(?:fixed|resolved)\b[^\n]{0,40}\b(?:on|in|by|since) (?:#\d+|${VERSION}|(?:the )?(?:latest|main|master)\b|[0-9a-f]{7,40}\b)`,
+].join("|"), "i");
+/** Somebody who isn't a maintainer ran it and says it's gone. Worth running yourself before starting, not a verdict. */
+export function saidGone(issue: Pick<ScoutIssue, "commentBodies">): string | null {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
+    if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
+    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
+    if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 240 ? `${quote.slice(0, 239).trimEnd()}…` : quote; }
+  }
+  return null;
+}
+
 /**
  * "We have removed it from dependencies", "won't fix": the thing the issue asks for is going, or isn't wanted. Found by
  * the first person who tried this on Feast: #5087 looked free, and a maintainer had said in July that the library was out.
@@ -339,6 +371,8 @@ const OFFERS = new RegExp([
   // "I can open a PR", "I'd be happy to submit a fix", "Happy to send a PR"
   String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
   String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
+  // "I'd like to fix all of the above in one PR"
+  String.raw`\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to (?:fix|implement|address) (?:this|it|that|these|them|both|all)\b`,
 ].join("|"), "i");
 /** An issue form's own question about it, answered yes: "Would you like to implement a fix?" then "Yes". */
 const ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
@@ -357,7 +391,7 @@ const HAS_IT = [
 ];
 export function reporterHasIt(body: string | null): string | null {
   const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
-  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
+  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || asksForIt(t));
   if (!said) return null;
   const quote = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
   return quote.length > 200 ? `${quote.slice(0, 199).trimEnd()}…` : quote;
@@ -425,6 +459,8 @@ export type IssueFeatures = {
   likelyHasFix: boolean;
   /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
   shipped: string | null;
+  /** Somebody else's words that it no longer happens. */
+  checked: string | null;
   /** A maintainer's own words that this is being removed or isn't wanted. */
   going: string | null;
   /** The reporter says they have a fix, or will send one. */
@@ -459,6 +495,7 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
+    checked: saidGone(issue),
     going: goingAway(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day)),
@@ -627,6 +664,10 @@ export function rankIssues(
       pickable = false;
       blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
     }
+    if (f.checked && !f.shipped && !issue.openFix) {
+      score -= 2;
+      blockers.push({ sign: "-", text: `Somebody in the thread checked and says it's gone: “${f.checked}” Run it yourself first. If they're right, saying so in the thread is the help it needs.`, about: "free" });
+    }
     if (f.reporterHas && !issue.openFix && !f.shipped) {
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8; else pickable = false;
@@ -637,6 +678,10 @@ export function rankIssues(
       score -= people > 1 ? 1 : 0.5;
       // Said among what holds it up: where maintainers label slop, much of it is one more try at an issue like this.
       blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
+    }
+    if (issue.landed?.length && !issue.openFix) {
+      const [l] = issue.landed;
+      reasons.push({ sign: "+", text: `#${l!.number} by ${l!.by} did part of this and was merged${issue.landed.length > 1 ? `, and so were ${issue.landed.length - 1} more` : ""}. See what is left, and send one small piece like that one.`, about: "free" });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
