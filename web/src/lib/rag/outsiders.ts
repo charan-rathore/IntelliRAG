@@ -13,7 +13,7 @@ import { answerOf, landedByHand, type Welcome } from "./welcome";
 
 /** Each project takes two of GitHub's searches, and it allows ten a minute without a key. */
 export const MOST_PROJECTS = 3;
-const GUIDES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md", "CONTRIBUTING.rst"];
+const GUIDES = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md", "CONTRIBUTING.rst", "CONTRIBUTING_GUIDELINES.md"];
 
 export type Treats = { repo: string; archived: boolean; welcome: Welcome | null; gate: Gate | null; claiming: Claiming; guide: string | null };
 const kept = new Map<string, { at: number; read: Promise<Treats> }>(), KEEP_MS = 6 * 3_600_000, KEEP = 200;

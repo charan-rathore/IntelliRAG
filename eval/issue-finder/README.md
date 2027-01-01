@@ -20,6 +20,8 @@ The same night the finder called [fsspec #775](https://github.com/fsspec/filesys
 
 The finder used to call an issue a bug if a word like "regression" was anywhere in its title, and gave every issue the same plan: reproduce it, then write a failing test. On urwid, it told people to reproduce a feature request. It now reads the title's own tag first (`[Feature]`, `DOC:`), then the labels, then the words. On 779 open issues from the projects above, that changed the answer for 8, and going by their titles, all 8 are now right: 3 requests or docs issues were no longer bugs, one was labelled an enhancement, and 4 crashes were bugs it had missed. Requests now say to ask first, and docs issues get a docs plan.
 
+**Rules that turn a pull request away.** On 1 January 2027 the finder found no such rule in Jaeger or Vitess, and both have one. Jaeger wants the linked issue to carry `help wanted`, and says so in `CONTRIBUTING_GUIDELINES.md`, which wasn't read. That day GitHub's search found 76 open Jaeger pull requests labelled `unapproved-issue`, and 85 closed without a merge. Vitess closes pull requests from anyone a maintainer hasn't vouched for. Both are now read, quoted with the line, and Jaeger's issues without the label are no longer offered as free. On 37 other contributing guides, nothing changed.
+
 ## The right file
 
 170 bugs from SWE-bench Lite, where the real fix is known. The finder sees the issue text and the project's code at one commit, before any of the fixes. Test files are left out.
