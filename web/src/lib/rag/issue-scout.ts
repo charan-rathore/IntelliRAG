@@ -412,12 +412,12 @@ export function waitsFor(issue: Pick<ScoutIssue, "number" | "body">, open: Reado
   return null;
 }
 
-/** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...". */
-const UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*tracking issue\b|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
+/** An issue that only lists other issues: "[Epic] ...", "Linux support (epic)", "Tracking issue for ...", "Meta Issue for ...". */
+const UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*(?:tracking|meta)[ -]issue\b|^\W*\[meta\]|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
 /** "Start here with good first contributions": a list of tasks for newcomers, pinned at the top. */
 const SCOPE = /^\w+(?:\([^)]*\))?!?:\s*/;
 const INDEX = /^\W*(?:start here(?=\s*(?:[:|–—(-]|with\b|$))|(?:list of |a list of )?good first (?:issues|contributions|tasks)|(?:contributor|contribution) (?:guide|index|board|roadmap)|roadmap)(?![\w'])/i;
-const UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|tracking(?:[ -]issue)?)(?:\s*\/.*)?$/i;
+const UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|(?:tracking|meta)(?:[ -]issue)?)(?:\s*\/.*)?$/i;
 /** What a scanner or an update bot files. Bots also file real beginner issues, so the title has to say so too. */
 const ROBOT = /^dependency dashboard\b|\bCVE-\d{4}-\d+|\bvulnerabilit(?:y|ies) (?:detected|found|report)|\bsecurity (?:alert|scan)\b/i;
 /** Why there's nothing here for one person to pick up, or nothing. */

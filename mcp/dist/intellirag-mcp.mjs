@@ -4491,10 +4491,10 @@ function waitsFor(issue, open) {
   }
   return null;
 }
-var UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*tracking issue\b|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
+var UMBRELLA = /^\W*(?:epic|umbrella|tracking(?: issue)?)\s*[\]):|–-]|^\W*(?:tracking|meta)[ -]issue\b|^\W*\[meta\]|[([]\s*(?:epic|umbrella|tracking issue)\s*[)\]]\s*$/i;
 var SCOPE = /^\w+(?:\([^)]*\))?!?:\s*/;
 var INDEX = /^\W*(?:start here(?=\s*(?:[:|–—(-]|with\b|$))|(?:list of |a list of )?good first (?:issues|contributions|tasks)|(?:contributor|contribution) (?:guide|index|board|roadmap)|roadmap)(?![\w'])/i;
-var UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|tracking(?:[ -]issue)?)(?:\s*\/.*)?$/i;
+var UMBRELLA_LABEL = /^(?:[\w-]+[/:]\s*)?(?:epic|umbrella|(?:tracking|meta)(?:[ -]issue)?)(?:\s*\/.*)?$/i;
 var ROBOT = /^dependency dashboard\b|\bCVE-\d{4}-\d+|\bvulnerabilit(?:y|ies) (?:detected|found|report)|\bsecurity (?:alert|scan)\b/i;
 function notOneTask(issue) {
   const title = issue.title.replace(SCOPE, "");
