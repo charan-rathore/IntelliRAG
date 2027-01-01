@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { goesWith, LOOKS, pastFixes, readPast, saysPast, type PastChange } from "./past-fixes";
+import { goesWith, LOOKS, pastFixes, readPast, saysPast, withTest, type PastChange } from "./past-fixes";
 
 const c = (...files: Array<string | [string, string, string?]>): PastChange => ({ sha: files.join(), title: `Change ${files.length}`, url: `https://x/${files.length}`, files: files.map((f) => (typeof f === "string" ? { filename: f, status: "modified" } : { filename: f[0], status: f[1], ...(f[2] && { previous_filename: f[2] }) })) });
 const CORE = "src/click/core.py";
@@ -44,4 +44,11 @@ test("it asks GitHub for the list and ten changes, skips merges, and keeps what 
   const p = await pastFixes("pallets/click", CORE, ask, keep);
   assert.equal(asked.length, LOOKS); assert.equal(p.read, 9); assert.equal(p.tests[0]!.times, 9); assert.equal(p.example!.title, "Fix 0");
   await pastFixes("pallets/click", CORE, ask, keep); assert.equal(asked.length, LOOKS + 1, "the second time only the list is asked for");
+});
+test("the plan names the test that history found", () => {
+  const pick = { number: 1, namedTest: "tests/test_command_decorators.py", guide: [{ title: "Turn it into a failing test", detail: "Add a test to `tests/test_command_decorators.py` that fails." }, { title: "Run", detail: "`pytest`" }] };
+  const now = withTest(pick, "tests/test_basic.py");
+  assert.equal(now.guide[0]!.detail, "Add a test to `tests/test_basic.py` that fails."); assert.equal(now.guide[1]!.detail, "`pytest`");
+  assert.equal(pick.guide[0]!.detail.includes("decorators"), true, "the one it came from is left alone");
+  const none = { namedTest: null, guide: [{ detail: "Look for its tests." }] }; assert.equal(withTest(none, "tests/a_test.py"), none);
 });
