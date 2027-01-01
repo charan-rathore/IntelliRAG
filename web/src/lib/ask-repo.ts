@@ -10,7 +10,7 @@ import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
 import { notTheirs } from "./rag/ask-language";
 import { plainQuestion } from "./rag/plain-question";
-import { installsWith, usualAsk, type Quote } from "./readme-asks";
+import { THANKS, installsWith, usualAsk, type Quote } from "./readme-asks";
 import { factAsked, factOf, projectFiles, testCommand, type Fact, type Project } from "./project-facts";
 import { contentTokens } from "./rag/text";
 import { lacksAmount } from "./how-much";
@@ -319,7 +319,7 @@ function testsOf(lib: Library, question: string): { quote: Quote; path: string; 
 function guideOf(lib: Library, question: string): { quote: Quote; path: string; line: number; also: Answer["also"] } | null {
   if (!/\bcontribut/i.test(question) || contentTokens(question.replace(/\b(?:contribut\w*|start|started|project|repo|help|guide|begin|code|first|pull|request)\b/gi, "")).length) return null;
   const guide = lib.docs.filter((d) => GUIDE.test(d.path)).sort((a, b) => Math.min(b.text.length, 4000) - Math.min(a.text.length, 4000) || a.path.split("/").length - b.path.split("/").length)[0];
-  if (!guide || guide.text.length < 400) return null;
+  if (!guide) return null;
   const lines = asMarkdown(guide.path, guide.text).split("\n"), also: Answer["also"] = [], says: Array<{ text: string; line: number }> = [];
   let code = false, section = "", opening: { text: string; line: number } | undefined;
   lines.forEach((l, i) => {
@@ -334,7 +334,13 @@ function guideOf(lib: Library, question: string): { quote: Quote; path: string; 
     if (!opening && told) opening = { text: told.replace(/^\W+/, ""), line: i + 1 };
     if (todo && todo.length < 220 && !/release|publish|maintainer/i.test(section + l)) says.push({ text: todo, line: i + 1 });
   });
-  const first = says.find((x) => /\b(?:fork|clone)\b/i.test(x.text)) ?? opening ?? says[0];
+  // No steps in it: then the first whole sentence that asks something of a contributor, or says where the steps are.
+  const rule = (): typeof opening => {
+    for (const [i, l] of lines.entries()) for (const x of l.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(?:[-*]|\d+[.)])\s+/, "").split(/(?<=[.!?])\s+(?=[A-Z])/))
+      if (/^[A-Z].{20,220}[.!:]$/.test(x.trim()) && /\b(?:contribut\w*|pull requests?|PRs?|issues?|patch(?:es)?)\b/i.test(x) && /\b(?:you can|please|should|must|need to|have to)\b|^(?:see|read|visit|comment|ask|discuss|report|file|submit)\b/i.test(x) && !THANKS.test(x) && !/conduct|security|vulnerab/i.test(x)) return { text: x.trim(), line: i + 1 };
+    return undefined;
+  };
+  const first = (guide.text.length < 400 ? undefined : says.find((x) => /\b(?:fork|clone)\b/i.test(x.text)) ?? opening ?? says[0]) ?? rule();
   return first ? { quote: { heading: null, text: first.text }, path: guide.path, line: first.line, also: also.slice(0, 6) } : null;
 }
 

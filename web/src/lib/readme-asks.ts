@@ -113,6 +113,10 @@ const said = (lines: Line[], want: RegExp, not?: RegExp): Quote | null => {
 };
 const under = (lines: Line[], head: RegExp) => lines.filter((l) => !l.code && l.heading !== null && !/^\s*\|/.test(l.raw) && head.test(l.heading) && /[a-z]{3}/i.test(l.text));
 
+/** Said to people who contribute, and no help to one who wants to. */
+export const THANKS = /\bthank(?:s|ful|\s+you)\b/i;
+const unthanked = (lines: Line[]) => lines.map((l) => (l.code || !THANKS.test(l.text) ? l : { ...l, text: l.text.split(/(?<=[.!?])\s+/).filter((x) => !THANKS.test(x)).join(" ") }));
+
 const one = (q: Quote | null) => (q ? [q] : []);
 const IT = "(?:it|this|that|(?:this|the) (?:repo|repository|project|library|package|tool|app|code|module|framework))";
 const USUAL: Array<[RegExp, (lines: Line[]) => Quote[]]> = [
@@ -128,7 +132,7 @@ const USUAL: Array<[RegExp, (lines: Line[]) => Quote[]]> = [
     return one(by ? { heading: by.heading, text: by.text } : said(lines, /\b(?:created|made|written|developed|maintained|authored|built)(?: with \S+)?(?: and \w+)* by\s+["'*_[(@]?[A-Z@]|^\W*authors?\s*:/, /automatically|generated/i) ?? said(lines, /(?:copyright|\u00a9)\s.*\b[A-Z][a-z]+/i, /notice|holder|permission|above/i));
   }],
   [/^(?:how (?:do|can) (?:i|we|you) contribute(?: to .+)?|can i contribute(?: to .+)?|how to contribute(?: to .+)?|contributing)$/i, (lines) =>
-    one(said(under(lines, /^\W*(?:how to |want to )?contribut\w*(?: (?:to|guide|code).*)?\W*$/i), /contribut|pull request|\bPRs?\b|issue|clone|fork|guide/i) ?? said(lines, /contributing guide|CONTRIBUTING|contributions? (?:are|is) (?:always )?welcome|(?:pull requests|PRs) (?:are )?welcome|to contribute/i))],
+    one(said(unthanked(under(lines, /^\W*(?:how to |want to )?contribut\w*(?: (?:to|guide|code).*)?\W*$/i)), /contribut|pull request|\bPRs?\b|issue|clone|fork|guide/i) ?? said(unthanked(lines), /contributing guide|CONTRIBUTING|contributions? (?:are|is) (?:always )?welcome|(?:pull requests|PRs) (?:are )?welcome|to contribute/i))],
   [/^(?:(?:what|which) (?:version of )?node(?:\.?js)?(?: versions?)?(?: do i need| is (?:required|needed|supported)| does .+)?|(?:what|which) node(?:\.?js)? versions? .*)$/i, (lines) =>
     one(said(lines, /\bnode(?:\.?js)?\b(?:\s+(?:version|versions|engine))?\s*(?:is\s+)?(?:>=?|\u2265|\^|~|v)?\s*\(?\^?v?\d+/i, /benchmark|\.env\b|ops\/sec|using node|node:\w/i) ?? said(lines, /(?:requires?|supports?|needs?|minimum|works (?:on|in|with)|tested (?:on|with|in)).{0,40}\bnode(?:\.?js)?\b.{0,20}\d/i))],
   [new RegExp(`^(?:how (?:do|can|should) (?:i|we|you) (?:use ${IT}|get started(?: with ${IT})?|start(?: using ${IT})?)|how to (?:use ${IT}|get started|start)|(?:show me |give me |is there |do you have |any )?(?:an? )?(?:code |usage |quick |basic |simple )*examples?(?: please)?|getting started|usage)$`, "i"), (lines) => {

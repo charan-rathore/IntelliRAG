@@ -179,3 +179,13 @@ test("the page a question is about is listed even when another page is quoted", 
   const a = askRepo({ repo: "a/shop", left: 0, docs: [{ path: "README.md", text: "# Shop\n\nShop runs jobs.\n" }, ...filler, page] }, "how do I retry a failed task in shop?");
   assert.ok([a.path, ...a.also.map((n) => n.path)].includes("docs/userguide/tasks.md"));
 });
+test("a thank-you isn't how to contribute", () => {
+  const first = (docs: Record<string, string>) => { const a = askRepo({ repo: "ann/tool", docs: Object.entries(docs).map(([path, text]) => ({ path, text })), left: 0 }, "How do I contribute?"); return a.outcome === "found" ? a.quotes[0]!.text : null; };
+  const long = "\n\nThe rest of this page is about how reviews are done here and who does them. ".repeat(8);
+  // The opening half of GitHub's guides share, and the rule that comes after it.
+  assert.equal(first({ "README.md": "# Tool\n\nA tool.\n", "CONTRIBUTING.md": `# Contributing\n\n:+1::tada: First off, thanks for taking the time to contribute! :tada::+1:\n\nWe welcome contributions! Please take some time to become\nacquainted with the process before submitting a pull request.\n\n## Pull Requests\n\nTypically a pull request should relate to an existing issue. If you have\nfound a bug, say so.\n${long}` }), "Typically a pull request should relate to an existing issue.");
+  // A wall of faces is called "Contributors".
+  assert.equal(first({ "README.md": "# Tool\n\nA tool.\n\n## Contributors\n\nThis project exists thanks to all the people who contribute.\n" }), null);
+  // What the same line goes on to say still counts.
+  assert.equal(first({ "README.md": "# Tool\n\nA tool.\n\n## Contributing\n\nThanks for your interest! Please open an issue before a pull request.\n" }), "Please open an issue before a pull request.");
+});
