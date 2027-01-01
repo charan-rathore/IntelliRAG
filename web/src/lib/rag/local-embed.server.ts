@@ -36,7 +36,7 @@ const DEFAULT_LOCAL_EMBED_REVISION = "ea104dacec62c0de699686887e3f920caeb4f3e3";
 export const LOCAL_EMBED_REVISION =
   process.env.RAG_LOCAL_EMBED_REVISION || DEFAULT_LOCAL_EMBED_REVISION;
 
-/** transformers.js v3 dtype option -> ONNX weight file inside the model repo. */
+/** transformers.js dtype option -> ONNX weight file inside the model repo. */
 const DTYPE_FILE: Record<string, string> = {
   fp32: "onnx/model.onnx",
   fp16: "onnx/model_fp16.onnx",

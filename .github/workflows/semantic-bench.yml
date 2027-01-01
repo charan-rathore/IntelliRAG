@@ -48,7 +48,9 @@ jobs:
       - name: Install @huggingface/transformers for the bench
         # CPU-only bench: skip onnxruntime-node's CUDA download (its GPU release asset now 404s).
         run: |
-          mkdir -p /tmp/hf && (cd /tmp/hf && npm init -y >/dev/null && npm install --no-audit --no-fund --onnxruntime-node-install-cuda=skip @huggingface/transformers@3.8.1)
+          # The version in the app's own lockfile, so this loads what people get.
+          V=$(node -p 'require("./package-lock.json").packages["node_modules/@huggingface/transformers"].version')
+          mkdir -p /tmp/hf && (cd /tmp/hf && npm init -y >/dev/null && npm install --no-audit --no-fund --onnxruntime-node-install-cuda=skip "@huggingface/transformers@$V")
           mkdir -p node_modules/@huggingface
           ln -sfn /tmp/hf/node_modules/@huggingface/transformers node_modules/@huggingface/transformers
       - run: npx --yes tsx --test src/lib/rag/semantic-index.test.ts
@@ -95,7 +97,9 @@ jobs:
           key: titles-bench-bge-small-en-v1.5-msmarco-minilm-v2
       - name: Install @huggingface/transformers for the bench
         run: |
-          mkdir -p /tmp/hf && (cd /tmp/hf && npm init -y >/dev/null && npm install --no-audit --no-fund --onnxruntime-node-install-cuda=skip @huggingface/transformers@3.8.1)
+          # The version in the app's own lockfile, so this loads what people get.
+          V=$(node -p 'require("./package-lock.json").packages["node_modules/@huggingface/transformers"].version')
+          mkdir -p /tmp/hf && (cd /tmp/hf && npm init -y >/dev/null && npm install --no-audit --no-fund --onnxruntime-node-install-cuda=skip "@huggingface/transformers@$V")
           mkdir -p node_modules/@huggingface
           ln -sfn /tmp/hf/node_modules/@huggingface/transformers node_modules/@huggingface/transformers
       - name: With and without a model
