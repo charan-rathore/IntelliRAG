@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { PastFixes } from "@/components/past-fixes";
 import { QueueList } from "@/components/queue-list";
 import { ReviewMap } from "@/components/review-map";
 import { Branch, happen } from "@/components/landing/squares/branch";
@@ -9,7 +10,7 @@ import { SiteBar } from "@/components/site-bar";
 import { SiteFoot } from "@/components/site-foot";
 import { TurnsList, type Turns } from "@/components/turns";
 import { familyOf, type Neighbours, type Place } from "@/lib/pr-review";
-import { NothingNew, pullFrom, pushedFrom, questions, readPull, readPushed, type Kind, type Pull, type Review } from "@/lib/pr-review-run";
+import { kindOf, NothingNew, pullFrom, pushedFrom, questions, readPull, readPushed, type Kind, type Pull, type Review } from "@/lib/pr-review-run";
 import { projectFrom, readQueue, type Queue } from "@/lib/queue";
 import { GithubApiError, githubApi } from "@/lib/rag/github";
 import { REVIEW_EXAMPLE } from "@/lib/review-example";
@@ -162,7 +163,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
   const copy = async () => { try { await navigator.clipboard.writeText(ask.map((q) => `- ${q}`).join("\n")); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); } };
   const at = (p: Place) => <a href={`${blob}/${p.path}#L${p.line}`} target="_blank" rel="noreferrer">{p.path}:{p.line}</a>;
   const reads = r.touched.some((p) => familyOf(p)), unread = "Not checked, because the rest of the repo wasn't read.", none = "It reads Python, JavaScript, TypeScript, Go and Rust, and this changes none of them.";
-  const tried = r.earlier?.length ?? 0;
+  const tried = r.earlier?.length ?? 0, untested = r.lines.tests === 0 && r.lines.code > 0 ? r.touched.find((p) => familyOf(p) && kindOf(p) === "code") : undefined;
   return (
     <article data-stage className="rv" aria-label={r.number ? `Pull request ${r.number} in ${r.repo}, checked` : `Your branch for ${r.repo}, checked`}>
       <header>
@@ -191,6 +192,7 @@ function Result({ r, why, example }: { r: Review; why?: string; example: boolean
           </Row>
         </dl>
       </div>
+      {untested && <div className="rv-past"><p>{r.number ? "It changes" : "You changed"} <code>{untested}</code> and no test.</p><PastFixes repo={r.repo} branch="HEAD" path={untested} ask="See what past changes to it did" /></div>}
       <footer>
         {ask.length ? <><div><h3>{r.number ? "Ask the author" : "They would ask you"}</h3><ul>{ask.map((q) => <li key={q}>{q.split(/`([^`]+)`/).map((t, i) => (i % 2 ? <code key={i}>{t}</code> : t))}</li>)}</ul></div>{r.number > 0 && <button type="button" className="pg-go" onClick={() => void copy()}>{copied ? "Copied" : "Copy as a comment"}</button>}</>
           : <p>{r.around || !reads ? "Nothing to ask from these checks. Read it for what it does." : "Nothing to ask from the checks that ran."}</p>}

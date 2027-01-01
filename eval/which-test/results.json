@@ -1,0 +1,213 @@
+{
+ "looks": 10,
+ "rows": [
+  {
+   "repo": "pytest-dev/pytest",
+   "set": "tuned",
+   "n": 600,
+   "name": [
+    303,
+    303
+   ],
+   "past": [
+    369,
+    440
+   ],
+   "better": 83,
+   "worse": 17
+  },
+  {
+   "repo": "vitejs/vite",
+   "set": "tuned",
+   "n": 400,
+   "name": [
+    112,
+    112
+   ],
+   "past": [
+    158,
+    221
+   ],
+   "better": 64,
+   "worse": 18
+  },
+  {
+   "repo": "pallets/click",
+   "set": "tuned",
+   "n": 149,
+   "name": [
+    41,
+    41
+   ],
+   "past": [
+    81,
+    104
+   ],
+   "better": 43,
+   "worse": 3
+  },
+  {
+   "repo": "sphinx-doc/sphinx",
+   "set": "tuned",
+   "n": 323,
+   "name": [
+    130,
+    130
+   ],
+   "past": [
+    171,
+    200
+   ],
+   "better": 44,
+   "worse": 3
+  },
+  {
+   "repo": "scrapy/scrapy",
+   "set": "tuned",
+   "n": 712,
+   "name": [
+    369,
+    369
+   ],
+   "past": [
+    450,
+    528
+   ],
+   "better": 99,
+   "worse": 18
+  },
+  {
+   "repo": "BurntSushi/ripgrep",
+   "set": "tuned",
+   "n": 59,
+   "name": [
+    1,
+    1
+   ],
+   "past": [
+    21,
+    32
+   ],
+   "better": 20,
+   "worse": 0
+  },
+  {
+   "repo": "pandas-dev/pandas",
+   "set": "held",
+   "n": 1121,
+   "name": [
+    131,
+    131
+   ],
+   "past": [
+    430,
+    589
+   ],
+   "better": 309,
+   "worse": 10
+  },
+  {
+   "repo": "jupyterlab/jupyterlab",
+   "set": "held",
+   "n": 430,
+   "name": [
+    189,
+    189
+   ],
+   "past": [
+    223,
+    284
+   ],
+   "better": 47,
+   "worse": 13
+  },
+  {
+   "repo": "eslint/eslint",
+   "set": "held",
+   "n": 436,
+   "name": [
+    323,
+    323
+   ],
+   "past": [
+    382,
+    403
+   ],
+   "better": 65,
+   "worse": 6
+  },
+  {
+   "repo": "prettier/prettier",
+   "set": "held",
+   "n": 205,
+   "name": [
+    3,
+    3
+   ],
+   "past": [
+    25,
+    46
+   ],
+   "better": 22,
+   "worse": 0
+  },
+  {
+   "repo": "celery/celery",
+   "set": "held",
+   "n": 632,
+   "name": [
+    302,
+    302
+   ],
+   "past": [
+    478,
+    535
+   ],
+   "better": 184,
+   "worse": 8
+  },
+  {
+   "repo": "starship/starship",
+   "set": "held",
+   "n": 6,
+   "name": [
+    0,
+    0
+   ],
+   "past": [
+    3,
+    3
+   ],
+   "better": 3,
+   "worse": 0
+  }
+ ],
+ "tuned": {
+  "set": "tuned",
+  "n": 2243,
+  "name": [
+   956,
+   956
+  ],
+  "past": [
+   1250,
+   1525
+  ],
+  "better": 353,
+  "worse": 59
+ },
+ "held": {
+  "set": "held",
+  "n": 2830,
+  "name": [
+   948,
+   948
+  ],
+  "past": [
+   1541,
+   1860
+  ],
+  "better": 630,
+  "worse": 37
+ }
+}

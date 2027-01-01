@@ -18,6 +18,7 @@ One number for the whole project, and one for each part. A task that can't move 
 | Saying no | Said no when the docs don't cover it | 12 of 26 | 18 of 26 | refuse more than 4 of 24 it can answer |
 | New repos | Licence and language agree with GitHub | 38 of 42 on its first day | 95% over a week | show a quote that isn't on its line |
 | Speed | Files downloaded on a second visit to Flask's repo | 1 of 92 | 0 unchanged | keep a file that doesn't match its fingerprint |
+| Knowing where the test goes | Right test named first, six held-back projects | 33% by its name | 54% on 1 Jan, then 60% | name a test that was deleted |
 | Finding issues | Suggested as free and really free | 42 of 72 before the fix, 68 of 68 after | hold | send someone to a taken issue |
 
 Read it every Monday. Change an aim only with the reason written beside it.

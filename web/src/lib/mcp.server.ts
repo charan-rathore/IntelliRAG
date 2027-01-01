@@ -17,6 +17,7 @@ import { GithubApiError, githubApi } from "./rag/github";
 import { jevHeader, scoutRepository, sharedJev } from "./rag/issue-scout.server";
 import type { Shelf } from "./rag/issue-scout-run";
 import { MOST_PROJECTS, outsiders } from "./rag/outsiders";
+import { pastFixes, saysPast } from "./past-fixes";
 import { scoutText } from "./rag/scout-text";
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26"], VERSION = "0.2.0", MOST = 64_000;
@@ -34,6 +35,9 @@ const TOOLS = [
   { name: "ask_repo", title: "Ask a repo a question", annotations: SAFE,
     description: "Use this for a question a project's own docs should answer: how to run its tests, set it up, or send a change. Quotes the line that answers and links to it, or says plainly that the docs don't cover it. Don't go past what it quotes.",
     inputSchema: { type: "object", required: ["repo", "question"], properties: { repo: text("owner/name or a GitHub link."), question: text("One question, in plain words.") } } },
+  { name: "which_test", title: "Which test goes with a file", annotations: SAFE,
+    description: "Use this when somebody is about to change a file in a public GitHub project, or a fix needs a test and it isn't clear where. Reads the file's last ten changes and says which tests changed with it, how often a change came with one, whether release notes are added, and one small past change to read first. Don't guess the test from the file's name: that's right one time in three.",
+    inputSchema: { type: "object", required: ["repo", "path"], properties: { repo: text("owner/name or a GitHub link."), path: text("The file they'll change, from the top of the repo: src/click/core.py.") } } },
   { name: "check_pull_request", title: "See what a pull request missed", annotations: SAFE,
     description: "Use this before or while reviewing a public GitHub pull request. Finds calls elsewhere that it left behind, functions the repo already had, earlier tries at the same issue, which file to read first, and fair questions for the author. It never says if AI wrote it, and neither should you on the strength of this.",
     inputSchema: { type: "object", required: ["pull"], properties: { pull: text("Its link, or owner/name#12.") } } },
@@ -62,6 +66,14 @@ function library(repo: string): Promise<Library> {
   for (const old of libraries.keys()) { if (libraries.size <= 6) break; libraries.delete(old); }
   return lib;
 }
+/** Commits never change. The last few hundred stay on this server. */
+const commits = new Map<string, Promise<unknown>>();
+function kept<T>(key: string, get: () => Promise<T>): Promise<T> {
+  const had = commits.get(key) as Promise<T> | undefined; if (had) return had;
+  const got = get(); commits.set(key, got); got.catch(() => commits.delete(key));
+  for (const old of commits.keys()) { if (commits.size <= 400) break; commits.delete(old); }
+  return got;
+}
 const PILES: Partial<Record<Pile, string>> = { merge: "Approved, and no check fails", same: "Two or more people on one issue", done: "Its issue is already closed", answered: "The author answered you", unread: "Nobody has ever replied" };
 
 async function run(name: unknown, a: Record<string, unknown>, request: Request): Promise<{ text: string; data: unknown }> {
@@ -87,6 +99,16 @@ async function run(name: unknown, a: Record<string, unknown>, request: Request):
       text: r.outcome === "refused" ? `${repo}'s docs don't answer that${lib.limited ? " (GitHub wouldn't list its files just now, so only the usual ones were read)" : lib.left ? ` (${lib.docs.length} of ${lib.docs.length + lib.left} pages were read)` : ""}. Say so, rather than guessing.${at ? ` This may help: ${at}` : ""}`
         : [r.outcome === "close" ? "The docs don't answer this directly. The closest line they have:" : "", quote, r.example ? `\`\`\`\n${r.example.code}\n\`\`\`` : "", at ? `From ${r.path ?? "GitHub"}: ${at}` : "", r.note ?? "", r.matched ? "Found by matching words, so check that it fits." : ""].filter(Boolean).join("\n\n"),
       data: { repo, outcome: r.outcome, quotes: r.quotes.map((x) => x.text), path: r.path, lines: r.lines, url: at ?? null },
+    };
+  }
+  if (name === "which_test") {
+    const repo = project(), path = str("path", 400).replace(/^\.?\//, "");
+    if (!/\w\.\w+$/.test(path)) throw new Said("Give one file's path, like src/click/core.py.");
+    await publicOnly(repo);
+    const p = await pastFixes(repo, path, (u) => githubApi(u, token()), kept), said = saysPast(p), at = (f: string) => `https://github.com/${repo}/blob/HEAD/${f.split("/").map(encodeURIComponent).join("/")}`;
+    return {
+      text: [`${path} in ${repo}: ${said.head}`, p.tests.length ? p.tests.map((t) => `  - ${t.path}, changed with it ${t.times === 1 ? "once" : `${t.times} times`}. ${at(t.path)}`).join("\n") : "", p.example ? `Read this one first: "${p.example.title}" (${p.example.files} files) ${p.example.url}` : "", said.notes && p.notes ? `${said.notes} ${p.notes.path}` : "", "These are counts from the past. Open the test and check that it covers what's changing."].filter(Boolean).join("\n\n"),
+      data: { repo, ...p },
     };
   }
   if (name === "check_pull_request") {
