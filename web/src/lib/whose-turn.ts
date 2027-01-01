@@ -27,9 +27,9 @@ export type Row = Mine & { turn: Turn };
 
 type Said = { by: string; inside: boolean; stranger: boolean; at: number; body: string; kind: "word" | "approved" | "changes" | "dismissed" };
 const INSIDE = /^(?:OWNER|MEMBER|COLLABORATOR)$/;
-const robot = (u?: { login: string; type?: string } | null) => !u || u.type === "Bot" || /\[bot\]$|-(?:bot|robot)$|^(?:codecov|copilot|k8s-ci-robot)\b/i.test(u.login);
+export const robot = (u?: { login: string; type?: string } | null) => !u || u.type === "Bot" || /\[bot\]$|-(?:bot|robot)$|^(?:codecov|copilot|k8s-ci-robot)\b/i.test(u.login);
 /** "/lgtm", "/rerun-failed": an order to a bot, not something said to a person. */
-const order = (body: string) => /^\s*(?:\/[a-z][\w-]*[^\n]*\s*)+$/i.test(body);
+export const order = (body: string) => Boolean(body.trim()) && body.split("\n").every((l) => !l.trim() || /^\s*\/[a-z]/i.test(l));
 /** "Thanks", "LGTM", "+1": kind, and nothing to answer. */
 const nod = (body: string) => /^\W*(?:thanks?(?: you)?|thx|lgtm|looks good(?: to me)?|\+1|nice(?: work| one)?|great(?: work)?|done|merged?)\b[^?\n]{0,40}$/i.test(body.trim());
 const ago = (days: number) => (days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`);

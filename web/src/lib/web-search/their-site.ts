@@ -111,7 +111,7 @@ export function blocksOf(markdown: string): Block[] {
     if (/^\s*(?:```|~~~)/.test(line)) { if (code) { add(code.join("\n"), true); code = null; } else { flush(); code = []; } continue; }
     if (code) { code.push(line); continue; }
     const h = /^#{1,6}\s+(.+)/.exec(line);
-    if (h) { flush(); heading = spoken(h[1]!.replace(/(?<=[^\s#].*?)\s*\[[^\]]*\]\([^)]*#[^)]*\)\s*$/, "")).replace(/[\u200b#]+$/, "").replace(/\s*(?:Copy link to clipboard|Anchor|Permalink)$/i, "").trim(); continue; }
+    if (h) { flush(); heading = spoken(h[1]!.slice(0, 300).replace(/(?<=[^\s#].*?)\s*\[[^\]]*\]\([^)]*#[^)]*\)\s*$/, "")).replace(/[\u200b#]+$/, "").replace(/\s*(?:Copy link to clipboard|Anchor|Permalink)$/i, "").trim(); continue; }
     if (!line.trim() || /^\s*(?:!\[|\||---)/.test(line)) { flush(); continue; }
     if (/^\s*(?:[-*+]|\d+\.)\s/.test(line)) flush();
     para.push(line.replace(/^\s*(?:[-*+]|\d+\.)\s+/, "").replace(/^\s*>\s?/, ""));

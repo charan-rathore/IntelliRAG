@@ -29,6 +29,21 @@ try {
   git("checkout", "-qb", "fix"); git("commit", "-qam", "two");
   assert.match(text(check()), /Checked 2 changed files/, "a committed branch is compared with where it left main");
 
+  assert.match(text(check()), /merges cleanly/);
+  // Both sides touch the same line.
+  git("checkout", "-q", "main"); put("app.py", "from lib.io import read_config\nread_config('b')\n"); git("commit", "-qam", "three"); git("checkout", "-q", "fix");
+  assert.match(text(check()), /WON'T MERGE: app\.py changed on both sides/);
+  const before = git("status", "--porcelain").toString(), key = `ghp_${"a1B2".repeat(9)}`;
+  put("lib/more.py", `TOKEN = "${key}"\n# ... rest of the code remains unchanged\n`);
+  const left = text(check());
+  assert.match(left, /A KEY: lib\/more\.py:1/); assert.ok(!left.includes(key), "a key is never repeated"); assert.match(left, /LEFT IN: lib\/more\.py:2/);
+  rmSync(join(dir, "lib/more.py")); assert.equal(git("status", "--porcelain").toString(), before, "looking changes nothing"); assert.equal(git("stash", "list").toString(), "");
+
+  // The person answers. A thin answer comes back with what's missing.
+  const ask = (args) => JSON.parse(spawnSync(process.execPath, [server], { cwd: dir, input: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "explain_change", arguments: args } }) + "\n", env: { ...process.env, INTELLIRAG_MCP_ROOT: dir, INTELLIRAG_HOME: join(tmp, "home"), JEV_API_KEY: "", JEV_URL: "" }, encoding: "utf8" }).stdout.trim().split("\n")[0]).result;
+  assert.match(text(ask({})), /ASK: What went wrong[\s\S]*Don't answer for them/);
+  assert.match(text(ask({ why: "because it was wrong in some way before this" })), /NOT YET: Why did it happen/);
+
   assert.equal(check({ path: tmp }).isError, true, "outside the root");
   assert.equal(check({ base: "--output=x" }).isError, true, "a base is a name, never an option");
 } finally { rmSync(tmp, { recursive: true, force: true }); }

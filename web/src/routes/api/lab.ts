@@ -3,6 +3,7 @@ import { hydrateKeysFromRequest, keyStatus } from "@/lib/rag/keys.server";
 import { embedPendingBatch, ingestFromUrl } from "@/lib/rag/ingest.server";
 import { deleteDocument, listCorpora, listDocuments, pendingEmbeddingCount } from "@/lib/rag/store.server";
 import { getStorageStatus } from "@/lib/rag/storage";
+import { isOperator, refused } from "@/lib/rag/operator.server";
 import { EMBEDDING_MODEL } from "@/lib/rag/types";
 import { DemoModeRefusal, assertCustomSourcesAllowed } from "@/lib/rag/deployment-mode";
 import { currentPosture } from "@/lib/rag/deployment-posture.server";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/api/lab")({
           url?: string;
         };
         if (body.action === "embed") {
+          if (!isOperator(request)) return refused();
           try {
             const result = await embedPendingBatch();
             return Response.json(result);

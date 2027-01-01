@@ -10,7 +10,7 @@ on:
       url:
         description: Deployment URL to check
         required: true
-        default: https://intellirag-live-own-track.vercel.app
+        default: https://tryintellirag.vercel.app
       expect:
         description: demo or product
         required: true
@@ -47,6 +47,6 @@ jobs:
           # Vercel's immutable production deployment hostname can still be protected
           # while its public production alias is accessible. Probe the public alias
           # for Production; keep the exact deployment URL for previews with bypass.
-          URL: ${{ github.event.inputs.url || (github.event.deployment.environment == 'Production' && 'https://intellirag-live-own-track.vercel.app') || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          URL: ${{ github.event.inputs.url || (github.event.deployment.environment == 'Production' && 'https://tryintellirag.vercel.app') || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
           EXPECT: ${{ github.event.inputs.expect || (github.event.deployment.environment == 'Production' && vars.INTELLIRAG_RELEASE_MODE) || 'demo' }}
         run: node scripts/release-gate.mjs "$URL" "$EXPECT"

@@ -41,7 +41,7 @@ The same data answers a newcomer's question: is an issue still worth taking when
 | One | 20 of 187, 11% |
 | Two or more | 10 of 367, 3% |
 
-With every project weighing the same it's 33% against 6%, and lower in 10 of 10. It doesn't say why. Some of those issues are hard, some aren't wanted, and some were fixed another way, which is what the closed pull requests will tell you. So read them first. The [issue finder](https://intellirag-live-own-track.vercel.app/issues) does the looking.
+With every project weighing the same it's 33% against 6%, and lower in 10 of 10. It doesn't say why. Some of those issues are hard, some aren't wanted, and some were fixed another way, which is what the closed pull requests will tell you. So read them first. The [issue finder](https://tryintellirag.vercel.app/issues) does the looking.
 
 ## What else we tried
 

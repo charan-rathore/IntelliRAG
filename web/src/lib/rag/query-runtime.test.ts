@@ -55,7 +55,7 @@ test("query runtime promises", async (t) => {
   });
   // An allowlist prevents ambient provider credentials and optional flags
   // from changing this no-provider scenario.
-  process.env = { VERCEL: "1", INTELLIRAG_GRAPH_PATH: graphPath };
+  process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1", INTELLIRAG_GRAPH_PATH: graphPath };
   globals.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   globals.__intelliragSuggestions = { rows: [] };
   delete globals.__intelliragGraph;
@@ -390,7 +390,7 @@ test("query runtime promises", async (t) => {
       assert.ok(added.every((trace) => trace.model === "extractive"), "no trace claims the model answered");
     } finally {
       network.mock.restore();
-      process.env = { VERCEL: "1", INTELLIRAG_GRAPH_PATH: graphPath };
+      process.env = { VERCEL: "1", INTELLIRAG_KEEP: "1", INTELLIRAG_GRAPH_PATH: graphPath };
     }
   });
   assert.deepEqual([...sidecars.keys()].sort(), [...paths].sort(), "memory and suggestion sidecars stay in the private store");

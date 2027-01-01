@@ -41,7 +41,7 @@ jobs:
       - name: Production keeps its promise
         env:
           EXPECT: ${{ vars.INTELLIRAG_RELEASE_MODE || 'demo' }}
-        run: node scripts/release-gate.mjs https://intellirag-live-own-track.vercel.app "$EXPECT"
+        run: node scripts/release-gate.mjs https://tryintellirag.vercel.app "$EXPECT"
       - name: Firecrawl still returns markdown for a JS-rendered docs page
         env:
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}

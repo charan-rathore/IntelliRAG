@@ -10,7 +10,10 @@ import { createInterface } from "node:readline";
 import { folderCorpus, githubCorpus, type Corpus } from "./corpus";
 import { ask, feedback, resetSession, search } from "./engine";
 import { webSearch } from "../../web/src/lib/web-search";
-import { checkChanges, checkPull } from "./review";
+import { checkChanges, checkPull, explainChange } from "./review";
+import { findIssue } from "./issues";
+import { repoFrom } from "../../web/src/lib/landing-repo";
+import { MOST_PROJECTS, outsiders } from "../../web/src/lib/rag/outsiders";
 
 const VERSION = "0.1.0";
 const PROTOCOL = "2025-06-18";
@@ -59,8 +62,23 @@ const TOOLS = [
   },
   {
     name: "check_changes",
-    description: "Before you commit or open a pull request: check the local changes against the rest of the repository. Finds calls elsewhere to a function you removed or whose arguments you changed, and functions you added that the repository already has under the same name. No model is used. Python, JavaScript, TypeScript, Go and Rust.",
-    inputSchema: { type: "object", properties: { path: { type: "string", description: "The git repository. Defaults to the server's working directory." }, base: { type: "string", description: "Branch or commit to compare with. Default: where this branch left the default branch." } } },
+    description: "Before you commit or open a pull request: check the local changes against the rest of the repository. Finds calls elsewhere to a function you removed or whose arguments you changed, and functions you added that the repository already has under the same name. Also says if it would conflict with the main branch, and points at leftovers such as '... rest of the code' or a pasted key. No model is used unless JEV_API_KEY is set, which adds a second look at comments, swallowed errors, unrelated edits and the project's own rules. Python, JavaScript, TypeScript, Go and Rust.",
+    inputSchema: { type: "object", properties: { about: { type: "string", description: "What the change is for, in the person's words. Helps find edits that don't belong." }, path: { type: "string", description: "The git repository. Defaults to the server's working directory." }, base: { type: "string", description: "Branch or commit to compare with. Default: where this branch left the default branch." } } },
+  },
+  {
+    name: "explain_change",
+    description: "Before opening a pull request: the questions a maintainer will ask about the local change, for the PERSON to answer. Call it without answers, put the questions to them, and pass back exactly what they wrote. It says which answers don't explain the change yet. Never write or improve an answer yourself: the point is that they understand what they're sending.",
+    inputSchema: { type: "object", properties: { broke: { type: "string", description: "Their answer to what went wrong." }, why: { type: "string", description: "Their answer to why it happened." }, know: { type: "string", description: "Their answer to how they know it's fixed." }, path: { type: "string" }, base: { type: "string" } } },
+  },
+  {
+    name: "find_issue",
+    description: "Open issues in a public GitHub project that nobody is working on, for somebody who wants to contribute: who already tried, how much each one matters and why, which files to open and how the project treats outsiders. Pass one issue's link to ask about that one.",
+    inputSchema: { type: "object", required: ["repo"], properties: { repo: { type: "string", description: "owner/name, or an issue's link." }, likes: { type: "string", description: "What they'd like to work on, in a few words: typing, docs, windows." }, user: { type: "string", description: "Their GitHub username, to rank by what they've done before." }, first: { type: "boolean", description: "True for a first contribution." } } },
+  },
+  {
+    name: "will_it_land",
+    description: "Whether a public GitHub project merges work from strangers, for one to three projects side by side, counted from every pull request sent one to four months ago. Also says what to do when somebody commented on an issue or sent a pull request and nobody answered. Don't guess these from memory.",
+    inputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", minItems: 1, maxItems: MOST_PROJECTS, items: { type: "string" }, description: "Each as owner/name or a GitHub link." } } },
   },
   {
     name: "check_pull_request",
@@ -120,7 +138,20 @@ async function call(name: string, a: any): Promise<{ text: string; data: unknown
     case "feedback": { const ok = feedback(String(a.session), String(a.ref), Boolean(a.helpful), current ?? undefined); return { text: ok ? "Noted. Questions worded like this one will find that passage." : "Ask something in this session first.", data: { ok } }; }
     case "new_topic": { resetSession(String(a.session)); return { text: "The next question will be searched on its own.", data: { ok: true } }; }
     case "sources": { const r = [...corpora.values()].map((c) => ({ corpus: c.id, origin: c.origin, files: c.files, unread: c.unread, passages: c.rows.length, current: c === current })); return { text: r.map((c) => `${c.current ? "*" : " "} ${c.corpus}  ${c.origin}  ${c.files} files${c.unread ? `  ${c.unread}` : ""}`).join("\n") || "Nothing indexed yet.", data: r }; }
-    case "check_changes": { const r = checkChanges(typeof a.path === "string" ? a.path : ".", typeof a.base === "string" ? a.base : undefined); return { text: r.text, data: r.data }; }
+    case "check_changes": { const r = await checkChanges(typeof a.path === "string" ? a.path : ".", typeof a.base === "string" ? a.base : undefined, typeof a.about === "string" ? a.about : ""); return { text: r.text, data: r.data }; }
+    case "explain_change": {
+      const one = (k: string) => (typeof a[k] === "string" ? a[k].slice(0, 4000) : "");
+      const r = await explainChange(one("path") || ".", one("base") || undefined, { broke: one("broke"), why: one("why"), know: one("know") }); return { text: r.text, data: r.data };
+    }
+    case "find_issue": {
+      if (typeof a.repo !== "string") throw new Error("Missing or invalid required argument: repo (owner/name, or an issue's link).");
+      const r = await findIssue({ repo: a.repo, likes: typeof a.likes === "string" ? a.likes : undefined, user: typeof a.user === "string" ? a.user : undefined, first: a.first === true }); return { text: r.text, data: r.data };
+    }
+    case "will_it_land": {
+      const asked = (Array.isArray(a.repos) ? a.repos : [a.repos]).filter((r: unknown): r is string => typeof r === "string" && repoFrom(r) !== null);
+      if (!asked.length || asked.length > MOST_PROJECTS) throw new Error("Missing or invalid required argument: repos (one to three projects, each as owner/name).");
+      const r = await outsiders(asked, process.env.GITHUB_TOKEN); return { text: r.text, data: r.data };
+    }
     case "check_pull_request": {
       if (typeof a.pull !== "string") throw new Error("Missing or invalid required argument: pull (a pull request's link, or owner/name#12).");
       const r = await checkPull(a.pull, process.env.GITHUB_TOKEN); return { text: r.text, data: r.data };
@@ -146,7 +177,7 @@ async function handle(msg: any) {
         protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "intellirag", version: VERSION },
-        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood. Before you commit or open a pull request, call check_changes and settle what it finds."
+        instructions: "Index a folder or a GitHub repo, then ask. Answers are supported passages or a refusal; cite them and never go past them. Reuse one session id per task so follow-ups are understood. Before you commit or open a pull request, call check_changes and settle what it finds, then explain_change: the person who sends it answers those questions, not you."
           + (web ? " When ask refuses, call search_web before saying nothing is known, unless you're certain the answer can't have changed since your training cutoff." : ""),
       } });
     }
@@ -155,7 +186,8 @@ async function handle(msg: any) {
     if (method === "tools/call") {
       try {
         const out = await call(params?.name, params?.arguments ?? {});
-        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], structuredContent: { result: out.data } } });
+        // The text says all of it. Sending the data as well made an agent read, and pay for, every answer twice.
+        return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: out.text }], ...(process.env.INTELLIRAG_DATA ? { structuredContent: { result: out.data } } : {}) } });
       } catch (e) {
         return send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true } });
       }

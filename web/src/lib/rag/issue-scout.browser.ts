@@ -9,7 +9,7 @@ import { scoutRepository, type ScoutResult, type Shelf } from "./issue-scout-run
 
 const shelf: Shelf = new Map();
 
-export async function scoutHere(input: { repo: string; user?: string; first?: boolean; limit?: number }): Promise<ScoutResult> {
+export async function scoutHere(input: { repo: string; user?: string; likes?: string; first?: boolean; limit?: number }): Promise<ScoutResult> {
   try {
     return await scoutRepository(input, {
       shelf,

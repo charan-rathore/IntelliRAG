@@ -4,6 +4,7 @@
  * same engine the lab runs, and an answer is traced back to its file and line.
  * One GitHub API call for the list of files; the files themselves don't count.
  */
+import { calm } from "./calm";
 import { ruleAsked, ruleOf } from "./contributing-facts";
 import { askDocument, bones, missingVersions, SURE } from "./landing-ask";
 import { readmeOf } from "./landing-repo";
@@ -33,16 +34,19 @@ const NEAREST = 3;
 const DOC = /\.(?:md|mdx|markdown|rst|txt|adoc|asciidoc)$|(?:^|\/)(?:README|CONTRIBUTING|INSTALL|BUILDING|HACKING)$/i;
 /** Not documentation, or the same documentation again in another language. */
 /** Instructions to coding agents are about working on the code, in the voice of a manual. */
-const SKIP = /^(?:external[\w-]*|extern|deps|subprojects|submodules)\/|(?:^|\/)\.(?!github\/)[\w-]+\/|^\.github\/(?:skills|agents|instructions|prompts|chatmodes|copilot[\w-]*)|(?:^|\/)(?:claude|gemini|skill)\.md$|(?:^|\/)test[-_]?suites?\/|(?:^|\/)(?:node_modules|bower_components|vendor|vendored|(?:3rd|third)[-_]?part(?:y|ies)|fixtures?|__tests__|tests?|test-data|testdata|snapshots?|blog|templates?|template-[\w-]+|create-[\w-]+|i18n|locales?|translations?|_?archived?|requirements|announce(?:ments)?|releases?|release[-_]notes|whats?[-_]?new|news|newsfragments|changelogs?|changes)(?:\/|$)|(?:^|\/)(?:pull_request_template|issue_template|commit-convention|security|code[-_]of[-_]conduct|changes|changelog|history|news|releases?|release-notes|authors|contributors|codeowners|license|licence|copying|notice|third[-_]party.*|requirements.*|release[-_.]?\d.*|change[-_]?logs?[-_].*|whats?[-_]?new.*|robots|cmakelists|humans|backers|sponsors)\.[a-z]+$|(?:^|\/)(?:docs?\/)?(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|nl|cs)(?:[-_][a-z]{2,4})?\/|\.(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|cn)(?:[-_][a-z]{2,4})?\.md$|readme[-_.](?!md)[a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
+const SKIP = /^(?:external[\w-]*|extern|deps|subprojects|submodules)\/|(?:^|\/)\.(?!github\/)[\w-]+\/|^\.github\/(?:skills|agents|instructions|prompts|chatmodes|copilot[\w-]*)|(?:^|\/)(?:claude|gemini|skill)\.md$|(?:^|\/)test[-_]?suites?\/|(?:^|\/)(?:node_modules|bower_components|vendor|vendored|(?:3rd|third)[-_]?part(?:y|ies)|fixtures?|__tests__|tests?|test-data|testdata|snapshots?|blog|templates?|template-[\w-]+|create-[\w-]+|i18n|locales?|translations?|_?archived?|requirements|announce(?:ments)?|releases?|release[-_]notes|whats?[-_]?new|news|newsfragments|changelogs?|changes)(?:\/|$)|(?:^|\/)(?:pull_request_template|issue_template|commit-convention|security|code[-_]of[-_]conduct|changes|changelog|history|news|releases?|release-notes|authors|contributors|codeowners|license|licence|copying|notice|third[-_]party.*|requirements.*|release[-_.]?\d.*|change[-_]?logs?[-_].*|whats?[-_]?new.*|[\w.-]*release[-_]notes|robots|cmakelists|humans|backers|sponsors)\.[a-z]+$|(?:^|\/)(?:docs?\/)?(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|nl|cs)(?:[-_][a-z]{2,4})?\/|\.(?:zh|ja|ko|fr|es|de|pt|ru|it|tr|vi|id|pl|ar|fa|hi|uk|cn)(?:[-_][a-z]{2,4})?\.md$|readme[-_.](?!md)[a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
 
 /** A folder or file ending named like a locale (pt-BR, ckb_IR, zh-Hans) holds the same pages in another language. English ones are the originals. */
 const LOCALE = /(?:^|[/._-])(?!en[-_])[a-z]{2,3}[-_](?:[A-Z]{2}|Han[st])(?=[/.]|$)/;
+
+/** How long the full list of files gets. Four in five projects need under a second. */
+const LIST_MS = 4_500;
 
 /** What to read, most useful first. */
 export function docsWorthReading(files: Array<{ path: string; size?: number }>): string[] { return docsOf(files).now; }
 function docsOf(files: Array<{ path: string; size?: number }>): { now: string[]; older: Older[] } {
   const { now, last, older } = currentDocs(files.filter((f) => DOC.test(f.path) && !SKIP.test(f.path) && !LOCALE.test(f.path) && (f.size ?? 0) < 400_000 && (f.size === undefined || f.size > 40)).map((f) => f.path));
-  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)contributing(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
+  const rank = (p: string) => last.has(p) ? 5 : /^readme(?:\.|$)/i.test(p) ? 0 : /(?:^|\/)(?:contributing|submitting[-_]?patches)(?:\.|$)/i.test(p) ? 1 : /(?:^|\/)(?:install|getting[-_]?started|quick[-_]?start|usage|guides?|how[-_]?to|tutorials?|faq|index|intro|config)/i.test(p) ? 2 : /^(?:docs?|documentation|website|site)\//i.test(p) ? 3 : 4;
   return { now: now.sort((a, b) => rank(a) - rank(b) || a.split("/").length - b.split("/").length || a.localeCompare(b)), older };
 }
 
@@ -137,10 +141,14 @@ async function listElsewhere(repo: string): Promise<Listing | null> {
   return null;
 }
 
-export async function readRepo(repo: string, onRead?: (files: string[], got?: string) => void): Promise<Library> {
-  const list = (ref: string, deep: boolean) => { const url = `https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`; return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(60_000) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch(() => null)); };
-  let status = 0;
-  const own = await list("HEAD", true), top = own ?? (status === 403 || status === 429 ? await listElsewhere(repo) : null), listed = top && (await wholeTree(top, repo, list));
+export async function readRepo(repo: string, onRead?: (files: string[], got?: string) => void, /** Only our own server has one, for the list of files. */ token?: string): Promise<Library> {
+  let status = 0, slow = false;
+  const list = (ref: string, deep: boolean, most = 60_000) => {
+    const url = `https://api.github.com/repos/${repo}/git/trees/${ref}${deep ? "?recursive=1" : ""}`;
+    return listOf<Listing>(url, () => fetch(url, { signal: AbortSignal.timeout(most), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }).then((r) => { status ||= r.status; return r.ok ? (r.json() as Promise<Listing>) : null; }).catch((e: unknown) => { slow ||= most < 60_000 && e instanceof Error && e.name === "TimeoutError"; return null; }));
+  };
+  // Linux is a list of 90,000 files and 21 MB. Nobody waits for that to read a page of docs, so then only the folders that hold docs are listed.
+  const own = await list("HEAD", true, LIST_MS), top = own ?? (slow ? { tree: [], truncated: true } : status === 403 || status === 429 ? await listElsewhere(repo) : null), listed = top && (await wholeTree(top, repo, list, slow));
   let reached = status > 0 || !!own;
   const readme = await readmeOf(repo).then((r) => { reached = true; return r; }).catch(() => null);
   if (!listed && !readme) throw new Unreadable(!reached ? "offline" : status === 409 ? "empty" : status === 404 ? "missing" : "offline");
@@ -154,17 +162,17 @@ export async function readRepo(repo: string, onRead?: (files: string[], got?: st
   await Promise.all(Array.from({ length: 24 }, async () => {
     for (let path = queue.shift(); path; path = queue.shift()) {
       const text = size < MAX_CHARS || facts.includes(path) ? await textOf(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`, marks.get(path)).catch(() => "") : "";
-      if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, text.replace(/\r\n?/g, "\n")); }
+      if (text.trim() && !text.includes("\u0000")) { if (!facts.includes(path)) size += text.length; got.set(path, facts.includes(path) ? text.replace(/\r\n?/g, "\n") : calm(text)); }
       onRead?.([], path);
     }
   }));
   void tidy();
   // The listing knows the README's real name; "readme.md" and "README.md" are different files to GitHub.
-  const first = readme && { path: tree.find((e) => e.path.toLowerCase() === readme.file.toLowerCase())?.path ?? readme.file, text: readme.text };
+  const first = readme && { path: tree.find((e) => e.path.toLowerCase() === readme.file.toLowerCase())?.path ?? readme.file, text: calm(readme.text) };
   const docs = [...(first ? [first] : []), ...want.filter((p) => got.has(p)).map((path) => ({ path, text: got.get(path)! }))], files = facts.flatMap((path) => (got.has(path) ? [{ path, text: got.get(path)! }] : []));
   // Some repos have no page of docs at all. Their licence and manifest still answer something.
   if (!docs.length && !files.length) throw new Unreadable("empty");
-  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo }, ...(older.length ? { older } : {}), ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
+  return { repo, docs: docs.length ? docs : files, left: listed ? Math.max(0, all.length - docs.length) : 0, project: { files, tree, repo, ...(slow ? { partial: true as const } : {}) }, ...(older.length ? { older } : {}), ...(listed?.missing.length ? { unlisted: listed.missing } : {}), ...(listed ? {} : { limited: true as const }) };
 }
 
 type Whole = { of: Library; text: string; starts: number[]; bare: string; at: number[]; names?: Names };

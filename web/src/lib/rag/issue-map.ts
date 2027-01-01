@@ -2,6 +2,7 @@
  * Every open issue in a project, sorted by what it asks for, with the ones that hurt people most on top.
  * "Critical" always comes with the words that say so: the maintainers' own label, or the reporter's title.
  */
+import { worthOf } from "./issue-worth";
 import { issueKind, type IssueKind, type ScoredIssue, type ScoutIssue } from "./issue-scout";
 
 export type MapIssue = {
@@ -15,6 +16,8 @@ export type MapIssue = {
   updatedAt: string;
   /** Why it matters most: a few words for the list, and a sentence quoting the label or the title. Null for the rest. */
   critical: Critical | null;
+  /** Any other sign that people want it fixed, in a few words. */
+  wanted: string | null;
   /** What stops you from taking it, when what we have read already says so. */
   held: string | null;
   /** Its comments haven't been read, so someone may have claimed it there. */
@@ -85,7 +88,7 @@ export function issueMap(scored: ScoredIssue[]): MapIssue[] {
       || b.s.issue.number - a.s.issue.number)
     .map(({ s: { issue, features, pickable, reasons }, critical }) => ({
       number: issue.number, title: issue.title, url: issue.url, kind: features.kind, labels: issue.labels.slice(0, 3),
-      comments: issue.comments, reactions: issue.reactions ?? 0, updatedAt: issue.updatedAt, critical,
+      comments: issue.comments, reactions: issue.reactions ?? 0, updatedAt: issue.updatedAt, critical, wanted: worthOf(issue, features.kind).short,
       held: pickable ? null : (reasons[0]?.text ?? null),
       unread: pickable && issue.comments > 0 && issue.commentBodies === undefined,
     }));

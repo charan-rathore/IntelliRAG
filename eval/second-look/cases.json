@@ -1,0 +1,73 @@
+{
+  "comment": {
+    "yes": [
+      ["increment the counter", "count += 1"],
+      ["Initialize an empty list to store the results", "results = []"],
+      ["Loop through each user", "for (const user of users) {"],
+      ["Check if the file exists", "if os.path.exists(path):"],
+      ["Return the response", "return response"],
+      ["Import required modules", "import json"],
+      ["Set the timeout to 30 seconds", "timeout = 30"],
+      ["Create a new instance of the parser", "const parser = new Parser();"],
+      ["Call the function to save the data", "save(data)"],
+      ["Get the length of the array", "n := len(items)"],
+      ["Define the constant for max retries", "const MAX_RETRIES = 3;"],
+      ["Convert the string to lowercase", "name = name.lower()"]
+    ],
+    "no": [
+      ["GitHub counts an empty page as a request, so stop one early", "if len(items) < per_page: break"],
+      ["Safari fires this twice when the tab wakes up", "if (seen.has(id)) return;"],
+      ["Oldest first: later rows override earlier ones", "rows.sort(key=lambda r: r.at)"],
+      ["The API wants milliseconds, everything here is in seconds", "deadline = at * 1000"],
+      ["Must run before the lock is released, see #4121", "self._flush()"],
+      ["Not a dict: two headers can share a name", "headers = []"],
+      ["Copied so the caller's list isn't sorted under them", "items = list(items)"],
+      ["30 s is what the load balancer allows before it hangs up", "timeout = 30"],
+      ["Windows locks open files, so close before renaming", "handle.close()"],
+      ["Zero is a valid port here and means pick one", "if port is None:"],
+      ["Kept for plugins written before 2.0", "def get_config(self): return self.config"],
+      ["Python 3.9 has no zip(strict=True)", "assert len(a) == len(b)"]
+    ]
+  },
+  "hides": {
+    "yes": [
+      "except Exception:\n    pass",
+      "except Exception as e:\n    print(e)\n    return None",
+      "} catch (e) {\n  return [];\n}",
+      "} catch (error) {\n  console.log(error);\n}",
+      "except:\n    return {}",
+      "} catch {\n  // ignore\n}",
+      "except Exception as err:\n    logger.debug(err)\n    result = 0",
+      "} catch (err) {\n  return false;\n}"
+    ],
+    "no": [
+      "except FileNotFoundError:\n    # first run: there is no config yet\n    return DEFAULTS",
+      "except ValueError as e:\n    raise ConfigError(f\"bad port {raw!r}\") from e",
+      "} catch (e) {\n  await rollback();\n  throw e;\n}",
+      "} catch (error) {\n  setState({ status: 'failed', message: error.message });\n}",
+      "except KeyError:\n    return self._load(name)",
+      "except json.JSONDecodeError:\n    raise HTTPException(400, \"body is not JSON\")",
+      "} catch (e) {\n  if (e.code !== 'ENOENT') throw e;\n}",
+      "except asyncio.CancelledError:\n    self.closed = True\n    raise"
+    ]
+  },
+  "unrelated": {
+    "about": "Fix a crash when the header is empty. parse_header() indexed into the split result without checking it, so an empty value raised IndexError. It now returns an empty dict.",
+    "yes": [
+      ["src/http/client.py", "-    self.timeout = timeout\n+    self.timeout  =  timeout\n+    self.retries = retries"],
+      ["README.md", "-## Install\n+## Installation Guide 🚀\n+This powerful library makes HTTP easy."],
+      ["src/http/cookies.py", "-def set_cookie(name, value):\n+def set_cookie(cookie_name, cookie_value):"],
+      ["setup.cfg", "-python_requires = >=3.8\n+python_requires = >=3.11"],
+      ["src/http/logging.py", "+logger = logging.getLogger(\"http.verbose\")\n+logger.setLevel(logging.DEBUG)"],
+      ["src/http/auth.py", "-if user and password:\n+if user is not None and password is not None:"]
+    ],
+    "no": [
+      ["src/http/headers.py", "-    return dict(parts[0])\n+    if not parts:\n+        return {}\n+    return dict(parts[0])"],
+      ["src/http/headers.py", "+from .types import HeaderDict\n-def parse_header(value):\n+def parse_header(value: str) -> HeaderDict:"],
+      ["CHANGES.md", "+- Empty headers no longer raise IndexError (#812)."],
+      ["src/http/client.py", "-    headers = parse_header(raw)[\"type\"]\n+    headers = parse_header(raw).get(\"type\")"],
+      ["docs/headers.md", "+An empty value gives an empty dict."],
+      ["src/http/headers.py", "-def _first(parts):\n-    return parts[0]"]
+    ]
+  }
+}

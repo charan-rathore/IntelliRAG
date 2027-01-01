@@ -21,10 +21,11 @@
  * file carries the evidence that produced it, and what the issue does not say
  * is listed as missing rather than invented.
  */
+import { calmPost } from "../calm";
 import { BM25Index } from "./bm25";
 import { contentTokens } from "./text";
 import { devEntities, type DefinitionIndex } from "./dev-entities";
-import { CLAIM_DAYS, claimsOn, claimsWork, whoHasIt } from "./issue-claims";
+import { CLAIM_DAYS, claimsOn, asksForIt, whoHasIt } from "./issue-claims";
 
 // ---------- inputs ----------
 
@@ -41,6 +42,8 @@ export type ScoutIssue = {
   updatedAt: string;
   assignees: string[];
   author: string;
+  /** The release or batch of work the maintainers put it in, while that's still open. */
+  milestone?: string;
   /** Comment bodies, when fetched; used to spot claims and linked fixes. */
   commentBodies?: string[];
   /** Which of those were written by someone who can merge here. Same length as `commentBodies`. */
@@ -52,6 +55,8 @@ export type ScoutIssue = {
   openFix?: { number: number; url: string; count: number };
   /** Pull requests that said they'd fix it and were closed without being merged, newest first. */
   tried?: Attempt[];
+  /** Pull requests that did part of it and were merged, while the issue stayed open. Newest first. */
+  landed?: Attempt[];
   /** An open pull request that names this issue without saying it fixes it. */
   mentionedBy?: { number: number; url: string };
   /** The project's own rule against a pull request for this issue, in a sentence. */
@@ -70,7 +75,7 @@ const FIXES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|address(?:e[sd])?|for|
  */
 export function issuesFixedBy(pr: { title: string; body: string | null }): number[] {
   const found = new Set<number>();
-  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
   for (const m of `${pr.title}\n${body}`.matchAll(FIXES)) for (const n of m[1]!.matchAll(/(?:\/|#)(\d+)/g)) found.add(Number(n[1]));
   for (const n of pr.title.matchAll(/#(\d+)/g)) found.add(Number(n[1]));
   return [...found];
@@ -79,7 +84,7 @@ export function issuesFixedBy(pr: { title: string; body: string | null }): numbe
 /** The issues a pull request names in any other way: "found while testing #123", or a link to it. */
 export function issuesNamedBy(pr: { title: string; body: string | null }, repo: string): number[] {
   const fixes = new Set(issuesFixedBy(pr)), named = new Set<number>();
-  const body = (pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
+  const body = calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
   for (const m of body.matchAll(/(?:^|[\s([])#(\d+)\b|https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/(\d+)/g)) {
     if (m[2] && m[2].toLowerCase() !== repo.toLowerCase()) continue;
     const n = Number(m[1] ?? m[3]);
@@ -91,6 +96,18 @@ export function issuesNamedBy(pr: { title: string; body: string | null }, repo: 
 export type Attempt = { number: number; url: string; by: string };
 
 const TRIES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?:\s+issues?)?[\s:]*((?:(?:https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/issues\/|#)\d+[\s,&]*(?:and\s+)?)+)/gi;
+const PART = /\b(?:relat(?:es|ed) to|part of|partial(?:ly)?(?: (?:fix(?:es)?|address(?:es)?|for))?|towards?|(?:a |first |next |another )?step (?:for|in|of)|follow[- ]?up (?:to|for|on)|contributes to|progress on)(?:\s+issues?)?[\s:]*(?:https:\/\/github\.com\/([^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi;
+/** Merged pull requests that say they did part of an issue. It's the best sign that a small piece is welcome there. */
+export function landedOn(pulls: Parameters<typeof triedOn>[0], repo: string): Map<number, Attempt[]> {
+  const out = new Map<number, Attempt[]>();
+  for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
+    if (!pr.html_url || !(pr.merged_at || pr.pull_request?.merged_at) || pr.user?.type === "Bot") continue;
+    const said = `${pr.title ?? ""}\n${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    for (const n of new Set([...said.matchAll(PART)].filter((m) => !m[1] || m[1].toLowerCase() === repo.toLowerCase()).map((m) => Number(m[2])))) if (n !== pr.number) out.set(n, [...(out.get(n) ?? []), { number: pr.number, url: pr.html_url, by: pr.user?.login ?? "ghost" }]);
+  }
+  return out;
+}
+
 /**
  * Who already tried each issue and didn't get it merged. Reading why is the
  * fastest way to not be the next one. "Refs #12" isn't a try, and neither is
@@ -100,7 +117,7 @@ export function triedOn(pulls: Array<{ number: number; title?: string; body?: st
   const out = new Map<number, Attempt[]>();
   for (const pr of [...pulls].sort((a, b) => b.number - a.number)) {
     if (!pr.title || !pr.html_url || pr.merged_at || pr.pull_request?.merged_at || pr.user?.type === "Bot") continue;
-    const said = `${pr.title}\n${(pr.body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
+    const said = `${pr.title}\n${calmPost(pr.body).replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "")}`;
     const here = pr.html_url.split("/pull/")[0]!.toLowerCase(), numbers = new Set([...pr.title.matchAll(/#(\d+)/g)].map((m) => Number(m[1])));
     for (const m of said.matchAll(TRIES)) for (const n of m[1]!.matchAll(/(?:(https:\/\/github\.com\/[^\s/]+\/[^\s/]+)\/issues\/|#)(\d+)/gi)) if (!n[1] || n[1].toLowerCase() === here) numbers.add(Number(n[2]));
     for (const n of numbers) {
@@ -301,6 +318,52 @@ export function shippedFix(issue: Pick<ScoutIssue, "commentBodies" | "byMaintain
   return null;
 }
 
+const CHECKED = new RegExp([
+  String.raw`\b(?:no longer (?:reproduces?|happens?|occurs?|fails?)|(?:can't|cannot|can not|couldn't|could not|unable to|not able to|no longer able to) reproduce)\b[^\n]{0,60}\b(?:on|in|with) (?:(?:[A-Z]\w+ )?v?\d+(?:\.\d+)*(?! \w)|(?:the )?(?:latest|current|main|master)\b)`,
+  String.raw`\b(?:no longer|doesn't|does not) (?:reproduces?|happens?|occurs?|fails?|crash(?:es)?)(?: anymore| any more)?\b[^\n]{0,60}\b(?:on|in|with|since|after) (?:${VERSION}|(?:the )?(?:latest|current|main|master)\b|[0-9a-f]{7,40}\b)`,
+  String.raw`\b(?:since|as of|after) (?:commit )?[0-9a-f]{7,40}\b[^\n]{0,160}\b(?:works?|filters?|returns?|passes|handles?|fixed|resolved|verified)\b`,
+  String.raw`\b(?:seems?|appears?|looks?) (?:to (?:be|have been) )?(?:already )?(?:fixed|resolved)\b[^\n]{0,40}\b(?:on|in|by|since) (?:#\d+|${VERSION}|(?:the )?(?:latest|main|master)\b|[0-9a-f]{7,40}\b)`,
+].join("|"), "i");
+/** Somebody who isn't a maintainer ran it and says it's gone. Worth running yourself before starting, not a verdict. */
+export function saidGone(issue: Pick<ScoutIssue, "commentBodies">): string | null {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ").replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, "$1").replace(/https:\/\/github\.com\/\S+\/commit\//g, "").replace(/[\u2018\u2019]/g, "'");
+    if (STILL_BROKEN.test(body) || /(?<!not )\b(?:can|able to) reproduce\b/i.test(body)) return null;
+    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?])\s+|\n+/).find((s) => CHECKED.test(s) && !/\b(?:if|until|unless|should|would|whether|broken?|breaks?|regress\w*|stopped|errors?)\b|\?\s*$/i.test(s));
+    if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 240 ? `${quote.slice(0, 239).trimEnd()}…` : quote; }
+  }
+  return null;
+}
+
+/**
+ * "We have removed it from dependencies", "won't fix": the thing the issue asks for is going, or isn't wanted. Found by
+ * the first person who tried this on Feast: #5087 looked free, and a maintainer had said in July that the library was out.
+ */
+const GONE = new RegExp([
+  // What "we removed" names has to be the thing itself: a maintainer also removes a warning, a fallback, a test.
+  String.raw`\bwe(?:'ve| have|'re| are|'ll| will)? (?:just |already |now |been |also |planning to |going to |plan to )*(?:deprecat(?:e|ed|ing)|remov(?:e|ed|ing)|drop(?:ped|ping)?|phas(?:e|ed|ing) out) (?:it|this|that|(?:the )?support)\b`,
+  String.raw`\b(?:it|this|that)(?:'s| is| was| has been| will be|'ll be) (?:now |being |already |going to be )*(?:deprecated|removed|dropped|sunset(?:ted)?|phased out)\b`,
+  String.raw`\bno (?:longer|more) (?:be )?(?:needed|need|using|use|used|supported|support|supporting|dependent|depend|depending|relevant|planned|maintained|maintain|necessary|applicable|applies|apply)\b`,
+  String.raw`\b(?:won't|will not|(?:not|n't) (?:going|plan(?:ning)?) to) (?:be )?(?:fix(?:ed|ing)?|support(?:ed|ing)?|implement(?:ed|ing)?|accept(?:ed|ing)?|merg(?:e|ed|ing)|add(?:ed|ing)?|do(?:ing)?) (?:this|that|it)\b|\bwon't[- ]?fix\b|\b(?:is|as) (?:not planned|out of scope|working as intended)\b`,
+].join("|"), "i");
+/** Taking a label or a person off isn't taking the feature out, and a question or an "if" isn't a decision. */
+const NOT_GONE = /\b(?:label|assign\w*|milestone|comment|tag|stale|unless|if|once|until|whether|should we|could we|maybe|might|workaround|temporar\w*)\b|\?\s*$/i;
+const WANTED = /\b(?:go ahead|feel free|assigned (?:it |this )?to you|(?:PRs?|pull requests?|contributions?|help) (?:is |are )?(?:very |always )?welcome|happy to (?:review|accept|merge)|all yours|still (?:want|need|relevant|valid)|would be (?:great|nice|good))\b/i;
+
+/** The maintainer's sentence saying it, unless a maintainer has since asked for it again. */
+export function goingAway(issue: Pick<ScoutIssue, "commentBodies" | "byMaintainer">): string | null {
+  const bodies = issue.commentBodies ?? [];
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    if (!issue.byMaintainer?.[i]) continue;
+    const body = bodies[i]!.replace(/```[\s\S]*?```/g, " ").replace(/^>.*$/gm, " ");
+    if (WANTED.test(body)) return null;
+    const said = body.replace(/\n(?!\s*\n)/g, " ").split(/(?<=[.!?:])\s+|\n+/).find((s) => GONE.test(s) && !NOT_GONE.test(s));
+    if (said) { const quote = said.trim().replace(/\s+/g, " "); return quote.length > 280 ? `${quote.slice(0, 279).trimEnd()}…` : quote; }
+  }
+  return null;
+}
+
 /** "I have a fix and can open a PR". A ticked box counts; an unticked one in a template doesn't. */
 const OFFERS = new RegExp([
   // "I have a small fix with tests", "I already have a tested patch"
@@ -308,9 +371,11 @@ const OFFERS = new RegExp([
   // "I can open a PR", "I'd be happy to submit a fix", "Happy to send a PR"
   String.raw`(?:\bI(?:'m| am)? ?(?:can|will|'ll|(?:happy|willing|glad) to)|\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to|(?:^|[.!?]\s+|[-*]\s+(?:\[x\]\s*)?)(?:Happy|Willing|Glad) to) (?:also )?(?:open|submit|send|create|make|raise|provide|contribute|implement|work on) (?:(?:a|the|this|small|focused|quick) )*(?:PR|pull request|fix|patch)\b`,
   String.raw`\bI(?:'m| am) interested in (?:contributing|submitting|working on|providing) (?:a |the )?(?:PR|pull request|fix|patch)\b`,
+  // "I'd like to fix all of the above in one PR"
+  String.raw`\bI(?:'d| would) (?:also )?(?:be (?:happy|willing|glad)|like|love) to (?:fix|implement|address) (?:this|it|that|these|them|both|all)\b`,
 ].join("|"), "i");
 /** An issue form's own question about it, answered yes: "Would you like to implement a fix?" then "Yes". */
-const ASKED = /^#+[^\n]*\b(?:you|willing)\b[^\n]*\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
+const ASKED = /^#+[^\n]{0,120}\b(?:you|willing)\b[^\n]{0,120}\b(?:fix|PR|pull request|patch|contribut\w*|implement\w*)\b[^\n]*\n\s*(?:- \[x\]\s*)?yes\b/im;
 const offersFix = (body: string | null) => { const said = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\u2019/g, "'"); return ASKED.test(said) || said.split("\n").some((l) => OFFERS.test(l.trim()) && !/^\s*[-*]\s*\[ \]/.test(l)); };
 
 /**
@@ -326,7 +391,7 @@ const HAS_IT = [
 ];
 export function reporterHasIt(body: string | null): string | null {
   const text = (body ?? "").replace(/```[\s\S]*?```/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/["\u201c][^"\u201d\n]{1,80}["\u201d]/g, " ").replace(/^\s*(?:>|[-*]\s*\[ \]).*$/gm, "\n");
-  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || claimsWork(t));
+  const said = text.replace(/\n(?!\s*\n|\s*[-*#\d])/g, " ").split(/(?<=[.!?])\s+|\n+/).find((t) => HAS_IT.some((re) => re.test(t)) || asksForIt(t));
   if (!said) return null;
   const quote = said.replace(/^[\s*#-]+/, "").trim().replace(/\s+/g, " ");
   return quote.length > 200 ? `${quote.slice(0, 199).trimEnd()}…` : quote;
@@ -394,6 +459,10 @@ export type IssueFeatures = {
   likelyHasFix: boolean;
   /** A maintainer's own words that the fix has shipped; the issue is only waiting for a reply. */
   shipped: string | null;
+  /** Somebody else's words that it no longer happens. */
+  checked: string | null;
+  /** A maintainer's own words that this is being removed or isn't wanted. */
+  going: string | null;
   /** The reporter says they have a fix, or will send one. */
   reporterOffers: boolean;
   /** The reporter's own words that the fix is written or theirs to do. */
@@ -426,6 +495,8 @@ export function issueFeatures(issue: ScoutIssue, now: Date): IssueFeatures {
     reporterOffers: offersFix(issue.body) || thread.some((c) => c.author === issue.author && offersFix(c.body)),
     likelyHasFix: LINKED_FIX.test(comments) || LINKED_FIX.test(text),
     shipped: shippedFix(issue),
+    checked: saidGone(issue),
+    going: goingAway(issue),
     ageDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.createdAt)) / day)),
     idleDays: Math.max(0, Math.round((now.getTime() - Date.parse(issue.updatedAt)) / day)),
     repro,
@@ -446,9 +517,11 @@ export type ScoredIssue = {
   features: IssueFeatures;
   score: number;
   /** Plain-language reasons, each tied to a signal. Positive and negative. */
-  reasons: Array<{ sign: "+" | "-"; text: string }>;
+  reasons: Reason[];
   pickable: boolean;
 };
+/** `about` is the question it answers: can I take it, does it suit me, or what is the work like. */
+export type Reason = { sign: "+" | "-"; text: string; about: "free" | "fit" | "work" };
 
 /**
  * Rank issues for one contributor. `repoLanguages` is the repository's own
@@ -458,6 +531,7 @@ export type ScoredIssue = {
 /** "No response to the vulnerability I reported": labelled a bug, with no code in it to fix. */
 const REPORTING = /\b(?:security|vulnerabilit(?:y|ies))\b.*\b(?:reports?|reported|disclosures?|submitted|contact|policy)\b|\breport(?:ing)? (?:a |of )?(?:security|vulnerabilit)/i;
 
+const SAME = [["docs", "doc", "documentation"], ["perf", "performance", "slow", "speed"], ["tests", "test", "testing"], ["types", "typing", "typed"], ["a11y", "accessibility"], ["i18n", "translation", "localization"], ["ci", "build"], ["windows", "win32"], ["macos", "mac", "osx"]];
 export function rankIssues(
   issues: ScoutIssue[],
   profile: ContributorProfile | null,
@@ -465,6 +539,8 @@ export function rankIssues(
   now = new Date(),
   /** Someone's first contribution: issues set aside for newcomers come first. */
   first = false,
+  /** What they said they'd like to work on: "typing, windows". */
+  likes = "",
 ): ScoredIssue[] {
   const personLang = normalise(profile?.languages ?? {});
   const repoLang = normalise(repoLanguages);
@@ -477,6 +553,8 @@ export function rankIssues(
   const newcomer = first || (profile !== null && profile.mergedPrCount < 3);
   const experience = Math.min(1, (profile?.mergedPrCount ?? 0) / 20);
 
+  // People type "docs" and the label says "Documentation".
+  const liked = [...new Set(contentTokens(likes))].slice(0, 12), means = (w: string) => SAME.find((s) => s.some((x) => contentTokens(x).includes(w)))?.flatMap((x) => contentTokens(x)) ?? [w];
   const scored = issues.map((issue): ScoredIssue => {
     const f = issueFeatures(issue, now);
     const reasons: ScoredIssue["reasons"] = [];
@@ -484,48 +562,57 @@ export function rankIssues(
 
     if (f.isBug) {
       score += 1.0;
-      reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix." });
+      reasons.push({ sign: "+", text: "It's a bug, so a reproduction and a test can prove the fix.", about: "work" });
     }
     if (f.kind === "feature") {
       score -= newcomer ? 1 : 0.4;
-      reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it." });
+      reasons.push({ sign: "-", text: "It asks for something new. Check in the thread that a maintainer wants it before you build it.", about: "work" });
     } else if (f.kind === "try") {
       // Good to do, but it isn't the pull request most people come here for, and only some can do it.
       score -= 1;
-      reasons.push({ sign: "-", text: "It asks you to try something and report what happens, not to change code. Read what it needs first: a certain machine, account or app." });
+      reasons.push({ sign: "-", text: "It asks you to try something and report what happens, not to change code. Read what it needs first: a certain machine, account or app.", about: "work" });
     } else if (f.kind === "docs") {
       score += newcomer ? 0.8 : 0.3;
-      reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase." });
+      reasons.push({ sign: "+", text: "It's about the docs, so you can fix it without learning the whole codebase.", about: "work" });
     }
     if (f.friendlyLabel) {
       // Someone new gains most from an issue the maintainers set aside for them.
       const beginner = issue.labels.some((l) => BEGINNER_LABEL.test(l));
       score += (newcomer && beginner ? 1.6 : 0.8) * (1 - experience);
-      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => BEGINNER_LABEL.test(l)) ?? issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.` });
+      reasons.push({ sign: "+", text: `Labelled ${issue.labels.find((l) => BEGINNER_LABEL.test(l)) ?? issue.labels.find((l) => FRIENDLY_LABEL.test(l))}, so maintainers expect outside help.`, about: "work" });
     }
     if (newcomer && issue.labels.some((l) => HARD_LABEL.test(l))) {
       score -= 2;
-      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.` });
+      reasons.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => HARD_LABEL.test(l))}; not one to start with.`, about: "work" });
     }
     // Steps and versions are what a bug report needs; a request or a docs fix isn't worse for lacking them.
     const reproduces = f.kind === "bug" || f.kind === "unclear";
     score += 1.2 * (reproduces ? f.reproQuality : 0.5);
-    if (reproduces && f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it." });
-    else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.` });
+    if (reproduces && f.reproQuality >= 0.75) reasons.push({ sign: "+", text: "The report already has enough to reproduce it.", about: "work" });
+    else if (reproduces && f.repro.missing.length) reasons.push({ sign: "-", text: `The report is missing ${f.repro.missing[0]}.`, about: "work" });
 
+    if (liked.length) {
+      const named = new Set(contentTokens(`${issue.title} ${issue.labels.join(" ")}`)), spoken = new Set(contentTokens((issue.body ?? "").slice(0, 4000)));
+      // "A type extension" isn't about typing. The word alone counts only in a label, or beside one that settles it.
+      if (!/\b(?:types|typing|typed)\b|\btype[- ](?:hint|annotation|check|stub)|mypy|pyright/i.test(`${issue.title} ${issue.labels.join(" ")}`)) { named.delete("type"); }
+      const strong = liked.filter((w) => means(w).some((x) => named.has(x))), weak = liked.filter((w) => !strong.includes(w) && spoken.has(w));
+      score += Math.min(4, 3 * strong.length + 0.7 * weak.length);
+      const own = (w: string) => likes.split(/[^\w#+.-]+/).find((x) => contentTokens(x).includes(w)) ?? w;
+      if (strong.length || weak.length) reasons.push({ sign: "+", text: `You asked for ${(strong.length ? strong : weak).slice(0, 3).map((w) => `“${own(w)}”`).join(" and ")}, and ${strong.length ? "its title or labels say so" : "the report mentions it"}.`, about: "fit" });
+    }
     if (profile) {
       score += 1.5 * languageFit;
       if (topRepoLang && (personLang[topRepoLang] ?? 0) > 0.05) {
-        reasons.push({ sign: "+", text: `Most of this repo is ${topRepoLang}, which you write regularly.` });
+        reasons.push({ sign: "+", text: `Most of this repo is ${topRepoLang}, which you write regularly.`, about: "fit" });
       } else if (topRepoLang) {
-        reasons.push({ sign: "-", text: `Most of this repo is ${topRepoLang}, which isn't in your recent work.` });
+        reasons.push({ sign: "-", text: `Most of this repo is ${topRepoLang}, which isn't in your recent work.`, about: "fit" });
       }
       if (historyIndex) {
         const hits = historyIndex.search(`${issue.title} ${issue.labels.join(" ")}`, 1);
         const top = hits[0];
         if (top && top.score > 2) {
           score += Math.min(1.2, top.score / 6);
-          reasons.push({ sign: "+", text: `Close to work you've merged before: "${history[Number(top.id)]}".` });
+          reasons.push({ sign: "+", text: `Close to work you've merged before: "${history[Number(top.id)]}".`, about: "fit" });
         }
       }
     }
@@ -535,18 +622,18 @@ export function rankIssues(
     else if (f.idleDays > 365) {
       // A report nobody has touched in years is often fixed or no longer wanted, which someone new can't tell.
       score -= newcomer ? 1.8 : 0.6;
-      reasons.push({ sign: "-", text: `No activity for ${f.idleDays} days; check it still reproduces on main.` });
+      reasons.push({ sign: "-", text: `No activity for ${f.idleDays} days; check it still reproduces on main.`, about: "work" });
     }
     // Some discussion means maintainers care; a long thread means it's contested.
     if (issue.comments >= 1 && issue.comments <= 8) score += 0.3;
     if (issue.comments > 20) {
       score -= 0.5;
-      reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.` });
+      reasons.push({ sign: "-", text: `${issue.comments} comments: likely contested or design-heavy.`, about: "work" });
     }
 
     if (f.reporterOffers && !f.reporterHas && !issue.openFix) {
       score -= 0.8;
-      reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start." });
+      reasons.push({ sign: "-", text: "The reporter says they can send the fix themselves; ask in the thread before you start.", about: "free" });
     }
 
     let pickable = true;
@@ -554,65 +641,76 @@ export function rankIssues(
     const blockers: ScoredIssue["reasons"] = [];
     if (f.claimed) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker! });
+      blockers.push({ sign: "-", text: issue.assignees.length ? `Assigned to ${issue.assignees.join(", ")}.` : f.taker!, about: "free" });
     } else if (f.taker) {
       // Five people asking and nobody finishing says it's harder than it looks, or that somebody still is on it.
       score -= 0.3 * Math.min(4, f.askers) + (f.askers > 2 ? 0.8 : 0);
-      reasons.push({ sign: "-", text: f.taker });
+      reasons.push({ sign: "-", text: f.taker, about: "free" });
     }
     if (REPORTING.test(issue.title)) {
       score -= 2;
-      reasons.push({ sign: "-", text: "It's about how a security report is handled, which only the maintainers can change." });
+      reasons.push({ sign: "-", text: "It's about how a security report is handled, which only the maintainers can change.", about: "work" });
     }
     if (issue.openFix) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.` });
+      blockers.push({ sign: "-", text: issue.openFix.count > 1 ? `${issue.openFix.count} pull requests are already open for it, the newest #${issue.openFix.number}. Testing one of those helps more than another fix.` : `Pull request #${issue.openFix.number} is already open for it. Reviewing or testing that one helps more than a second fix.`, about: "free" });
     } else if (f.shipped) {
       pickable = false;
-      blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.` });
+      blockers.push({ sign: "-", text: `A maintainer says it's already fixed: “${f.shipped}” Testing that on your machine and saying what you see is the help it needs.`, about: "free" });
+    } else if (f.going) {
+      pickable = false;
+      blockers.push({ sign: "-", text: `A maintainer says this is going away or isn't wanted: “${f.going}” Ask in the thread if there is still something to do.`, about: "free" });
     } else if (f.likelyHasFix) {
       pickable = false;
-      blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it." });
+      blockers.push({ sign: "-", text: "The thread points at a pull request that may already fix it.", about: "free" });
+    }
+    if (f.checked && !f.shipped && !issue.openFix) {
+      score -= 2;
+      blockers.push({ sign: "-", text: `Somebody in the thread checked and says it's gone: “${f.checked}” Run it yourself first. If they're right, saying so in the thread is the help it needs.`, about: "free" });
     }
     if (f.reporterHas && !issue.openFix && !f.shipped) {
       const quiet = f.idleDays > CLAIM_DAYS;
       if (quiet) score -= 0.8; else pickable = false;
-      blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.` });
+      blockers.push({ sign: "-", text: quiet ? `The person who reported it said “${f.reporterHas}”, and it's been quiet for ${f.idleDays} days. Ask in the thread if it's free.` : `The person who reported it is already on it: “${f.reporterHas}” Offer to test their fix instead.`, about: "free" });
     }
     if (issue.tried?.length && !issue.openFix) {
       const people = new Set(issue.tried.map((a) => a.by)).size, last = issue.tried.slice(0, 3).map((a) => `#${a.number}`);
       score -= people > 1 ? 1 : 0.5;
       // Said among what holds it up: where maintainers label slop, much of it is one more try at an issue like this.
-      blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.` });
+      blockers.push({ sign: "-", text: `${people > 1 ? `${people} people have` : "Someone has"} tried this and it wasn't merged. Before you start, read why ${last.length > 1 ? `${last.slice(0, -1).join(", ")} and ${last.at(-1)} were` : `${last[0]} was`} closed.`, about: "free" });
+    }
+    if (issue.landed?.length && !issue.openFix) {
+      const [l] = issue.landed;
+      reasons.push({ sign: "+", text: `#${l!.number} by ${l!.by} did part of this and was merged${issue.landed.length > 1 ? `, and so were ${issue.landed.length - 1} more` : ""}. See what is left, and send one small piece like that one.`, about: "free" });
     }
     if (issue.mentionedBy && !issue.openFix) {
       score -= 0.6;
-      reasons.push({ sign: "-", text: `Pull request #${issue.mentionedBy.number} names this issue without saying it fixes it. Read that one first.` });
+      reasons.push({ sign: "-", text: `Pull request #${issue.mentionedBy.number} names this issue without saying it fixes it. Read that one first.`, about: "free" });
     }
     if (issue.askFirst) {
       score -= 1;
-      reasons.push({ sign: "-", text: issue.askFirst });
+      reasons.push({ sign: "-", text: issue.askFirst, about: "free" });
     }
     const many = notOneTask(issue);
     if (many) {
       pickable = false;
-      blockers.push({ sign: "-", text: many });
+      blockers.push({ sign: "-", text: many, about: "free" });
     }
     if (issue.waits) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.waits });
+      blockers.push({ sign: "-", text: issue.waits, about: "free" });
     }
     if (issue.barred) {
       pickable = false;
-      blockers.push({ sign: "-", text: issue.barred });
+      blockers.push({ sign: "-", text: issue.barred, about: "free" });
     }
     if (f.kind === "question") {
       pickable = false;
-      blockers.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet." });
+      blockers.push({ sign: "-", text: "It's a question. Answering it in the thread helps; there's no fix to write yet.", about: "free" });
     }
     if (f.blocked) {
       pickable = false;
-      blockers.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.` });
+      blockers.push({ sign: "-", text: `Labelled ${issue.labels.find((l) => BLOCKED_LABEL.test(l))}.`, about: "free" });
     }
     return { issue, features: f, score: Math.round(score * 100) / 100, reasons: [...blockers, ...reasons], pickable };
   });
@@ -771,7 +869,7 @@ export function leadsFromCode(issue: Pick<ScoutIssue, "title" | "body">, leads: 
 
 /** Files a fix is written in. Layouts, icons, fixtures and lock files share words with a title but are never where the bug is. */
 export function isCodePath(path: string): boolean {
-  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path);
+  return /\.(?:py|pyx|pxd|pxi|pyi|[cm]?[jt]sx?|vue|svelte|astro|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|m|mm|c|cc|cpp|cxx|h|hh|hpp|ex|exs|erl|clj|dart|lua|r|jl|sh|sql|css|scss|less|kv|html|jinja2?)$/i.test(path) && !/(^|\/)(?:examples?|samples?|demos?|playgrounds?|fixtures?|vendor|third_party|dist|build)\//i.test(path) && !/\.min\.|(?:^|\/)(?:jquery|bootstrap)[\w.-]*\.(?:js|css)$|\/(?:test|main)\/resources\/(?!.*\.(?:java|kt|sql|html)$)/i.test(path);
 }
 
 export function isDocPath(path: string): boolean {

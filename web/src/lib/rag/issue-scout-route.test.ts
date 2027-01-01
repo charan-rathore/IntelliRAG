@@ -205,7 +205,7 @@ test("an issue the project's own rule would get closed is not a pick, and the co
     "/repos/rule/repo/issues": () => json([issue(1, ["bug", "triage:needs-repro", "good first issue"]), issue(2, ["bug"])]),
     "/repos/rule/repo/languages": () => json({ Go: 1 }),
     "/repos/rule/repo/git/trees": () => json({ tree: [{ path: "CONTRIBUTING.md", type: "blob" }] }),
-    "/repos/rule/repo/contents/CONTRIBUTING.md": () => json({ content: btoa("A PR that links an issue with a `triage` or `triage:*` label is closed automatically.") }),
+    "https://raw.githubusercontent.com/rule/repo/main/CONTRIBUTING.md": () => new Response("A PR that links an issue with a `triage` or `triage:*` label is closed automatically."),
   });
 
   const body = (await (await handleIssuesRequest(new Request("https://intellirag.example/api/issues?repo=rule/repo&first=1"), {})).json()) as { picks: Array<{ number: number; pickable: boolean; reasons: Array<{ text: string }> }> };
@@ -215,7 +215,8 @@ test("an issue the project's own rule would get closed is not a pick, and the co
   assert.ok(!barred || (!barred.pickable && barred.reasons.some((r) => /closes pull requests for those/.test(r.text))));
 
   const code = calls.findIndex((c) => c.path.includes("codeload.github.com"));
-  assert.ok(code >= 0 && code < calls.findIndex((c) => c.path.includes("/contents/")), "the archive is asked for before the slower reads");
+  assert.ok(code >= 0 && code < calls.findIndex((c) => c.path.includes("raw.githubusercontent.com")), "the archive is asked for before the slower reads");
+  assert.ok(!calls.some((c) => c.path.includes("/contents/")), "and a file never costs one of the hour's requests");
 });
 
 test("every open issue comes back sorted, with the critical ones first and why", async () => {
@@ -233,11 +234,23 @@ test("every open issue comes back sorted, with the critical ones first and why",
   assert.equal(body.all[2].critical, null);
 });
 
-test("opening a second issue reads only that issue, not the project again", async () => {
+test("opening a second issue reads nothing twice: not the project, and not its thread", async () => {
   const calls = stubGithub({ ...project("shelf", () => json([raw(1), raw(2, { comments: 1 })])), "/repos/o/shelf/issues/2/comments": () => json([{ body: "I'm working on this", created_at: new Date().toISOString(), user: { login: "sam" } }]) });
   await ask("repo=o/shelf&limit=1");
   const api = () => calls.filter((c) => c.path.startsWith("/repos/")).length, before = api(), body = await (await ask("repo=o/shelf/issues/2")).json();
   assert.equal(body.picks[0].pickable, false);
   assert.deepEqual(body.all, []);
-  assert.equal(api() - before, 1);
+  assert.equal(api() - before, 0);
+});
+
+test("a small project's threads come in one request, and only a whole thread counts as read", async () => {
+  const say = (n: number, body: string) => ({ body, created_at: "2026-12-20T00:00:00Z", author_association: "NONE", user: { login: "sam" }, issue_url: `https://api.github.com/repos/o/small/issues/${n}` });
+  const calls = stubGithub({ ...project("small", () => json([raw(1, { comments: 1 }), raw(2, { comments: 1 }), raw(3, { comments: 1 }), raw(4, { comments: 2 })])),
+    "/repos/o/small/issues/comments": () => json([say(1, "I'm working on this"), say(2, "Same here on Linux"), say(3, "Same here"), say(4, "Same here too")]),
+    "/repos/o/small/issues/4/comments": () => json([say(4, "I'll take this one"), say(4, "Same here too")]) });
+  const body = await (await ask("repo=o/small")).json(), of = (n: number) => body.picks.find((p: { number: number }) => p.number === n);
+  assert.deepEqual(calls.map((c) => c.path).filter((p) => /issues\/(?:\d+\/)?comments/.test(p)).map((p) => p.split("?")[0]), ["/repos/o/small/issues/comments", "/repos/o/small/issues/4/comments"]);
+  assert.equal(of(2).pickable, true);
+  for (const n of [1, 4]) assert.ok(!of(n)?.pickable, `#${n} is taken, whichever way its thread was read`);
+  assert.ok(Date.now() - Date.parse(body.readAt) < 5_000);
 });

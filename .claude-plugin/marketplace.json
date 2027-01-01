@@ -1,0 +1,7 @@
+{
+  "name": "intellirag",
+  "owner": { "name": "Charan Rathore", "url": "https://github.com/charan-rathore" },
+  "plugins": [
+    { "name": "intellirag", "source": "./", "description": "The IntelliRAG skill and its MCP server, in one install." }
+  ]
+}

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://intellirag-live-own-track.vercel.app/sitemap.xml
+Sitemap: https://tryintellirag.vercel.app/sitemap.xml

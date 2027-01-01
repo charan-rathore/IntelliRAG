@@ -10,7 +10,7 @@ import type { Quote } from "./readme-asks";
 export type File = { path: string; text: string };
 export type Entry = { path: string; size?: number };
 /** The files that say these things, and the sizes of all the others. */
-export type Project = { files: File[]; tree: Entry[]; /** owner/name */ repo?: string };
+export type Project = { files: File[]; tree: Entry[]; /** owner/name */ repo?: string; /** Only the top and the docs folders were listed, so nothing may be counted. */ partial?: true };
 export type Fact = {
   quotes: Quote[]; path: string | null; lines: number[];
   /** Where it's from, when "quoted from the docs" would be wrong. */
@@ -21,7 +21,7 @@ export type Fact = {
 
 const NOT_ITS_OWN = /(?:^|\/)(?:node_modules|bower_components|vendor(?:ed)?|(?:3rd|third)[-_]?part(?:y|ies)|external[\w-]*|extern|deps|submodules|subprojects|dist|build|out|target|testdata|fixtures?|__\w+__|tests?|prototypes?|scripts|tools|test[-_]?suite|specs?|examples?|samples?|demos?|benchmarks?|docs?|website|site|public|static|templates?)\//i;
 const MANIFEST = /^(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|requirements\.txt|cargo\.toml|go\.mod|cmakelists\.txt|meson\.build|configure\.(?:ac|in)|pom\.xml|build\.gradle(?:\.kts)?|gradle\.properties|composer\.json|gemfile|mix\.exs|package\.swift|vcpkg\.json|conanfile\.(?:txt|py)|directory\.build\.props|global\.json|tox\.ini|makefile|justfile|rakefile|\.nvmrc|\.python-version|rust-toolchain(?:\.toml)?|[\w.-]+\.(?:gemspec|podspec|nimble|cabal|rockspec|csproj|fsproj)|[\w-]*version[\w-]*(?:\.(?:txt|cmake|properties|props|in|json|h))?)$/i;
-const LICENCE_FILE = /^(?:[\w-]*licen[sc]es?|copying|unlicense)(?:[.-][\w-]+)*$/i;
+export const LICENCE_FILE = /^(?:[\w-]*licen[sc]es?|copying|unlicense)(?:[.-][\w.-]*[\w-])?$/i;
 const CHANGELOG = /^(?:changelog|changes|history|news|release[-_]?notes|releases?)(?:\.(?:md|rst|txt|markdown))?$/i;
 const VERSION_CODE = /(?:^|\/)(?:_?version|__version__|__about__|__init__)\.(?:py|rb)$|(?:^|\/)version\.(?:go|h|hpp|ts|js|cmake|props)$/i;
 const base = (p: string) => p.slice(p.lastIndexOf("/") + 1), deep = (p: string) => p.split("/").length - 1;
@@ -210,7 +210,7 @@ function runtimeOf(p: Project, question: string): Fact | null {
 }
 
 const TESTS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv run|poetry run|pipenv run|hatch run|bundle exec|python3? -m|npx|vendor\/bin\/|php|\.\/)\s*)*(?:pytest(?=\s*$|\s+[-."']|\s+\S*[/.:])|tox\b|nox\b|unittest|npm (?:run )?test|npm t\b|pnpm (?:run )?test|yarn (?:run )?test|bun (?:run )?test|cargo (?:nextest run|test)|go test|gradlew? (?::?\w+[: ])*(?:test|check)|mvnw? .*\b(?:test|verify)|dotnet test|rake (?:test|spec)|rspec|composer (?:run )?test|phpunit|ctest|meson test|mix test|swift test|xcodebuild .*\btest|busted|bats|make (?:\w+-)?(?:test|check)|just test)(?![\w-]*:)(?:[ \t][^\n]*)?)/;
-const BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make(?=(?: +-(?!C (?:docs?|website|site)\b)\S+(?: [\w./$()-]+)??)*(?: +[A-Z_]+=\S+)*(?: *$| *[|&;>\\]| +(?:all|build(?!\S*(?:image|docs?))|compile|binar|dist\b|bin\b|world\b)))\b)[^\n]*)/;
+export const BUILDS = /(?:^|[\s;&|(])((?:[A-Z_]+=\S+\s+)*(?:(?:uv|poetry|python3? -m|\.\/)\s*)?(?:cmake\b(?! --version)|cargo build|go build|npm run build|pnpm (?:run )?build|yarn (?:run )?build|gradlew? (?:\w+ )*(?:build|assemble\w*|buildPlugin)|mvnw? .*\b(?:package|install)|dotnet build|meson (?:setup|compile)|ninja\b|bazel build|configure\b|swift build|msbuild|python setup\.py|gem build|make(?=(?: +-(?!C (?:docs?|website|site)\b)\S+(?: [\w./$()][\w./$()-]*)??)*(?: +[A-Z_]+=\S+)*(?: *$| *[|&;>\\]| +(?:all|build(?!\S*(?:image|docs?))|compile|binar|dist\b|bin\b|world\b)))\b)[^\n]*)/;
 const COMPILED = /^(?:Go|Rust|C|C\+\+|Java|Kotlin|C#|Swift|Zig|Haskell|OCaml)$/;
 /** A command the project itself runs: a named script, a Makefile target, or a step of its CI. */
 function commandOf(p: Project, what: "test" | "build"): Fact | null {
@@ -281,6 +281,7 @@ export function factOf(p: Project, kind: Asks, question: string, readme?: File):
   }
   if (kind === "licence") return licenceOf(p);
   if (kind === "language") {
+    if (p.partial) return null;
     const { shares, files } = languages(p.tree), pc = (n: number) => `${Math.round(n * 100)}%`, rest = shares.slice(1, 3).filter((s) => s.share >= 0.05);
     // A repo that only gathers others with submodules says nothing about them.
     if (!shares.length || (files < 6 && p.tree.some((f) => f.path === ".gitmodules"))) return null;

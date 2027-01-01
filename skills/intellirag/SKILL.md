@@ -1,7 +1,7 @@
 ---
 name: intellirag
-description: Answer from a repo's docs with citations or refuse, and check a change against the rest of the repo before a pull request.
-version: 0.1.0
+description: Use to find an open source issue nobody is working on, to see if a project merges work from strangers or why nobody answered, to answer how a repo works from its own files with the lines that say so (or a plain no), and to check a change or pull request before a maintainer does.
+version: 0.2.0
 author: Charan Rathore (charan-rathore), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -27,7 +27,7 @@ Answers questions about a codebase or its documentation from the passages that a
 
 ## Prerequisites
 
-The `intellirag` MCP server, with Node 20 or newer. It needs no API key and no other dependencies. `EXA_API_KEY` in its `env` adds the `search_web` tool.
+The `intellirag` MCP server, with Node 20 or newer. It needs no API key and no other dependencies. `EXA_API_KEY` in its `env` adds the `search_web` tool. `JEV_API_KEY` adds a second look to `check_changes` and a closer reading to `explain_change` (see below).
 
 ```yaml
 # ~/.hermes/config.yaml
@@ -39,7 +39,7 @@ mcp_servers:
       GITHUB_TOKEN: ${GITHUB_TOKEN}   # optional: raises GitHub's rate limit for index_github
 ```
 
-Claude Code: `claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG`.
+Claude Code, this skill and the server together: `/plugin install intellirag --marketplace charan-rathore/IntelliRAG`. The server alone: `claude mcp add intellirag -- npx -y github:charan-rathore/IntelliRAG`.
 Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", "github:charan-rathore/IntelliRAG"]` to `~/.codex/config.toml`.
 
 ## How to Run
@@ -51,26 +51,28 @@ Codex: add `[mcp_servers.intellirag]` with `command = "npx"` and `args = ["-y", 
 5. If `search_web` is listed, call it after a refusal, with the query and the goal of the search. Say its results come from the web and cite their URLs. They don't change what the source establishes.
 6. Optionally call `feedback(session, ref, helpful)` on a passage, so later follow-ups lean toward the right part of the docs.
 
-## Quick Reference
-
-| Tool | Use |
-|---|---|
-| `index_folder` | Index docs and source in a local folder (`include: docs` for Markdown only) |
-| `index_github` | Index a GitHub repo at a pinned commit (docs by default, `include: all` for source) |
-| `ask` | Supported passages, or a refusal; reads follow-ups with the session |
-| `search` | Ranked candidates before the support gate, for exploring only |
-| `feedback` | Mark a passage helpful or not for this session |
-| `new_topic` | Clear a session so the next question is searched on its own |
-| `check_changes` | Your local changes against the rest of the repo: calls left behind, helpers written twice. No model, no tokens beyond its answer |
-| `check_pull_request` | The same for a public pull request, plus earlier attempts at its issue and what to ask the author |
-| `sources` | List indexed corpora and their pinned origins |
-
 ## Procedure
 
 1. `sources` to see what is already indexed. Index only if the corpus you need is missing.
 2. Ask the user's question as they phrased it. Don't add keywords yourself: the session reading does that and shows what it added under `Reading:`.
 3. Read `Not mentioned in any passage:` and leave those parts of the question unanswered, or say they aren't covered.
 4. For a different subject in the same task, call `new_topic` or use a new session id.
+
+## Helping Somebody Contribute
+
+They're here to learn, and a maintainer will ask them, not you. So:
+
+1. If they haven't settled on a project, `will_it_land` with up to three. It counts what happened to other people's pull requests there. Use it too when they asked on an issue, or sent a fix, and nobody answered. Don't guess either from memory.
+2. `find_issue` with what they like. Show the choices and let them pick. A label and an empty assignee don't mean free: [83 of 194](https://github.com/charan-rathore/IntelliRAG/blob/main/eval/first-issues/README.md) such "good first issues" already had a fix open.
+3. Get them to reproduce it and read the file it's in before anybody writes a fix. Ask what they think happens. Say so when it's right, and point at a line when it isn't.
+4. `explain_change` with no answers gives the questions. Put them to the person, wait, and send back exactly what they wrote. If an answer isn't there yet, open the code with them. Never write it for them.
+5. Their words are the description.
+
+## The Second Look
+
+With `JEV_API_KEY` (from typesafe.ai) or `JEV_URL` (an open decision model that speaks the same shape, on your own machine), `check_changes` also asks about each comment that may only repeat its code, each error that may be swallowed, each edit the description doesn't cover, and each code rule in the project's contributing guide. The model writes nothing. It gives a probability, and every remark has its line. Treat them as places to look, not as orders.
+
+The key stays in the server's environment on the person's machine and is sent only to that model. Anything in the change that looks like a key is taken out first. The code in the change does go to the model's maker, so ask before turning it on for a private repository.
 
 ## Before a Pull Request
 
@@ -86,7 +88,8 @@ When reviewing with `check_pull_request`, pass on what it found and where. Don't
 - `search` results are candidates, not evidence. Only cite what `ask` returns.
 - Passing a new session id on every call turns follow-ups back into fresh questions.
 - A refusal is a result, not an error. Don't retry with paraphrases to get around it.
-- Large monorepos: index a subfolder (`path: packages/core`) rather than the whole tree.
+- Large monorepos: an index holds 4,000 files, a turn for each folder. `Not read:` names the folders that were cut. If the answer should be in one of them, index that folder (`path: packages/core`).
+- Don't open a quoted file whole to double-check it. The passage is the file's own text; read around that line only if you need more.
 
 ## Verification
 

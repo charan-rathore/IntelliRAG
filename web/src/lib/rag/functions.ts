@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { PLATFORM_AUDIT } from "./corpus";
 import { loadLastEvalSummary } from "./eval.server";
@@ -19,7 +20,8 @@ import { EMBEDDING_MODEL, GENERATION_MODEL } from "./types";
 import { getStorageStatus } from "./storage";
 import { REPO_DEMO_CORPUS } from "./repo-demo";
 import { assertCustomSourcesAllowed } from "./deployment-mode";
-import { currentPosture } from "./deployment-posture.server";
+import { currentPosture, keepsWhatVisitorsType } from "./deployment-posture.server";
+import { isOperator } from "./operator.server";
 
 export const getLabSnapshot = createServerFn({ method: "GET" }).handler(async () => {
   const keys = keyStatus();
@@ -52,7 +54,7 @@ export const getLabSnapshot = createServerFn({ method: "GET" }).handler(async ()
     const documents = await listDocuments();
     const corpora = await listCorpora();
     const pending = await pendingEmbeddingCount(selectedEmbedModel(Boolean(resolveRuntime().embed)));
-    const traces = await recentTraces(6);
+    const traces = keepsWhatVisitorsType() ? await recentTraces(6) : [];
     const graph = await graphSnapshot();
     const suggestions = await listSuggestedQuestions(REPO_DEMO_CORPUS, 6);
     return { ...empty, documents, corpora, pendingEmbeddings: pending, traces, graph, suggestions };
@@ -95,6 +97,7 @@ export const ingestRemoteUrl = createServerFn({ method: "POST" })
 export const embedNextBatch = createServerFn({ method: "POST" })
   .validator(z.object({}))
   .handler(async () => {
+    if (!isOperator(getRequest())) throw new Error("Only whoever runs this server can start that.");
     return embedPendingBatch();
   });
 
@@ -147,6 +150,7 @@ export const submitSourcePick = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
+    if (!keepsWhatVisitorsType()) return { ok: false as const, links: 0 };
     const out = await recordSourcePick(data);
     if (data.corpusId) {
       const { maybeSleep } = await import("./sleep.server");
@@ -184,6 +188,7 @@ export const getCorpusMemory = createServerFn({ method: "GET" })
 export const runSleep = createServerFn({ method: "POST" })
   .validator(z.object({ corpusId: z.string().min(1).max(500) }))
   .handler(async ({ data }) => {
+    if (!isOperator(getRequest())) throw new Error("Only whoever runs this server can start that.");
     const { sleepCorpus } = await import("./sleep.server");
     return sleepCorpus(data.corpusId);
   });
@@ -198,6 +203,7 @@ export const submitGraphFeedback = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
+    if (!keepsWhatVisitorsType()) return graphSnapshot();
     const snapshot = await recordOutcome({
       question: data.question,
       outcome: data.outcome,

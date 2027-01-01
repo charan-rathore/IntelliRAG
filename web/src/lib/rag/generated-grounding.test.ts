@@ -21,7 +21,7 @@ it('a generated answer is grounded only when it cites a passage that was retriev
     fs.rmSync(graphDir, { recursive: true, force: true });
   });
   // Serverless memory store: no dense retrieval, so the only provider call is generation.
-  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: '1', OPENROUTER_API_KEY: 'test-key', INTELLIRAG_GRAPH_PATH: path.join(graphDir, 'graph.json') };
+  process.env = { PATH: env.PATH, HOME: env.HOME, VERCEL: '1', INTELLIRAG_KEEP: "1", OPENROUTER_API_KEY: 'test-key', INTELLIRAG_GRAPH_PATH: path.join(graphDir, 'graph.json') };
   g.__intelliragMemory = { documents: [], chunks: [], traces: [] };
   g.__intelliragSuggestions = { rows: [] };
   delete g.__intelliragGraph;

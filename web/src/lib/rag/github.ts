@@ -202,20 +202,81 @@ export async function githubApi<T>(path: string, token?: string, waitMs = 8_000)
   }
 }
 
+/** When GitHub said to come back. Asking before then gets everybody on this address turned away for longer. */
+const shut = { core: 0, search: 0 };
+export const reopen = () => { shut.core = 0; shut.search = 0; };
+/** GitHub turns everybody away for a minute when one address asks too much at once, so the rest wait their turn. */
+const AT_ONCE = 24; let going = 0; const line: Array<() => void> = [];
 async function askGithub<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
+  if (going >= AT_ONCE) await new Promise<void>((go) => line.push(go)); else going++;
+  // Whoever is done hands its place on, so the count only drops when nobody waits.
+  try { return await askNow<T>(path, token, waitMs); } finally { const next = line.shift(); if (next) next(); else going--; }
+}
+/** A file's text from a public repo: "" when it isn't there, null when it couldn't be read. This address isn't counted, and takes no token, so nothing private can come through it. */
+export async function fileText(owner: string, repo: string, ref: string, path: string, waitMs = 6_000): Promise<string | null> {
+  try { const r = await fetch(githubRawUrl(owner, repo, ref, path), { signal: AbortSignal.timeout(waitMs) }); return r.ok ? await r.text() : r.status === 404 ? "" : null; } catch { return null; }
+}
+
+type Threaded = { body?: string; author_association?: string; created_at?: string; user?: { login: string } | null };
+/** The comments of up to 25 issues in one request. It needs a token, which GitHub asks for here even for public projects. */
+export async function githubThreads(owner: string, repo: string, numbers: number[], token: string, waitMs = 8_000): Promise<Array<[number, Threaded[]]>> {
+  const ask = numbers.filter(Number.isSafeInteger).slice(0, 25);
+  if (!ask.length) return [];
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST", signal: AbortSignal.timeout(waitMs), headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "IntelliRAG" },
+    body: JSON.stringify({ query: `query($o:String!,$r:String!){repository(owner:$o,name:$r){${ask.map((n) => `i${n}:issue(number:${n}){comments(last:100){nodes{body createdAt authorAssociation author{login}}}}`).join(" ")}}}`, variables: { o: owner, r: repo } }),
+  });
+  if (!res.ok) throw new GithubApiError(res.status, "/graphql");
+  const said = (await res.json()) as { data?: { repository?: Record<string, { comments: { nodes: Array<{ body: string; createdAt: string; authorAssociation: string; author: { login: string } | null }> } } | null> | null } };
+  return ask.flatMap((n) => { const t = said.data?.repository?.[`i${n}`]; return t ? [[n, t.comments.nodes.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation, user: c.author }))] as [number, Threaded[]]] : []; });
+}
+
+/**
+ * What GitHub said last time, with its mark. Asked again with the mark it answers "nothing changed", which is quick and,
+ * with a token, isn't counted. Kept on the server only, and by token, so nobody gets what another token could see.
+ */
+const seen = new Map<string, { mark: string; body: unknown; size: number }>(); let held = 0;
+const HOLD = 48_000_000;
+function remember(key: string, mark: string, body: unknown, size: number) {
+  held -= seen.get(key)?.size ?? 0; seen.delete(key);
+  if (size > HOLD / 8) return;
+  seen.set(key, { mark, body, size }); held += size;
+  for (const [old, was] of seen) { if (held <= HOLD) break; seen.delete(old); held -= was.size; }
+}
+export const forgetSeen = () => { seen.clear(); held = 0; };
+
+async function askNow<T>(path: string, token: string | undefined, waitMs: number): Promise<T> {
+  const which = path.startsWith("/search/") ? "search" : "core";
+  if (Date.now() < shut[which]) throw new GithubApiError(403, path);
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "User-Agent": "IntelliRAG",
   };
   if (token) headers.Authorization = `Bearer ${token}`;
+  const key = token && typeof window === "undefined" ? `${token} ${path}` : null, was = key ? seen.get(key) : undefined;
+  if (was) headers["If-None-Match"] = was.mark;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
-    return askGithub<T>(path, undefined, waitMs);
+    return askNow<T>(path, undefined, waitMs);
   }
+  // Copied, since callers change what they get.
+  if (res.status === 304 && was) { seen.delete(key!); seen.set(key!, was); return structuredClone(was.body) as T; }
   if (!res.ok) {
+    if (res.status === 403 || res.status === 429) {
+      const after = Number(res.headers.get("retry-after")), reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) * 1000 : 0;
+      // Never longer than a few minutes on its word: an hourly limit can also come back when a new token does.
+      const until = Math.max(after > 0 ? Date.now() + after * 1000 : 0, reset);
+      if (until > Date.now()) shut[which] = Math.min(until, Date.now() + 5 * 60_000);
+      // Which limit it was, for whoever runs the server. Never what was asked, or for whom.
+      if (typeof window === "undefined" && process.env.VERCEL) console.warn(`github limit: ${JSON.stringify({ which, status: res.status, limit: res.headers.get("x-ratelimit-limit"), left: res.headers.get("x-ratelimit-remaining"), after: res.headers.get("retry-after"), token: Boolean(token) })}`);
+    }
     throw new GithubApiError(res.status, path);
   }
-  return (await res.json()) as T;
+  const mark = key ? res.headers.get("etag") : null;
+  if (!mark) return (await res.json()) as T;
+  const text = await res.text(), body = JSON.parse(text) as T;
+  remember(key!, mark, structuredClone(body), text.length * 2);
+  return body;
 }
 
 export async function resolveDefaultBranch(owner: string, repo: string, token?: string): Promise<string> {
