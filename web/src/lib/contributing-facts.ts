@@ -28,7 +28,7 @@ export function ruleAsked(question: string): Rule | null {
 }
 
 export const PR_TEMPLATE = /(?:^|\/)pull_request_template(?:\.(?:md|txt))?$|(?:^|\/)pull_request_template\/[^/]+\.md$/i;
-const GUIDE = /(?:^|\/)(?:contributing|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i, DEV = /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|building|testing)\.(?:md|rst|txt|adoc)$/i;
+const GUIDE = /(?:^|\/)(?:contributing(?:[_-]guid(?:e|elines))?|contribute|contributor[\w-]*|hacking)(?:\.(?:md|rst|txt|adoc))?$|(?:^|\/)(?:contributing|contributors?)\/[^/]+\.(?:md|rst|txt|adoc)$/i, DEV = /(?:^|\/)(?:develop(?:ment|ing|er)?|dev(?:-guide)?|building|testing)\.(?:md|rst|txt|adoc)$/i;
 /** A page of its own for the AI rules, and the rules a project gives to coding agents. */
 const AI_PAGE = /(?:^|\/)(?:ai|llm|genai)[_-]?(?:usage|use|tool|contribution)?s?[_-]?(?:policy|guidelines|rules)\.(?:md|rst|txt)$/i, AGENTS = /^(?:\.github\/)?AGENTS\.md$/i;
 /** AGENTS.md is written to a machine. This is the part of it a person has to know. */
@@ -125,20 +125,23 @@ const ONE_BY_TOOL: Array<[RegExp, string, string]> = [
 export type Gate = { kind: "shut" | "step"; text: string; path: string; lines: number[] };
 const SHUT = /\b(?:not|no longer|don't|do not|aren't|isn't|cannot|can't)\b[^.;]{0,30}\b(?:accept\w*|tak(?:e|ing)|open to|merg(?:e|ing))\b[^.;]{0,24}\b(?:contributions|pull requests|prs)\b(?!\s*(?:for|that|which|without|to|if|unless|with|from|containing|until|adding|on|in|of|or|related|against|based|generated|made|written)\b)|\bpull requests are (?:turned off|disabled|closed to)\b/i;
 const CLOSES = /\b(?:(?:will|may|are|is|be|get|gets) (?:be )?(?:automatically |immediately )?(?:closed|rejected)\b|automatically closed|closed (?:automatically|without review|immediately))/i;
-const STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b/i;
+const STEP = /\b(?:link\w*|reference\w*|associated)\b[^.]{0,60}\bissues?\b|\b(?:assigned|vouch\w*|approved issue|accepted issue|triaged|label(?:l?ed)?)\b|\bwithout (?:an? |prior |any )?(?:\w+ )?(?:issue|approval|discussion)\b|\bno (?:previous|prior) discussion\b|\bissue you can't work on\b|\bfrom (?:anyone|anybody|everyone|everybody) else\b/i;
+/** Jaeger: "The linked issue must be open and carry the `help wanted` label." Nothing is closed on the spot, it's flagged and runs out of time, so the closing isn't in the sentence. */
+const CARRIES = /\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:be open and )?(?:carry|have|bear) (?:an? |the )?[`"“]([^`"”]{2,40})[`"”] label\b/i;
 export function gateOf(docs: File[]): Gate | null {
   const files = docs.filter((f) => GUIDE.test(f.path) || PR_TEMPLATE.test(f.path) || /^readme/i.test(f.path) || AGENTS.test(f.path));
   const says = files.flatMap((f) => sentences(f, GUIDE.test(f.path) ? f.path.split("/").length : 9, /^readme/i.test(f.path))).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
   const pick = (kind: Gate["kind"], hits: Said[]): Gate | null => { const s = [...hits].sort((a, b) => a.rank - b.rank || a.line - b.line)[0]; if (!s) return null;
     // "Your pull request will be closed" helps nobody without the sentence before it, which says what was missing.
-    const at = says.indexOf(s), why = kind === "step" ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : undefined;
+    const at = says.indexOf(s), why = kind === "step" && !CARRIES.test(tidy(s.text)) ? says.slice(Math.max(0, at - 3), at).filter((b) => b.path === s.path && s.line - b.line < 7 && /\b(?:must|unless|only)\b/i.test(b.text) && /\bissues?\b|\bpull requests?\b|\bPRs?\b/i.test(b.text)).at(-1) : undefined;
     return { kind, text: tidy(why ? `${why.text} ${s.text}` : s.text), path: s.path, lines: why && why.line !== s.line ? [why.line, s.line] : [s.line] }; };
   return pick("shut", says.filter((s) => !s.lead && SHUT.test(tidy(s.text)) && /\b(?:we|we're|project|repo|repository|pull requests are)\b/i.test(s.text) && !/\b(?:if|unless|until|when|issues?|branch|backports?)\b/i.test(tidy(s.text))))
-    ?? pick("step", says.filter((s) => { const t = tidy(s.text); return CLOSES.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t); }));
+    ?? pick("step", says.filter((s) => { const t = tidy(s.text); return CLOSES.test(t) && STEP.test(t) && /\b(?:pull requests?|prs?)\b/i.test(t) && !/^\||\b(?:stale|inactiv\w*|abandon\w*|no response|days?|weeks?|AI|LLMs?|is merged|gets merged)\b/i.test(t); }))
+    ?? pick("step", says.filter((s) => { const t = tidy(s.text); return CARRIES.test(t) && /\b(?:linked issue|pull requests?|prs?|accept a contribution)\b/i.test(t); }));
 }
 
 /** The labels that decide it, when the rule names one: those that get a pull request closed, and those an issue must have. */
-export type LabelRule = { closes: string[]; needs: string[] };
+export type LabelRule = { closes: string[]; needs: string[]; /** It asks for the label without saying that it closes the ones without. */ asks?: boolean };
 const LABELS = String.raw`((?:[\w:*./-]+|and|or|,|\s)+?)`;
 const CLOSED_WITH = new RegExp(String.raw`\bissues? (?:that (?:has|have|is|are) |labell?ed |tagged )?(?:with |marked )?(?:an? |the |any )${LABELS}\s*labels?\b`, "i");
 const MUST_HAVE = new RegExp(String.raw`\bissues? (?:must|needs? to|has to|have to) (?:already )?(?:carry|have|bear|be given) (?:an? |the )?${LABELS}\s*label\b`, "i");
@@ -147,6 +150,8 @@ const LINKED_TO = /\b(?:linked to|link(?:s|ing)? to|reference[sd]?|referencing|w
 const labelNames = (m: RegExpExecArray | null) => (m?.[1] ?? "").split(/\s*(?:,|\bor\b|\band\b)\s*/i).map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1 && !/\s/.test(n));
 export function labelRule(gate: Gate | null): LabelRule {
   if (gate?.kind !== "step") return { closes: [], needs: [] };
+  const carries = CARRIES.exec(gate.text)?.[1]?.trim().toLowerCase();
+  if (carries) return { closes: [], needs: [carries], ...(CLOSES.test(gate.text) ? {} : { asks: true }) };
   const text = gate.text.replace(/["'“”`]/g, ""), sentences = text.split(/(?<=\.)\s+/);
   const unlinked = sentences.find((s) => CLOSES.test(s) && /\b(?:not|(?:are|is|do|does|have|has)n'?t|without|unless)\b/i.test(s) && LINKED_TO.test(s)), needs = [...labelNames(MUST_HAVE.exec(text)), ...labelNames(unlinked ? LINKED_TO.exec(unlinked) : null)];
   const closing = sentences.find((s) => CLOSES.test(s) && !/\b(?:without|missing|lacks?|don't|doesn't|not)\b/i.test(s));
@@ -159,7 +164,7 @@ export function barredBy(rule: LabelRule, labels: string[], all: string[]): stri
   const bad = labels.find((l) => rule.closes.some((n) => hasLabel([l], n)));
   if (bad) return `Labelled ${bad}, and this project closes pull requests for those. It can be fixed once a maintainer has sorted it.`;
   const need = rule.needs.filter((n) => hasLabel(all, n));
-  return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project closes pull requests for issues without it.` : undefined;
+  return need.length && !need.some((n) => hasLabel(labels, n)) ? `It doesn't have the ${need.join(" or ")} label yet, and this project ${rule.asks ? "only takes" : "closes"} pull requests for issues ${rule.asks ? "that have it. Ask for it in the issue first" : "without it"}.` : undefined;
 }
 
 /**
