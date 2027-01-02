@@ -4329,7 +4329,15 @@ var isMachine = (code) => /^\s*\{[\s\S]*\}\s*$/.test(code) && (code.match(/"(?:\
 var typed = (code) => typedIn(code) || beforeError(code);
 var beforeError = (code) => {
   const head = code.split(/^Traceback \(most recent call last\)/m);
-  return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]) ? head[0].trim() : "";
+  return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]) ? beforePrinted(head[0]) : "";
+};
+var PYTHON = /^(?:[@#"')\]}]|(?:import|from|def|class|if|elif|else|for|while|with|try|except|finally|return|raise|assert|async|await|print|del|global|nonlocal|pass|break|continue|yield|match|case)\b|\(.*\)\.\w+\(|(?!(?:tensor|array)\()[A-Za-z_][\w.]*(?:\(|\[|\s*:[^=\n]+=)|[A-Za-z_][\w.[\]'"]*(?:\s*,\s*\*?[A-Za-z_][\w.]*)*\s*(?:[-+*/%|&^@]|\/\/|\*\*|<<|>>)?=(?!=))/;
+var VALUE = /^(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+|[\w.()[\]'"]+(?:\s*(?:\*\*|\/\/|[+*/%@]|[<>=!]=|[<>]|\s-\s)\s*[\w.()[\]'"]+)+)(?:\s+#.*)?$/;
+var beforePrinted = (script) => {
+  const lines = script.trimEnd().split("\n");
+  const isCode = (l) => PYTHON.test(l) || VALUE.test(l);
+  while (lines.length && !isCode(lines.at(-1).trim())) lines.pop();
+  return lines.join("\n").trim();
 };
 var typedIn = (code) => code.split("\n").filter((l) => /^(?:>>>|\.\.\.)(?: |$)/.test(l)).map((l) => l.slice(4)).join("\n").trim();
 function versionsInProse(text) {
@@ -4349,7 +4357,7 @@ function extractRepro(rawBody) {
     const under2 = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
     const printed = isProgramOutput(code) || !m[1].trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under2) || !m[1].trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before);
     const first = Boolean(stepsText?.includes(code));
-    const machine = isMachine(code) || !stepsText?.includes(code) && MACHINE.test(under2);
+    const machine = !first && (isMachine(code) || MACHINE.test(under2));
     const quoted = FROM_FILE.test(code.split("\n")[0]) || !first && EXPLAINS.test(under2);
     return { code, printed, quoted, first, machine };
   }).filter((b) => b.code && !b.machine);
@@ -5417,7 +5425,7 @@ function ruleOf(docs, project, rule) {
 // web/src/lib/elsewhere.ts
 var INSTALLED = { cv2: "opencv-python", pil: "pillow", yaml: "pyyaml", sklearn: "scikit-learn", skimage: "scikit-image", bs4: "beautifulsoup4", dateutil: "python-dateutil", attr: "attrs", openssl: "pyopenssl", crypto: "pycryptodome", jwt: "pyjwt", dotenv: "python-dotenv", serial: "pyserial", git: "gitpython", fitz: "pymupdf", usb: "pyusb", websocket: "websocket-client", pkg_resources: "setuptools", docx: "python-docx", discord: "discord.py", telegram: "python-telegram-bot", zmq: "pyzmq", mpl_toolkits: "matplotlib", _pytest: "pytest" };
 var PY = /File "([^"\n]+)", line (\d+)/g;
-var JS = /\bat (?:[^\n(]*\()?((?:file:\/\/)?[^\s()]+?\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?/g;
+var JS = /\bat (?:async (?!.*\())?(?:[^\n(]*\()?((?:file:\/\/)?[^\s()]+?\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?/g;
 var GO = /([^\s()]+\.go):(\d+)/g;
 var BUILT_IN = /\/lib\/(?:python\d[\d.]*|\w+\/lib\/python[\d.]+)\/(?!(?:site|dist)-packages)|\/python\d+\/lib\/(?!site-packages)|^<|^node:|(?:^|\/)internal\/|\/(?:go|libexec)\/src\/(?!.*pkg\/mod)/i;
 function frame(raw, line2, from) {

@@ -68,3 +68,19 @@ test("it follows a project that moved, and keeps only reports with the same erro
   const r = await lookElsewhere("me/x", 3, stop, [], ask, async () => ({ repository: { url: "git+https://github.com/github/fetch.git" } }));
   assert.deepEqual(r.same.map((s) => s.number), [1]); assert.deepEqual(r.linked.map((l) => [l.number, l.state]), [[7, "merged"]]); assert.ok(asked.length <= 6);
 });
+test("a frame that runs on its own after an await is still a frame", () => {
+  const s = stopsIn("TypeError: boom\n    at async /app/node_modules/dep/index.js:12:3\n    at /app/main.js:4:5", "me/mine", []);
+  assert.equal(s?.name, "dep"); assert.equal(s?.line, 12);
+  const two = stopsIn("TypeError: boom\n    at async /app/node_modules/dep/index.js:12:3\n    at async run (/app/node_modules/other/a.js:1:2)", "me/mine", []);
+  assert.equal(two?.name, "dep");
+});
+test("a lookup GitHub refused is a failure, not a thread without links, and a deleted issue is not a failure", async () => {
+  const links = [{ repo: "other/lib", number: 7 }], no = Object.assign(new Error("no"), { status: 403 }), gone = Object.assign(new Error("gone"), { status: 404 });
+  const none = async () => assert.fail("nothing to ask");
+  const answers = (issue: Error, comments?: Error) => async <T,>(p: string): Promise<T> => { if (p.includes("/comments")) { if (comments) throw comments; return [] as T; } throw issue; };
+  await assert.rejects(lookElsewhere("me/x", 3, null, links, answers(no), none), no);
+  await assert.rejects(lookElsewhere("me/x", 3, null, [], answers(no, no), none), no);
+  assert.deepEqual((await lookElsewhere("me/x", 3, null, links, answers(gone), none)).linked, []);
+  const one = async <T,>(p: string): Promise<T> => { if (p.includes("/comments")) return [{ body: "other/lib#8" }] as T; if (p.endsWith("/7")) throw no; return { number: 8, title: "t", html_url: "u8", state: "open" } as T; };
+  assert.deepEqual((await lookElsewhere("me/x", 3, null, links, one, none)).linked.map((l) => l.number), [8]);
+});

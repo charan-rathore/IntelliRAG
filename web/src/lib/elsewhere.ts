@@ -12,7 +12,7 @@ type Get = (url: string) => Promise<unknown>;
 /** Names you import that aren't the names you install. */
 const INSTALLED: Record<string, string> = { cv2: "opencv-python", pil: "pillow", yaml: "pyyaml", sklearn: "scikit-learn", skimage: "scikit-image", bs4: "beautifulsoup4", dateutil: "python-dateutil", attr: "attrs", openssl: "pyopenssl", crypto: "pycryptodome", jwt: "pyjwt", dotenv: "python-dotenv", serial: "pyserial", git: "gitpython", fitz: "pymupdf", usb: "pyusb", websocket: "websocket-client", pkg_resources: "setuptools", docx: "python-docx", discord: "discord.py", telegram: "python-telegram-bot", zmq: "pyzmq", mpl_toolkits: "matplotlib", _pytest: "pytest" };
 type Frame = { path: string; line: number; name: string | null; inside: string };
-const PY = /File "([^"\n]+)", line (\d+)/g, JS = /\bat (?:[^\n(]*\()?((?:file:\/\/)?[^\s()]+?\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?/g, GO = /([^\s()]+\.go):(\d+)/g;
+const PY = /File "([^"\n]+)", line (\d+)/g, JS = /\bat (?:async (?!.*\())?(?:[^\n(]*\()?((?:file:\/\/)?[^\s()]+?\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?/g, GO = /([^\s()]+\.go):(\d+)/g;
 /** The language's own code isn't a project you'd look in, so the frame before it counts. */
 const BUILT_IN = /\/lib\/(?:python\d[\d.]*|\w+\/lib\/python[\d.]+)\/(?!(?:site|dist)-packages)|\/python\d+\/lib\/(?!site-packages)|^<|^node:|(?:^|\/)internal\/|\/(?:go|libexec)\/src\/(?!.*pkg\/mod)/i;
 
@@ -111,7 +111,9 @@ export type Found = { /** The other project's address, when its listing gives on
 
 /** What the other project knows: reports there with the same error, and how the ones this thread links to ended. At most six requests. `links` are the report's own. */
 export async function lookElsewhere(repo: string, number: number, stop: Stop | null, links: Link[], ask: Ask, get: Get): Promise<Found> {
-  const thread = ask<Array<{ body?: string | null }>>(`/repos/${repo}/issues/${number}/comments?per_page=100`).catch(() => []), home = stop ? await homeOf(stop, get).catch(() => null) : null;
+  // An issue that was deleted or is private is an answer. A lookup GitHub refused isn't, and "no links" would be untrue.
+  const refused: unknown[] = [], or = <T,>(empty: T) => (e: unknown): T => { if ((e as { status?: number } | null)?.status !== 404) refused.push(e); return empty; };
+  const thread = ask<Array<{ body?: string | null }>>(`/repos/${repo}/issues/${number}/comments?per_page=100`).catch(or<Array<{ body?: string | null }>>([])), home = stop ? await homeOf(stop, get).catch(() => null) : null;
   const same_ = home?.toLowerCase() === repo.toLowerCase(), searched = home && !same_ && stop?.error ? asSearched(stop.error) : null;
   const all = [...links, ...pointsTo((await thread).map((c) => c.body ?? "").join("\n\n"), repo)].filter((l, i, every) => every.findIndex((e) => key(e) === key(l)) === i);
   const chosen = all.sort((a, b) => Number(b.repo.toLowerCase() === home?.toLowerCase()) - Number(a.repo.toLowerCase() === home?.toLowerCase())).slice(0, 3);
@@ -119,8 +121,9 @@ export async function lookElsewhere(repo: string, number: number, stop: Stop | n
   const [same, linked] = await Promise.all([
     // Search doesn't follow a project that moved, and a package's listing often has the old address.
     searched?.includes(" ") ? search(home!).catch(async (e: unknown) => { const now = (await ask<{ full_name: string }>(`/repos/${home}`)).full_name; if (now.toLowerCase() === home!.toLowerCase()) throw e; return search(now); }) : [],
-    Promise.all(chosen.map((l) => ask<Row>(`/repos/${l.repo}/issues/${l.number}`).then((r) => told(l.repo, r), () => null))),
+    Promise.all(chosen.map((l) => ask<Row>(`/repos/${l.repo}/issues/${l.number}`).then((r) => told(l.repo, r), or<Told | null>(null)))),
   ]);
   const known = linked.filter((l): l is Told => !!l), have = new Set(known.map(key));
+  if (!same.length && !known.length && refused.length) throw refused[0];
   return { home: same_ ? null : home, same: same.filter((s) => !have.has(key(s))), linked: known, searched };
 }
