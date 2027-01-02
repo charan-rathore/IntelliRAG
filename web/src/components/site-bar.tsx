@@ -4,13 +4,13 @@ import { Going } from "@/components/going";
 import { Wordmark } from "@/components/brand/wordmark";
 
 export type SitePage = "home" | "check" | "ask" | "practice" | "issues" | "first" | "review" | "git" | "safety" | "connect";
-type Page = { id: SitePage; href: string; label: string; short: string; step?: number };
+type Page = { id: SitePage; href: string; label: string; short: string };
 /** The three things people come to do, in the order they do them. */
 const PAGES: Page[] = [
   { id: "home", href: "/", label: "Home", short: "Home" },
-  { id: "issues", href: "/issues", label: "Find an issue", short: "Find", step: 1 },
-  { id: "ask", href: "/ask", label: "Ask the repo", short: "Ask", step: 2 },
-  { id: "review", href: "/review", label: "Check the fix", short: "Check", step: 3 },
+  { id: "issues", href: "/issues", label: "Find an issue", short: "Find" },
+  { id: "ask", href: "/ask", label: "Ask the repo", short: "Ask" },
+  { id: "review", href: "/review", label: "Check the fix", short: "Check" },
 ];
 /** For when you're learning, not doing. Kept together so they don't stand in the way of the three above. */
 const LEARN: Array<{ id: SitePage; href: string; label: string; what: string }> = [
@@ -37,7 +37,7 @@ export function SiteSwitch({ at }: { at: SitePage }) {
       if (!a?.offsetWidth) { delete win.dataset.ready; return; }
       const l = a.offsetLeft, r = el.clientWidth - l - a.offsetWidth;
       win.dataset.dir = l >= was ? "on" : "back";
-      win.style.setProperty("--l", `${l}px`); win.style.setProperty("--r", `${r}px`); requestAnimationFrame(() => { win.dataset.ready = ""; });
+      win.style.setProperty("--l", `${l}px`); win.style.setProperty("--r", `${r}px`); requestAnimationFrame(() => { if (a.offsetWidth) win.dataset.ready = ""; });
       was = l;
     };
     const home = () => to(el.querySelector<HTMLElement>("[aria-current]"));
@@ -52,7 +52,7 @@ export function SiteSwitch({ at }: { at: SitePage }) {
     return () => { document.removeEventListener("pointerdown", shut); document.removeEventListener("keydown", shut); ro.disconnect(); el.removeEventListener("pointerover", over); el.removeEventListener("focusin", over); el.removeEventListener("pointerleave", home); el.removeEventListener("focusout", home); };
   }, [at]);
   const learning = LEARN.some((p) => p.id === at);
-  const link = (p: Page) => <a key={p.id} href={p.href} aria-current={p.id === at ? "page" : undefined}>{p.step && <i aria-hidden="true">{p.step}</i>}<span className="sw-long">{p.label}</span><span className="sw-short">{p.short}</span></a>;
+  const link = (p: Page) => <a key={p.id} href={p.href} aria-current={p.id === at ? "page" : undefined}><span className="sw-long">{p.label}</span><span className="sw-short">{p.short}</span></a>;
   return (
     <nav ref={row} className="sw" aria-label="Main">
       <i ref={brackets} className="sw-brk" aria-hidden="true" />

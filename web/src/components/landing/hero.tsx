@@ -26,6 +26,12 @@ const GitHubMark = () => <i className="gh" aria-hidden="true" />;
 const HILLS = field(0.42);
 /** The whole manual. Each step lights as the box below does it, and pressing one takes you there. */
 const HOW = [{ id: "repo", says: "Name any public repo", to: "ask-repo" }, { id: "ask", says: "Ask it in plain words", to: "ask-q" }, { id: "line", says: "Get the line that answers", to: "ask-go" }];
+/** Why somebody is here, in their words, and what they get. One of these is true of nearly everyone who arrives. */
+const DOORS = [
+  { href: "#ask-q", you: "I have a question about a project", get: "Ask below. You get the line that answers it" },
+  { href: "/issues", you: "I want something to fix", get: "Issues nobody has taken, and where to start" },
+  { href: "/review", you: "I've made a fix", get: "See what a reviewer would ask, before you send it" },
+];
 const READ_MS = 900, HOLD_MS = 5600, TYPE_MS = 38;
 const shown = (r: HeroRun): Shown => ({ ...r, repo: full(r.repo), ms: null, issue: { n: r.issue, url: r.url } });
 const bare = (s: string) => s.replace(/\*\*|`|\\$/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -193,11 +199,10 @@ export function Hero() {
       <div className="hero-head">
         <h1 id="lp-title" className="lp-h1">Ask your repo.<br />Get the line that proves it.</h1>
         <div>
-          <p className="lp-lede">Answers from your code, docs and issues, each one pinned to the line it came from. Not in there? It tells you.</p>
-          <div className="lp-hero-cta">
-            <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
-            <a className="lp-btn lp-btn-ghost" href="/issues">Find an issue to fix</a>
-          </div>
+          <p className="lp-lede">For any public project on GitHub. What brings you here?</p>
+          <ul className="doors">
+            {DOORS.map((d) => <li key={d.href}><a href={d.href} onClick={d.href === "#ask-q" ? (e) => { e.preventDefault(); if (mode !== "repo") switchTo("repo"); card.current?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" }); input.current?.focus({ preventScroll: true }); } : undefined}><b>{d.you}</b><span>{d.get}</span></a></li>)}
+          </ul>
         </div>
       </div>
 

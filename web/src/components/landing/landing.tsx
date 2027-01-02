@@ -32,7 +32,7 @@ import {
 export function Landing() {
   return (
     <div className="lp">
-      <SiteBar at="home" action={<a className="bar-go" href="/ask">Ask your repo</a>} />
+      <SiteBar at="home" />
       <main>
         <Spine />
         <Hero />
@@ -201,7 +201,7 @@ function Footer() {
         </nav>
       </div>
       <div className="lp-footer-base">
-        <span>© 2026 IntelliRAG · MIT licence</span>
+        <span>© 2026–2027 IntelliRAG · MIT licence</span>
         <a className="lp-foot-gh" href={LINKS.repo} aria-label="IntelliRAG on GitHub"><i className="gh" aria-hidden="true" /></a>
       </div>
     </footer>
