@@ -4324,6 +4324,14 @@ function isProgramOutput(block) {
 }
 var FROM_FILE = /^\s*(?:\/\/|#|--|\/\*|<!--|;)?\s*(?:in |from |see )?[`"]?(?:[\w.@-]+\/)*[\w.@-]+\.\w{1,5}[`"]?(?::|#L| lines? | L)\d+(?:\s*[-–]\s*L?\d+)?\W*(?:\*\/|-->)?\s*$/i;
 var EXPLAINS = /^(?:\W|\d)*(?:(?:root |likely |probable |possible |the )*causes?|(?:proposed|suggested|possible|potential|expected)\s+(?:fix|solution|change|patch|behaviou?r|result|output)|fix|solution|workaround|analysis|why (?:it|this) happens|where (?:to|the))\b/i;
+var MACHINE = /^(?:\W|\d)*(?:(?:system|environment|env|platform|version|package|debug)\s?(?:info(?:rmation)?|details|report)?|versions?|your environment|(?:output of )?`?(?:pip (?:freeze|list)|npm (?:ls|list)|conda (?:list|info)|[\w.]*show_versions).*|dependenc(?:y|ies)|operating system|os)\W*$/i;
+var isMachine = (code) => /^\s*\{[\s\S]*\}\s*$/.test(code) && (code.match(/"(?:\w*_)?version"\s*:/g) ?? []).length >= 3;
+var typed = (code) => typedIn(code) || beforeError(code);
+var beforeError = (code) => {
+  const head = code.split(/^Traceback \(most recent call last\)/m);
+  return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]) ? head[0].trim() : "";
+};
+var typedIn = (code) => code.split("\n").filter((l) => /^(?:>>>|\.\.\.)(?: |$)/.test(l)).map((l) => l.slice(4)).join("\n").trim();
 function versionsInProse(text) {
   const found = /* @__PURE__ */ new Map();
   const add = (name, version) => {
@@ -4341,11 +4349,12 @@ function extractRepro(rawBody) {
     const under2 = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
     const printed = isProgramOutput(code) || !m[1].trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under2) || !m[1].trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before);
     const first = Boolean(stepsText?.includes(code));
+    const machine = isMachine(code) || !stepsText?.includes(code) && MACHINE.test(under2);
     const quoted = FROM_FILE.test(code.split("\n")[0]) || !first && EXPLAINS.test(under2);
-    return { code, printed, quoted, first };
-  }).filter((b) => b.code);
+    return { code, printed, quoted, first, machine };
+  }).filter((b) => b.code && !b.machine);
   const outputs = blocks.filter((b) => b.printed && !b.quoted).map((b) => b.code);
-  const codeBlocks = blocks.filter((b) => !b.printed && !b.quoted).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
+  const codeBlocks = blocks.map((b) => b.printed && typed(b.code) ? { ...b, code: typed(b.code), printed: false } : b).filter((b) => !b.printed && !b.quoted).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
   const steps = stepsText ? stepsText.replace(/```[\s\S]*?(?:```|$)/g, "").split("\n").map((l) => l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+)/)?.[1]?.trim()).filter((s) => Boolean(s)) : [];
   const words3 = stepsText?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
   const told = !steps.length && !stepsText?.includes("```") && words3.length >= 20 && !/^_?no response_?$/i.test(words3) ? words3 : null;

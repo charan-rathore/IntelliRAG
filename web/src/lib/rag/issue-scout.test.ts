@@ -471,3 +471,18 @@ describe("what to run, and what was only printed", () => {
     assert.match(step.detail, /value = compute\(1\)\n…the rest is in the issue\n```/);
   });
 });
+
+describe("what to run is never the reporter's own machine", () => {
+  const F = "```";
+  it("leaves out system information, by its heading or by what's in it", () => {
+    assert.deepEqual(extractRepro(`### Environment\n${F}\nSystem:\n  OS: macOS 14\n${F}`).codeBlocks, []);
+    assert.deepEqual(extractRepro(`It breaks.\n\n${F}json\n{"idna": {"version": "2"}, "urllib3": {"version": "1"}, "requests": {"version": "2"}}\n${F}`).codeBlocks, []);
+  });
+  it("keeps a block under Steps to reproduce, whatever it prints about", () => {
+    assert.deepEqual(extractRepro(`## Steps to reproduce\n\n${F}\nnpm ls react\n${F}`).codeBlocks, ["npm ls react"]);
+  });
+  it("runs what was typed, and not what came back", () => {
+    assert.deepEqual(extractRepro(`${F}\n>>> import x\n>>> x.go()\nTraceback (most recent call last):\n  File "a.py", line 1, in go\nValueError: no\n${F}`).codeBlocks, ["import x\nx.go()"]);
+    assert.deepEqual(extractRepro(`${F}python\nimport requests\nrequests.get("http://a")\nTraceback (most recent call last):\n  File "a.py", line 1, in go\nValueError: no\n${F}`).codeBlocks, ['import requests\nrequests.get("http://a")']);
+  });
+});

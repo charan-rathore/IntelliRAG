@@ -36,7 +36,7 @@ export function ElsewhereToo({ repo, number, stop, links }: { repo: string; numb
       {state.is === "failed" && <p>{state.say}</p>}
       {found && found.same.length > 0 && <><p>Reports there that show the same error. The cause can still differ, so read before you trust.</p><Rows of={found.same} /></>}
       {found && found.linked.length > 0 && <><p>Linked from this thread:</p><Rows of={found.linked} /></>}
-      {found && !found.same.length && !found.linked.length && <p>{found.home && found.searched ? <>Nobody there has reported this exact error. <a href={`https://github.com/${found.home}/issues?${new URLSearchParams({ q: `is:issue ${found.searched}` })}`} target="_blank" rel="noreferrer">Search with your own words</a>.</> : "The thread doesn't link to a report there, and there was no error message to search for."}</p>}
+      {found && !found.same.length && !found.linked.length && <p>{found.home && found.searched ? <>We didn't find this exact error among their issues. <a href={`https://github.com/${found.home}/issues?${new URLSearchParams({ q: `is:issue ${found.searched}` })}`} target="_blank" rel="noreferrer">Look with your own words</a>.</> : "The thread doesn't link to a report there, and there was no error message to search for."}</p>}
       {closed && at && <p className="plan-test">One is closed. Check whether the newest {at.name} still breaks before you write anything.</p>}
     </section>
   );
