@@ -485,8 +485,8 @@ describe("what to run is never the reporter's own machine", () => {
     const run = (code: string, printed: string) => extractRepro(`${F}python\n${code}\n${printed}\nTraceback (most recent call last):\n  File "a.py", line 3, in <module>\nValueError: no\n${F}`).codeBlocks;
     const code = 'import requests\nprint("starting request")\nrequests.get("http://a")';
     assert.deepEqual(run(code, "starting request"), [code]);
-    assert.deepEqual(run(code, "Epoch 1 (loss 0.3)\n   a  b\n0  1  2\n\n[1. 2. 3.]\nDone."), [code]);
-    for (const whole of ["import a\nx, y = a.go()", "import a\ndef go():\n    return a", "import a\na.go(\n    1,\n    b=2,\n)", "import a\nfor i in a:\n    print(i)", 'import a\na.sql("""\nselect one\nfrom two""")', "import a\na.x += 1", "import a\nassert a.ok is not None", "import a\n(a.x * a.y).sum()"])
+    assert.deepEqual(run(code, "Epoch 1 (loss 0.3)\n   a  b\n0  1  2\n\n[1. 2. 3.]\n2027-01-02\npre-processing\n100%\nDone."), [code]);
+    for (const whole of ["import a\nx, y = a.go()", "import a\ndef go():\n    return a", "import a\na.go(\n    1,\n    b=2,\n)", "import a\nfor i in a:\n    print(i)", 'import a\na.sql("""\nselect one\nfrom two""")', "import a\na.x += 1", "import a\nassert a.ok is not None", "import a\n(a.x * a.y).sum()", "import a\na.missing", "import a\na.x / a.y", "import a\n1/0", "import a\na.x[0] + a.y  # fails"])
       assert.deepEqual(run(whole, ""), [whole]);
   });
   it("leaves out system information, by its heading or by what's in it", () => {

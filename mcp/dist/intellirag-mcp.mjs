@@ -4332,9 +4332,11 @@ var beforeError = (code) => {
   return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]) ? beforePrinted(head[0]) : "";
 };
 var PYTHON = /^(?:[@#"')\]}]|(?:import|from|def|class|if|elif|else|for|while|with|try|except|finally|return|raise|assert|async|await|print|del|global|nonlocal|pass|break|continue|yield|match|case)\b|\(.*\)\.\w+\(|(?!(?:tensor|array)\()[A-Za-z_][\w.]*(?:\(|\[|\s*:[^=\n]+=)|[A-Za-z_][\w.[\]'"]*(?:\s*,\s*\*?[A-Za-z_][\w.]*)*\s*(?:[-+*/%|&^@]|\/\/|\*\*|<<|>>)?=(?!=))/;
+var VALUE = /^(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+|[\w.()[\]'"]+(?:\s*(?:\*\*|\/\/|[+*/%@]|[<>=!]=|[<>]|\s-\s)\s*[\w.()[\]'"]+)+)(?:\s+#.*)?$/;
 var beforePrinted = (script) => {
   const lines = script.trimEnd().split("\n");
-  while (lines.length && !PYTHON.test(lines.at(-1).trim())) lines.pop();
+  const isCode = (l) => PYTHON.test(l) || VALUE.test(l);
+  while (lines.length && !isCode(lines.at(-1).trim())) lines.pop();
   return lines.join("\n").trim();
 };
 var typedIn = (code) => code.split("\n").filter((l) => /^(?:>>>|\.\.\.)(?: |$)/.test(l)).map((l) => l.slice(4)).join("\n").trim();
