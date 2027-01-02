@@ -192,6 +192,15 @@ export function isProgramOutput(block: string): boolean {
 const FROM_FILE = /^\s*(?:\/\/|#|--|\/\*|<!--|;)?\s*(?:in |from |see )?[`"]?(?:[\w.@-]+\/)*[\w.@-]+\.\w{1,5}[`"]?(?::|#L| lines? | L)\d+(?:\s*[-–]\s*L?\d+)?\W*(?:\*\/|-->)?\s*$/i;
 const EXPLAINS = /^(?:\W|\d)*(?:(?:root |likely |probable |possible |the )*causes?|(?:proposed|suggested|possible|potential|expected)\s+(?:fix|solution|change|patch|behaviou?r|result|output)|fix|solution|workaround|analysis|why (?:it|this) happens|where (?:to|the))\b/i;
 
+/** What a tool prints about the reporter's machine. Forms ask for it, and running it does nothing. */
+const MACHINE = /^(?:\W|\d)*(?:(?:system|environment|env|platform|version|package|debug)\s?(?:info(?:rmation)?|details|report)?|versions?|your environment|(?:output of )?`?(?:pip (?:freeze|list)|npm (?:ls|list)|conda (?:list|info)|[\w.]*show_versions).*|dependenc(?:y|ies)|operating system|os)\W*$/i;
+const isMachine = (code: string) => /^\s*\{[\s\S]*\}\s*$/.test(code) && (code.match(/"(?:\w*_)?version"\s*:/g) ?? []).length >= 3;
+/** A Python session keeps what was typed beside what came back. Only the typed lines can be run. */
+const typed = (code: string) => typedIn(code) || beforeError(code);
+/** A script pasted together with the error it gave: the script is what comes first. */
+const beforeError = (code: string) => { const head = code.split(/^Traceback \(most recent call last\)/m); return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]!) ? head[0]!.trim() : ""; };
+const typedIn = (code: string) => code.split("\n").filter((l) => /^(?:>>>|\.\.\.)(?: |$)/.test(l)).map((l) => l.slice(4)).join("\n").trim();
+
 /** Versions people state in a sentence ("Windows 10 …", "with pytest 6.2.2") instead of a form field. */
 function versionsInProse(text: string): string[] {
   const found = new Map<string, string>();
@@ -214,12 +223,13 @@ export function extractRepro(rawBody: string | null): Repro {
     const under = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
     const printed = isProgramOutput(code) || (!m[1]!.trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under)) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
     const first = Boolean(stepsText?.includes(code));
+    const machine = isMachine(code) || (!stepsText?.includes(code) && MACHINE.test(under));
     const quoted = FROM_FILE.test(code.split("\n")[0]!) || (!first && EXPLAINS.test(under));
-    return { code, printed, quoted, first };
-  }).filter((b) => b.code);
+    return { code, printed, quoted, first, machine };
+  }).filter((b) => b.code && !b.machine);
   const outputs = blocks.filter((b) => b.printed && !b.quoted).map((b) => b.code);
   // The one under "Reproduction" is the one to run, even when others come before it.
-  const codeBlocks = blocks.filter((b) => !b.printed && !b.quoted).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
+  const codeBlocks = blocks.map((b) => (b.printed && typed(b.code) ? { ...b, code: typed(b.code), printed: false } : b)).filter((b) => !b.printed && !b.quoted).sort((a, b) => Number(b.first) - Number(a.first)).map((b) => b.code);
   const steps = stepsText
     ? stepsText
         // A manifest's "- name: hello" is a list item too, and nobody can follow it as a step.
