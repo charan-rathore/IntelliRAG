@@ -1,6 +1,7 @@
 import { CLAIM_DAYS } from "@/lib/rag/issue-claims";
 import { Names } from "@/components/names";
 import { LikeThis } from "@/components/like-this";
+import { ElsewhereToo } from "@/components/elsewhere";
 import { PastFixes } from "@/components/past-fixes";
 import { withLeads, type Alike, type LikeThis as PastFix } from "@/lib/like-this";
 import { withTest } from "@/lib/past-fixes";
@@ -56,6 +57,7 @@ function brief(r: ScoutResult, p: Pick, past: PastFix[] = []): string {
     `# ${r.repo} #${p.number}: ${p.title}`, p.url, "",
     p.leads.length ? `## Files to read first\n${p.leads.map((l) => `- ${l.path} (${l.why})`).join("\n")}\n` : "",
     past.length ? `## Past changes that sound like it, to see how fixes look here\n${past.map((f) => `- ${f.title} (${f.files.join(", ")}) ${f.url}`).join("\n")}\n` : "",
+    p.stop ? `## Where the error stops\nIn ${p.stop.name}, another project: ${p.stop.file}, line ${p.stop.line}.${p.stop.ours ? ` The last step in this one is ${p.stop.ours}.` : ""} Before you change anything here, find out whether the bug is there or in how it's called.\n` : "",
     `## Plan\n${p.guide.map((g, i) => `${i + 1}. ${g.title} [${FROM[g.evidence]}]\n   ${g.detail.replace(/\n/g, "\n   ")}`).join("\n")}\n`,
     p.missing.length ? `## Not in the report, so ask or find out\n${p.missing.map((m) => `- ${m}`).join("\n")}\n` : "",
     r.testCommand ? `## Tests\n\`${r.testCommand}\`\n` : "",
@@ -328,6 +330,7 @@ function Plan({ result, pick: asRead, kept, known }: { result: ScoutResult; pick
         <button type="button" className="pg-line" onClick={() => void copy(brief(result, pick, like?.fixes))}>{copied ? "Copied" : "Copy a plan to work through"}</button>
       </div>
       <Worth result={result} pick={pick} known={known} />
+      <ElsewhereToo repo={result.repo} number={asRead.number} stop={asRead.stop ?? null} links={asRead.links ?? []} />
       <ul className="plan-why" aria-label="What the work is like">{pick.reasons.filter((r) => r.about === "work").map((r) => <li key={r.text} data-no={r.sign === "-" || undefined}>{r.text}</li>)}</ul>
       {pick.leads.length > 0 && <><h3>Open these first</h3><ul className="plan-files">{pick.leads.map((l) => <li key={l.path}><a href={`https://github.com/${result.repo}/blob/${result.defaultBranch}/${l.path}`} target="_blank" rel="noreferrer">{l.path}</a><span>{ticks(l.why)}</span></li>)}</ul>{/\.\w+$/.test(pick.leads[0]!.path) && <PastFixes repo={result.repo} branch={result.defaultBranch} path={pick.leads[0]!.path} named={pick.namedTest} ask="Which test goes with it?" found={(path) => setTest({ of, path })} />}</>}
       {!pick.guide.some((g) => g.title === "Find the page") && <LikeThis repo={result.repo} branch={result.defaultBranch} number={asRead.number} leads={asRead.leads} found={(is) => setPast({ of, is })} />}

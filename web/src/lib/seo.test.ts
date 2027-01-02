@@ -36,5 +36,5 @@ test("a shared issue search names the project", () => assert.equal(sharedIssues(
 test("every page shares a picture of itself, and the picture exists", () => {
   for (const name of [...PREVIEWS, "home"]) assert.ok(existsSync(new URL(`../../public/og/${name}.jpg`, import.meta.url)), name);
   const image = (path: string) => read(page({ path, title: "t", description: "d" }).meta, "og:image");
-  assert.equal(image("/practice"), `${SITE}/og/practice.jpg`); assert.equal(image("/"), `${SITE}/og/home.jpg`); assert.equal(image("/lab"), `${SITE}/og/home.jpg`);
+  assert.match(image("/issues")!, /\/og\/issues\.jpg\?v=\d+$/); assert.match(image("/")!, /\/og\/home\.jpg\?/); assert.equal(image("/lab"), image("/"));
 });

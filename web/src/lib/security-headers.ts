@@ -14,6 +14,8 @@ export const ASKED = [
   "https://raw.githubusercontent.com", // a project's docs and code
   "https://data.jsdelivr.com", // the list of a project's files, when GitHub's allowance is used up
   "https://cdn.jsdelivr.net", // the same files, from there
+  "https://registry.npmjs.org", // where a package an error stops in keeps its code
+  "https://pypi.org", // the same, for Python
 ];
 
 export function headersFor(o: { page: boolean; nonce: string; /** The page's own scripts, by what is in them. Then the number isn't needed. */ scripts?: string[]; dev?: boolean; preview?: boolean; https?: boolean }): Record<string, string> {

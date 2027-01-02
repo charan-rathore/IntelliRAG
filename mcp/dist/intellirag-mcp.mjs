@@ -671,23 +671,23 @@ function sectionsOf(body, chunkSize) {
   }
   if (parts.length < 13) return null;
   const out = [];
-  let held2 = null;
+  let held3 = null;
   for (const p of parts) {
     const text = p.lines.join("\n").trim();
     if (!text) continue;
-    if (held2 && (p.level <= 2 || estimateTokens(held2.text) + estimateTokens(text) > chunkSize)) {
-      out.push(held2);
-      held2 = null;
+    if (held3 && (p.level <= 2 || estimateTokens(held3.text) + estimateTokens(text) > chunkSize)) {
+      out.push(held3);
+      held3 = null;
     }
-    held2 = held2 ? { text: `${held2.text}
+    held3 = held3 ? { text: `${held3.text}
 
 ${text}`, heading: p.path } : { text, heading: p.path || null };
-    if (estimateTokens(held2.text) >= MIN_SECTION_TOKENS) {
-      out.push(held2);
-      held2 = null;
+    if (estimateTokens(held3.text) >= MIN_SECTION_TOKENS) {
+      out.push(held3);
+      held3 = null;
     }
   }
-  if (held2) out.push(held2);
+  if (held3) out.push(held3);
   return out;
 }
 function clausesOf(body, chunkSize) {
@@ -2502,9 +2502,9 @@ function recordExperience(log, input) {
   const nq = normalize(input.question);
   if (!nq) return log;
   for (const p of input.passages) {
-    const key = keyOf(input.corpusId, p.chunkId);
+    const key2 = keyOf(input.corpusId, p.chunkId);
     const fp = p.sourceFingerprint ?? fingerprint(p.text);
-    const prev = entries[key];
+    const prev = entries[key2];
     let asked2 = prev && prev.fingerprint === fp ? prev.asked.filter((a) => normalize(a.q) !== nq) : [];
     if (!input.dream && input.vote < 0) {
       const qt = new Set(contentTokens(input.question));
@@ -2512,7 +2512,7 @@ function recordExperience(log, input) {
     }
     if (input.dream && prev && prev.fingerprint === fp && prev.asked.some((a) => !a.by && normalize(a.q) === nq)) continue;
     asked2.push(input.dream ? { q: input.question.trim(), vote: input.vote, at, by: "dream", strategy: input.dream.strategy } : { q: input.question.trim(), vote: input.vote, at });
-    entries[key] = { corpusId: input.corpusId, chunkId: p.chunkId, fingerprint: fp, asked: trim(asked2) };
+    entries[key2] = { corpusId: input.corpusId, chunkId: p.chunkId, fingerprint: fp, asked: trim(asked2) };
   }
   return { version: 1, entries };
 }
@@ -2591,11 +2591,11 @@ function fingerprint2(rows) {
   return `${rows.length}:${(h >>> 0).toString(36)}:${(g >>> 0).toString(36)}`;
 }
 function wordsOf(rows) {
-  const key = fingerprint2(rows), hit = WORDS.get(key);
+  const key2 = fingerprint2(rows), hit = WORDS.get(key2);
   if (hit) {
     indexStats.hits++;
-    WORDS.delete(key);
-    WORDS.set(key, hit);
+    WORDS.delete(key2);
+    WORDS.set(key2, hit);
     return hit;
   }
   indexStats.builds++;
@@ -2604,7 +2604,7 @@ ${r.chunk.text}` })));
   const idf = idfOf(index.frequencies(), index.size);
   const made = { index, idf, vocab: new Set(idf.keys()), chars: rows.reduce((n, r) => n + r.title.length + r.chunk.text.length, 0) };
   if (made.chars > WORDS_CACHE_CHARS) return made;
-  WORDS.set(key, made);
+  WORDS.set(key2, made);
   let kept2 = [...WORDS.values()].reduce((n, w) => n + w.chars, 0);
   for (const [old, w] of WORDS) {
     if (kept2 <= WORDS_CACHE_CHARS) break;
@@ -2657,10 +2657,10 @@ function denseVectorsFor(scopeKey, rows, fp) {
 function trimDenseCache(keep2) {
   let total = [...DENSE_CACHE.values()].reduce((n, e) => n + e.vectors.size, 0);
   if (total <= DENSE_CACHE_LIMIT) return;
-  const order = [...DENSE_CACHE.entries()].filter(([key]) => key !== keep2).sort((a, b) => a[1].usedAt - b[1].usedAt);
-  for (const [key, entry] of order) {
+  const order = [...DENSE_CACHE.entries()].filter(([key2]) => key2 !== keep2).sort((a, b) => a[1].usedAt - b[1].usedAt);
+  for (const [key2, entry] of order) {
     if (total <= DENSE_CACHE_LIMIT) break;
-    DENSE_CACHE.delete(key);
+    DENSE_CACHE.delete(key2);
     total -= entry.vectors.size;
     denseStats.evictions += 1;
   }
@@ -3278,11 +3278,11 @@ function toHit(title, url, text) {
 var exa = {
   name: "Exa",
   keyName: "EXA_API_KEY",
-  async search({ query, objective, limit }, key, fetchImpl = fetch) {
+  async search({ query, objective, limit }, key2, fetchImpl = fetch) {
     const reply = await postJson(
       "Exa",
       "https://api.exa.ai/search",
-      { "x-api-key": key },
+      { "x-api-key": key2 },
       { query, objective, type: "auto", ...limit ? { numResults: limit } : {}, contents: { highlights: true } },
       fetchImpl
     );
@@ -3304,11 +3304,11 @@ function piece(content, query) {
 var tavily = {
   name: "Tavily",
   keyName: "TAVILY_API_KEY",
-  async search({ query, limit, project, exact }, key, fetchImpl = fetch) {
+  async search({ query, limit, project, exact }, key2, fetchImpl = fetch) {
     const ask2 = async (more) => (await postJson(
       "Tavily",
       "https://api.tavily.com/search",
-      { Authorization: `Bearer ${key}` },
+      { Authorization: `Bearer ${key2}` },
       // One credit each. "advanced" costs two, and these are short, focused questions.
       { query: query.slice(0, 400), search_depth: "basic", max_results: limit ?? 5, ...exact ? { exact_match: true } : {}, ...more },
       fetchImpl
@@ -3326,11 +3326,11 @@ var tavily = {
 var PROVIDERS = [exa, tavily];
 function webSearch(env = process.env, fetchImpl) {
   for (const provider of PROVIDERS) {
-    const key = env[provider.keyName]?.trim();
-    if (!key) continue;
+    const key2 = env[provider.keyName]?.trim();
+    if (!key2) continue;
     return {
       name: provider.name,
-      search: async (ask2) => ask2.query.trim() ? provider.search({ ...ask2, query: ask2.query.trim() }, key, fetchImpl) : []
+      search: async (ask2) => ask2.query.trim() ? provider.search({ ...ask2, query: ask2.query.trim() }, key2, fetchImpl) : []
     };
   }
   return null;
@@ -3404,19 +3404,19 @@ function breaks(was, now, family) {
   return b.must > a.must || !b.open && b.all < a.must;
 }
 function asked(files) {
-  const before = /* @__PURE__ */ new Map(), after = /* @__PURE__ */ new Map(), key = (d) => `${d.family}:${d.name}`, twice = /* @__PURE__ */ new Set();
+  const before = /* @__PURE__ */ new Map(), after = /* @__PURE__ */ new Map(), key2 = (d) => `${d.family}:${d.name}`, twice = /* @__PURE__ */ new Set();
   for (const f of files) {
     const family = familyOf(f.filename);
     if (!family || !f.patch || TEST2.test(f.filename) || ASIDE.test(f.filename)) continue;
     for (const hunk of f.patch.split(/^@@.*$/m).slice(1)) {
       const lines = hunk.split("\n").slice(1).filter((l) => !l.startsWith("\\")).map((l) => ({ mark: l[0] === "+" || l[0] === "-" ? l[0] : " ", text: l.slice(1) }));
       for (const d of definitions(lines.filter((l) => l.mark !== "+"), family, f.filename)) {
-        if (before.has(key(d))) twice.add(key(d));
-        before.set(key(d), d);
+        if (before.has(key2(d))) twice.add(key2(d));
+        before.set(key2(d), d);
       }
       for (const d of definitions(lines.filter((l) => l.mark !== "-"), family, f.filename)) {
-        if (after.has(key(d))) twice.add(key(d));
-        after.set(key(d), d);
+        if (after.has(key2(d))) twice.add(key2(d));
+        after.set(key2(d), d);
       }
     }
   }
@@ -3647,20 +3647,20 @@ function gate2(most, line2 = 24) {
 var MAX_PACKED = 300 << 20;
 var turn = gate2(6);
 async function* tarFiles(stream, want) {
-  let held2 = Buffer.alloc(0), long = null, commit = null;
+  let held3 = Buffer.alloc(0), long = null, commit = null;
   const source = stream[Symbol.asyncIterator]();
   const take = async (n, keep2 = true) => {
     const parts = [];
     let need = n;
     for (; ; ) {
-      const use = Math.min(need, held2.length);
-      if (keep2 && use) parts.push(held2.subarray(0, use));
-      held2 = held2.subarray(use);
+      const use = Math.min(need, held3.length);
+      if (keep2 && use) parts.push(held3.subarray(0, use));
+      held3 = held3.subarray(use);
       need -= use;
       if (!need) return Buffer.concat(parts);
       const next = await source.next();
       if (next.done) return null;
-      held2 = Buffer.from(next.value);
+      held3 = Buffer.from(next.value);
     }
   };
   const field = (b, from, to) => {
@@ -3709,13 +3709,13 @@ async function* archiveFiles(repo, ref, want, timeMs = 12e3, most = MAX_PACKED) 
       throw new ArchiveError("big");
     }
     let packed = 0;
-    const counted = Readable.fromWeb(res.body), plain2 = createGunzip();
+    const counted = Readable.fromWeb(res.body), plain3 = createGunzip();
     counted.on("data", (c) => {
       packed += c.length;
       if (packed > most) counted.destroy(new ArchiveError("big"));
     });
-    counted.on("error", (e) => plain2.destroy(e));
-    const end = yield* tarFiles(counted.pipe(plain2), want);
+    counted.on("error", (e) => plain3.destroy(e));
+    const end = yield* tarFiles(counted.pipe(plain3), want);
     if (!end) throw new ArchiveError("failed");
     return end;
   } catch (e) {
@@ -3817,11 +3817,11 @@ async function githubThreads(owner, repo, numbers, token, waitMs = 8e3) {
 var seen = /* @__PURE__ */ new Map();
 var held = 0;
 var HOLD = 48e6;
-function remember(key, mark, body, size) {
-  held -= seen.get(key)?.size ?? 0;
-  seen.delete(key);
+function remember(key2, mark, body, size) {
+  held -= seen.get(key2)?.size ?? 0;
+  seen.delete(key2);
   if (size > HOLD / 8) return;
-  seen.set(key, { mark, body, size });
+  seen.set(key2, { mark, body, size });
   held += size;
   for (const [old, was] of seen) {
     if (held <= HOLD) break;
@@ -3837,15 +3837,15 @@ async function askNow(path, token, waitMs) {
     "User-Agent": "IntelliRAG"
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const key = token && typeof window === "undefined" ? `${token} ${path}` : null, was = key ? seen.get(key) : void 0;
+  const key2 = token && typeof window === "undefined" ? `${token} ${path}` : null, was = key2 ? seen.get(key2) : void 0;
   if (was) headers["If-None-Match"] = was.mark;
   const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(waitMs) });
   if (res.status === 401 && token) {
     return askNow(path, void 0, waitMs);
   }
   if (res.status === 304 && was) {
-    seen.delete(key);
-    seen.set(key, was);
+    seen.delete(key2);
+    seen.set(key2, was);
     return structuredClone(was.body);
   }
   if (!res.ok) {
@@ -3857,10 +3857,10 @@ async function askNow(path, token, waitMs) {
     }
     throw new GithubApiError(res.status, path);
   }
-  const mark = key ? res.headers.get("etag") : null;
+  const mark = key2 ? res.headers.get("etag") : null;
   if (!mark) return await res.json();
   const text = await res.text(), body = JSON.parse(text);
-  remember(key, mark, structuredClone(body), text.length * 2);
+  remember(key2, mark, structuredClone(body), text.length * 2);
   return body;
 }
 
@@ -3868,8 +3868,8 @@ async function askNow(path, token, waitMs) {
 var JEV_URL = "https://api.typesafe.ai/v1/systemone";
 var JEV_MODEL = "jev-1.16.0";
 function jevFrom(env) {
-  const key = (env.JEV_API_KEY ?? env.TYPESAFE_API_KEY)?.trim() || void 0, url = env.JEV_URL?.trim() || void 0, model = env.JEV_MODEL?.trim() || void 0;
-  return key || url ? { key, url, model } : null;
+  const key2 = (env.JEV_API_KEY ?? env.TYPESAFE_API_KEY)?.trim() || void 0, url = env.JEV_URL?.trim() || void 0, model = env.JEV_MODEL?.trim() || void 0;
+  return key2 || url ? { key: key2, url, model } : null;
 }
 var SECRET = new RegExp([
   String.raw`gh[pousr]_[A-Za-z0-9]{30,}`,
@@ -5055,7 +5055,7 @@ function scoutText(r) {
     `${r.repo}: read ${r.considered} open issues. ${r.alreadyBeingFixed} already have a pull request open.`,
     r.welcome ? `How it treats pull requests from outside: ${r.welcome.say}` : "",
     ...r.picks.map((p) => [`${p.pickable ? "FREE" : "NOT FREE"}: #${p.number} ${p.title}
-${p.url}`, under("Can they take it?", freeOf(p).why), under("Does it matter?", p.matters), under("Does it suit them?", about(p, "fit")), under("Second opinion from a decision model, a guess", p.fit ? fitSays(p.fit) : []), under("What the work is like", about(p, "work")), under("Files to open first", p.leads.map((l) => `${l.path} (${l.why})`))].filter(Boolean).join("\n")),
+${p.url}`, under("Can they take it?", freeOf(p).why), under("Does it matter?", p.matters), under("Does it suit them?", about(p, "fit")), under("Second opinion from a decision model, a guess", p.fit ? fitSays(p.fit) : []), under("What the work is like", about(p, "work")), under("Where its error stops", p.stop ? [`In ${p.stop.name}, another project: ${p.stop.file}, line ${p.stop.line}. The bug may be there, or this project may be calling it wrong. Check before changing anything here.`] : []), under("Files to open first", p.leads.map((l) => `${l.path} (${l.why})`))].filter(Boolean).join("\n")),
     ...r.notes.filter((n) => !/files are suggested by name only/.test(n)),
     "Let the person choose. Then help them reproduce it and read the code themselves before anybody writes a fix."
   ].filter(Boolean).join("\n\n");
@@ -5182,25 +5182,25 @@ var THEIRS = /\b(?:releas(?:e|es|ing)|publish\w*|maintainers?|backport\w*|cherry
 var NOT = /\b(?:do not|don't|never|must not|should not|shouldn't|no|not allowed|not accept(?:ed|ing)?)\b/i;
 function sentences(f, rank2, onlyAbout) {
   const out = [], rows = f.text.split("\n");
-  let heading = "", lead = "", code = false, held2 = [];
+  let heading = "", lead = "", code = false, held3 = [];
   const flush = () => {
-    if (!held2.length) return;
+    if (!held3.length) return;
     let all = "";
     const at = [];
-    for (const h of held2) {
+    for (const h of held3) {
       const t = (all ? " " : "") + h.t;
       for (let i = 0; i < t.length; i++) at.push(h.n);
       all += t;
     }
     let from = 0;
-    const item = held2[0].item;
+    const item = held3[0].item;
     if (!item) lead = /:[*_\s]*$/.test(all) && NOT.test(all) ? all : "";
     for (const m of [...all.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|no|St|Dr))[.!?:](?:["'`*)\]]{0,3})(?=\s+(?:["'`*([_]{0,3}[A-Z0-9]))/g)].map((x) => x.index + x[0].length).concat(all.length)) {
       const t = all.slice(from, m).trim();
-      if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held2[0].n, path: f.path, heading, rank: rank2, code: false, ...item && lead ? { lead } : {} });
+      if (/\w{2}/.test(t)) out.push({ text: t, line: at[from + (all.slice(from, m).length - all.slice(from, m).trimStart().length)] ?? held3[0].n, path: f.path, heading, rank: rank2, code: false, ...item && lead ? { lead } : {} });
       from = m;
     }
-    held2 = [];
+    held3 = [];
   };
   const about = () => !onlyAbout || ABOUT_US.test(heading);
   rows.forEach((raw, i) => {
@@ -5230,7 +5230,7 @@ function sentences(f, rank2, onlyAbout) {
     if (!about()) return;
     const item = /^\s*(?:[-*+]|\d+[.)]|#\.)\s+(?:\[[ xX]\]\s*)?(.*)$/.exec(l) ?? /^\s*>\s?(?:\[!\w+\]\s*)?(.*)$/.exec(l);
     if (/^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l)) flush();
-    held2.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held2.length ? held2[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
+    held3.push({ t: (item?.[1] ?? l).trim(), n: i + 1, item: held3.length ? held3[0].item : /^\s*(?:[-*+]|\d+[.)]|#\.)\s+/.test(l) });
   });
   flush();
   return out;
@@ -5340,15 +5340,15 @@ var BEFORE = [
 var FREE = /\b(?:do not|don't) (?:need|have to)\b[^.]{0,30}\b(?:permission|assign\w*|approval)\b/i;
 function claimingOf(docs) {
   const says = docs.filter((f) => GUIDE.test(f.path)).flatMap((f) => sentences(f, 1, false)).filter((s) => !s.code && s.text.length < 420 && !THEIRS.test(s.heading));
-  const plain2 = says.map((s) => ({ s, t: tidy(s.text).replace(/\*\*/g, "").replace(/[\u2018\u2019]/g, "'") }));
-  const label = plain2.map(({ t }) => WITHOUT.exec(t.replace(/`/g, ""))?.[1]).find(Boolean)?.trim().toLowerCase() ?? null;
+  const plain3 = says.map((s) => ({ s, t: tidy(s.text).replace(/\*\*/g, "").replace(/[\u2018\u2019]/g, "'") }));
+  const label = plain3.map(({ t }) => WITHOUT.exec(t.replace(/`/g, ""))?.[1]).find(Boolean)?.trim().toLowerCase() ?? null;
   const rules = [];
   for (const is of [WITHOUT, ...BEFORE]) {
     if (is === BEFORE[1] && label) continue;
-    const hit = plain2.find(({ t }) => is.test(t.replace(/`/g, "")) && !FREE.test(t));
+    const hit = plain3.find(({ t }) => is.test(t.replace(/`/g, "")) && !FREE.test(t));
     if (hit && !rules.some((r) => r.line === hit.s.line)) rules.push({ text: hit.t.replace(/`/g, ""), path: hit.s.path, line: hit.s.line });
   }
-  return { rules, label, free: !label && plain2.some(({ t }) => FREE.test(t)) };
+  return { rules, label, free: !label && plain3.some(({ t }) => FREE.test(t)) };
 }
 function askFirstFor(c, labels, all) {
   const same = (l) => l.toLowerCase().replace(/[-_]/g, " ") === c.label.replace(/[-_]/g, " ");
@@ -5403,6 +5403,71 @@ function ruleOf(docs, project, rule) {
   if (!best) return silent();
   const next = rule === "branch" && AIMED.test(tidy(best.s.text)) ? says[says.indexOf(best.s) + 1] : void 0;
   return next && next.path === best.s.path && next.line - best.s.line < 3 && (AIMED.exec(tidy(next.text))?.[1] ?? AIMED.exec(tidy(best.s.text))[1]) !== AIMED.exec(tidy(best.s.text))[1] ? { ...found(best.s, `${tidy(best.s.text)} ${tidy(next.text)}`), lines: [.../* @__PURE__ */ new Set([best.s.line, next.line])] } : found(best.s);
+}
+
+// web/src/lib/elsewhere.ts
+var INSTALLED = { cv2: "opencv-python", pil: "pillow", yaml: "pyyaml", sklearn: "scikit-learn", skimage: "scikit-image", bs4: "beautifulsoup4", dateutil: "python-dateutil", attr: "attrs", openssl: "pyopenssl", crypto: "pycryptodome", jwt: "pyjwt", dotenv: "python-dotenv", serial: "pyserial", git: "gitpython", fitz: "pymupdf", usb: "pyusb", websocket: "websocket-client", pkg_resources: "setuptools", docx: "python-docx", discord: "discord.py", telegram: "python-telegram-bot", zmq: "pyzmq", mpl_toolkits: "matplotlib", _pytest: "pytest" };
+var PY = /File "([^"\n]+)", line (\d+)/g;
+var JS = /\bat (?:[^\n(]*\()?((?:file:\/\/)?[^\s()]+?\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?/g;
+var GO = /([^\s()]+\.go):(\d+)/g;
+var BUILT_IN = /\/lib\/(?:python\d[\d.]*|\w+\/lib\/python[\d.]+)\/(?!(?:site|dist)-packages)|\/python\d+\/lib\/(?!site-packages)|^<|^node:|(?:^|\/)internal\/|\/(?:go|libexec)\/src\/(?!.*pkg\/mod)/i;
+function frame(raw, line2, from) {
+  const path = raw.replace(/\\/g, "/").replace(/^file:\/\//, ""), at = { path, line: Number(line2) };
+  if (from === "pypi") {
+    const m2 = /^.*(?:site|dist)-packages\/(([^/]+?)(?:\.py)?(?:\/.*)?)$/.exec(path);
+    return { ...at, name: m2?.[2] ?? null, inside: m2?.[1] ?? path };
+  }
+  if (from === "npm") {
+    const m2 = /^.*node_modules\/(((?:@[^/]+\/)?[^/.][^/]*)\/.+)$/.exec(path);
+    return { ...at, name: m2?.[2] ?? null, inside: m2?.[1] ?? path };
+  }
+  const m = /^.*pkg\/mod\/((github\.com\/[^/]+\/[^/@]+)[^@]*@[^/]+\/(.+))$/.exec(path);
+  return { ...at, name: m?.[2] ?? null, inside: m?.[3] ?? path };
+}
+var plain2 = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+function isOurs(name, repo, files, folders) {
+  const [owner = "", short = ""] = repo.split("/").map(plain2), bare2 = name.replace(/^@[^/]+\//, ""), scope = /^@([^/]+)/.exec(name)?.[1], is = plain2(bare2);
+  return is === short || name.toLowerCase() === `github.com/${repo}`.toLowerCase() || is === `${short}js` || is === `py${short}` || is === `${short}py` || !!scope && (plain2(scope) === owner || plain2(scope) === short) || [name, bare2, bare2.replace(/-/g, "_")].some((n) => folders.has(n) || files.has(`${n}.py`) || files.has(`src/${n}.py`));
+}
+var held2 = /* @__PURE__ */ new WeakMap();
+function packagesIn(list2) {
+  let h = held2.get(list2);
+  if (!h) {
+    h = { files: new Set(list2), folders: /* @__PURE__ */ new Set() };
+    for (const f of list2) {
+      const m = /^(.*?)([^/]+)\/(?:__init__\.py|package\.json)$/.exec(f);
+      if (m && !/(?:^|\/)(?:_?vendor(?:ed)?|third_party|node_modules|extern(?:al)?|tests?|fixtures?|examples?|playground)\//i.test(m[1])) h.folders.add(m[2]);
+    }
+    held2.set(list2, h);
+  }
+  return h;
+}
+function errorIn(trace, from, body) {
+  const said2 = from === "pypi" ? /^(?!\s)(?:E\s+)?([\w.]*(?:Error|Exception|Warning|Exit|Interrupt|Failure|Timeout)\b(?::[^\n]*)?)/m.exec(body.slice(body.indexOf(trace) + trace.length))?.[1] : [...body.slice(0, body.indexOf(trace)).matchAll(from === "go" ? /^(panic: [^\n]+|fatal error: [^\n]+)/gm : /\b(\w*Error(?: \[\w+\])?: [^\n]+)/g)].at(-1)?.[1];
+  return said2 && !/^Error: (?:Process completed|Command failed)/.test(said2) ? said2.trim().slice(0, 300) : null;
+}
+function stopsIn(body, repo, list2) {
+  const text = body ?? "", { files, folders } = packagesIn(list2);
+  for (const [re, from] of [[PY, "pypi"], [JS, "npm"], [GO, "go"]]) {
+    const found = [...text.matchAll(re)];
+    if (found.length < 2) continue;
+    const all = found.map((m) => frame(m[1], m[2], from));
+    if (from === "pypi") all.reverse();
+    const own2 = (f) => f.name ? isOurs(f.name, repo, files, folders) : false, seen2 = all.filter((f) => f.name || !BUILT_IN.test(f.path)), at = seen2[0];
+    if (!at?.name || own2(at)) return null;
+    const name = from === "pypi" ? INSTALLED[at.name.toLowerCase()] ?? at.name : at.name;
+    return { name: from === "go" ? name.split("/").pop() : name, from, file: at.inside, line: at.line, ours: seen2.find(own2)?.inside ?? null, error: errorIn((from === "pypi" ? found.at(-1) : found[0])[0], from, text), ...from === "go" && { repo: name.replace("github.com/", "") } };
+  }
+  return null;
+}
+var key = (l) => `${l.repo}#${l.number}`.toLowerCase();
+function pointsTo(text, repo) {
+  const said2 = text.replace(/```[\s\S]*?```|<!--[\s\S]*?-->|^>.*$/gm, " "), out = /* @__PURE__ */ new Map();
+  for (const m of said2.matchAll(/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)|(?<![\w/.-])([\w-]+\/[\w.-]+)#(\d+)\b/g)) {
+    const to = m[1] ?? m[3], number = Number(m[2] ?? m[4]);
+    if (to.toLowerCase() !== repo.toLowerCase()) out.set(key({ repo: to, number }), { repo: to, number });
+  }
+  return [...out.values()];
 }
 
 // web/src/lib/rag/welcome.ts
@@ -5662,14 +5727,14 @@ async function readProject(owner, repo, token, prepare) {
   return { tracker, branch, rawIssues, repoLanguages, files, gate: gate3, claiming, testCommand: testCommand2, welcome, notes, tried: triedOn(Array.isArray(closed) ? closed : []), threads: /* @__PURE__ */ new Map() };
 }
 function fromShelf(shelf, owner, repo, token, prepare) {
-  const key = `${owner}/${repo}`.toLowerCase(), was = shelf?.get(key);
+  const key2 = `${owner}/${repo}`.toLowerCase(), was = shelf?.get(key2);
   if (was && Date.now() - was.at < SHELF_MS) return was.read;
   const read2 = readProject(owner, repo, token, prepare);
   if (shelf) {
-    shelf.delete(key);
-    shelf.set(key, { at: Date.now(), read: read2 });
+    shelf.delete(key2);
+    shelf.set(key2, { at: Date.now(), read: read2 });
     const drop = () => {
-      if (shelf.get(key)?.read === read2) shelf.delete(key);
+      if (shelf.get(key2)?.read === read2) shelf.delete(key2);
     };
     read2.then((r) => {
       if (r.notes.includes(HALF)) drop();
@@ -5844,6 +5909,8 @@ async function scoutRepository(input, help) {
         namedTest: leads[0] ? suggestTestFile(leads[0].path, files) : null,
         guide: buildGuide(s, leads, files, testCommand2),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
+        stop: stopsIn(s.issue.body, `${owner}/${repo}`, files),
+        links: pointsTo(s.issue.body ?? "", `${owner}/${repo}`).slice(0, 3),
         seenElsewhere
       };
     })
@@ -5888,13 +5955,13 @@ var kept = /* @__PURE__ */ new Map();
 var KEEP_MS = 6 * 36e5;
 var KEEP = 200;
 function treatmentOf(repo, token) {
-  const key = repo.toLowerCase(), was = kept.get(key);
+  const key2 = repo.toLowerCase(), was = kept.get(key2);
   if (was && Date.now() - was.at < KEEP_MS) return was.read;
   const read2 = readTreatment(repo, token);
-  kept.delete(key);
-  kept.set(key, { at: Date.now(), read: read2 });
+  kept.delete(key2);
+  kept.set(key2, { at: Date.now(), read: read2 });
   read2.catch(() => {
-    if (kept.get(key)?.read === read2) kept.delete(key);
+    if (kept.get(key2)?.read === read2) kept.delete(key2);
   });
   for (const old of kept.keys()) {
     if (kept.size <= KEEP) break;

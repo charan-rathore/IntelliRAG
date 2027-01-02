@@ -1,0 +1,670 @@
+{
+ "counts": {
+  "there, held back": {
+   "issues": 353,
+   "withTrace": 140,
+   "stopsInAnother": 89,
+   "addressKnown": 74,
+   "sameErrorThere": 23
+  },
+  "there, building": {
+   "issues": 324,
+   "withTrace": 137,
+   "stopsInAnother": 86,
+   "addressKnown": 75,
+   "sameErrorThere": 21
+  },
+  "here, held back": {
+   "issues": 180,
+   "withTrace": 102,
+   "stopsInAnother": 37,
+   "addressKnown": 32,
+   "sameErrorThere": 6
+  },
+  "here, building": {
+   "issues": 171,
+   "withTrace": 57,
+   "stopsInAnother": 28,
+   "addressKnown": 21,
+   "sameErrorThere": 8
+  }
+ },
+ "found": [
+  {
+   "issue": "https://github.com/tinkerologie/ha-unraid/issues/520",
+   "title": "[Bug]: notification_added subscription logs an ERROR traceback when the websocket closes (ClientConnectionResetError)",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "aio-libs/aiohttp",
+   "same": [
+    "https://github.com/aio-libs/aiohttp/issues/14079 \"Task exception was never retrieved\" from `ClientRequest.write_bytes()` when a reused connection closes before the 100-continue preamble is sent",
+    "https://github.com/aio-libs/aiohttp/issues/14060 Unretrieved \"Cannot write to closing transport\" exception from the shielded WebSocket send task when the sender is cancelled",
+    "https://github.com/aio-libs/aiohttp/issues/12053 StreamResponse chunked streaming fails through reverse proxy on Python 3.12 + aiohttp 3.12.x"
+   ]
+  },
+  {
+   "issue": "https://github.com/deepmodeling/deepmd-kit/issues/5750",
+   "title": "[BUG] DPA4 PyTorch training on RTX 5090 fails in vesin.torch NVRTC arch selection",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "Luthaf/vesin",
+   "same": [
+    "https://github.com/Luthaf/vesin/issues/176 vesin.torch fails to compile CUDA neighbor-list kernel on RTX 5090: invalid --gpu-architecture"
+   ]
+  },
+  {
+   "issue": "https://github.com/Fei-Craft/DS-Bot/issues/2005",
+   "title": "Host dies on a playwright-core frameAttached assertion, leaving the app on the start screen",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "microsoft/playwright",
+   "same": [
+    "https://github.com/microsoft/playwright/issues/44932 [BUG] Uncaught Assertion error in FrameSession._onFrameAttached on fast local ↔ OOPIF iframe transitions (regression in #43854 + dispose() _sessions race)"
+   ]
+  },
+  {
+   "issue": "https://github.com/swiss-ai-center/a-guide-to-mlops/issues/359",
+   "title": "setup-cml@v2 breakage due to older dependencies",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "nodejs/node-gyp",
+   "same": [
+    "https://github.com/nodejs/node-gyp/issues/3274 node-gyp is broken and I've done everything physically possible",
+    "https://github.com/nodejs/node-gyp/issues/3218 Invalid syntax error installing node-gyp 11.4.2 on python 3.6.8",
+    "https://github.com/nodejs/node-gyp/issues/3215 `gyp` failed with exit code: 1 - SyntaxError: invalid syntax"
+   ]
+  },
+  {
+   "issue": "https://github.com/bwyard/score/issues/138",
+   "title": "having trouble running ui dev command in my environment",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "alex8088/electron-vite",
+   "same": [
+    "https://github.com/alex8088/electron-vite/issues/927 Default scaffold uses Electron 39: silent binary installation failure on Node 26 leads to “Electron uninstall”",
+    "https://github.com/alex8088/electron-vite/issues/907 pnpm 10.33.4 electron 42 and better-sqlite3 errors",
+    "https://github.com/alex8088/electron-vite/issues/721 electron无法正确安装"
+   ]
+  },
+  {
+   "issue": "https://github.com/vuetifyjs/nuxt-module/issues/357",
+   "title": "Something went wrong on focusTrap.js with vue 3.5.x",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "vuetifyjs/vuetify",
+   "same": [
+    "https://github.com/vuetifyjs/vuetify/issues/22762 [Bug Report][4.0.4] SSR crash in useFocusTrap: onScopeDispose accesses document without IN_BROWSER guard"
+   ]
+  },
+  {
+   "issue": "https://github.com/pydata/xarray/issues/11220",
+   "title": "Kerchunk file read failed when change from 2025.9.1 to 2026.2.0",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "dask/dask",
+   "same": [
+    "https://github.com/dask/dask/issues/8461 Default for dtype not correct for array-like objects"
+   ]
+  },
+  {
+   "issue": "https://github.com/scrapy-plugins/scrapy-playwright/issues/264",
+   "title": "Issue running scrape on Mac",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "microsoft/playwright-python",
+   "same": [
+    "https://github.com/microsoft/playwright-python/issues/535 how to set ‘proxy-authorization' in headers?"
+   ]
+  },
+  {
+   "issue": "https://github.com/music-assistant/support/issues/1546",
+   "title": "Playback fails from youtube music",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "pytube/pytube",
+   "same": [
+    "https://github.com/pytube/pytube/issues/1997 [BUG] AttributeError(\"'NoneType' object has no attribute 'span'\")",
+    "https://github.com/pytube/pytube/issues/1932 [BUG] AttributeError: 'NoneType' object has no attribute 'span'",
+    "https://github.com/pytube/pytube/issues/1806 [BUG] AttributeError: 'NoneType' object has no attribute 'span'"
+   ]
+  },
+  {
+   "issue": "https://github.com/nbQA-dev/nbQA/issues/811",
+   "title": "Error raised on Python 3.11",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "hhatto/autopep8",
+   "same": [
+    "https://github.com/hhatto/autopep8/issues/720 ModuleNotFoundError: No module named 'lib2to3' (python3.12)",
+    "https://github.com/hhatto/autopep8/issues/702 missing dependency on `packaging`",
+    "https://github.com/hhatto/autopep8/issues/523 autopep 8 incorrectly change the order of import statements"
+   ]
+  },
+  {
+   "issue": "https://github.com/music-assistant/support/issues/1164",
+   "title": "Cannot connect to SMB share ",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "jborean93/smbprotocol",
+   "same": [
+    "https://github.com/jborean93/smbprotocol/issues/287 Randomly getting a SMBAuthenticationError",
+    "https://github.com/jborean93/smbprotocol/issues/261 SpnegoError when connecting to impacket test server",
+    "https://github.com/jborean93/smbprotocol/issues/196 Ignore FSDriverRequired when attempting to get DFS information for a BadNetworkName handler"
+   ]
+  },
+  {
+   "issue": "https://github.com/music-assistant/support/issues/1050",
+   "title": "Job [Library sync for provider Youtube Music] failed with error 'gridRenderer'.",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "sigma67/ytmusicapi",
+   "same": [
+    "https://github.com/sigma67/ytmusicapi/issues/439 KeyError: 'gridRenderer' for `get_artist_albums`",
+    "https://github.com/sigma67/ytmusicapi/issues/346 KeyError: 'gridRenderer'"
+   ]
+  },
+  {
+   "issue": "https://github.com/termux/termux-packages/issues/30674",
+   "title": "[Bug]: typescript ^7.0.0 no longer works",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "microsoft/TypeScript",
+   "same": [
+    "https://github.com/microsoft/TypeScript/issues/63668 Package missing error from Typescript 7 via npm"
+   ]
+  },
+  {
+   "issue": "https://github.com/typescript-language-server/typescript-language-server/issues/889",
+   "title": "Typescript Server Error when `includeInlayVariableTypeHints = true` and an arrow function is made.",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "microsoft/TypeScript",
+   "same": [
+    "https://github.com/microsoft/TypeScript/issues/61845 No inlay hints. provideInlayHints results in Debug Failure. Unexpected node.",
+    "https://github.com/microsoft/TypeScript/issues/59267 Sometimes inlay hints disappear when Vue source code contains a special custom component."
+   ]
+  },
+  {
+   "issue": "https://github.com/vuejs/eslint-plugin-vue/issues/766",
+   "title": "Warning about multiple spaces in @click function name when on root element and using CRLF linebreaks",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "vuejs/vue-eslint-parser",
+   "same": [
+    "https://github.com/vuejs/vue-eslint-parser/issues/69 Possibly wrong parsing with the ESLint \"template-curly-spacing\" rule"
+   ]
+  },
+  {
+   "issue": "https://github.com/vuejs-templates/webpack/issues/1200",
+   "title": "Error during build - TypeError: requestShortener.shorten is not a function",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "webpack-contrib/uglifyjs-webpack-plugin",
+   "same": [
+    "https://github.com/webpack-contrib/uglifyjs-webpack-plugin/issues/197 requestShortener.shorten is not a function",
+    "https://github.com/webpack-contrib/uglifyjs-webpack-plugin/issues/114 TypeError: requestShortener.shorten is not a function"
+   ]
+  },
+  {
+   "issue": "https://github.com/atom-community/ide-python/issues/10",
+   "title": "Uncaught Error: Message header must separate key and value using :",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "Microsoft/vscode-languageserver-node",
+   "same": [
+    "https://github.com/microsoft/vscode-languageserver-node/issues/1276 Error proof handling of header in messageBuffer.js",
+    "https://github.com/microsoft/vscode-languageserver-node/issues/369 Atom IDE throwing errors"
+   ]
+  },
+  {
+   "issue": "https://github.com/atom-community/ide-python/issues/8",
+   "title": "Uncaught Error: Header must provide a Content-Length property.",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "Microsoft/vscode-languageserver-node",
+   "same": [
+    "https://github.com/microsoft/vscode-languageserver-node/issues/870 Stream read errors result in uncaught exceptions",
+    "https://github.com/microsoft/vscode-languageserver-node/issues/353 Fails to find Content-Length header in `textDocument/definition` response"
+   ]
+  },
+  {
+   "issue": "https://github.com/scipy/scipy/issues/23958",
+   "title": "CI: Prerelease, mypy, and freethreaded jobs failing due to Pythran error: `KeyError: 'sep'`",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "serge-sans-paille/pythran",
+   "same": [
+    "https://github.com/serge-sans-paille/pythran/issues/2368 Regression building scikit-image with latest NumPy"
+   ]
+  },
+  {
+   "issue": "https://github.com/celery/celery/issues/6511",
+   "title": "ModuleNotFoundError: No module named 'click._bashcomplete'",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "click-contrib/click-repl",
+   "same": [
+    "https://github.com/click-contrib/click-repl/issues/75 click-repl does not work with Click 8.0.0 anymore",
+    "https://github.com/click-contrib/click-repl/issues/72 click-repl and click version 8-a2 (alpha version in master)"
+   ]
+  },
+  {
+   "issue": "https://github.com/j4321/tkcalendar/issues/44",
+   "title": "Error when clicking on the drop-down button of the DateEntry",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "python-babel/babel",
+   "same": [
+    "https://github.com/python-babel/babel/issues/1178 parse_date raises `ValueError: day is out of range for month` for iso8601 string",
+    "https://github.com/python-babel/babel/issues/657 babel.dates.parse_date() fails to parse date in short format in sv_SE locale"
+   ]
+  },
+  {
+   "issue": "https://github.com/thymikee/jest-preset-angular/issues/2194",
+   "title": "[Bug]: Could not parse CSS stylesheet",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "jsdom/jsdom",
+   "same": [
+    "https://github.com/jsdom/jsdom/issues/4132 Implement CSS Nesting",
+    "https://github.com/jsdom/jsdom/issues/4002 Cannot parse www.google.com",
+    "https://github.com/jsdom/jsdom/issues/3785 Implement CSS cascade layers"
+   ]
+  },
+  {
+   "issue": "https://github.com/koishijs/koishi-plugin-marry/issues/1",
+   "title": "Bug: 开黑啦调用失败",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "satorijs/satori",
+   "same": [
+    "https://github.com/satorijs/satori/issues/321 Bug: `before-send`事件被拦截时报错"
+   ]
+  },
+  {
+   "issue": "https://github.com/kulshekhar/ts-jest/issues/3648",
+   "title": "[Bug]: ts-jest ignores provided tsconfig.json",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "jestjs/jest",
+   "same": [
+    "https://github.com/jestjs/jest/issues/14740 [Bug]: Compiler error with jest.config.ts and NodeNext moduleResolution in tsconfig.json",
+    "https://github.com/jestjs/jest/issues/12952 [Bug]: jest ts-node ignores provided tsconfig.json",
+    "https://github.com/jestjs/jest/issues/11069 Variable name collision after upgrade to Jest 25"
+   ]
+  },
+  {
+   "issue": "https://github.com/jestjs/jest/issues/12811",
+   "title": "[Bug]: Infinite loop on bad $LANG",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "yargs/yargs",
+   "same": [
+    "https://github.com/yargs/yargs/issues/2178 [Bug]: Infinite loop on bad $LANG"
+   ]
+  },
+  {
+   "issue": "https://github.com/TotallyInformation/node-red-contrib-uibuilder/issues/72",
+   "title": "Node Red not starting after uibuilder install",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "isaacs/node-graceful-fs",
+   "same": [
+    "https://github.com/isaacs/node-graceful-fs/issues/192 TypeError: cb.apply is not a function",
+    "https://github.com/isaacs/node-graceful-fs/issues/164 cb.apply is not a function"
+   ]
+  },
+  {
+   "issue": "https://github.com/ether/etherpad/issues/2437",
+   "title": "console - ReferenceError: ejs:1 (\"Sorry, something bad happened\")",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "mde/ejs",
+   "same": [
+    "https://github.com/mde/ejs/issues/482 Need to define '' or null for each key used?",
+    "https://github.com/mde/ejs/issues/255 Help: Handle the `<property> is not defined` error"
+   ]
+  },
+  {
+   "issue": "https://github.com/PINTO0309/onnx2tf/issues/649",
+   "title": "Custom LSTM PyTorch model Full integer quantization problem",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "tensorflow/tensorflow",
+   "same": [
+    "https://github.com/tensorflow/tensorflow/issues/60799 RuntimeError during 16x8 quantization in TFLite converter - \"Max and min for dynamic tensors should be recorded during calibration\"",
+    "https://github.com/tensorflow/tensorflow/issues/59626 [RNN] TFLite fails to convert LSTM to 16x8 quantization",
+    "https://github.com/tensorflow/tensorflow/issues/55267 [RNN] Max and min for dynamic tensors should be recorded during calibration: Failed for tensor arg1 Empty min/max for tensor arg1"
+   ]
+  },
+  {
+   "issue": "https://github.com/PINTO0309/onnx2tf/issues/637",
+   "title": "[ONNX to TFLite] Cannot reshape from slice to unsqueeze.",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "keras-team/keras",
+   "same": [
+    "https://github.com/keras-team/keras/issues/15849 Clarification of keras custom loss component"
+   ]
+  },
+  {
+   "issue": "https://github.com/PINTO0309/onnx2tf/issues/583",
+   "title": "Unable to replace flatten",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "tensorflow/tensorflow",
+   "same": [
+    "https://github.com/tensorflow/tensorflow/issues/56132 SGD with momentum optimizer update fails for variables with dynamic shape"
+   ]
+  },
+  {
+   "issue": "https://github.com/explosion/spacy-llm/issues/312",
+   "title": "running into issues using the langchain on text-davinci-003 model",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "openai/openai-python",
+   "same": [
+    "https://github.com/openai/openai-python/issues/1411 Openai.FineTuningJob.list_events does not work with v0.27 and api version 2024-02-01",
+    "https://github.com/openai/openai-python/issues/460 When changing the version specification, the Azure deployment name cannot be retrieved."
+   ]
+  },
+  {
+   "issue": "https://github.com/theislab/scvelo/issues/864",
+   "title": "Unable to load loom file generated with recent version (3.0.7) of loompy fromfq",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "scverse/anndata",
+   "same": [
+    "https://github.com/scverse/anndata/issues/754 cannot open a loom file"
+   ]
+  },
+  {
+   "issue": "https://github.com/theislab/scvelo/issues/504",
+   "title": "scv.pl.paga error,  'matplotlib.cbook' has no attribute 'iterable'",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "networkx/networkx",
+   "same": [
+    "https://github.com/networkx/networkx/issues/4082 draw_networkx_edges breaks with latest matplotlib-3.3.0"
+   ]
+  },
+  {
+   "issue": "https://github.com/aws/aws-cli/issues/8339",
+   "title": "Date value out of range when listing buckets",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "dateutil/dateutil",
+   "same": [
+    "https://github.com/dateutil/dateutil/issues/1684 isoparse raises OverflowError instead of ValueError for dates past 9999-12-31",
+    "https://github.com/dateutil/dateutil/issues/1276 Limit isuue in relativedelta"
+   ]
+  },
+  {
+   "issue": "https://github.com/explosion/spaCy/issues/13064",
+   "title": "sqlite3.OperationalError: unable to open database file",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "egerber/spacy-entity-linker",
+   "same": [
+    "https://github.com/egerber/spaCy-entity-linker/issues/4 OperationalError: unable to open database file"
+   ]
+  },
+  {
+   "issue": "https://github.com/boto/botocore/issues/2927",
+   "title": "aws iot describe-ca-certificate not able to display expiration date for ca certificate",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "dateutil/dateutil",
+   "same": [
+    "https://github.com/dateutil/dateutil/issues/1684 isoparse raises OverflowError instead of ValueError for dates past 9999-12-31",
+    "https://github.com/dateutil/dateutil/issues/1276 Limit isuue in relativedelta"
+   ]
+  },
+  {
+   "issue": "https://github.com/aws/aws-cli/issues/7325",
+   "title": "TypeError: deprecated() got an unexpected keyword argument 'name'",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "pyca/pyopenssl",
+   "same": [
+    "https://github.com/pyca/pyopenssl/issues/1195 TypeError: deprecated() got an unexpected keyword argument 'name'",
+    "https://github.com/pyca/pyopenssl/issues/1151 deprecated() got an unexpected keyword argument 'name' "
+   ]
+  },
+  {
+   "issue": "https://github.com/boto/boto3/issues/3258",
+   "title": "Specific endpoint (S3 OVH) make the boto3 client use the wrong endpoint_url",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "boto/botocore",
+   "same": [
+    "https://github.com/boto/botocore/issues/3175 OSError: [Errno 24] Too many open files causes CredentialRetrievalError ",
+    "https://github.com/boto/botocore/issues/3072 Incorrect appconfigdata endpoint for FIPS in us-gov regions ",
+    "https://github.com/boto/botocore/issues/3060 `use_dualstack_endpoint=True` does not fallback to regular endpoint"
+   ]
+  },
+  {
+   "issue": "https://github.com/aws/aws-cdk/issues/11238",
+   "title": "npm error trying to init in node 15.0.1",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "npm/cli",
+   "same": [
+    "https://github.com/npm/cli/issues/2118 [BUG] TypeError: Cannot read property 'matches' of undefined",
+    "https://github.com/npm/cli/issues/2092 [BUG] npm install arborist error on create react app "
+   ]
+  },
+  {
+   "issue": "https://github.com/community-scripts/ProxmoxVE/issues/19226",
+   "title": "[bookorbit] update to 3.11.0 fails",
+   "where": "there",
+   "half": "held back",
+   "stopsIn": "vuejs/core",
+   "same": [
+    "https://github.com/vuejs/core/issues/10937 Failed to resolve import source when using PNPM",
+    "https://github.com/vuejs/core/issues/10907 tsconfig project reference didn't support folder",
+    "https://github.com/vuejs/core/issues/10635 导入类型时省略.tsx后缀，在defineProps<>中使用导入的类型，会提示Failed to resolve import source \"xxxx\""
+   ]
+  },
+  {
+   "issue": "https://github.com/nhost/nhost/issues/5084",
+   "title": "Local development: functions is unhealthy, UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "nodejs/corepack",
+   "same": [
+    "https://github.com/nodejs/corepack/issues/741 corepack use does not load COREPACK_NPM_REGISTRY from .corepack.env",
+    "https://github.com/nodejs/corepack/issues/572 NPM_MIRROR dont work with repo.yarn.com",
+    "https://github.com/nodejs/corepack/issues/564 “Error: getaddrinfo EAI_AGAIN registry.npmmirror.com” on docker build"
+   ]
+  },
+  {
+   "issue": "https://github.com/langchain-ai/docs/issues/2014",
+   "title": "[langchain]: Getting GRAPH_RECURSION_LIMIT error for Full Example code in QuickStart",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "langchain-ai/langgraphjs",
+   "same": [
+    "https://github.com/langchain-ai/langgraphjs/issues/1524 `recursionLimit` config ignored — still getting limit of 25",
+    "https://github.com/langchain-ai/langgraphjs/issues/792 Unexpected Behavior: Interrupt() when invoked for the second time, failed to wait for the user input"
+   ]
+  },
+  {
+   "issue": "https://github.com/wfau/gaia-dmp/issues/1028",
+   "title": "Error loading HDBSCAN",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "scikit-learn-contrib/hdbscan",
+   "same": [
+    "https://github.com/scikit-learn-contrib/hdbscan/issues/565 __init__() got an unexpected keyword argument 'cachedir'"
+   ]
+  },
+  {
+   "issue": "https://github.com/greatscottgadgets/greatfet/issues/282",
+   "title": "No backend available on macOS Mojave ( 10.14.6 )",
+   "where": "there",
+   "half": "building",
+   "stopsIn": "pyusb/pyusb",
+   "same": [
+    "https://github.com/pyusb/pyusb/issues/537 Using PyUSB with Alpine Linux 3.22 on Docker",
+    "https://github.com/pyusb/pyusb/issues/532 No backend available error alpine linux",
+    "https://github.com/pyusb/pyusb/issues/496 usb.core.NoBackendError: No backend available"
+   ]
+  },
+  {
+   "issue": "https://github.com/langchain-ai/langchain/issues/37347",
+   "title": "ChatOpenAI fails to provide thought signatures on multi-turn conversations when used with Gemini models, resulting in 400 BadRequestError",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "openai/openai-python",
+   "same": [
+    "https://github.com/openai/openai-python/issues/2758 Gemini 3.0 Pro Tool Call not supported, Missing Thought Signature in Function Calls Part"
+   ]
+  },
+  {
+   "issue": "https://github.com/community-scripts/ProxmoxVE/issues/16821",
+   "title": "[Calibre-Web] Non running status after fresh installation",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "sqlalchemy/sqlalchemy",
+   "same": [
+    "https://github.com/sqlalchemy/sqlalchemy/issues/10602 Engine with illegal windows filename causes infinite loop and missing error messages"
+   ]
+  },
+  {
+   "issue": "https://github.com/pydata/xarray/issues/11651",
+   "title": "Group by median fails with dask arrays with xarray==2026.9.0",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "pandas-dev/pandas",
+   "same": [
+    "https://github.com/pandas-dev/pandas/issues/61807 BUG: union of MultiIndex throws exception for datetime and pd.Timestamp with identical values",
+    "https://github.com/pandas-dev/pandas/issues/60988 BUG: The Series `.map()` function frequently fails when using dictionaries with tuple keys in various cases.",
+    "https://github.com/pandas-dev/pandas/issues/55047 BUG: "
+   ]
+  },
+  {
+   "issue": "https://github.com/PINTO0309/onnx2tf/issues/545",
+   "title": "onnx2tf `download_test_image_data()` S3 file connection error",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "psf/requests",
+   "same": [
+    "https://github.com/psf/requests/issues/6405 requests.exceptions.ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))",
+    "https://github.com/psf/requests/issues/6294 PUT requests for zero-byte files get 'Transfer-Encoding': 'chunked' header",
+    "https://github.com/psf/requests/issues/5981 requests.exceptions.ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+   ]
+  },
+  {
+   "issue": "https://github.com/nuxt/nuxt/issues/37327",
+   "title": "document that typescript v6 is required for vue",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "vuejs/language-tools",
+   "same": [
+    "https://github.com/vuejs/language-tools/issues/6124 Failed with typescript@7.0.2",
+    "https://github.com/vuejs/language-tools/issues/1616 Preview error: Package subpath './bin/vite.js' is not defined by \"exports\" "
+   ]
+  },
+  {
+   "issue": "https://github.com/thymikee/jest-preset-angular/issues/3182",
+   "title": "[Bug]: Running jest tests with (german) localization at Angular 19 throws a syntax error",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "jestjs/jest",
+   "same": [
+    "https://github.com/jestjs/jest/issues/15817 [Bug]: SyntaxError: Unexpected token 'export' @reduxjs/toolkit",
+    "https://github.com/jestjs/jest/issues/15782 [Bug]:",
+    "https://github.com/jestjs/jest/issues/15312 [Bug]: Failed to parse the TypeScript config file with typescript@5.6.2"
+   ]
+  },
+  {
+   "issue": "https://github.com/aws/aws-cli/issues/5644",
+   "title": "When calling redshift-data describe-statement on a failed query, exits with AttributeError: 'str' object has no attribute 'get'",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "boto/botocore",
+   "same": [
+    "https://github.com/boto/botocore/issues/1168 Config syntax parsing and signature_version in S3"
+   ]
+  },
+  {
+   "issue": "https://github.com/langchain-ai/docs/issues/8734",
+   "title": "[langgraph]: INVALID_CONCURRENT_GRAPH_UPDATE page's reducer fix raises TypeError: can only concatenate list (not \"str\") to list",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "langchain-ai/langgraph",
+   "same": [
+    "https://github.com/langchain-ai/langgraph/issues/9277 interrupt_after=\"node_one\" pauses on a node named \"no\""
+   ]
+  },
+  {
+   "issue": "https://github.com/langchain-ai/docs/issues/294",
+   "title": "Error when extracting images with PyMuPDFLoader and PyPDFLoader",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "RapidAI/RapidOCR",
+   "same": [
+    "https://github.com/RapidAI/RapidOCR/issues/162 ValueError: operands could not be broadcast together with shapes (736,1728) (1,1,3) ",
+    "https://github.com/RapidAI/RapidOCR/issues/116 [Bug] 处理 img.ndim=2 的图像时，发生错误",
+    "https://github.com/RapidAI/RapidOCR/issues/115 [Bug] 当前图像处理过程中，未考虑 Grayscale with alpha "
+   ]
+  },
+  {
+   "issue": "https://github.com/vuejs/eslint-plugin-vue/issues/2702",
+   "title": "Since v10.0.0 cannot lint Vue with `export type`",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "typescript-eslint/typescript-eslint",
+   "same": [
+    "https://github.com/typescript-eslint/typescript-eslint/issues/12185 [no-unused-vars] TypeError: Cannot read properties of undefined (reading 'type') on files containing enums"
+   ]
+  },
+  {
+   "issue": "https://github.com/celery/celery/issues/10083",
+   "title": "Celery warm shutdown with celery>=5.5.0b3 and eventlet>=0.37.0",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "eventlet/eventlet",
+   "same": [
+    "https://github.com/eventlet/eventlet/issues/1020 Remaining issue re \"Do not call blocking functions from the mainloop\""
+   ]
+  },
+  {
+   "issue": "https://github.com/shapely/shapely/issues/1929",
+   "title": "REGR: fallback oriented_envelope does not work with GeoSeries",
+   "where": "here",
+   "half": "building",
+   "stopsIn": "pandas-dev/pandas",
+   "same": [
+    "https://github.com/pandas-dev/pandas/issues/69959 BUG: iloc assignment raises `ValueError: The truth value of a Series is ambiguous` with duplicated MultiIndex columns",
+    "https://github.com/pandas-dev/pandas/issues/48195 BUG: ",
+    "https://github.com/pandas-dev/pandas/issues/46144 CI/TST: Flaky test `test_union_different_types`"
+   ]
+  },
+  {
+   "issue": "https://github.com/homeassistant-ai/ha-mcp/issues/3385",
+   "title": "[Feat] Add entities to HA-MCP File & YAML Tools device",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "sdb9696/firebase-messaging",
+   "same": [
+    "https://github.com/sdb9696/firebase-messaging/issues/50 `binascii.Error: Incorrect padding` in `_decrypt_raw_data` shuts down FcmPushClient (crypto-key without base64 padding)",
+    "https://github.com/sdb9696/firebase-messaging/issues/44 Crypto-Key app data header with multiple segments (\"; p256ecdsa=...\") crashes FcmPushClient permanently",
+    "https://github.com/sdb9696/firebase-messaging/issues/40 FcmPushClient should try and catch incorrect padding in self._decript_raw_data() or in self._handle_data_message()"
+   ]
+  },
+  {
+   "issue": "https://github.com/atom-community/ide-python/issues/325",
+   "title": "Uncaught Error: Minified React error #130; visit https://reactjs.org/docs/error-decoder.html?inva...",
+   "where": "here",
+   "half": "held back",
+   "stopsIn": "react/react",
+   "same": [
+    "https://github.com/react/react/issues/39000 Bug: Hoisted <script async src> passes 'link' instead of 'script' to setInitialProperties, crashing with void-element error on children/dangerouslySetInnerHTML",
+    "https://github.com/react/react/issues/37762 Bug: \"Cannot commit the same tree as before\" (#177) when a throttled Suspense reveal's commit flushes another root's passive effects that update its root synchronously",
+    "https://github.com/react/react/issues/33173 [DevTools Bug] Minified React error #310; visit https://react.dev/errors/310 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+   ]
+  }
+ ]
+}

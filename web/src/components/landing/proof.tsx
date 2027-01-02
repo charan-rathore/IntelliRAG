@@ -45,7 +45,7 @@ export function Closing() {
         <h2 id="lp-end" className="lp-h2">Point it at your repo.<br />Ask it something hard.</h2>
         <p className="lp-sub">Free and open source. Runs without an API key.</p>
         <div className="lp-hero-cta">
-          <a className="lp-btn lp-btn-solid" href="/lab">Use it on your repo</a>
+          <a className="lp-btn lp-btn-solid" href="/ask">Use it on your repo</a>
           <a className="lp-btn lp-btn-ghost" href="https://github.com/charan-rathore/IntelliRAG"><i className="gh" aria-hidden="true" />Star it</a>
         </div>
       </div></div>

@@ -10,6 +10,7 @@ import type { Jev } from "../jev";
 import { JevError } from "../jev";
 import { type Fit, fitOf, worthOfFit } from "./jev-fit";
 import { askFirstFor, barredBy, barredByForm, claimingOf, gateOf, labelRule, PR_TEMPLATE, ruleOf, testCommandIn } from "../contributing-facts";
+import { type Link, pointsTo, type Stop, stopsIn } from "../elsewhere";
 import { repoFrom } from "../landing-repo";
 import type { WebHit } from "../web-search/types";
 import { GithubApiError, fileText, githubApi, githubThreads } from "./github";
@@ -222,6 +223,10 @@ export type ScoutResult = {
     namedTest: string | null;
     guide: GuideStep[];
     missing: string[];
+    /** The other project its error stops in, when it isn't this one. */
+    stop: Stop | null;
+    /** Issues in other projects the report links to. */
+    links: Link[];
     /** Web results for the issue's error message. Not evidence; leads to read. */
     seenElsewhere: WebHit[];
   }>;
@@ -550,6 +555,8 @@ export async function scoutRepository(input: {
         namedTest: leads[0] ? suggestTestFile(leads[0].path, files) : null,
         guide: buildGuide(s, leads, files, testCommand),
         missing: ["feature", "docs", "try"].includes(s.features.kind) ? [] : s.features.repro.missing,
+        stop: stopsIn(s.issue.body, `${owner}/${repo}`, files),
+        links: pointsTo(s.issue.body ?? "", `${owner}/${repo}`).slice(0, 3),
         seenElsewhere,
       };
     }),

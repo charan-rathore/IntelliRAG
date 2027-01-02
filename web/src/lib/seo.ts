@@ -3,12 +3,14 @@ import { repoFrom } from "./landing-repo";
 /** What search engines and link previews read, the same way for every page. */
 export const SITE = "https://tryintellirag.vercel.app";
 
+/** Chat apps and feeds keep a picture by its address, for weeks. Count this up when the pictures change. */
+const DRAWN = 2;
 /** Pages with a picture of their own, taken by scripts/previews.py. The rest show the home page. */
-export const PREVIEWS = new Set(["ask", "check", "first-contribution", "git", "issues", "practice", "review", "trail"]);
+export const PREVIEWS = new Set(["ask", "first-contribution", "issues"]);
 
 /** `shared`: what one link to the page is about. Previews show it, and search engines still get the page itself. */
 export function page({ path, title, description, data, shared }: { path: string; title: string; description: string; data?: object[]; shared?: Shared | null }) {
-  const url = `${SITE}${path === "/" ? "" : path}`, image = `${SITE}/og/${PREVIEWS.has(path.slice(1)) ? path.slice(1) : "home"}.jpg`;
+  const url = `${SITE}${path === "/" ? "" : path}`, image = `${SITE}/og/${PREVIEWS.has(path.slice(1)) ? path.slice(1) : "home"}.jpg?v=${DRAWN}`;
   return {
     meta: [
       { title: shared?.title ?? title }, { name: "description", content: description },
