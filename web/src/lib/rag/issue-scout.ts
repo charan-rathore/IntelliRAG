@@ -198,7 +198,11 @@ const isMachine = (code: string) => /^\s*\{[\s\S]*\}\s*$/.test(code) && (code.ma
 /** A Python session keeps what was typed beside what came back. Only the typed lines can be run. */
 const typed = (code: string) => typedIn(code) || beforeError(code);
 /** A script pasted together with the error it gave: the script is what comes first. */
-const beforeError = (code: string) => { const head = code.split(/^Traceback \(most recent call last\)/m); return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]!) ? head[0]!.trim() : ""; };
+const beforeError = (code: string) => { const head = code.split(/^Traceback \(most recent call last\)/m); return head.length > 1 && /^(?:import|from)\s+\w/m.test(head[0]!) ? beforePrinted(head[0]!) : ""; };
+/** How a line of Python can look. "Epoch 1 (loss 0.3)" and "[1. 2. 3.]" can't be run. */
+const PYTHON = /^(?:[@#"')\]}]|(?:import|from|def|class|if|elif|else|for|while|with|try|except|finally|return|raise|assert|async|await|print|del|global|nonlocal|pass|break|continue|yield|match|case)\b|\(.*\)\.\w+\(|(?!(?:tensor|array)\()[A-Za-z_][\w.]*(?:\(|\[|\s*:[^=\n]+=)|[A-Za-z_][\w.[\]'"]*(?:\s*,\s*\*?[A-Za-z_][\w.]*)*\s*(?:[-+*/%|&^@]|\/\/|\*\*|<<|>>)?=(?!=))/;
+/** What a script printed comes after its last line of code, and would stop it from running. */
+const beforePrinted = (script: string) => { const lines = script.trimEnd().split("\n"); while (lines.length && !PYTHON.test(lines.at(-1)!.trim())) lines.pop(); return lines.join("\n").trim(); };
 const typedIn = (code: string) => code.split("\n").filter((l) => /^(?:>>>|\.\.\.)(?: |$)/.test(l)).map((l) => l.slice(4)).join("\n").trim();
 
 /** Versions people state in a sentence ("Windows 10 …", "with pytest 6.2.2") instead of a form field. */
@@ -223,7 +227,7 @@ export function extractRepro(rawBody: string | null): Repro {
     const under = [...body.slice(0, m.index).matchAll(/^\s{0,3}(?:#{1,6}\s+|\*\*)([^\n]+)/gm)].pop()?.[1] ?? "";
     const printed = isProgramOutput(code) || (!m[1]!.trim() && /^(?:\W|\d)*(?:observed|actual|current|output|logs?|stack ?trace|error|what happen)/i.test(under)) || (!m[1]!.trim() && /\b(?:output|prints?|printed|result|logs?)\b[^\n]*:\W*$/i.test(before));
     const first = Boolean(stepsText?.includes(code));
-    const machine = isMachine(code) || (!stepsText?.includes(code) && MACHINE.test(under));
+    const machine = !first && (isMachine(code) || MACHINE.test(under));
     const quoted = FROM_FILE.test(code.split("\n")[0]!) || (!first && EXPLAINS.test(under));
     return { code, printed, quoted, first, machine };
   }).filter((b) => b.code && !b.machine);
